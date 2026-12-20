@@ -900,6 +900,8 @@
     }
     .read-aloud-btn:active { transform: scale(0.98); }
     .read-aloud-btn.playing { background: var(--red-bg); color: var(--red); }
+    /* v1.7: 스캔 쪽 OCR 진행 중 버튼 문구가 길어져도 320px 화면 안에 들어오게 살짝 줄임 */
+    .read-aloud-btn.ocr { font-size: 13px; padding: 0 12px; }
     .read-hint { font-size: 11.5px; font-weight: 600; color: var(--quiet); line-height: 1.45; min-width: 0; flex: 1 1 120px; }
     .read-hint.scan { color: var(--amber); font-weight: 700; }
     .read-caption-card { margin-bottom: 12px; border: 1.5px solid var(--blue); }
@@ -1651,6 +1653,17 @@
     const DEFAULT_SUBJECT = "TOEIC";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
+    const OCR_TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    const OCR_WORKER_PATH = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js";
+    const OCR_CORE_PATH = "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1";
+    const OCR_LANG_PATH = "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int";
+    const OCR_LANG = "eng";
+    const OCR_RENDER_SCALE = 2.0;
+    const OCR_MAX_WIDTH = 1800;
+    const OCR_CACHE_KEY = "my_toeic_ocr_cache_v1";
+    const OCR_CACHE_MAX_PAGES = 30;
+    const OCR_MAX_TEXT_CHARS = 8000;
     const SILENT_WAV = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
     const TABS = ["home", "review", "words", "book", "settings"];
     // v1.5: 책 인쇄 쪽수 보정 범위
@@ -1717,10 +1730,18 @@
     // 교재 보기
     const bookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
     // v1.5: 교재 보기 '이 쪽 읽어주기' 상태 (자막 카드·문장 목록·공용 <audio> 재사용)
-    const bookRead = { playing: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false };
+    // v1.7: ocrActive·ocrPct — 스캔 이미지 쪽 OCR(Tesseract.js) 진행 상태
+    const bookRead = { playing: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false, ocrActive: false, ocrPct: null };
     let bookReadSeq = 0;
     let bookReadReq = 0;
     let bookReadPrefetch = null;
+    // v1.7: Tesseract.js 지연 로드·워커 1회 생성 후 재사용·OCR 결과 캐시(메모리 + localStorage LRU 30쪽)
+    let tesseractLibPromise = null;
+    let cachedTesseractWorker = null;
+    let tesseractWorkerPromise = null;
+    let ocrProgressSink = null;
+    let ocrWorkerGen = 0;
+    let ocrCacheMem = null;
     const answerState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
     const wordbookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
     let deferredPrompt = null;
@@ -2334,7 +2355,7 @@
               "</div>" +
             "</div>" +
             (w.example
-              ? '<div class="word-ex"><div class="word-ex-en">' + (w.exampleSource === "book" && w.examplePage != null ? '<span class="word-ex-badge">교재 ' + esc(w.examplePage) + '쪽</span>' : '') + esc(w.example) + "</div>" + (w.exampleKo ? '<div class="word-ex-ko">' + esc(w.exampleKo) + "</div>" : "") + "</div>"
+              ? '<div class="word-ex"><div class="word-ex-en">' + (w.exampleSource === "answer" && w.examplePage != null ? '<span class="word-ex-badge">정답지 ' + esc(w.examplePage) + '쪽</span>' : (w.exampleSource === "book" && w.examplePage != null ? '<span class="word-ex-badge">교재 ' + esc(w.examplePage) + '쪽</span>' : '')) + esc(w.example) + "</div>" + (w.exampleKo ? '<div class="word-ex-ko">' + esc(w.exampleKo) + "</div>" : "") + "</div>"
               : "") +
             "</article>";
         }).join("");
@@ -2573,7 +2594,12 @@
     async function fetchEnglishExampleWithSource(word, bookCtx) {
       const w = String(word == null ? "" : word).trim();
       if (!w) return { example: "", source: "" };
-      // ① v1.6: 내 교재 PDF (기기 안 텍스트 인덱스에서 1순위 검색)
+      // ① v1.7: 내 정답지 PDF (빈칸이 채워진 완성 문장·숙어가 들어 있어 1순위 · 쪽수는 실제 PDF 쪽 번호)
+      if (bookCtx && bookCtx.answer && Array.isArray(bookCtx.answer.sentences) && bookCtx.answer.sentences.length) {
+        const hitAnswer = findExampleInBookPdf(w, bookCtx.answer.sentences, 0, bookCtx.answer.used);
+        if (hitAnswer && hitAnswer.example) return { example: hitAnswer.example, source: "answer", pageNum: hitAnswer.pageNum };
+      }
+      // ② v1.6: 내 교재 PDF (기기 안 텍스트 인덱스에서 검색)
       if (bookCtx && Array.isArray(bookCtx.sentences) && bookCtx.sentences.length) {
         const hit = findExampleInBookPdf(w, bookCtx.sentences, bookCtx.pdfOffset || 0, bookCtx.used);
         if (hit && hit.example) return { example: hit.example, source: "book", pageNum: hit.pageNum };
@@ -2605,11 +2631,14 @@
        - 교재 PDF는 사용자 기기(IndexedDB)에만 있고, 텍스트 추출·검색도 100% 브라우저 안에서만 한다.
        - 파일명+용량 기준 메모리 캐시(2회차부터 즉시 검색) + 문장 1500개 이하 교재는 localStorage 경량 캐시 */
     const BOOK_INDEX_CACHE_KEY = "my_toeic_book_index_v1";
+    const ANSWER_INDEX_CACHE_KEY = "my_toeic_answer_index_v1"; // v1.7: 정답지 PDF 문장 인덱스(1순위)
     const BOOK_INDEX_MAX_CACHE_SENTENCES = 1500;
     const BOOK_INDEX_YIELD_EVERY = 5;
     const BOOK_EXAMPLE_MIN_SCORE = 25;
     let bookSentenceIndex = null; // { key, sentences:[{text,pageNum}], scanned:boolean, source }
     let bookSentenceIndexLoading = null;
+    let answerSentenceIndex = null; // v1.7: 정답지 PDF 문장 인덱스
+    let answerSentenceIndexLoading = null;
 
     // 숙어·다단어 매칭용 간단 동사 불규칙 활용형 (예: put off → put/puts/putting off)
     const BOOK_IRREGULAR = {
@@ -2847,9 +2876,9 @@
       if (!pick) return null;
       return { example: pick.example, source: "book", pageNum: pick.pageNum };
     }
-    function readStoredBookSentenceIndex(key) {
+    function readStoredPdfSentenceIndex(cacheKey, key) {
       try {
-        const raw = JSON.parse(localStorage.getItem(BOOK_INDEX_CACHE_KEY) || "null");
+        const raw = JSON.parse(localStorage.getItem(cacheKey) || "null");
         if (!raw || raw.key !== key || !Array.isArray(raw.sentences) || !raw.sentences.length) return null;
         const out = [];
         for (let i = 0; i < raw.sentences.length; i++) {
@@ -2862,31 +2891,38 @@
         return out.length ? out : null;
       } catch (e) { return null; }
     }
-    function storeBookSentenceIndex(key, sentences) {
+    function readStoredBookSentenceIndex(key) { return readStoredPdfSentenceIndex(BOOK_INDEX_CACHE_KEY, key); }
+    function storePdfSentenceIndex(cacheKey, key, sentences) {
       try {
-        localStorage.setItem(BOOK_INDEX_CACHE_KEY, JSON.stringify({ key: key, sentences: sentences.slice(0, BOOK_INDEX_MAX_CACHE_SENTENCES), savedAt: Date.now() }));
+        localStorage.setItem(cacheKey, JSON.stringify({ key: key, sentences: sentences.slice(0, BOOK_INDEX_MAX_CACHE_SENTENCES), savedAt: Date.now() }));
       } catch (e) { /* 저장 공간 부족 등은 무시 — 메모리 캐시만 사용 */ }
     }
-    // 교재 PDF 각 쪽 텍스트를 pdf.js로 읽어 문장 목록 { text, pageNum } 인덱스를 만든다 (5쪽마다 UI 양보)
-    async function buildBookSentenceIndex(onProgress) {
-      const rec = pdfRecords.book;
+    function storeBookSentenceIndex(key, sentences) { storePdfSentenceIndex(BOOK_INDEX_CACHE_KEY, key, sentences); }
+    // which: "answer"(정답지 PDF, 1순위) | "book"(교재 PDF, 2순위) — 각 쪽 텍스트를 pdf.js로 읽어 문장 목록 { text, pageNum } 인덱스를 만든다 (5쪽마다 UI 양보)
+    async function buildPdfSentenceIndex(which, onProgress) {
+      const isAnswer = which === "answer";
+      const rec = isAnswer ? pdfRecords.answer : pdfRecords.book;
       if (!rec || !rec.blob) return [];
       const key = bookIndexKey(rec);
-      if (bookSentenceIndex && bookSentenceIndex.key === key) return bookSentenceIndex.sentences;
-      if (bookSentenceIndexLoading && bookSentenceIndexLoading.key === key) return bookSentenceIndexLoading.promise;
+      const cacheKey = isAnswer ? ANSWER_INDEX_CACHE_KEY : BOOK_INDEX_CACHE_KEY;
+      const mem = isAnswer ? answerSentenceIndex : bookSentenceIndex;
+      if (mem && mem.key === key) return mem.sentences;
+      const loading = isAnswer ? answerSentenceIndexLoading : bookSentenceIndexLoading;
+      if (loading && loading.key === key) return loading.promise;
       const promise = (async function () {
-        const cached = readStoredBookSentenceIndex(key);
+        const cached = readStoredPdfSentenceIndex(cacheKey, key);
         if (cached) {
-          bookSentenceIndex = { key: key, sentences: cached, scanned: false, source: "localStorage" };
+          const hit = { key: key, sentences: cached, scanned: false, source: "localStorage" };
+          if (isAnswer) answerSentenceIndex = hit; else bookSentenceIndex = hit;
           return cached;
         }
         let sentences = [];
         try {
           const lib = await ensurePdfJs();
-          let doc = pdfDocs.book;
+          let doc = pdfDocs[which];
           if (!doc) {
             doc = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
-            pdfDocs.book = doc;
+            pdfDocs[which] = doc;
           }
           const total = doc.numPages || Number(rec.pages) || 0;
           for (let p = 1; p <= total; p++) {
@@ -2904,15 +2940,19 @@
             if (p % BOOK_INDEX_YIELD_EVERY === 0 && p < total) await yieldToUi();
           }
         } catch (e) { sentences = []; }
-        bookSentenceIndex = { key: key, sentences: sentences, scanned: sentences.length === 0, source: "pdf" };
-        if (sentences.length && sentences.length <= BOOK_INDEX_MAX_CACHE_SENTENCES) storeBookSentenceIndex(key, sentences);
+        const out = { key: key, sentences: sentences, scanned: sentences.length === 0, source: "pdf" };
+        if (isAnswer) answerSentenceIndex = out; else bookSentenceIndex = out;
+        if (sentences.length && sentences.length <= BOOK_INDEX_MAX_CACHE_SENTENCES) storePdfSentenceIndex(cacheKey, key, sentences);
         return sentences;
       })();
-      bookSentenceIndexLoading = { key: key, promise: promise };
+      if (isAnswer) answerSentenceIndexLoading = { key: key, promise: promise }; else bookSentenceIndexLoading = { key: key, promise: promise };
       try { return await promise; } finally {
-        if (bookSentenceIndexLoading && bookSentenceIndexLoading.promise === promise) bookSentenceIndexLoading = null;
+        if (isAnswer) { if (answerSentenceIndexLoading && answerSentenceIndexLoading.promise === promise) answerSentenceIndexLoading = null; }
+        else { if (bookSentenceIndexLoading && bookSentenceIndexLoading.promise === promise) bookSentenceIndexLoading = null; }
       }
     }
+    async function buildBookSentenceIndex(onProgress) { return buildPdfSentenceIndex("book", onProgress); }
+    async function buildAnswerSentenceIndex(onProgress) { return buildPdfSentenceIndex("answer", onProgress); }
 
     async function fetchExampleTranslationKo(example) {
       const t = String(example == null ? "" : example).trim();
@@ -2959,17 +2999,26 @@
       const targets = dayWords.filter(function (w) { return !wordExampleText(w); });
       if (!dayWords.length) { toast("이 날짜에 배정된 단어가 없어요."); return; }
       if (!targets.length) { toast("이 날짜 단어는 예문이 다 있어요!"); return; }
-      // v1.6: 기기에 교재 PDF가 있으면 오프라인에서도 1순위(교재 안) 예문은 찾을 수 있다
+      // v1.7: 기기에 정답지·교재 PDF가 있으면 오프라인에서도 1~2순위(PDF 안) 예문은 찾을 수 있다
+      const hasAnswerPdf = !!(pdfRecords.answer && pdfRecords.answer.blob);
       const hasBookPdf = !!(pdfRecords.book && pdfRecords.book.blob);
-      if (navigator.onLine === false && !hasBookPdf) { toast("인터넷에 연결되어 있지 않아 예문을 채울 수 없어요."); return; }
+      if (navigator.onLine === false && !hasAnswerPdf && !hasBookPdf) { toast("인터넷에 연결되어 있지 않아 예문을 채울 수 없어요."); return; }
 
       fillingExamples = true;
       if (btn) btn.disabled = true;
       const total = targets.length;
       let filled = 0, missing = 0, noKo = 0;
-      const sources = { book: 0, dictionaryapi: 0, wiktionary: 0, "wiktionary-parse": 0 };
+      const sources = { answer: 0, book: 0, dictionaryapi: 0, wiktionary: 0, "wiktionary-parse": 0 };
       try {
-        // 1순위: 내 교재 PDF 문장 인덱스 준비 (메모리 캐시에 있으면 즉시, 없으면 쪽별로 읽어 인덱싱)
+        // 1순위: 내 정답지 PDF → 2순위: 내 교재 PDF 문장 인덱스 준비 (메모리 캐시에 있으면 즉시, 없으면 쪽별로 읽어 인덱싱)
+        let answerSentences = [];
+        if (hasAnswerPdf) {
+          try {
+            answerSentences = await buildAnswerSentenceIndex(function (p, t) {
+              if (btn) btn.textContent = "정답지 PDF 읽는 중… " + p + "/" + t + "쪽";
+            });
+          } catch (e) { answerSentences = []; }
+        }
         let bookSentences = [];
         if (hasBookPdf) {
           try {
@@ -2978,23 +3027,30 @@
             });
           } catch (e) { bookSentences = []; }
         }
+        const usedAnswerSentences = {};
         const usedBookSentences = {};
         const pdfOffset = Number(state.settings.pdfOffset) || 0;
-        const bookCtx = bookSentences.length ? { sentences: bookSentences, pdfOffset: pdfOffset, used: usedBookSentences } : null;
+        const bookCtx = {
+          answer: answerSentences.length ? { sentences: answerSentences, used: usedAnswerSentences } : null,
+          sentences: bookSentences,
+          pdfOffset: pdfOffset,
+          used: usedBookSentences
+        };
         for (let i = 0; i < total; i++) {
           if (btn) btn.textContent = "채우는 중… " + (i + 1) + "/" + total;
           const w = targets[i];
-          // 1순위 교재 PDF → 없으면 2~4순위 무료 사전 API 체인 (fetchEnglishExampleWithSource)
+          // 1순위 정답지 PDF → 2순위 교재 PDF → 없으면 3~5순위 무료 사전 API 체인 (fetchEnglishExampleWithSource)
           const result = await fetchEnglishExampleWithSource(w.word, bookCtx);
           const ex = result && result.example ? result.example : "";
           if (ex) {
             const src = (result && result.source) ? result.source : "";
             if (sources[src] != null) sources[src]++;
-            if (src === "book" && bookCtx) usedBookSentences[normalizeBookSentenceKey(ex)] = true;
+            if (src === "answer") usedAnswerSentences[normalizeBookSentenceKey(ex)] = true;
+            if (src === "book") usedBookSentences[normalizeBookSentenceKey(ex)] = true;
             w.example = ex;
             w.exampleKo = "";
             w.exampleSource = src;
-            w.examplePage = (src === "book" && result && result.pageNum != null && isFinite(Number(result.pageNum))) ? Math.trunc(Number(result.pageNum)) : null;
+            w.examplePage = ((src === "answer" || src === "book") && result && result.pageNum != null && isFinite(Number(result.pageNum))) ? Math.trunc(Number(result.pageNum)) : null;
             const ko = await fetchExampleTranslationKo(ex);
             if (ko) w.exampleKo = ko; else noKo++;
             filled++;
@@ -3012,15 +3068,18 @@
         renderWordsTab();
         if (!saved && customWords) { /* 저장 실패 토스트는 persistCustomWords에서 표시 */ }
       }
+      const answerCount = sources.answer;
       const bookCount = sources.book;
       const dictCount = sources.dictionaryapi + sources.wiktionary + sources["wiktionary-parse"];
       if (filled === 0) {
         toast("사전에서 예문을 찾지 못했어요 (사전 예문 없음 " + missing + "개)", 3600);
-      } else if (bookCount > 0) {
-        // v1.6: 어디서 채웠는지 한눈에 — 예) 교재 5개 · 사전 3개 채웠어요! (없음 2개)
-        let msg = "교재 " + bookCount + "개";
-        if (dictCount > 0) msg += " · 사전 " + dictCount + "개";
-        msg += " 채웠어요!";
+      } else if (answerCount > 0 || bookCount > 0) {
+        // v1.7: 어디서 채웠는지 한눈에 — 예) 정답지 3개 · 교재 2개 · 사전 3개 채웠어요! (없음 2개)
+        const parts = [];
+        if (answerCount > 0) parts.push("정답지 " + answerCount + "개");
+        if (bookCount > 0) parts.push("교재 " + bookCount + "개");
+        if (dictCount > 0) parts.push("사전 " + dictCount + "개");
+        let msg = parts.join(" · ") + " 채웠어요!";
         if (missing > 0) msg += " (없음 " + missing + "개)";
         if (noKo > 0) msg += " (한글 해석 " + noKo + "개는 못 구했어요)";
         toast(msg, 3600);
@@ -3397,7 +3456,7 @@
         } catch (e) { pdfDocs[which] = null; }
         await idbPut("pdfs", rec);
         pdfRecords[which] = rec;
-        if (which === "book") { stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++; bookSentenceIndex = null; bookSentenceIndexLoading = null; } else { answerState.page = 1; answerState.renderToken++; }
+        if (which === "book") { stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++; bookSentenceIndex = null; bookSentenceIndexLoading = null; } else { answerState.page = 1; answerState.renderToken++; answerSentenceIndex = null; answerSentenceIndexLoading = null; }
         renderHome();
         renderSettings();
         updateBookLabels();
@@ -3419,7 +3478,11 @@
         stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++;
         bookSentenceIndex = null; bookSentenceIndexLoading = null;
         try { localStorage.removeItem(BOOK_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
-      } else { answerState.page = 1; answerState.renderToken++; }
+      } else {
+        answerState.page = 1; answerState.renderToken++;
+        answerSentenceIndex = null; answerSentenceIndexLoading = null;
+        try { localStorage.removeItem(ANSWER_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
+      }
       renderHome();
       renderSettings();
       renderBookTab(false);
@@ -3710,9 +3773,13 @@
         if (it.hasEOL) flush();
       }
       flush();
+      return finalizeReadableSentences(rawLines, charCount);
+    }
+    // v1.5/v1.7 공용: 줄 목록 → 잡음 제거 → 문장 분할 (텍스트 PDF 추출·스캔 OCR 결과 모두 이 함수를 거친다)
+    function finalizeReadableSentences(rawLines, charCount) {
       const cleaned = [];
       for (let i = 0; i < rawLines.length; i++) {
-        const t = rawLines[i].replace(/\s+/g, " ").trim();
+        const t = String(rawLines[i] == null ? "" : rawLines[i]).replace(/\s+/g, " ").trim();
         if (!t) continue;
         const noSpace = t.replace(/\s+/g, "");
         // 1~2글자 쪽번호·잡음 제외 ("3", "12", "- 4 -" 등)
@@ -3754,8 +3821,15 @@
       if (!btn) return;
       const on = bookRead.playing || bookRead.loading;
       btn.classList.toggle("playing", on);
+      btn.classList.toggle("ocr", !!bookRead.ocrActive);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
-      btn.textContent = bookRead.loading ? "▷ 준비 중…" : (on ? "■ 정지" : "▷ 이 쪽 읽어주기");
+      if (bookRead.loading) {
+        // v1.7: 스캔 쪽 OCR 중에는 진행률과 정지 안내를 함께 보여 준다 (다시 누르면 ■ 정지)
+        if (bookRead.ocrActive) btn.textContent = "■ 정지 · " + formatOcrProgressText(bookRead.ocrPct == null ? 0 : bookRead.ocrPct);
+        else btn.textContent = "▷ 준비 중…";
+      } else {
+        btn.textContent = on ? "■ 정지" : "▷ 이 쪽 읽어주기";
+      }
     }
     function showReadCard() {
       const card = $("bookReadCard");
@@ -3810,6 +3884,8 @@
       bookRead.page = 0;
       bookRead.idx = 0;
       bookReadPrefetch = null;
+      bookRead.ocrActive = false;
+      bookRead.ocrPct = null;
     }
     function prepareBookReadPage(pageNum) {
       if (!pdfRecords.book) return null;
@@ -3836,13 +3912,304 @@
       bookReadPrefetch = { page: pageNum, promise: p };
       return p;
     }
-    function showScanNotice() {
-      const msg = "이 쪽은 스캔 이미지라 읽을 텍스트가 없어요.";
-      toast(msg, 3600);
+    /* ===== v1.7: 스캔 이미지 PDF — 무료 브라우저 OCR(Tesseract.js) =====
+       - 텍스트 레이어가 없는 스캔 PDF 쪽을 scale 2.0(최대 폭 1800px) 캔버스로 그려 영어(eng) 글자를 읽는다.
+       - Tesseract.js는 처음 스캔 쪽을 읽을 때만 CDN에서 지연 로드하고, 워커는 1회 만들어 재사용한다.
+       - 결과는 파일명+용량+쪽번호 키로 메모리 + localStorage(LRU 30쪽) 캐시 → 두 번째부터는 즉시 재생. */
+    function showScanNotice(msg, ms) {
+      const text = msg || "스캔 PDF 글자 인식을 위해 첫 1회는 인터넷 연결이 필요해요.";
+      toast(text, ms || 4200);
       const hint = $("bookReadHint");
-      if (hint) { hint.textContent = msg; hint.classList.add("scan"); }
+      if (hint) { hint.textContent = text; hint.classList.add("scan"); }
       hideReadCard();
       updateReadButton();
+    }
+    function ocrCacheKey(rec, pageNum) {
+      return String((rec && rec.name) || "") + "|" + String((rec && rec.size) || 0) + "|" + String(pageNum || 0);
+    }
+    function ocrCacheLoad() {
+      if (ocrCacheMem) return ocrCacheMem;
+      ocrCacheMem = {};
+      try {
+        const raw = JSON.parse(localStorage.getItem(OCR_CACHE_KEY) || "null");
+        const pages = (raw && typeof raw === "object" && raw.pages && typeof raw.pages === "object") ? raw.pages : null;
+        if (pages) {
+          Object.keys(pages).forEach(function (k) {
+            const it = pages[k];
+            if (it && typeof it.text === "string" && it.text.trim()) ocrCacheMem[k] = { text: it.text, ts: Number(it.ts) || 0 };
+          });
+        }
+      } catch (e) { /* 손상된 캐시는 무시 */ }
+      return ocrCacheMem;
+    }
+    function ocrCacheSave() {
+      const c = ocrCacheMem || {};
+      try {
+        localStorage.setItem(OCR_CACHE_KEY, JSON.stringify({ v: 1, pages: c }));
+        return true;
+      } catch (e) {
+        // 저장 공간이 부족하면 오래 쓴 항목 절반을 버리고 다시 시도
+        const keys = Object.keys(c).sort(function (a, b) { return (c[a].ts || 0) - (c[b].ts || 0); });
+        const drop = Math.max(1, Math.ceil(keys.length / 2));
+        for (let i = 0; i < drop; i++) delete c[keys[i]];
+        try { localStorage.setItem(OCR_CACHE_KEY, JSON.stringify({ v: 1, pages: c })); return true; } catch (e2) { return false; }
+      }
+    }
+    function getOcrCache(key) {
+      const c = ocrCacheLoad();
+      const hit = c[key];
+      if (!hit || !hit.text) return null;
+      hit.ts = Date.now(); // LRU: 최근 사용으로 갱신
+      ocrCacheSave();
+      return hit.text;
+    }
+    function putOcrCache(key, text) {
+      const t = String(text == null ? "" : text).trim();
+      if (!t) return;
+      const c = ocrCacheLoad();
+      c[key] = { text: t.slice(0, OCR_MAX_TEXT_CHARS), ts: Date.now() };
+      const keys = Object.keys(c);
+      if (keys.length > OCR_CACHE_MAX_PAGES) {
+        keys.sort(function (a, b) { return (c[a].ts || 0) - (c[b].ts || 0); });
+        for (let i = 0; i < keys.length - OCR_CACHE_MAX_PAGES; i++) delete c[keys[i]];
+      }
+      ocrCacheSave();
+    }
+    function ocrCacheInfo() {
+      const c = ocrCacheLoad();
+      const keys = Object.keys(c);
+      let latest = 0;
+      keys.forEach(function (k) { if ((c[k].ts || 0) > latest) latest = c[k].ts; });
+      return { count: keys.length, keys: keys.slice(), latestTs: latest };
+    }
+    // OCR 잡음 정리 — 세로 막대(|)·물결(~)·밑줄(_) 등 단독 특수기호 제거
+    function cleanOcrLine(line) {
+      let t = String(line == null ? "" : line).replace(/\u00A0/g, " ");
+      t = t.replace(/[|¦]/g, " ");
+      t = t.replace(/[~`^_]+/g, " ");
+      t = t.replace(/\s+/g, " ").trim();
+      if (!t) return "";
+      const toks = t.split(" ").filter(function (tok) {
+        if (/^[^\w\uAC00-\uD7A3]+$/.test(tok)) return false; // 글자·숫자 없는 기호 토큰 제거
+        return true;
+      });
+      t = toks.join(" ").trim();
+      t = t.replace(/^[^\w\uAC00-\uD7A3"'(\[]+/, "").replace(/[^\w\uAC00-\uD7A3"').,!?%:;\]]+$/, "").trim();
+      return t;
+    }
+    function buildReadableSentencesFromOcrText(rawText) {
+      const text = String(rawText == null ? "" : rawText).replace(/\r\n?/g, "\n");
+      const charCount = text.replace(/\s+/g, "").length;
+      const rawLines = [];
+      const srcLines = text.split("\n");
+      let pending = "";
+      for (let i = 0; i < srcLines.length; i++) {
+        const line = cleanOcrLine(srcLines[i]);
+        if (!line) { if (pending) { rawLines.push(pending); pending = ""; } continue; }
+        if (pending) {
+          // 줄바꿈으로 이어진 한 문장: 앞 줄이 문장부호로 끝나지 않고 다음 줄이 소문자로 시작하면 이어 붙임
+          if (!/[.!?:;"')\]]$/.test(pending) && /^[a-z]/.test(line)) { pending = pending + " " + line; continue; }
+          rawLines.push(pending); pending = "";
+        }
+        pending = line;
+      }
+      if (pending) rawLines.push(pending);
+      return finalizeReadableSentences(rawLines, charCount);
+    }
+    function cancelTesseractWork() {
+      ocrProgressSink = null;
+      ocrWorkerGen++;
+      const w = cachedTesseractWorker;
+      cachedTesseractWorker = null;
+      tesseractWorkerPromise = null;
+      if (w) { try { w.terminate(); } catch (e) { /* 무시 */ } }
+    }
+    function ensureTesseract() {
+      if (window.Tesseract && typeof window.Tesseract.createWorker === "function") return Promise.resolve(window.Tesseract);
+      if (tesseractLibPromise) return tesseractLibPromise;
+      tesseractLibPromise = new Promise(function (resolve, reject) {
+        const s = document.createElement("script");
+        s.src = OCR_TESSERACT_CDN;
+        s.async = true;
+        s.setAttribute("data-ocr-lib", "tesseract");
+        let settled = false;
+        const timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          tesseractLibPromise = null;
+          try { s.remove(); } catch (e) { /* 무시 */ }
+          reject(new Error("OCR 도구 로딩 시간 초과"));
+        }, 25000);
+        s.onload = function () {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (window.Tesseract && typeof window.Tesseract.createWorker === "function") resolve(window.Tesseract);
+          else { tesseractLibPromise = null; reject(new Error("OCR 도구를 찾을 수 없음")); }
+        };
+        s.onerror = function () {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          tesseractLibPromise = null;
+          try { s.remove(); } catch (e) { /* 무시 */ }
+          reject(new Error("OCR 도구를 내려받지 못함"));
+        };
+        document.head.appendChild(s);
+      });
+      return tesseractLibPromise;
+    }
+    async function ensureOcrWorker() {
+      if (cachedTesseractWorker) return cachedTesseractWorker;
+      if (tesseractWorkerPromise) return tesseractWorkerPromise;
+      const gen = ocrWorkerGen;
+      const lib = await ensureTesseract();
+      const p = (async function () {
+        const w = await lib.createWorker(OCR_LANG, 1, {
+          workerPath: OCR_WORKER_PATH,
+          corePath: OCR_CORE_PATH,
+          langPath: OCR_LANG_PATH,
+          logger: function (m) { if (ocrProgressSink && m) { try { ocrProgressSink(m); } catch (e) { /* 무시 */ } } },
+          errorHandler: function () { /* 워커 오류는 recognize() 예외로 처리 */ }
+        });
+        if (gen !== ocrWorkerGen) { try { await w.terminate(); } catch (e) { /* 무시 */ } throw new Error("OCR 취소됨"); }
+        cachedTesseractWorker = w;
+        return w;
+      })();
+      tesseractWorkerPromise = p;
+      try { return await p; }
+      catch (e) {
+        if (tesseractWorkerPromise === p) { tesseractWorkerPromise = null; cachedTesseractWorker = null; }
+        throw e;
+      }
+    }
+    async function renderBookPageForOcr(pageNum) {
+      const rec = pdfRecords.book;
+      if (!rec) return null;
+      const lib = await ensurePdfJs();
+      if (!pdfDocs.book) pdfDocs.book = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
+      const page = await pdfDocs.book.getPage(pageNum);
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(OCR_RENDER_SCALE, OCR_MAX_WIDTH / Math.max(1, base.width));
+      const viewport = page.getViewport({ scale: scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+      return canvas;
+    }
+    function formatOcrProgressText(pct) {
+      return "글자 읽는 중… " + Math.max(0, Math.min(100, Math.round(Number(pct) || 0))) + "%";
+    }
+    function showOcrProgressCard(pct) {
+      showReadCard();
+      const counter = $("bookReadCounter");
+      if (counter) counter.textContent = "…";
+      const st = $("bookReadStatus");
+      if (st) st.textContent = formatOcrProgressText(pct);
+      const sentEl = $("bookReadSentence");
+      if (sentEl) sentEl.textContent = "스캔 이미지에서 글자를 읽어 내는 중이에요…";
+      const list = $("bookReadSentenceList");
+      if (list) list.innerHTML = "";
+      const sum = $("bookReadListSummary");
+      if (sum) sum.textContent = "이 쪽 문장 목록";
+      const hint = $("bookReadHint");
+      if (hint) { hint.textContent = formatOcrProgressText(pct); hint.classList.remove("scan"); }
+    }
+    function applyOcrProgress(pct) {
+      const v = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      if (v === bookRead.ocrPct) return;
+      bookRead.ocrPct = v;
+      updateReadButton();
+      const st = $("bookReadStatus");
+      if (st) st.textContent = formatOcrProgressText(v);
+      const hint = $("bookReadHint");
+      if (hint && bookRead.ocrActive) { hint.textContent = formatOcrProgressText(v); hint.classList.remove("scan"); }
+    }
+    function onTesseractLog(m) {
+      if (!m || !bookRead.ocrActive) return;
+      if (m.status === "recognizing text") applyOcrProgress((Number(m.progress) || 0) * 100);
+      else if (bookRead.ocrPct == null) applyOcrProgress(0);
+    }
+    async function runScanPageOcr(pageNo, reqToken) {
+      const rec = pdfRecords.book;
+      if (!rec) return;
+      const key = ocrCacheKey(rec, pageNo);
+      // 1) OCR 캐시 히트 → OCR을 다시 돌리지 않고 즉시 재생
+      const cachedText = getOcrCache(key);
+      if (cachedText) {
+        const builtCache = buildReadableSentencesFromOcrText(cachedText);
+        if (builtCache && builtCache.sentences.length) {
+          bookRead.loading = false;
+          bookRead.ocrActive = false;
+          bookRead.ocrPct = null;
+          if (reqToken !== bookReadReq) return;
+          if (currentTab !== "book" || bookState.page !== pageNo) { updateReadButton(); return; }
+          bookRead.sentences = builtCache.sentences.slice();
+          bookRead.charCount = builtCache.charCount;
+          bookRead.lang = builtCache.lang || "en";
+          bookRead.page = pageNo;
+          bookRead.ready = true;
+          updateReadHintDefault();
+          beginBookRead(0);
+          return;
+        }
+      }
+      // 2) 첫 OCR은 인터넷에서 Tesseract.js·영어 모델을 내려받아야 한다
+      if (navigator.onLine === false) {
+        bookRead.loading = false;
+        showScanNotice("스캔 PDF 글자 인식을 위해 첫 1회는 인터넷 연결이 필요해요.");
+        return;
+      }
+      bookRead.loading = true;
+      bookRead.ocrActive = true;
+      bookRead.ocrPct = null;
+      showOcrProgressCard(0);
+      updateReadButton();
+      ocrProgressSink = onTesseractLog;
+      let rawText = "";
+      try {
+        const worker = await ensureOcrWorker();
+        if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
+        const canvas = await renderBookPageForOcr(pageNo);
+        if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
+        if (bookRead.ocrPct == null) applyOcrProgress(0);
+        const result = await worker.recognize(canvas);
+        if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
+        rawText = (result && result.data && typeof result.data.text === "string") ? result.data.text : "";
+      } catch (e) {
+        if (reqToken !== bookReadReq) return;
+        bookRead.ocrActive = false;
+        bookRead.loading = false;
+        bookRead.ocrPct = null;
+        cancelTesseractWork(); // 오류 난 워커는 정리하고 다음 클릭에 새로 만든다
+        ocrProgressSink = null;
+        showScanNotice("스캔 PDF 글자 인식을 위해 첫 1회는 인터넷 연결이 필요해요.");
+        return;
+      }
+      ocrProgressSink = null;
+      if (reqToken !== bookReadReq) return;
+      bookRead.ocrActive = false;
+      bookRead.loading = false;
+      bookRead.ocrPct = null;
+      if (currentTab !== "book" || bookState.page !== pageNo) { updateReadButton(); return; }
+      const built = buildReadableSentencesFromOcrText(rawText);
+      if (!built || !built.sentences.length) {
+        showScanNotice("이 쪽에서 글자를 찾지 못했어요. 더 선명한 쪽으로 시도해 주세요.");
+        return;
+      }
+      putOcrCache(key, rawText);
+      bookRead.sentences = built.sentences.slice();
+      bookRead.charCount = built.charCount;
+      bookRead.lang = built.lang || "en";
+      bookRead.page = pageNo;
+      bookRead.ready = true;
+      updateReadHintDefault();
+      beginBookRead(0);
     }
     async function speakReadSentence(text, lang, seq) {
       if (seq !== bookReadSeq) return false;
@@ -3922,8 +4289,12 @@
       const active = bookRead.playing || bookRead.loading;
       bookReadSeq++;
       bookReadReq++;
+      const wasOcr = !!bookRead.ocrActive;
       bookRead.playing = false;
       bookRead.loading = false;
+      bookRead.ocrActive = false;
+      bookRead.ocrPct = null;
+      if (wasOcr) cancelTesseractWork(); // 글자 인식 중 정지 → 워커 종료
       if (active) {
         if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
         try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
@@ -3961,7 +4332,8 @@
       const sentences = (res && Array.isArray(res.sentences)) ? res.sentences : [];
       const charCount = (res && res.charCount) || 0;
       if (charCount < 5 || !sentences.length) {
-        showScanNotice();
+        // v1.7: 텍스트가 없는 스캔 이미지 PDF → 무료 브라우저 OCR(Tesseract.js)로 글자를 읽어 낸다
+        await runScanPageOcr(pageNo, reqToken);
         return;
       }
       if (!bookRead.ready || bookRead.page !== pageNo) {
@@ -5319,6 +5691,7 @@
         return {
           playing: bookRead.playing, loading: bookRead.loading, idx: bookRead.idx, total: bookRead.sentences.length,
           page: bookRead.page, ready: bookRead.ready, charCount: bookRead.charCount, lang: bookRead.lang,
+          ocrActive: !!bookRead.ocrActive, ocrPct: bookRead.ocrPct,
           sentences: bookRead.sentences.slice(),
           cardVisible: $("bookReadCard") ? !$("bookReadCard").classList.contains("hidden") : false,
           btnText: $("bookReadBtn") ? $("bookReadBtn").textContent : "",
@@ -5329,6 +5702,16 @@
         };
       },
       buildReadableSentences: function (tc) { return buildReadableSentencesFromTextContent(tc); },
+      buildReadableSentencesFromOcrText: function (t) { return buildReadableSentencesFromOcrText(t); },
+      ocrCacheInfo: function () { return ocrCacheInfo(); },
+      ocrCacheKey: function (rec, pageNum) { return ocrCacheKey(rec, pageNum); },
+      ocrCachePut: function (key, text) { putOcrCache(key, text); return ocrCacheInfo().count; },
+      clearOcrCache: function () { ocrCacheMem = {}; try { localStorage.removeItem(OCR_CACHE_KEY); } catch (e) { /* 무시 */ } return true; },
+      tesseractLoaded: function () { return !!(window.Tesseract && typeof window.Tesseract.createWorker === "function"); },
+      answerIndexInfo: function () {
+        return answerSentenceIndex ? { key: answerSentenceIndex.key, count: answerSentenceIndex.sentences.length, scanned: !!answerSentenceIndex.scanned, source: answerSentenceIndex.source || "memory" } : null;
+      },
+      buildAnswerSentenceIndex: function (onProgress) { return buildPdfSentenceIndex("answer", onProgress); },
       splitReadableSentences: function (line) { return splitReadableSentences(line); },
       detectTtsLang: function (text, fb) { return detectTtsLang(text, fb === undefined ? "en" : fb); },
       isFullTrackAudio: function (name, size) { return isFullTrackAudio(name, size); },
