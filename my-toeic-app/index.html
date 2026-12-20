@@ -31,6 +31,11 @@
       --ring: rgba(17, 18, 20, 0.16);
       --radius-card: 20px;
       --radius-inner: 12px;
+      /* v1.9: 피클 스타일 단어 카드 토큰 */
+      --word-radius: 18px;
+      --card-line: rgba(17, 18, 20, 0.07);
+      --ex-box: #F4F6F8;
+      --ctrl-bg: #F1F3F6;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -51,6 +56,9 @@
         --blue: #93C5FD;
         --blue-bg: rgba(147, 197, 253, 0.14);
         --ring: rgba(244, 245, 247, 0.22);
+        --card-line: rgba(255, 255, 255, 0.07);
+        --ex-box: #14171C;
+        --ctrl-bg: rgba(255, 255, 255, 0.07);
       }
     }
     * { box-sizing: border-box; }
@@ -664,74 +672,226 @@
     .play-all-btn:active { transform: scale(0.97); }
     .play-all-btn.playing { background: var(--red); color: #FFFFFF; }
 
-    /* ===== Words: cards ===== */
-    .word-list { display: flex; flex-direction: column; gap: 10px; }
+    /* ===== Words: cards (v1.9 피클 스타일 접이식 단어 카드) ===== */
+    .head-toggles {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    .word-list { display: flex; flex-direction: column; gap: 12px; }
     .word-card {
       background: var(--card);
-      border-radius: var(--radius-card);
-      padding: 14px 16px;
+      border: 1px solid var(--card-line);
+      border-radius: var(--word-radius);
+      padding: 16px 16px 15px 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      align-items: stretch;
       min-width: 0;
     }
     .word-card-top {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
     }
-    .word-main { min-width: 0; flex: 1 1 auto; }
-    .word-en {
+    .word-head {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      column-gap: 6px;
+      row-gap: 0;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .word-num {
       font-size: 19px;
       font-weight: 800;
       line-height: 1.3;
       letter-spacing: -0.01em;
+      color: var(--text);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .word-en {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--text);
       overflow-wrap: anywhere;
+      min-width: 0;
     }
     .word-meaning {
-      font-size: 14.5px;
-      font-weight: 600;
-      color: var(--quiet);
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text);
       line-height: 1.45;
-      margin-top: 2px;
+      margin-top: 14px;
+      overflow-wrap: anywhere;
     }
     .word-meaning.masked {
       color: transparent;
-      background: var(--ring);
-      border-radius: 6px;
+      background: var(--ctrl-bg);
+      border-radius: 8px;
+      filter: blur(5px);
       user-select: none;
       -webkit-user-select: none;
       width: fit-content;
       max-width: 100%;
     }
-    .word-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .star-btn.starred { background: var(--amber-bg); color: var(--amber); }
-    .word-ex {
-      background: var(--fill);
-      border-radius: var(--radius-inner);
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+    .word-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .word-card .icon-btn {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      padding: 0;
+    }
+    .word-play-btn {
+      border: 1px solid var(--card-line);
+      background: var(--ctrl-bg);
+      color: var(--text);
+      font-size: 0;
+      transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+    }
+    .word-play-btn::after {
+      content: "▷";
+      font-size: 20px;
+      line-height: 1;
+      font-weight: 400;
+    }
+    .word-play-btn.has-audio { font-size: 17px; }
+    .word-play-btn.has-audio::after { content: none; }
+    .word-play-btn.playing {
+      background: var(--green-bg);
+      border-color: transparent;
+      color: var(--green);
+    }
+    .word-card .star-btn {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      background: transparent;
+      color: var(--faint);
+      font-size: 19px;
+    }
+    .word-card .star-btn.starred {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+    /* 개별 예문 토글: ⌄ 예문 보기 ↔ ⌃ 예문 숨기기 */
+    .word-ex-toggle {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      margin: 6px 0 0 -6px;
+      padding: 0 6px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--quiet);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 140ms ease-out, background 140ms ease-out;
+    }
+    .word-ex-toggle:active { background: var(--fill); }
+    .word-ex-toggle[aria-expanded="true"] { color: var(--text); }
+    /* 접이식 예문 박스: 접힌 상태에서도 내부 레이아웃(배지 등)은 유지하고 시각적으로만 0 높이로 가린다 */
+    .word-ex-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 220ms ease-out;
       min-width: 0;
     }
-    .word-ex-en { font-size: 13.5px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
-    .word-ex-ko { font-size: 12.5px; color: var(--quiet); line-height: 1.5; overflow-wrap: anywhere; }
-    /* v1.6: 교재 PDF에서 뽑은 예문 출처 배지 */
+    .word-ex-wrap.open { grid-template-rows: 1fr; }
+    .word-ex-inner {
+      overflow: hidden;
+      min-height: 0;
+      min-width: 0;
+      visibility: hidden;
+      transition: visibility 0s linear 220ms;
+    }
+    .word-ex-wrap.open .word-ex-inner {
+      visibility: visible;
+      transition: visibility 0s linear 0s;
+    }
+    .word-ex {
+      background: var(--ex-box);
+      border-radius: 14px;
+      padding: 14px 12px 14px 16px;
+      margin-top: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+    .word-ex-main {
+      min-width: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .word-ex-en {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .word-ex-ko {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--quiet);
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .word-ex-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    /* v1.6: 정답지·교재 PDF에서 뽑은 예문 출처 배지 */
     .word-ex-badge {
       display: inline-block;
-      margin-right: 6px;
-      padding: 1px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       background: var(--blue-bg);
       color: var(--blue);
       font-size: 11px;
       font-weight: 800;
       line-height: 1.5;
-      vertical-align: 1px;
       white-space: nowrap;
+    }
+    .word-ex-play {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      margin-top: 1px;
+      padding: 0;
+      border: 1px solid var(--card-line);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+    }
+    .word-ex-play:active { transform: scale(0.94); }
+    .word-ex-play.playing {
+      background: var(--green-bg);
+      border-color: transparent;
+      color: var(--green);
     }
 
     /* ===== MP3 player ===== */
@@ -1272,7 +1432,10 @@
             <div class="section-title" id="dayMetaLabel">TOEIC Day 1</div>
             <div class="section-sub" id="dayMetaSub"></div>
           </div>
-          <button type="button" class="ghost-btn" id="hideMeaningBtn" aria-pressed="false">뜻 가리기</button>
+          <div class="head-toggles">
+            <button type="button" class="ghost-btn" id="hideMeaningBtn" aria-pressed="false">뜻 가리기</button>
+            <button type="button" class="ghost-btn" id="toggleAllExBtn" aria-pressed="false" title="오늘 단어 카드의 예문을 한꺼번에 펼치거나 접어요">예문 보기</button>
+          </div>
         </div>
         <div class="nav-row">
           <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀ 이전</button>
@@ -1724,6 +1887,10 @@
     let currentTab = "";
     let corruptWordbookRepaired = false;
     let pendingWordPdf = null;
+    // v1.9: 접이식 예문 카드 상태 (전체 단어 순번 → 열림 여부, 기본 접힘) + 재생 중인 카드/예문 인덱스
+    const exampleOpenState = {};
+    let examplePlayIndex = null;
+    let playingWordCardIndex = null;
 
     // 재생 엔진 (세대 토큰 playSeq + clearTimeout 즉시 취소)
     let playSeq = 0;
@@ -2333,6 +2500,58 @@
       btn.setAttribute("aria-pressed", on ? "true" : "false");
       btn.textContent = on ? "뜻 보기" : "뜻 가리기";
     }
+    /* v1.9: 예문 일괄 토글 버튼 상태 — 오늘 카드의 예문이 모두 열려 있으면 '예문 가리기', 아니면 '예문 보기' */
+    function updateToggleAllExBtn() {
+      const btn = $("toggleAllExBtn");
+      if (!btn) return;
+      const toggles = document.querySelectorAll("#dayWordsList .word-ex-toggle");
+      if (!toggles.length) {
+        btn.disabled = true;
+        btn.classList.remove("active");
+        btn.setAttribute("aria-pressed", "false");
+        btn.textContent = "예문 보기";
+        return;
+      }
+      let allOpen = true;
+      toggles.forEach(function (t) { if (t.getAttribute("aria-expanded") !== "true") allOpen = false; });
+      btn.disabled = false;
+      btn.classList.toggle("active", allOpen);
+      btn.setAttribute("aria-pressed", allOpen ? "true" : "false");
+      btn.textContent = allOpen ? "예문 가리기" : "예문 보기";
+    }
+    /* v1.9: 단어 카드 1개의 예문 접이식 박스 열기/닫기 */
+    function setExampleCardOpen(i, open) {
+      const card = document.querySelector('#dayWordsList .word-card[data-word-index="' + i + '"]');
+      if (!card) return;
+      const toggle = card.querySelector(".word-ex-toggle");
+      const wrap = card.querySelector(".word-ex-wrap");
+      if (!toggle || !wrap) return;
+      const gIdx = (state.day - 1) * state.settings.dailyCount + i;
+      if (open) exampleOpenState[gIdx] = true; else delete exampleOpenState[gIdx];
+      wrap.classList.toggle("open", !!open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.textContent = open ? "⌃ 예문 숨기기" : "⌄ 예문 보기";
+      updateToggleAllExBtn();
+    }
+    /* v1.9: 재생 중인 단어 카드의 원형 ▷ 버튼 하이라이트 */
+    function setPlayingCard(i) {
+      document.querySelectorAll("#dayWordsList .word-play-btn.playing").forEach(function (b) {
+        b.classList.remove("playing");
+        b.setAttribute("aria-pressed", "false");
+      });
+      playingWordCardIndex = (i == null) ? null : i;
+      if (i == null) return;
+      const b = document.querySelector('#dayWordsList .word-card[data-word-index="' + i + '"] .word-play-btn');
+      if (b) { b.classList.add("playing"); b.setAttribute("aria-pressed", "true"); }
+    }
+    /* v1.9: 예문만 듣기 버튼 재생 중 하이라이트 */
+    function updateExamplePlayButtons() {
+      document.querySelectorAll("#dayWordsList .word-ex-play").forEach(function (b) {
+        const on = examplePlayIndex != null && Number(b.dataset.index) === examplePlayIndex;
+        b.classList.toggle("playing", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
     function renderWordsTab() {
       const s = state.settings;
       const words = getActiveWords();
@@ -2372,23 +2591,44 @@
           const key = wordKey(w.word);
           const starred = !!state.review.starred[key];
           const matched = !!findMatchedAudio(w.word, gIdx, i);
+          const exText = wordExampleText(w);
+          const hasEx = !!exText;
+          const isOpen = hasEx && !!exampleOpenState[gIdx];
+          const badgeHtml = (w.exampleSource === "answer" && w.examplePage != null)
+            ? '<span class="word-ex-badge">정답지 ' + esc(w.examplePage) + '쪽</span>'
+            : ((w.exampleSource === "book" && w.examplePage != null) ? '<span class="word-ex-badge">교재 ' + esc(w.examplePage) + '쪽</span>' : '');
           return '<article class="word-card" data-word-index="' + i + '">' +
             '<div class="word-card-top">' +
-              '<div class="word-main">' +
-                '<div class="word-en">' + esc(w.word) + "</div>" +
-                '<div class="word-meaning' + (s.hideMeaning ? " masked" : "") + '">' + esc(w.meaning) + "</div>" +
-              "</div>" +
+              '<div class="word-head">' +
+                '<span class="word-num">' + (gIdx + 1) + '.</span>' +
+                '<span class="word-en">' + esc(w.word) + '</span>' +
+              '</div>' +
               '<div class="word-actions">' +
-                '<button type="button" class="icon-btn word-play-btn" data-index="' + i + '" aria-label="' + esc(w.word) + ' 듣기" title="이 단어 듣기">' + (matched ? "🎧" : "▶") + "</button>" +
-                '<button type="button" class="icon-btn star-btn' + (starred ? " starred" : "") + '" data-index="' + i + '" aria-pressed="' + (starred ? "true" : "false") + '" aria-label="별표 ' + (starred ? "해제" : "표시") + '" title="별표">' + (starred ? "★" : "☆") + "</button>" +
-              "</div>" +
-            "</div>" +
-            (w.example
-              ? '<div class="word-ex"><div class="word-ex-en">' + (w.exampleSource === "answer" && w.examplePage != null ? '<span class="word-ex-badge">정답지 ' + esc(w.examplePage) + '쪽</span>' : (w.exampleSource === "book" && w.examplePage != null ? '<span class="word-ex-badge">교재 ' + esc(w.examplePage) + '쪽</span>' : '')) + esc(w.example) + "</div>" + (w.exampleKo ? '<div class="word-ex-ko">' + esc(w.exampleKo) + "</div>" : "") + "</div>"
-              : "") +
-            "</article>";
+                '<button type="button" class="icon-btn word-play-btn' + (matched ? " has-audio" : "") + '" data-index="' + i + '" aria-label="' + esc(w.word) + ' 듣기" aria-pressed="false" title="이 단어 듣기">' + (matched ? "🎧" : "▶") + '</button>' +
+                '<button type="button" class="icon-btn star-btn' + (starred ? " starred" : "") + '" data-index="' + i + '" aria-pressed="' + (starred ? "true" : "false") + '" aria-label="별표 ' + (starred ? "해제" : "표시") + '" title="별표">' + (starred ? "★" : "☆") + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="word-meaning' + (s.hideMeaning ? " masked" : "") + '">' + esc(w.meaning) + '</div>' +
+            (hasEx
+              ? '<button type="button" class="word-ex-toggle" data-index="' + i + '" aria-expanded="' + (isOpen ? "true" : "false") + '" aria-controls="wordEx' + i + '">' + (isOpen ? "⌃ 예문 숨기기" : "⌄ 예문 보기") + '</button>' +
+                '<div class="word-ex-wrap' + (isOpen ? " open" : "") + '" id="wordEx' + i + '">' +
+                  '<div class="word-ex-inner">' +
+                    '<div class="word-ex">' +
+                      '<div class="word-ex-main">' +
+                        '<div class="word-ex-en">' + esc(exText) + '</div>' +
+                        (w.exampleKo ? '<div class="word-ex-ko">' + esc(w.exampleKo) + '</div>' : '') +
+                        (badgeHtml ? '<div class="word-ex-meta">' + badgeHtml + '</div>' : '') +
+                      '</div>' +
+                      '<button type="button" class="word-ex-play" data-index="' + i + '" aria-label="예문만 듣기" aria-pressed="false" title="예문만 듣기">▷</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>'
+              : '') +
+            '</article>';
         }).join("");
       }
+      updateToggleAllExBtn();
+      updateExamplePlayButtons();
       updateFillExamplesBtn();
       renderAudioPlayer();
     }
@@ -3276,6 +3516,10 @@
       try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
       if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
       try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      // v1.9: 카드 재생 하이라이트·예문만 듣기 하이라이트도 즉시 정리
+      setPlayingCard(null);
+      examplePlayIndex = null;
+      updateExamplePlayButtons();
       if (was) {
         updatePlayButtons(false);
         const banner = $("nowPlayingBanner");
@@ -3301,10 +3545,14 @@
       const seq = ++playSeq;
       isPlaying = true;
       updatePlayButtons(true);
+      examplePlayIndex = null;
+      updateExamplePlayButtons();
       for (let i = 0; i < words.length; i++) {
         if (seq !== playSeq) return;
         const w = words[i];
         const meta = metas[i] || { globalIndex: i, dayIndex: i };
+        // v1.9: 지금 읽는 단어 카드의 원형 ▷ 버튼 하이라이트
+        setPlayingCard(meta.dayIndex);
         const steps = [{ type: "word", text: w.word, lang: "en" }];
         if (state.settings.includeMeaning && w.meaning) steps.push({ type: "meaning", text: w.meaning, lang: "ko" });
         if (state.settings.includeExample && w.example) {
@@ -3315,6 +3563,8 @@
           if (seq !== playSeq) return;
           const st = steps[s];
           const bannerKind = st.type === "word" ? "word" : (st.type === "meaning" ? "meaning" : "example");
+          // v1.9: 예문을 읽기 시작할 때 해당 카드의 접힌 예문을 자동으로 펼쳐 준다
+          if (st.type === "example" && meta.dayIndex != null) setExampleCardOpen(meta.dayIndex, true);
           showBannerStep(w, bannerKind);
           if (st.type === "word") {
             const matched = findMatchedAudio(w.word, meta.globalIndex, meta.dayIndex);
@@ -3341,6 +3591,7 @@
       }
       if (seq !== playSeq) return;
       isPlaying = false;
+      setPlayingCard(null);
       updatePlayButtons(false);
       const banner = $("nowPlayingBanner");
       if (banner) {
@@ -3349,6 +3600,42 @@
       }
       const m = $("npMeta");
       if (m) m.textContent = "재생 완료";
+    }
+    /* v1.9: 카드 안 작은 원형 ▷ — 그 영어 예문만 즉시 듣기 (Google TTS → speechSynthesis 폴백) */
+    async function playSingleExample(i) {
+      const dayWords = getDayWords(state.day);
+      const w = dayWords[i];
+      if (!w) return;
+      const text = wordExampleText(w);
+      if (!text) return;
+      stopGlobalAudio();
+      if (isPlaying) {
+        stopPlayback();
+      } else {
+        // 다른 '예문만 듣기'가 재생 중이면 즉시 취소
+        playSeq++;
+        if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
+        try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
+        try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      }
+      unlockAudio();
+      const seq = ++playSeq;
+      examplePlayIndex = i;
+      updateExamplePlayButtons();
+      showBannerStep(w, "example");
+      await speakText(text, "en", seq);
+      if (seq !== playSeq) return;
+      examplePlayIndex = null;
+      updateExamplePlayButtons();
+      if (!isPlaying) {
+        const banner = $("nowPlayingBanner");
+        if (banner) {
+          banner.classList.remove("playing", "word-playing", "ko-playing", "ex-playing");
+          banner.classList.add("idle");
+        }
+        const m = $("npMeta");
+        if (m) m.textContent = "재생 완료";
+      }
     }
     function playDayWords() {
       if (isPlaying) { stopPlayback(); return; }
@@ -5396,7 +5683,27 @@
           el.classList.toggle("masked", state.settings.hideMeaning);
         });
       });
+      $("toggleAllExBtn").addEventListener("click", function () {
+        const toggles = document.querySelectorAll("#dayWordsList .word-ex-toggle");
+        if (!toggles.length) return;
+        let allOpen = true;
+        toggles.forEach(function (t) { if (t.getAttribute("aria-expanded") !== "true") allOpen = false; });
+        const open = !allOpen;
+        toggles.forEach(function (t) { setExampleCardOpen(Number(t.dataset.index), open); });
+        updateToggleAllExBtn();
+      });
       $("dayWordsList").addEventListener("click", function (e) {
+        const exToggle = e.target.closest(".word-ex-toggle");
+        if (exToggle) {
+          const i = Number(exToggle.dataset.index);
+          setExampleCardOpen(i, exToggle.getAttribute("aria-expanded") !== "true");
+          return;
+        }
+        const exPlay = e.target.closest(".word-ex-play");
+        if (exPlay) {
+          playSingleExample(Number(exPlay.dataset.index));
+          return;
+        }
         const starBtn = e.target.closest(".star-btn");
         if (starBtn) {
           const i = Number(starBtn.dataset.index);
