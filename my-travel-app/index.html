@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나만의 해외여행 · 실시간 통역</title>
 <meta name="description" content="해외여행 일정·실시간 통역·준비물 체크리스트·가계부를 한 곳에서 관리하는 무료 여행 PWA. 모든 데이터는 이 기기에만 저장됩니다.">
@@ -2040,7 +2041,9 @@ let micRestartTimer = null;     // v3.5: 80ms delay before automatically continu
 const MIC_MAX_LISTEN_MS = 45000; // v3.5: safety cap — auto-stop + translate the accumulated sentence if ■ 멈춤 is forgotten
 const MIC_STOP_GRACE_MS = 1800;  // after ■ 멈춤, wait this long for the last phrase's late final onresult
 const MIC_ABORT_FALLBACK_MS = 2500; // call abort() only as a last resort when onend never arrives
-const MIC_RESTART_DELAY_MS = 80; // v3.5: auto-continue listening 80ms after a spontaneous onend
+const MIC_RESTART_DELAY_MS = 80; // v3.5 Android: auto-continue listening 80ms after a spontaneous onend
+const MIC_IOS_RESTART_DELAY_MS = 350; // v3.6 iOS: 80ms 재시작은 aborted 무한 반복 → 350ms 뒤에만 이어 듣기
+const MIC_IOS_MAX_RESTARTS = 2; // v3.6 iOS: 실제 텍스트가 들어온 세션만 최대 2회 자동 이어 듣기
 try { micAutoSpeak = localStorage.getItem("my_travel_auto_speak") !== "0"; } catch (_) { micAutoSpeak = true; }
 function isAndroidUA() {
   try { return /Android/i.test(navigator.userAgent || ""); } catch (_) { return false; }
@@ -2297,35 +2300,226 @@ function addRecentTranslation(item) {
   if (STATE.recentTranslations.length > 10) STATE.recentTranslations = STATE.recentTranslations.slice(0, 10);
   saveState();
 }
+/* ---- v3.6: iOS Safari TTS 자동 언락 + Google TTS <audio> ---- */
+// (1) speechSynthesis 언락: 아이폰 Safari는 "사용자 탭 → 클릭 이벤트 동기 구간"에서
+// speechSynthesis.speak()가 한 번 성공해야 그 뒤의 발화(특히 번역이 끝난 뒤 비동기로 도는 자동 읽기)가
+// 열린다. 그래서 마이크 시작·■ 멈춤·빠른 말 칩·번역·🔊 듣기 같은 모든 탭에서 cancel() + 무음 발화
+// (volume 0) + resume()을 1회 불러 잠금을 풀어 둔다. alreadyUnlocked 여부와 무관하게(백그라운드 복귀
+// 후에도 다시 잠기므로) 탭마다 가볍게 1회 호출하고, 실제로 들리는 발화 직전에는 cancel() 뒤
+// 동기적으로 speak(u)한다(iOS는 setTimeout 안에서 부른 speak를 막는다).
+// (2) Google TTS <audio>: 아이폰은 일본어 음성팩(Kyoko)이 없거나 SpeechRecognition 직후 오디오 세션이
+// 잠겨 speechSynthesis가 완전 무음이 되는 경우가 있어, iOS(isIOSUA())에서는 Google TTS <audio>를
+// 1순위로 재생하고 실패(재생 거부·오류)하면 즉시 speechSynthesis로 폴백한다.
+// translate.google.com/translate_tts는 Referer 헤더가 있으면 404를 주므로 <head>에
+// <meta name="referrer" content="no-referrer"> 를 두어 Referer 없이 요청한다.
+let alreadyUnlocked = false;
+const TTS_SILENT_HINT = "소리가 안 들리면 아이폰 왼쪽 무음 스위치를 해제하고 음량을 높여 주세요";
+const TTS_SILENT_WAV = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+let ttsAudio = null;          // 공유 <audio> — iOS Google TTS 1순위 재생
+let ttsAudioToken = 0;        // 이전 재생 콜백 무시용 세대 토큰
+let ttsAudioChunks = [];
+let ttsAudioIndex = 0;
+
+function isIOSUA() {
+  try {
+    const ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua)) return true;
+    return /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1; // iPadOS 데스크톱 모드
+  } catch (_) { return false; }
+}
+function getTTSAudio() {
+  if (ttsAudio) return ttsAudio;
+  try {
+    const a = new Audio();
+    a.preload = "auto";
+    a.volume = 1;
+    try { a.setAttribute("playsinline", ""); } catch (_) {}
+    ttsAudio = a;
+    return a;
+  } catch (_) { return null; }
+}
+function stopTTSAudio() {
+  ttsAudioToken++;
+  if (ttsAudio) {
+    try { ttsAudio.onerror = null; ttsAudio.onended = null; } catch (_) {}
+    try { ttsAudio.pause(); } catch (_) {}
+  }
+}
+function unlockTTS() {
+  let ok = false;
+  if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      u.rate = 2;
+      synth.speak(u);
+      synth.resume();
+      alreadyUnlocked = true;
+      ok = true;
+    } catch (_) {}
+  }
+  // <audio> 재생도 같은 탭(사용자 제스처) 안에서 미리 열어 둔다 → 번역 뒤 자동 읽기도 재생 가능.
+  try {
+    const a = getTTSAudio();
+    if (a) {
+      const cur = String(a.src || "");
+      const isSilentSrc = cur.indexOf("data:audio/wav") === 0;
+      if (!cur || isSilentSrc) {
+        a.onerror = null;
+        a.src = TTS_SILENT_WAV;
+        const pr = a.play();
+        if (pr && typeof pr.then === "function") {
+          pr.then(() => { try { if (String(a.src || "").indexOf("data:audio/wav") === 0) a.pause(); } catch (_) {} }).catch(() => {});
+        }
+      } else if (!a.paused) {
+        a.pause(); // 실제 TTS 재생 중 새 탭 → 멈춤
+      }
+    }
+  } catch (_) {}
+  return ok;
+}
+// v3.6: voices가 있으면 v.lang.toLowerCase().startsWith(langPrefix) 우선 매칭.
+// 아이폰 Safari의 로컬 음성(Kyoko / Yuna 등)을 우선 고른다.
+function pickTTSVoice(voices, speech) {
+  const list = voices || [];
+  if (!list.length) return null;
+  const want = String(speech || "en-US").toLowerCase().replace(/_/g, "-");
+  const base = want.split("-")[0];
+  const langOf = (v) => String((v && v.lang) || "").toLowerCase().replace(/_/g, "-");
+  let match = list.filter(v => langOf(v).startsWith(want));
+  if (!match.length) match = list.filter(v => { const l = langOf(v); return l === base || l.startsWith(base + "-"); });
+  if (!match.length) return null;
+  const preferred = {
+    ja: ["kyoko", "otoya"], ko: ["yuna", "sora"], en: ["samantha"],
+    zh: ["tingting", "meijia"], fr: ["thomas", "amelie"], es: ["monica"],
+    de: ["anna"], it: ["alice"], pt: ["luciana"], ru: ["milena"],
+    th: ["kanya"], vi: ["linh"], id: ["damayanti"], ar: ["maged"], hi: ["lekha"], tr: ["filiz"],
+  };
+  const prefNames = preferred[base] || [];
+  const nameOf = (v) => String((v && (v.name || v.voiceURI)) || "").toLowerCase();
+  const hasPrefName = (v) => prefNames.some(n => nameOf(v).indexOf(n) >= 0);
+  const isLocal = (v) => !!v && v.localService !== false && !/google|microsoft|network|online|remote/i.test(nameOf(v));
+  // 1) Kyoko / Yuna 같은 로컬 음성  2) localService === true  3) 기타 로컬  4) 이름 우선  5) 첫 매칭
+  return match.find(v => hasPrefName(v) && isLocal(v))
+    || match.find(v => v && v.localService === true)
+    || match.find(isLocal)
+    || match.find(hasPrefName)
+    || match[0];
+}
+function googleTTSCode(speech) {
+  const s = String(speech || "en-US");
+  if (/^zh-(cn|tw)$/i.test(s)) return s; // zh-CN / zh-TW
+  return s.split("-")[0].toLowerCase();
+}
+function googleTTSUrl(text, speech) {
+  const q = String(text || "").trim();
+  if (!q) return "";
+  return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + encodeURIComponent(googleTTSCode(speech)) + "&q=" + encodeURIComponent(q);
+}
+function splitTTSChunks(text, maxLen) {
+  maxLen = maxLen || 180; // Google TTS 한 번에 약 200자 제한
+  let rest = String(text || "").replace(/\s+/g, " ").trim();
+  const out = [];
+  while (rest.length > maxLen) {
+    let cut = -1;
+    for (const sep of ["。", "！", "？", ".", "!", "?", "，", ",", " ", "\n"]) {
+      const i = rest.lastIndexOf(sep, maxLen);
+      if (i > cut) cut = i;
+    }
+    if (cut < Math.floor(maxLen * 0.4)) cut = maxLen - 1;
+    out.push(rest.slice(0, cut + 1).trim());
+    rest = rest.slice(cut + 1).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+// v3.6: iOS 1순위 — Google TTS <audio> 재생. 실패(재생 거부·오류)하면 즉시 speechSynthesis로 폴백.
+function trySpeakWithGoogleTTS(text, bcp47, meta, opts) {
+  if (!isIOSUA() || typeof Audio === "undefined") return false;
+  const chunks = splitTTSChunks(text);
+  if (!chunks.length) return false;
+  const a = getTTSAudio();
+  if (!a) return false;
+  try {
+    stopTTSAudio();
+    const token = ++ttsAudioToken;
+    ttsAudioChunks = chunks;
+    ttsAudioIndex = 0;
+    let done = false;
+    const fail = () => {
+      if (done || token !== ttsAudioToken) return;
+      done = true;
+      try { a.onerror = null; a.onended = null; } catch (_) {}
+      try { a.pause(); } catch (_) {}
+      speakWithSynth(text, bcp47, meta, opts);
+    };
+    const playChunk = () => {
+      if (done || token !== ttsAudioToken) return;
+      const q = ttsAudioChunks[ttsAudioIndex] || "";
+      if (!q) return;
+      try {
+        a.onerror = () => fail();
+        a.onended = () => {
+          if (done || token !== ttsAudioToken) return;
+          ttsAudioIndex++;
+          if (ttsAudioIndex < ttsAudioChunks.length) playChunk();
+        };
+        a.src = googleTTSUrl(q, bcp47);
+        const pr = a.play();
+        if (pr && typeof pr.then === "function") pr.catch(() => fail());
+      } catch (_) { fail(); }
+    };
+    playChunk();
+    return true;
+  } catch (_) { return false; }
+}
+// v3.6: speechSynthesis 발화 (iOS에서는 <audio> 실패 시 폴백, 그 외 기기에서는 1순위)
+function speakWithSynth(text, bcp47, meta, opts) {
+  const synth = window.speechSynthesis;
+  try {
+    let voices = [];
+    try { voices = synth.getVoices() || []; } catch (_) {}
+    // v3.6: voices가 비어 있으면(getVoices().length === 0) 기다리지 않고 u.lang(BCP-47)만으로 즉시 발화.
+    // voices가 있으면 startsWith(langPrefix) 우선 매칭(iPhone Kyoko / Yuna 등 로컬 음성 우선).
+    const match = voices.length ? pickTTSVoice(voices, bcp47) : null;
+    synth.cancel(); // 이전 발화 정리 — 50ms 대기 없이 곧바로 같은 동기 구간에서 speak(u)
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = bcp47;
+    u.rate = 1.0;
+    if (match) u.voice = match;
+    u.onerror = (ev) => {
+      if (opts.silent) return;
+      const code = String((ev && ev.error) || "");
+      if (code === "canceled" || code === "interrupted") return; // 새 탭으로 대체된 것 — 오류 아님
+      toast(TTS_SILENT_HINT);
+    };
+    if (synth.paused === true) { try { synth.resume(); } catch (_) {} }
+    synth.speak(u);
+    if (!opts.silent) toast((meta.lang_name || "현지어") + " 음성으로 들려 드려요.");
+  } catch (_) {
+    if (!opts.silent) toast(TTS_SILENT_HINT);
+  }
+}
 function speakTranslated(text, langCode, opts) {
   opts = opts || {};
   if (!text) return;
   const meta = langCode === "ko" ? { lang_name: "한국어", speech: "ko-KR" } : langMeta(langCode);
+  const bcp47 = meta.speech || "en-US";
+  if (isIOSUA() && typeof Audio !== "undefined") {
+    // v3.6: 아이폰 Safari는 Google TTS <audio> 1순위 (일본어 음성팩이 없어도 소리 나고 훨씬 큼).
+    // 실패하면 trySpeakWithGoogleTTS 안에서 즉시 speechSynthesis로 폴백한다.
+    if (trySpeakWithGoogleTTS(text, bcp47, meta, opts)) {
+      if (!opts.silent) toast((meta.lang_name || "현지어") + " 음성으로 들려 드려요.");
+      return;
+    }
+  }
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
     if (!opts.silent) toast("이 기기·브라우저는 음성 듣기(speechSynthesis)를 지원하지 않아요.");
     return;
   }
-  try {
-    let voices = [];
-    try { voices = window.speechSynthesis.getVoices() || []; } catch (_) {}
-    const want = String(meta.speech || "en-US").toLowerCase();
-    const base = want.split("-")[0];
-    const match = voices.find(v => String(v.lang || "").toLowerCase() === want) || voices.find(v => String(v.lang || "").toLowerCase().indexOf(base) === 0);
-    if (voices.length > 0 && !match) {
-      toast("이 기기에는 " + (meta.lang_name || "해당 언어") + " 음성이 설치되어 있지 않아요.");
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = meta.speech || "en-US";
-    u.rate = 1.0;
-    if (match) u.voice = match;
-    u.onerror = () => { if (!opts.silent) toast((meta.lang_name || "현지어") + " 음성 재생을 지원하지 않는 기기예요."); };
-    window.speechSynthesis.speak(u);
-    if (!opts.silent) toast((meta.lang_name || "현지어") + " 음성으로 들려 드려요.");
-  } catch (_) {
-    if (!opts.silent) toast("음성 듣기를 지원하지 않아요.");
-  }
+  speakWithSynth(text, bcp47, meta, opts);
 }
 
 /* ---- microphone conversation state machine ---- */
@@ -2460,6 +2654,8 @@ function addMicTurnFromTranslation(orig, trans, srcLang, dstLang, engine, who) {
   return turn;
 }
 function startMic(mode) {
+  // v3.6: 시작 / ■ 멈춤 탭 — 사용자 클릭 동기 구간에서 iOS 오디오 잠금을 풀어 둔다
+  unlockTTS();
   if (micState === "translating") return;
   if (micState === "listening" && micMode === mode) { stopMic(); return; }
   // A new start() is the only moment a prior run is invalidated: detach its handlers
@@ -2496,9 +2692,13 @@ function startMic(mode) {
   }
   const info = micLangInfo(mode);
   micDiagLang = info.sr;
-  // v3.5: Android Chrome stays stable with continuous = true; iOS Safari keeps
-  // continuous = false and is kept going by the 80ms auto-restart below.
-  const useContinuous = isAndroidUA();
+  // v3.5 Android Chrome stays stable with continuous = true + 80ms auto-restart.
+  // v3.6 iOS Safari: continuous = false, and onend auto-continue ONLY when the session
+  // actually received text — at most 2 times, 350ms later (80ms restart caused an aborted loop).
+  const isAndroid = isAndroidUA();
+  const useContinuous = isAndroid;
+  let iosContinueCount = 0;   // v3.6 iOS: 자동 이어 듣기 횟수 (최대 MIC_IOS_MAX_RESTARTS)
+  let sessionHadText = false; // v3.6 iOS: 이번 인식 세션에 실제 텍스트가 들어왔는지
 
   let runDone = false;        // the whole listen run produced its outcome; ignore further events
   let runErrored = false;     // a fatal error (permission / audio-capture / language / network) ended the run
@@ -2600,6 +2800,39 @@ function startMic(mode) {
       : micErrorNotice(lastErrorCode, info.sr);
     renderPhrases();
   };
+  // v3.6 iOS: an active recognition session ended on its own (onend) OR with no-speech/aborted.
+  //  - sessionHadText === true → fold the text and auto-continue at most 2 times, 350ms later
+  //  - no text at all → stop immediately (diag keeps '오류: <code>'); if accumulated text exists, translate it once
+  const iosEndSession = (S) => {
+    if (runDone || runErrored || session !== micSession || S !== cur) return;
+    S.endReceived = true;
+    if (S.abortTimer) { micClearAbortTimer(S.abortTimer); S.abortTimer = null; }
+    micRemoveOpenRec(S.rec);
+    micDetachRec(S.rec);
+    if (micRec === S.rec) micRec = null;
+    foldCurrent();
+    const whole = (micAccumulatedText || "").trim();
+    micInterim = whole;
+    cur = null;
+    if (sessionHadText && iosContinueCount < MIC_IOS_MAX_RESTARTS) {
+      iosContinueCount++;
+      setMicDiag("이어 듣는 중…");
+      micClearRestart();
+      micRestartTimer = setTimeout(() => {
+        micRestartTimer = null;
+        if (session !== micSession || runDone || runErrored || userStopped) return;
+        spawnSession();
+      }, MIC_IOS_RESTART_DELAY_MS);
+      renderPhrases();
+      return;
+    }
+    if (whole) { finishRun(); return; }
+    // 텍스트도 없이 aborted/no-speech(또는 그냥 종료)로 끊김 → 바로 중단 + 진단 줄에 실제 코드 표시
+    const notice = lastErrorCode === "no-speech"
+      ? "음성이 들리지 않았어요. 버튼을 다시 누르고 말씀해 주세요."
+      : micErrorNotice(lastErrorCode, info.sr);
+    endRun({ notice, diag: lastErrorCode ? "오류: " + lastErrorCode : "종료" });
+  };
   // ■ 멈춤 (or the 45s safety cap): release the UI at once, stop the active recognizer,
   // and wait up to 1.8s for the last phrase's late onresult before translating ONCE.
   const stopRun = () => {
@@ -2657,6 +2890,7 @@ function startMic(mode) {
     recSerial++;
     const S = { rec, serial: recSerial, finalText: "", interimRest: "", stopped: false, endReceived: false, errored: false, lastErrorCode: "", abortTimer: null };
     cur = S;
+    sessionHadText = false; // v3.6 iOS: 새 인식 세션 — 이 세션에서 실제 텍스트가 들어왔는지 추적
     rec.lang = info.sr;
     rec.continuous = useContinuous;
     rec.interimResults = true;
@@ -2695,6 +2929,7 @@ function startMic(mode) {
       } catch (_) {}
       S.finalText = fin;
       S.interimRest = inter;
+      if (fin || inter) sessionHadText = true; // v3.6 iOS: 실제 텍스트가 들어온 세션만 이어 듣기 허용
       const whole = liveText();
       micInterim = whole;
       if (whole) {
@@ -2709,9 +2944,18 @@ function startMic(mode) {
       const code = (ev && ev.error) || "";
       if (code) { lastErrorCode = code; S.lastErrorCode = code; setMicDiag("오류: " + code); }
       if (userStopped) return; // late errors during the 1.8s grace are ignored; the grace timer finishes the run
-      // v3.5: a short pause / silence between phrases is not an error — keep listening quietly.
-      if (code === "no-speech" || code === "aborted") {
-        if (code === "no-speech") setMicDiag("계속 듣는 중…");
+      if (isAndroid) {
+        // v3.5 Android: a short pause / silence between phrases is not an error — keep listening quietly.
+        if (code === "no-speech" || code === "aborted") {
+          if (code === "no-speech") setMicDiag("계속 듣는 중…");
+          return;
+        }
+      } else if (code === "no-speech" || code === "aborted") {
+        // v3.6 iOS: never swallow aborted/no-speech — the real code stays on the diag line
+        // (set above as '오류: <code>'). End this session now: continue only if this session
+        // actually received text (max 2 times, 350ms later); otherwise stop immediately and
+        // translate the accumulated text if there is any. No 80ms restart loop.
+        iosEndSession(S);
         return;
       }
       if (code === "not-allowed" || code === "service-not-allowed") {
@@ -2743,21 +2987,27 @@ function startMic(mode) {
         finishRun();
         return;
       }
-      // v3.5: the browser ended this recognition session on its own (short pause, silence
-      // timeout, no-speech…). Never translate yet: fold the text and automatically continue
-      // listening with a fresh session 80ms later, keeping the red ■ 멈춤 UI as it is.
-      foldCurrent();
-      const whole = liveText();
-      micInterim = whole;
-      cur = null;
-      setMicDiag("이어 듣는 중…");
-      micClearRestart();
-      micRestartTimer = setTimeout(() => {
-        micRestartTimer = null;
-        if (session !== micSession || runDone || runErrored || userStopped) return;
-        spawnSession();
-      }, MIC_RESTART_DELAY_MS);
-      renderPhrases();
+      if (isAndroid) {
+        // v3.5 Android: browser ended this session on its own (short pause, silence timeout…).
+        // Never translate yet: fold the text and continue listening with a fresh session 80ms later,
+        // keeping the red ■ 멈춤 UI as it is.
+        foldCurrent();
+        const whole = liveText();
+        micInterim = whole;
+        cur = null;
+        setMicDiag("이어 듣는 중…");
+        micClearRestart();
+        micRestartTimer = setTimeout(() => {
+          micRestartTimer = null;
+          if (session !== micSession || runDone || runErrored || userStopped) return;
+          spawnSession();
+        }, MIC_RESTART_DELAY_MS);
+        renderPhrases();
+        return;
+      }
+      // v3.6 iOS: auto-continue ONLY when this session received text (sessionHadText), max 2 times,
+      // 350ms later. Without text → stop immediately (no 80ms aborted loop).
+      iosEndSession(S);
     };
 
     micRec = rec;
@@ -2854,6 +3104,7 @@ async function translateMicTurn(text, mode, session) {
   }
 }
 function toggleMicAutoSpeak() {
+  unlockTTS(); // v3.6: 자동 읽기 버튼 탭 — 사용자 클릭 동기 구간
   micAutoSpeak = !micAutoSpeak;
   try { localStorage.setItem("my_travel_auto_speak", micAutoSpeak ? "1" : "0"); } catch (_) {}
   renderPhrases();
@@ -2862,6 +3113,7 @@ function toggleMicAutoSpeak() {
 function replayMicTurn(i) {
   const t = STATE.micTurns[i];
   if (!t) return;
+  unlockTTS(); // v3.6: 🔊 듣기 탭 — 사용자 클릭 동기 구간에서 언락 후 곧바로 발화
   speakTranslated(t.trans, t.dstLang);
 }
 function clearMicTurns() {
@@ -2872,6 +3124,7 @@ function clearMicTurns() {
 }
 
 async function tapQuickPhrase(idx) {
+  unlockTTS(); // v3.6: 빠른 말 칩 탭 — 사용자 클릭 동기 구간
   const p = PHRASEBOOK.find(x => x.pid === QUICK_IDS[idx]);
   if (!p || trQuickIdx !== null) return;
   const seq = ++translateSeq;   // v3.4: generation token
@@ -2931,6 +3184,7 @@ function clearTrInput() {
 }
 
 async function doTranslate() {
+  unlockTTS(); // v3.6: 번역 버튼 탭 — 사용자 클릭 동기 구간
   const inputEl = document.getElementById("trInput");
   const text = (inputEl ? inputEl.value : trInputText || "").trim();
   trInputText = text;
@@ -3271,6 +3525,7 @@ function renderPhrases() {
     if (trResult && trResult.translated) copyText(trResult.translated, "번역문");
   });
   document.getElementById("trSpeakBtn")?.addEventListener("click", () => {
+    unlockTTS(); // v3.6: 🔊 듣기 탭 — cancel() → (무음 언락) → speakTranslated()가 곧바로 동기 speak()
     if (trResult && trResult.translated) speakTranslated(trResult.translated, trResult.target);
   });
   document.getElementById("trBigBtn")?.addEventListener("click", () => openBigTr(false));
@@ -4039,6 +4294,7 @@ function bindStaticEvents() {
   document.getElementById("bigTrCloseBtn")?.addEventListener("click", closeBigTr);
   document.getElementById("bigTrFlipBtn")?.addEventListener("click", toggleBigTrFlip);
   document.getElementById("bigTrSpeakBtn")?.addEventListener("click", () => {
+    unlockTTS(); // v3.6: 🔊 다시 듣기 탭 — 사용자 클릭 동기 구간
     if (trResult && trResult.translated) speakTranslated(trResult.translated, trResult.target);
   });
   /* v3.4: 홈 화면 앱 설치 안내 배너·모달 */
