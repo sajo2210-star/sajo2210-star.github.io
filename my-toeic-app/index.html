@@ -1143,6 +1143,42 @@
     .read-sentence-item.current { background: var(--blue-bg); box-shadow: inset 3px 0 0 var(--blue); font-weight: 800; }
     .read-sentence-num { flex-shrink: 0; min-width: 18px; font-size: 11px; font-weight: 800; color: var(--blue); padding-top: 2px; }
     .read-sentence-text { min-width: 0; overflow-wrap: anywhere; }
+    /* ===== v1.11: 정답지 PDF 자동 매칭 — 초록 정답 배지 + 채운 정답 단어 밑줄 강조 + 복습 노트 저장 ===== */
+    .read-ans-badge {
+      display: inline-flex; align-items: center; vertical-align: baseline;
+      margin: 0 6px 2px 0; padding: 2px 10px 3px; border-radius: 999px;
+      border: 1.5px solid #16803C; background: #E7F5EC; color: #0E5F2C;
+      font-size: 12.5px; font-weight: 800; line-height: 1.35; white-space: nowrap;
+    }
+    .read-ans-word {
+      color: #0E5F2C; font-weight: 900; background: #E7F5EC; border-radius: 4px; padding: 0 2px;
+      text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 4px; text-decoration-color: #16803C;
+    }
+    @media (prefers-color-scheme: dark) {
+      .read-ans-badge { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+      .read-ans-word { color: #86EFAC; background: rgba(74, 222, 128, 0.14); text-decoration-color: #4ADE80; }
+    }
+    .read-sentence-ans {
+      display: inline-block; margin-bottom: 3px; padding: 1px 8px; border-radius: 999px;
+      border: 1px solid #16803C; background: #E7F5EC; color: #0E5F2C;
+      font-size: 10.5px; font-weight: 800; line-height: 1.4; white-space: nowrap;
+    }
+    @media (prefers-color-scheme: dark) {
+      .read-sentence-ans { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+    }
+    .read-caption-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-width: 0; }
+    .read-note-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 38px; padding: 0 14px; border: 1.5px solid #16803C; border-radius: 999px;
+      background: #E7F5EC; color: #0E5F2C; font-size: 12.5px; font-weight: 800;
+      line-height: 1.2; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .read-note-btn:active { transform: scale(0.97); }
+    @media (prefers-color-scheme: dark) {
+      .read-note-btn { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+    }
+    .read-note-hint { font-size: 11.5px; font-weight: 600; color: var(--quiet); line-height: 1.4; min-width: 0; flex: 1 1 120px; }
 
     /* ===== Settings ===== */
     .settings-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -1558,6 +1594,10 @@
           </div>
           <div class="read-caption-sentence" id="bookReadSentence"></div>
           <div class="read-caption-ko hidden" id="bookReadKo" lang="ko" data-ko-state="hidden"></div>
+          <div class="read-caption-foot hidden" id="bookReadFoot">
+            <button type="button" class="read-note-btn" id="bookReadNoteBtn">+ 복습 노트</button>
+            <span class="read-note-hint" id="bookReadNoteHint">지금 읽는 문장을 복습 노트에 저장해요</span>
+          </div>
           <details class="read-sentence-list-wrap" id="bookReadListWrap">
             <summary id="bookReadListSummary">이 쪽 문장 목록</summary>
             <ol class="read-sentence-list" id="bookReadSentenceList"></ol>
@@ -1988,7 +2028,14 @@
     const bookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
     // v1.5: 교재 보기 '이 쪽 읽어주기' 상태 (자막 카드·문장 목록·공용 <audio> 재사용)
     // v1.7: ocrActive·ocrPct — 스캔 이미지 쪽 OCR(Tesseract.js) 진행 상태
-    const bookRead = { playing: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false, ocrActive: false, ocrPct: null };
+    // v1.11: ansMeta = bookRead.sentences와 같은 길이의 배열 — 정답 매칭 문항이면 { qNum, choice, word, range } 아니면 null
+    const bookRead = { playing: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false, ocrActive: false, ocrPct: null, ansMeta: [], answerInfo: null };
+    // v1.11: 정답지 PDF 문항별 정답 맵 — 메모리 + localStorage 경량 캐시(정답지 교체·삭제 시 초기화)
+    const ANSWER_KEY_CACHE_KEY = "my_toeic_answer_key_map_v1";
+    const ANSWER_KEY_MAX_PAGES = 80;
+    let answerKeyState = null;
+    let answerKeyLoading = null;
+    const bookReadAnswerNearCache = new Map();
     let bookReadSeq = 0;
     let bookReadReq = 0;
     let bookReadPrefetch = null;
@@ -4656,7 +4703,7 @@
         } catch (e) { pdfDocs[which] = null; }
         await idbPut("pdfs", rec);
         pdfRecords[which] = rec;
-        if (which === "book") { stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++; bookSentenceIndex = null; bookSentenceIndexLoading = null; } else { answerState.page = 1; answerState.renderToken++; answerSentenceIndex = null; answerSentenceIndexLoading = null; }
+        if (which === "book") { stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++; bookSentenceIndex = null; bookSentenceIndexLoading = null; } else { answerState.page = 1; answerState.renderToken++; answerSentenceIndex = null; answerSentenceIndexLoading = null; clearAnswerKeyMapCache(); resetBookReadForAnswerChange(); }
         renderHome();
         renderSettings();
         updateBookLabels();
@@ -4682,11 +4729,25 @@
         answerState.page = 1; answerState.renderToken++;
         answerSentenceIndex = null; answerSentenceIndexLoading = null;
         try { localStorage.removeItem(ANSWER_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
+        clearAnswerKeyMapCache();
+        resetBookReadForAnswerChange();
       }
       renderHome();
       renderSettings();
       renderBookTab(false);
       toast(which === "book" ? "교재 PDF를 삭제했어요." : "정답지 PDF를 삭제했어요.");
+    }
+    // v1.11: 정답지 PDF가 바뀌 · 지우면 다음에 읽을 때 정답을 다시 매칭하도록 페이지 준비 상태만 초기화
+    function resetBookReadForAnswerChange() {
+      if (bookRead.playing || bookRead.loading) return;
+      bookRead.ready = false;
+      bookRead.ansMeta = [];
+      bookRead.answerInfo = null;
+      bookReadAnswerNearCache.clear();
+      if (currentTab === "book" && pdfRecords.book) {
+        updateReadHintDefault();
+        prepareBookReadPage(bookState.page);
+      }
     }
     function renderBookTab(doRender) {
       const has = !!pdfRecords.book;
@@ -5003,12 +5064,513 @@
     }
     async function extractBookPageText(pageNum) {
       const rec = pdfRecords.book;
-      if (!rec) return { sentences: [], charCount: 0, lines: [], lang: "en" };
+      if (!rec) return { sentences: [], charCount: 0, lines: [], lang: "en", meta: [], answerInfo: null };
       const lib = await ensurePdfJs();
       if (!pdfDocs.book) pdfDocs.book = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
       const page = await pdfDocs.book.getPage(pageNum);
       const tc = await page.getTextContent();
-      return buildReadableSentencesFromTextContent(tc);
+      const base = buildReadableSentencesFromTextContent(tc);
+      try { return await attachBookReadAnswers(base, pageNum); }
+      catch (e) { return Object.assign({}, base, { meta: (base.sentences || []).map(function () { return null; }), answerInfo: null }); }
+    }
+
+    /* ===== v1.11: 정답지 PDF 문항별 정답 맵(buildAnswerKeyMap) + 교재 빈칸 완성 문장·정답 배지·밑줄 강조 =====
+       - 100% 클라이언트: 기기에 올린 정답지 PDF(pdf.js 텍스트)만 읽어 TEST N → 문항 번호 → { choice, word? } 맵을 만든다.
+       - 메모리 + localStorage 경량 캐시(정답지 교체·삭제 시 초기화).
+       - 교재 쪽에서 "번호 + 빈칸 + 보기 (A)~(D)" 문항을 찾아 정답 단어를 빈칸에 채운 완성 문장을 읽고 번역한다.
+       - 정답지가 없거나 매칭되는 번호가 없으면 기존(v1.8~v1.10) 일반 문장 읽기 그대로. */
+    function answerKeyRecordKey(rec) {
+      if (!rec) return "";
+      return String(rec.name || "") + "|" + String(rec.size || 0) + "|" + String(rec.updatedAt || 0);
+    }
+    function clearAnswerKeyMapCache() {
+      answerKeyState = null;
+      answerKeyLoading = null;
+      bookReadAnswerNearCache.clear();
+      try { localStorage.removeItem(ANSWER_KEY_CACHE_KEY); } catch (e) { /* 무시 */ }
+    }
+    function readStoredAnswerKeyMap(key) {
+      try {
+        const raw = JSON.parse(localStorage.getItem(ANSWER_KEY_CACHE_KEY) || "null");
+        if (!raw || raw.key !== key || !raw.map || typeof raw.map !== "object") return null;
+        const out = {
+          key: key,
+          map: {
+            default: (raw.map.default && typeof raw.map.default === "object") ? raw.map.default : {},
+            tests: (raw.map.tests && typeof raw.map.tests === "object") ? raw.map.tests : {}
+          },
+          hasTests: !!raw.hasTests,
+          testNums: Array.isArray(raw.testNums) ? raw.testNums : [],
+          total: Number(raw.total) || 0,
+          source: "localStorage",
+          savedAt: Number(raw.savedAt) || 0
+        };
+        if (!out.total) return null;
+        return out;
+      } catch (e) { return null; }
+    }
+    function storeAnswerKeyMap(stateObj) {
+      if (!stateObj || !stateObj.map) return;
+      try {
+        localStorage.setItem(ANSWER_KEY_CACHE_KEY, JSON.stringify({
+          key: stateObj.key, map: stateObj.map, hasTests: !!stateObj.hasTests,
+          testNums: stateObj.testNums || [], total: stateObj.total || 0, savedAt: stateObj.savedAt || Date.now()
+        }));
+      } catch (e) { /* 저장 공간 부족 등은 무시 — 메모리 캐시만 사용 */ }
+    }
+    // pdf.js TextContent → 줄 목록 { text, x, y } (y는 PDF 좌표: 위로 갈수록 큼)
+    function extractAnswerKeyTextLines(tc) {
+      const items = (tc && Array.isArray(tc.items)) ? tc.items : [];
+      const lines = [];
+      let cur = null;
+      const flush = function () {
+        if (!cur) return;
+        const t = cur.text.replace(/\s+/g, " ").trim();
+        if (t) lines.push({ text: t, x: cur.x, y: cur.y });
+        cur = null;
+      };
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!it || typeof it.str !== "string") continue;
+        const raw = it.str;
+        let x = null, y = null;
+        if (Array.isArray(it.transform) && it.transform.length >= 6) {
+          const xx = Number(it.transform[4]), yy = Number(it.transform[5]);
+          if (isFinite(xx)) x = xx;
+          if (isFinite(yy)) y = yy;
+        }
+        if (!raw.trim()) { if (it.hasEOL) flush(); continue; }
+        if (cur && y !== null && cur.y !== null && Math.abs(y - cur.y) > 3) flush();
+        if (!cur) cur = { text: "", x: (x === null ? 0 : x), y: (y === null ? 0 : y) };
+        const str = raw.replace(/\s+/g, " ");
+        const needSpace = cur.text && !/\s$/.test(cur.text) && !/^\s/.test(str) && !/^[,.;:!?)\]}%]/.test(str) && !/[([\{\u201C\u2018]$/.test(cur.text);
+        cur.text += (needSpace ? " " : "") + str;
+        if (it.hasEOL) flush();
+      }
+      flush();
+      return lines;
+    }
+    // "TEST 1" · "Test 01" · "기출 TEST 1" · "테스트 1" 같은 회차 머리글
+    function matchAnswerTestHeader(text) {
+      const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      if (!t || t.length > 48) return null;
+      let m = t.match(/^(?:(?:기출|실전|모의|정답|해설|답안|답지|ANSWER|ANSWERS|KEY|READING|LISTENING|PRACTICE|ACTUAL|MINI|FULL|TOEIC|RC|LC|VOL\.?\s*\d+)\s*[-–—:·]?\s*){0,4}TEST\s*0*(\d{1,2})(?:\b|$)/i);
+      if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 60) return n; }
+      m = t.match(/^(?:기출\s*|실전\s*|모의\s*)?테스트\s*0*(\d{1,2})(?:\b|$)/);
+      if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 60) return n; }
+      return null;
+    }
+    function cleanAnswerKeyWord(tail) {
+      let s = String(tail == null ? "" : tail).replace(/[\t|]+/g, " ").replace(/\s+/g, " ").trim();
+      if (!s) return "";
+      s = s.replace(/^[-–—:·]+\s*/, "").trim();
+      if (!s) return "";
+      if (/[\(\)\[\]]/.test(s)) return "";
+      if (/[\uAC00-\uD7A3]/.test(s)) return "";
+      if (!/^[A-Za-z][A-Za-z'’\- ]{0,39}$/.test(s)) return "";
+      s = s.replace(/[\s.,;:]+$/, "").trim();
+      if (!s || s.length > 32 || s.split(/\s+/).length > 4) return "";
+      return s;
+    }
+    // 한 줄에서 "101 (A)" · "101. (B)" · "101 B" · "101번 (C)" · "101 (A) update" · "101-105 (B)" 항목을 모두 찾는다
+    function parseAnswerEntriesFromLine(text) {
+      const s = String(text == null ? "" : text);
+      const found = [];
+      const rangeRe = /(^|[\s,;|/])(\d{1,3})\s*[-~–]\s*(\d{1,3})\s*(?:번\s*)?[.)\]:]?\s*(?:\(\s*([A-Da-d])\s*\)|\[\s*([A-Da-d])\s*\]|([A-Da-d])(?=[\s.,;:|/]|$))/g;
+      let m;
+      while ((m = rangeRe.exec(s)) !== null) {
+        const a = parseInt(m[2], 10), b = parseInt(m[3], 10);
+        const letter = String(m[4] || m[5] || m[6] || "").toUpperCase();
+        if (!letter || !(a >= 1) || !(b >= a) || b - a > 30) continue;
+        found.push({ start: m.index + (m[1] ? m[1].length : 0), end: rangeRe.lastIndex, from: a, to: b, choice: letter });
+      }
+      const singleRe = /(^|[\s,;|/])(\d{1,3})\s*(?:번\s*)?[.)\]:]?\s*(?:\(\s*([A-Da-d])\s*\)|\[\s*([A-Da-d])\s*\]|([A-Da-d])(?=[\s.,;:|/]|$))/g;
+      while ((m = singleRe.exec(s)) !== null) {
+        const q = parseInt(m[2], 10);
+        const letter = String(m[3] || m[4] || m[5] || "").toUpperCase();
+        if (!letter || !(q >= 1)) continue;
+        const st = m.index + (m[1] ? m[1].length : 0);
+        // 범위 항목 안에 걸친 숫자는 건너뛴다
+        if (found.some(function (f) { return st >= f.start && st < f.end; })) continue;
+        found.push({ start: st, end: singleRe.lastIndex, from: q, to: q, choice: letter });
+      }
+      found.sort(function (a, b) { return a.start - b.start; });
+      for (let i = 0; i < found.length; i++) {
+        const f = found[i];
+        const tailEnd = (i + 1 < found.length) ? found[i + 1].start : s.length;
+        f.word = cleanAnswerKeyWord(s.slice(f.end, tailEnd));
+      }
+      return found;
+    }
+    function parseAnswerKeyPages(pagesLines) {
+      const map = { default: {}, tests: {} };
+      let total = 0;
+      let lastTest = null;
+      let hasHeaders = false;
+      for (let pi = 0; pi < pagesLines.length; pi++) {
+        const lines = pagesLines[pi] || [];
+        const headers = [];
+        for (let i = 0; i < lines.length; i++) {
+          const n = matchAnswerTestHeader(lines[i].text);
+          if (n != null) headers.push({ n: n, x: lines[i].x, y: lines[i].y, idx: i });
+        }
+        const headerByIdx = {};
+        headers.forEach(function (h) { headerByIdx[h.idx] = h; });
+        let seqTest = lastTest;
+        for (let i = 0; i < lines.length; i++) {
+          const ln = lines[i];
+          if (headerByIdx[i]) { seqTest = headerByIdx[i].n; lastTest = headerByIdx[i].n; hasHeaders = true; continue; }
+          if (matchAnswerTestHeader(ln.text) != null) continue;
+          const entries = parseAnswerEntriesFromLine(ln.text);
+          if (!entries.length) continue;
+          let testNum = null;
+          if (headers.length) {
+            let best = null, bestCost = Infinity;
+            for (let h = 0; h < headers.length; h++) {
+              const hd = headers[h];
+              if (hd.y >= ln.y - 2) {
+                const cost = (hd.y - ln.y) + 0.2 * Math.abs(hd.x - ln.x);
+                if (cost < bestCost) { bestCost = cost; best = hd; }
+              }
+            }
+            if (best) testNum = best.n;
+          }
+          if (testNum == null) testNum = seqTest;
+          const bucket = (testNum != null) ? (map.tests[testNum] || (map.tests[testNum] = {})) : map.default;
+          for (let e = 0; e < entries.length; e++) {
+            const en = entries[e];
+            for (let q = en.from; q <= en.to; q++) {
+              const qk = String(q);
+              if (!bucket[qk]) { bucket[qk] = { choice: en.choice }; if (en.word) bucket[qk].word = en.word; total++; }
+              else if (en.word && !bucket[qk].word) bucket[qk].word = en.word;
+            }
+          }
+        }
+      }
+      const testNums = Object.keys(map.tests).map(function (k) { return Number(k); }).filter(function (n) { return isFinite(n); }).sort(function (a, b) { return a - b; });
+      return { map: map, hasTests: hasHeaders && testNums.length > 0, testNums: testNums, total: total };
+    }
+    async function buildAnswerKeyMap() {
+      const rec = pdfRecords.answer;
+      if (!rec || !rec.blob) return null;
+      const key = answerKeyRecordKey(rec);
+      if (answerKeyState && answerKeyState.key === key) return answerKeyState;
+      if (answerKeyLoading && answerKeyLoading.key === key) return answerKeyLoading.promise;
+      const cached = readStoredAnswerKeyMap(key);
+      if (cached) { answerKeyState = cached; return cached; }
+      const promise = (async function () {
+        try {
+          const lib = await ensurePdfJs();
+          let doc = pdfDocs.answer;
+          if (!doc) {
+            doc = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
+            pdfDocs.answer = doc;
+          }
+          const numPages = Math.min(doc.numPages || Number(rec.pages) || 0, ANSWER_KEY_MAX_PAGES);
+          const pages = [];
+          for (let p = 1; p <= numPages; p++) {
+            try {
+              const pg = await doc.getPage(p);
+              const tc = await pg.getTextContent();
+              pages.push(extractAnswerKeyTextLines(tc));
+            } catch (e) { pages.push([]); }
+            if (p % 5 === 0) await yieldToUi();
+          }
+          const parsed = parseAnswerKeyPages(pages);
+          const out = { key: key, map: parsed.map, hasTests: parsed.hasTests, testNums: parsed.testNums, total: parsed.total, source: "pdf", savedAt: Date.now() };
+          answerKeyState = out;
+          if (out.total > 0) storeAnswerKeyMap(out);
+          return out;
+        } catch (e) { return null; }
+      })();
+      answerKeyLoading = { key: key, promise: promise };
+      try { return await promise; } finally {
+        if (answerKeyLoading && answerKeyLoading.promise === promise) answerKeyLoading = null;
+      }
+    }
+    function findTestNumberInBookLines(lines) {
+      const arr = Array.isArray(lines) ? lines : [];
+      for (let i = 0; i < arr.length; i++) {
+        const raw = arr[i];
+        const t = String(raw == null ? "" : (typeof raw === "object" ? (raw.text || "") : raw)).replace(/\s+/g, " ").trim();
+        const n = matchAnswerTestHeader(t);
+        if (n != null) return n;
+      }
+      return null;
+    }
+    async function findTestNumberNearBookPage(pageNo) {
+      const rec = pdfRecords.book;
+      const doc = pdfDocs.book;
+      if (!rec || !doc) return null;
+      const cacheKey = answerKeyRecordKey(rec) + "|testnear|" + pageNo;
+      if (bookReadAnswerNearCache.has(cacheKey)) return bookReadAnswerNearCache.get(cacheKey);
+      const total = Number(rec.pages) || doc.numPages || 0;
+      const candidates = [];
+      for (let p = pageNo - 1; p >= Math.max(1, pageNo - 10); p--) candidates.push(p);
+      for (let p = pageNo + 1; p <= Math.min(total || pageNo, pageNo + 3); p++) candidates.push(p);
+      let found = null;
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          const pg = await doc.getPage(candidates[i]);
+          const tc = await pg.getTextContent();
+          const lines = extractAnswerKeyTextLines(tc);
+          for (let j = 0; j < lines.length && j < 16; j++) {
+            const n = matchAnswerTestHeader(lines[j].text);
+            if (n != null) { found = n; break; }
+          }
+        } catch (e) { /* 무시 */ }
+        if (found != null) break;
+        if (i === 3) await yieldToUi();
+      }
+      bookReadAnswerNearCache.set(cacheKey, found);
+      return found;
+    }
+    async function resolveReadTestContext(keyMap, lines, pageNo) {
+      if (!keyMap || !keyMap.hasTests || !keyMap.testNums.length) return { testNum: null, detected: false, fallback: false };
+      let n = findTestNumberInBookLines(lines);
+      let detected = n != null;
+      if (n == null) {
+        try { n = await findTestNumberNearBookPage(pageNo); } catch (e) { n = null; }
+        if (n != null) detected = true;
+      }
+      if (n != null && keyMap.map.tests[String(n)]) return { testNum: n, detected: true, fallback: false };
+      return { testNum: keyMap.testNums[0], detected: detected, fallback: true };
+    }
+    function matchReadQuestionStart(text) {
+      const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      if (!t) return null;
+      let m = t.match(/^(\d{1,3})\s*(?:번\s*)?[.)\]]\s*(.*)$/);
+      if (m && !/^\d/.test(m[2])) return { qNum: parseInt(m[1], 10), rest: m[2] };
+      m = t.match(/^(\d{1,3})\s*번\s*(.*)$/);
+      if (m) return { qNum: parseInt(m[1], 10), rest: m[2] };
+      m = t.match(/^(\d{2,3})\s+(?=[A-Z("“'])(.*)$/);
+      if (m) return { qNum: parseInt(m[1], 10), rest: m[2] };
+      return null;
+    }
+    function parseChoicesFromBlock(blockText) {
+      const text = String(blockText == null ? "" : blockText);
+      const re = /(^|[\s(])(?:\(\s*([A-Da-d])\s*\)|\[\s*([A-Da-d])\s*\]|([A-Da-d])\s*[).])\s*/g;
+      const labels = [];
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const letter = String(m[2] || m[3] || m[4] || "").toUpperCase();
+        if (!letter) continue;
+        const st = m.index + (m[1] ? m[1].length : 0);
+        labels.push({ letter: letter, start: st, end: re.lastIndex });
+        if (re.lastIndex === m.index) re.lastIndex++;
+      }
+      if (labels.length < 2) return null;
+      const choices = {};
+      let firstIndex = -1;
+      for (let i = 0; i < labels.length; i++) {
+        const lb = labels[i];
+        if (choices[lb.letter] != null) continue;
+        const segEnd = (i + 1 < labels.length) ? labels[i + 1].start : text.length;
+        const rawSeg = text.slice(lb.end, segEnd);
+        const nl = rawSeg.indexOf("\n");
+        let seg = (nl >= 0 ? rawSeg.slice(0, nl) : rawSeg).replace(/\s+/g, " ").trim();
+        seg = seg.replace(/^[-–—:·]+\s*/, "").trim();
+        if (!seg) seg = rawSeg.replace(/\s+/g, " ").trim();
+        if (!seg) continue;
+        choices[lb.letter] = seg.slice(0, 60);
+        if (firstIndex < 0 || lb.start < firstIndex) firstIndex = lb.start;
+      }
+      const keys = Object.keys(choices);
+      if (keys.length < 2 || firstIndex < 0) return null;
+      return { choices: choices, firstIndex: firstIndex };
+    }
+    function findReadBlank(text) {
+      const s = String(text == null ? "" : text);
+      const pats = [/_{2,}/, /[-–—―−]{2,}/, /\.{3,}/, /…/, /\(\s{2,}\)/, /\[\s{2,}\]/];
+      let best = null;
+      for (let i = 0; i < pats.length; i++) {
+        const m = pats[i].exec(s);
+        if (m && (!best || m.index < best.index)) best = { index: m.index, length: m[0].length, text: m[0] };
+      }
+      if (!best) {
+        const m = /(^|\s)([—–―−-])(?=\s|$)/.exec(s);
+        if (m) {
+          const idx = m.index + m[1].length;
+          best = { index: idx, length: 1, text: m[2] };
+        }
+      }
+      return best;
+    }
+    function completeReadSentence(stem, blank, word) {
+      const s = String(stem == null ? "" : stem);
+      const w = String(word == null ? "" : word).replace(/\s+/g, " ").trim();
+      if (!blank || !w) return { text: s, range: null };
+      let pre = s.slice(0, blank.index).replace(/\s+/g, " ");
+      let post = s.slice(blank.index + blank.length).replace(/\s+/g, " ");
+      if (pre && !/\s$/.test(pre) && !/[(\["'“‘]$/.test(pre)) pre += " ";
+      if (post && !/^\s/.test(post) && !/^[,.;:!?)\]}”’]/.test(post)) post = " " + post;
+      const lead = (pre.match(/^\s*/) || [""])[0].length;
+      const full = (pre + w + post).replace(/\s+/g, " ");
+      const textOut = full.trim();
+      const start = pre.length - lead;
+      if (textOut.slice(start, start + w.length) !== w) {
+        const idx = textOut.indexOf(w);
+        if (idx >= 0) return { text: textOut, range: [idx, idx + w.length] };
+        return { text: textOut, range: null };
+      }
+      return { text: textOut, range: [start, start + w.length] };
+    }
+    function parseBookQuestionsFromLines(lines) {
+      const arr = Array.isArray(lines) ? lines : [];
+      const starts = [];
+      for (let i = 0; i < arr.length; i++) {
+        const raw = arr[i];
+        const lineText = typeof raw === "object" && raw ? (raw.text || "") : raw;
+        const m = matchReadQuestionStart(lineText);
+        if (m) starts.push({ line: i, qNum: m.qNum });
+      }
+      const out = [];
+      for (let s = 0; s < starts.length; s++) {
+        const st = starts[s];
+        const lineEnd = (s + 1 < starts.length) ? starts[s + 1].line : arr.length;
+        const blockLines = arr.slice(st.line, lineEnd).map(function (x) { return typeof x === "object" && x ? (x.text || "") : String(x == null ? "" : x); });
+        const blockText = blockLines.join("\n");
+        const parsed = parseChoicesFromBlock(blockText);
+        let stemText = (parsed ? blockText.slice(0, parsed.firstIndex) : blockText).replace(/\s+/g, " ").trim();
+        stemText = stemText.replace(/^\d{1,3}\s*(?:번\s*)?[.)\]]?\s*/, "").trim();
+        if (!stemText) continue;
+        const blank = findReadBlank(stemText);
+        out.push({ qNum: st.qNum, lineStart: st.line, lineEnd: lineEnd, stem: stemText, blank: blank, choices: parsed ? parsed.choices : null });
+      }
+      return out;
+    }
+    function buildReadSentencesWithAnswerMeta(lines, matched) {
+      const outLines = [];
+      for (let i = 0; i < lines.length; i++) outLines.push({ text: String(lines[i] == null ? "" : lines[i]), meta: null });
+      for (let m = 0; m < matched.length; m++) {
+        const mq = matched[m];
+        if (mq.lineStart < 0 || mq.lineStart >= outLines.length) continue;
+        outLines[mq.lineStart] = { text: mq.completed, meta: mq.meta };
+        for (let i = mq.lineStart + 1; i < mq.lineEnd && i < outLines.length; i++) outLines[i] = { text: "", meta: null };
+      }
+      const sentences = [];
+      const meta = [];
+      for (let i = 0; i < outLines.length; i++) {
+        const item = outLines[i];
+        const t = String(item.text == null ? "" : item.text).replace(/\s+/g, " ").trim();
+        if (!t) continue;
+        const noSpace = t.replace(/\s+/g, "");
+        if (noSpace.length <= 2) continue;
+        if (!/[A-Za-z\uAC00-\uD7A3]/.test(t)) continue;
+        const parts = splitReadableSentences(t);
+        let searchFrom = 0;
+        let metaPlaced = false;
+        for (let j = 0; j < parts.length; j++) {
+          const p = parts[j].replace(/\s+/g, " ").trim();
+          if (!p) continue;
+          const alnum = (p.match(/[A-Za-z0-9\uAC00-\uD7A3]/g) || []).length;
+          if (alnum < 2) continue;
+          const pos = t.indexOf(p, searchFrom);
+          if (pos >= 0) searchFrom = pos + p.length;
+          let mm = null;
+          if (item.meta && !metaPlaced) {
+            if (item.meta.range && pos >= 0 && item.meta.range[0] >= pos && item.meta.range[1] <= pos + p.length) {
+              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: [item.meta.range[0] - pos, item.meta.range[1] - pos] };
+              metaPlaced = true;
+            } else if (!item.meta.range) {
+              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: null };
+              metaPlaced = true;
+            } else if (j === parts.length - 1) {
+              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: null };
+              metaPlaced = true;
+            }
+          }
+          sentences.push(p);
+          meta.push(mm);
+        }
+      }
+      return { sentences: sentences, meta: meta };
+    }
+    async function attachBookReadAnswers(baseRes, pageNo) {
+      const base = baseRes || {};
+      const baseSentences = Array.isArray(base.sentences) ? base.sentences.slice() : [];
+      const baseMeta = baseSentences.map(function () { return null; });
+      const result = { sentences: baseSentences, meta: baseMeta, charCount: base.charCount || 0, lang: base.lang || "en", lines: Array.isArray(base.lines) ? base.lines : [], answerInfo: null };
+      if (!pdfRecords.answer || !Array.isArray(base.lines) || !base.lines.length) return result;
+      const questions = parseBookQuestionsFromLines(base.lines);
+      if (!questions.length) return result;
+      let keyMap = null;
+      try { keyMap = await buildAnswerKeyMap(); } catch (e) { keyMap = null; }
+      if (!keyMap || !keyMap.map || !keyMap.total) return result;
+      const ctx = await resolveReadTestContext(keyMap, base.lines, pageNo);
+      const tests = keyMap.map.tests || {};
+      const testBucket = (ctx.testNum != null && tests[String(ctx.testNum)]) ? tests[String(ctx.testNum)] : null;
+      const defBucket = (keyMap.map.default && typeof keyMap.map.default === "object") ? keyMap.map.default : {};
+      const matched = [];
+      for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        const qk = String(q.qNum);
+        let entry = null;
+        if (testBucket && testBucket[qk]) entry = testBucket[qk];
+        else if (defBucket[qk]) entry = defBucket[qk];
+        if (!entry || !entry.choice) continue;
+        const choice = String(entry.choice).toUpperCase();
+        let word = entry.word ? String(entry.word).trim() : "";
+        if (!word && q.choices && q.choices[choice]) word = String(q.choices[choice]).trim();
+        let completed = q.stem;
+        let range = null;
+        if (word && q.blank) {
+          const c = completeReadSentence(q.stem, q.blank, word);
+          completed = c.text;
+          range = c.range;
+        }
+        matched.push({ qNum: q.qNum, lineStart: q.lineStart, lineEnd: q.lineEnd, completed: completed, meta: { qNum: q.qNum, choice: choice, word: word || "", range: range } });
+      }
+      if (!matched.length) return result;
+      const built = buildReadSentencesWithAnswerMeta(base.lines, matched);
+      result.sentences = built.sentences;
+      result.meta = built.meta;
+      result.lang = detectTtsLang(built.sentences.join(" "), base.lang || "en");
+      result.answerInfo = { matched: matched.length, questions: questions.length, testNum: ctx.testNum, testFallback: !!ctx.fallback, hasTests: !!keyMap.hasTests };
+      return result;
+    }
+    function answerBadgeLabel(meta) {
+      if (!meta) return "";
+      const w = meta.word ? String(meta.word).trim() : "";
+      return "정답: (" + meta.choice + ")" + (w ? " " + w : "");
+    }
+    function buildAnswerSentenceHtml(text, meta) {
+      const badge = '<span class="read-ans-badge" id="bookReadAnswerBadge">' + esc(answerBadgeLabel(meta)) + "</span> ";
+      const s = String(text == null ? "" : text);
+      if (!meta || !Array.isArray(meta.range)) return badge + esc(s);
+      const a = Math.max(0, Math.min(s.length, Number(meta.range[0]) || 0));
+      const b = Math.max(a, Math.min(s.length, Number(meta.range[1]) || 0));
+      return badge + esc(s.slice(0, a)) + '<span class="read-ans-word">' + esc(s.slice(a, b)) + "</span>" + esc(s.slice(b));
+    }
+    function getBookReadMeta(idx) {
+      const arr = bookRead.ansMeta;
+      if (!Array.isArray(arr) || idx < 0 || idx >= arr.length) return null;
+      const m = arr[idx];
+      return (m && m.qNum != null) ? m : null;
+    }
+    function setBookReadPageData(pageNum, data) {
+      const sents = (data && Array.isArray(data.sentences)) ? data.sentences.slice() : [];
+      bookRead.sentences = sents;
+      bookRead.ansMeta = (data && Array.isArray(data.meta) && data.meta.length === sents.length) ? data.meta.slice() : sents.map(function () { return null; });
+      bookRead.answerInfo = (data && data.answerInfo) ? data.answerInfo : null;
+      bookRead.charCount = (data && data.charCount) || 0;
+      bookRead.lang = (data && data.lang) || "en";
+      bookRead.page = pageNum;
+      bookRead.ready = true;
+      updateReadHintForAnswers();
+    }
+    function updateReadHintForAnswers() {
+      const info = bookRead.answerInfo;
+      if (!info || !info.matched) return;
+      const hint = $("bookReadHint");
+      if (!hint) return;
+      let msg = "정답 " + info.matched + "문항 자동 채움";
+      if (info.hasTests && info.testNum != null) {
+        msg += " · TEST " + info.testNum + " 기준";
+        if (info.testFallback) msg += " (회차 자동 추정)";
+      }
+      hint.textContent = msg;
+      hint.classList.remove("scan");
     }
     function updateReadHintDefault() {
       const hint = $("bookReadHint");
@@ -5059,9 +5621,11 @@
       if (!list) return;
       list.innerHTML = bookRead.sentences.map(function (s, i) {
         const ko = bookReadKoCache.get(bookReadKoKey(s)) || "";
+        const meta = getBookReadMeta(i);
+        const ansBadge = meta ? '<span class="read-sentence-ans">Q' + esc(meta.qNum) + " · (" + esc(meta.choice) + ")" + (meta.word ? " " + esc(meta.word) : "") + "</span>" : "";
         return '<li><button type="button" class="read-sentence-item" data-idx="' + i + '">' +
           '<span class="read-sentence-num">' + (i + 1) + '</span>' +
-          '<span class="read-sentence-text">' + esc(s) +
+          '<span class="read-sentence-text">' + ansBadge + esc(s) +
           '<span class="read-sentence-ko' + (ko ? "" : " hidden") + '" data-ko-idx="' + i + '">' + esc(ko) + '</span>' +
           '</span></button></li>';
       }).join("");
@@ -5166,12 +5730,25 @@
     function updateReadCaption() {
       const sents = bookRead.sentences;
       const i = bookRead.idx;
+      const meta = getBookReadMeta(i);
       const counter = $("bookReadCounter");
       if (counter) counter.textContent = (i + 1) + " / " + sents.length;
       const sentEl = $("bookReadSentence");
-      if (sentEl) sentEl.textContent = sents[i] || "";
+      if (sentEl) {
+        if (meta) {
+          sentEl.innerHTML = buildAnswerSentenceHtml(sents[i] || "", meta);
+          sentEl.classList.add("has-answer");
+        } else {
+          sentEl.textContent = sents[i] || "";
+          sentEl.classList.remove("has-answer");
+        }
+      }
       const st = $("bookReadStatus");
-      if (st) st.textContent = "읽는 중";
+      if (st) st.textContent = meta ? ("읽는 중 · Q" + meta.qNum) : "읽는 중";
+      const foot = $("bookReadFoot");
+      if (foot) foot.classList.toggle("hidden", !sents[i]);
+      const noteHint = $("bookReadNoteHint");
+      if (noteHint) noteHint.textContent = isBookReadSentenceInReviewNote(sents[i] || "") ? "복습 노트에 저장됨 · 복습 노트 탭에서 확인" : "지금 읽는 문장을 복습 노트에 저장해요";
       updateReadKo(sents[i] || "", i);
       const list = $("bookReadSentenceList");
       if (list) {
@@ -5191,6 +5768,8 @@
     function clearBookReadCache() {
       bookRead.ready = false;
       bookRead.sentences = [];
+      bookRead.ansMeta = [];
+      bookRead.answerInfo = null;
       bookRead.charCount = 0;
       bookRead.lang = "en";
       bookRead.page = 0;
@@ -5199,30 +5778,29 @@
       bookRead.ocrActive = false;
       bookRead.ocrPct = null;
       bookReadKoSeq++;
+      bookReadAnswerNearCache.clear();
       setBookReadKoView("", "hidden");
     }
     function prepareBookReadPage(pageNum) {
       if (!pdfRecords.book) return null;
       if (bookRead.playing || bookRead.loading) return null;
       if (bookRead.ready && bookRead.page === pageNum) {
-        return Promise.resolve({ sentences: bookRead.sentences.slice(), charCount: bookRead.charCount, lang: bookRead.lang });
+        return Promise.resolve({ sentences: bookRead.sentences.slice(), meta: (bookRead.ansMeta || []).slice(), charCount: bookRead.charCount, lang: bookRead.lang, answerInfo: bookRead.answerInfo });
       }
       bookRead.ready = false;
       bookRead.sentences = [];
+      bookRead.ansMeta = [];
+      bookRead.answerInfo = null;
       bookRead.charCount = 0;
       bookRead.page = pageNum;
       updateReadHintDefault();
       const docRef = pdfDocs.book;
       const p = extractBookPageText(pageNum).then(function (res) {
         if (bookState.page === pageNum && pdfDocs.book === docRef && !bookRead.playing) {
-          bookRead.sentences = res.sentences.slice();
-          bookRead.charCount = res.charCount;
-          bookRead.lang = res.lang;
-          bookRead.page = pageNum;
-          bookRead.ready = true;
+          setBookReadPageData(pageNum, res);
         }
         return res;
-      }).catch(function () { return { sentences: [], charCount: 0, lines: [], lang: "en", error: true }; });
+      }).catch(function () { return { sentences: [], charCount: 0, lines: [], lang: "en", meta: [], answerInfo: null, error: true }; });
       bookReadPrefetch = { page: pageNum, promise: p };
       return p;
     }
@@ -5297,18 +5875,26 @@
       return { count: keys.length, keys: keys.slice(), latestTs: latest };
     }
     // OCR 잡음 정리 — 세로 막대(|)·물결(~)·밑줄(_) 등 단독 특수기호 제거
+    // v1.11: OCR이 문제지 빈칸을 "____"·"----"·"—"·"......" 로 읽어도 정답 빈칸으로 쓸 수 있게 빈칸 토큰은 보존한다
+    function isOcrBlankToken(tok) {
+      return /^(?:[_\-—–―−]{2,}|[—–―−]|\.{3,}|…)$/.test(String(tok == null ? "" : tok));
+    }
     function cleanOcrLine(line) {
       let t = String(line == null ? "" : line).replace(/\u00A0/g, " ");
       t = t.replace(/[|¦]/g, " ");
-      t = t.replace(/[~`^_]+/g, " ");
+      t = t.replace(/[~`^]+/g, " ");
       t = t.replace(/\s+/g, " ").trim();
       if (!t) return "";
       const toks = t.split(" ").filter(function (tok) {
+        if (isOcrBlankToken(tok)) return true;
         if (/^[^\w\uAC00-\uD7A3]+$/.test(tok)) return false; // 글자·숫자 없는 기호 토큰 제거
         return true;
       });
       t = toks.join(" ").trim();
-      t = t.replace(/^[^\w\uAC00-\uD7A3"'(\[]+/, "").replace(/[^\w\uAC00-\uD7A3"').,!?%:;\]]+$/, "").trim();
+      if (!t) return "";
+      if (!isOcrBlankToken(t.split(" ")[0])) t = t.replace(/^[^\w\uAC00-\uD7A3"'(\[]+/, "");
+      if (!isOcrBlankToken(t.split(" ").pop())) t = t.replace(/[^\w\uAC00-\uD7A3"').,!?%:;\]]+$/, "");
+      t = t.trim();
       return t;
     }
     function buildReadableSentencesFromOcrText(rawText) {
@@ -5321,8 +5907,8 @@
         const line = cleanOcrLine(srcLines[i]);
         if (!line) { if (pending) { rawLines.push(pending); pending = ""; } continue; }
         if (pending) {
-          // 줄바꿈으로 이어진 한 문장: 앞 줄이 문장부호로 끝나지 않고 다음 줄이 소문자로 시작하면 이어 붙임
-          if (!/[.!?:;"')\]]$/.test(pending) && /^[a-z]/.test(line)) { pending = pending + " " + line; continue; }
+          // 줄바꿈으로 이어진 한 문장: 앞 줄이 문장부호로 끝나지 않고 다음 줄이 소문자로 시작하거나 빈칸 표시로 시작하면 이어 붙임(v1.11)
+          if (!/[.!?:;"')\]]$/.test(pending) && (/^[a-z]/.test(line) || /^(?:[_-—–―−]{2,}|[—–―−]|\.{3,}|…)(?:\s|$)/.test(line))) { pending = pending + " " + line; continue; }
           rawLines.push(pending); pending = "";
         }
         pending = line;
@@ -5428,7 +6014,9 @@
       const st = $("bookReadStatus");
       if (st) st.textContent = formatOcrProgressText(pct);
       const sentEl = $("bookReadSentence");
-      if (sentEl) sentEl.textContent = "스캔 이미지에서 글자를 읽어 내는 중이에요…";
+      if (sentEl) { sentEl.textContent = "스캔 이미지에서 글자를 읽어 내는 중이에요…"; sentEl.classList.remove("has-answer"); }
+      const foot = $("bookReadFoot");
+      if (foot) foot.classList.add("hidden");
       const list = $("bookReadSentenceList");
       if (list) list.innerHTML = "";
       const sum = $("bookReadListSummary");
@@ -5460,17 +6048,15 @@
       if (cachedText) {
         const builtCache = buildReadableSentencesFromOcrText(cachedText);
         if (builtCache && builtCache.sentences.length) {
+          let enrichedCache = builtCache;
+          try { enrichedCache = await attachBookReadAnswers(builtCache, pageNo); } catch (e) { enrichedCache = builtCache; }
           bookRead.loading = false;
           bookRead.ocrActive = false;
           bookRead.ocrPct = null;
           if (reqToken !== bookReadReq) return;
           if (currentTab !== "book" || bookState.page !== pageNo) { updateReadButton(); return; }
-          bookRead.sentences = builtCache.sentences.slice();
-          bookRead.charCount = builtCache.charCount;
-          bookRead.lang = builtCache.lang || "en";
-          bookRead.page = pageNo;
-          bookRead.ready = true;
           updateReadHintDefault();
+          setBookReadPageData(pageNo, enrichedCache);
           beginBookRead(0);
           return;
         }
@@ -5519,12 +6105,12 @@
         return;
       }
       putOcrCache(key, rawText);
-      bookRead.sentences = built.sentences.slice();
-      bookRead.charCount = built.charCount;
-      bookRead.lang = built.lang || "en";
-      bookRead.page = pageNo;
-      bookRead.ready = true;
+      let enriched = built;
+      try { enriched = await attachBookReadAnswers(built, pageNo); } catch (e) { enriched = built; }
+      if (reqToken !== bookReadReq) return;
+      if (currentTab !== "book" || bookState.page !== pageNo) { updateReadButton(); return; }
       updateReadHintDefault();
+      setBookReadPageData(pageNo, enriched);
       beginBookRead(0);
     }
     async function speakReadSentence(text, lang, seq) {
@@ -5655,13 +6241,53 @@
         return;
       }
       if (!bookRead.ready || bookRead.page !== pageNo) {
-        bookRead.sentences = sentences.slice();
-        bookRead.charCount = charCount;
-        bookRead.lang = (res && res.lang) || "en";
-        bookRead.page = pageNo;
-        bookRead.ready = true;
+        setBookReadPageData(pageNo, res);
       }
       beginBookRead(0);
+    }
+
+    /* ===== v1.11: 자막 카드 "+ 복습 노트" — 지금 읽는 문장(완성 문장 + 한글 번역 + Q103 · (A) update 출처)을 복습 노트 탭의 기존 학습 메모 목록(localStorage)에 1탭으로 저장 ===== */
+    function normalizeReviewNoteSentence(s) {
+      return String(s == null ? "" : s).replace(/\s+/g, " ").trim().toLowerCase();
+    }
+    function isBookReadSentenceInReviewNote(sentence) {
+      const key = normalizeReviewNoteSentence(sentence);
+      if (!key) return false;
+      const memos = (state.review && Array.isArray(state.review.memo)) ? state.review.memo : [];
+      for (let i = 0; i < memos.length; i++) {
+        const m = memos[i];
+        if (!m) continue;
+        const cand = (m.sentence != null) ? m.sentence : String(m.text || "").split("\n")[0];
+        if (normalizeReviewNoteSentence(cand) === key) return true;
+      }
+      return false;
+    }
+    async function onBookReadNoteBtnClick() {
+      const i = bookRead.idx;
+      const sentence = bookRead.sentences[i] || "";
+      if (!sentence) return;
+      if (isBookReadSentenceInReviewNote(sentence)) { toast("이미 복습 노트에 있어요!"); return; }
+      const meta = getBookReadMeta(i);
+      const sourceLine = meta ? ("Q" + meta.qNum + " · (" + meta.choice + ")" + (meta.word ? " " + meta.word : "")) : "";
+      let ko = bookReadKoCache.get(bookReadKoKey(sentence)) || "";
+      const key = bookReadKoKey(sentence);
+      if (!ko && isBookReadEnglish(sentence) && !bookReadKoFailed.has(key) && !(typeof navigator !== "undefined" && navigator.onLine === false)) {
+        try { ko = (await fetchBookReadTranslationKo(sentence)) || ""; } catch (e) { ko = ""; }
+      }
+      if (isBookReadSentenceInReviewNote(sentence)) { toast("이미 복습 노트에 있어요!"); return; }
+      const lines = [sentence];
+      if (ko) lines.push(ko);
+      if (sourceLine) lines.push(sourceLine);
+      const memo = { id: uid(), text: lines.join("\n").slice(0, 1000), createdAt: Date.now(), source: "bookRead", sentence: sentence.slice(0, 400) };
+      if (ko) memo.ko = ko.slice(0, 400);
+      if (meta) { memo.answer = sourceLine; memo.qNum = meta.qNum; memo.choice = meta.choice; if (meta.word) memo.word = meta.word; }
+      if (!state.review || !Array.isArray(state.review.memo)) state.review.memo = [];
+      state.review.memo.push(memo);
+      saveState();
+      try { renderMemoList(); } catch (e) { /* 무시 */ }
+      const hint = $("bookReadNoteHint");
+      if (hint) hint.textContent = "복습 노트에 저장됨 · 복습 노트 탭에서 확인";
+      toast("복습 노트에 저장했어요!");
     }
 
     /* ===== 단어장 파싱 / 업로드 ===== */
@@ -6677,6 +7303,8 @@
       $("bookReadBtn").addEventListener("click", function () { onBookReadBtnClick(); });
       // v1.8: 자막 카드 헤더 우측 ■ 정지 버튼 — 즉시 중단 + #bookReadBtn 복귀
       $("bookReadCardStopBtn").addEventListener("click", function () { onBookReadCardStopClick(); });
+      // v1.11: 자막 카드 "+ 복습 노트" — 지금 읽는 문장을 복습 노트(학습 메모)에 저장
+      $("bookReadNoteBtn").addEventListener("click", function () { onBookReadNoteBtnClick(); });
       $("bookReadSentenceList").addEventListener("click", function (e) {
         const btn = e.target.closest(".read-sentence-item");
         if (!btn) return;
@@ -7075,9 +7703,37 @@
           koState: $("bookReadKo") ? ($("bookReadKo").dataset.koState || "hidden") : "hidden",
           koVisible: $("bookReadKo") ? !$("bookReadKo").classList.contains("hidden") : false,
           stopBtnVisible: $("bookReadCardStopBtn") ? !$("bookReadCardStopBtn").classList.contains("hidden") : false,
-          stopBtnText: $("bookReadCardStopBtn") ? $("bookReadCardStopBtn").textContent : ""
+          stopBtnText: $("bookReadCardStopBtn") ? $("bookReadCardStopBtn").textContent : "",
+          // v1.11: 정답 매칭 문항 진단 필드
+          meta: getBookReadMeta(bookRead.idx) ? Object.assign({}, getBookReadMeta(bookRead.idx)) : null,
+          answerBadge: $("bookReadAnswerBadge") ? $("bookReadAnswerBadge").textContent : "",
+          answerWord: $("bookReadSentence") && $("bookReadSentence").querySelector(".read-ans-word") ? $("bookReadSentence").querySelector(".read-ans-word").textContent : "",
+          hasAnswer: !!getBookReadMeta(bookRead.idx),
+          sentencePlain: bookRead.sentences[bookRead.idx] || "",
+          answerInfo: bookRead.answerInfo ? JSON.parse(JSON.stringify(bookRead.answerInfo)) : null,
+          ansMetaCount: (bookRead.ansMeta || []).filter(Boolean).length,
+          footVisible: $("bookReadFoot") ? !$("bookReadFoot").classList.contains("hidden") : false,
+          noteBtnText: $("bookReadNoteBtn") ? $("bookReadNoteBtn").textContent : "",
+          noteHint: $("bookReadNoteHint") ? $("bookReadNoteHint").textContent : ""
         };
       },
+      // v1.11: 정답지 맵·문항 파서·완성 문장 진단 창구
+      answerKeyInfo: function () {
+        return answerKeyState ? { key: answerKeyState.key, total: answerKeyState.total, hasTests: answerKeyState.hasTests, testNums: answerKeyState.testNums.slice(), source: answerKeyState.source, map: answerKeyState.map } : null;
+      },
+      buildAnswerKeyMap: function () { return buildAnswerKeyMap(); },
+      clearAnswerKeyMap: function () { clearAnswerKeyMapCache(); return true; },
+      parseAnswerKeyPagesText: function (pages) {
+        const linesPages = (pages || []).map(function (pg) { return (pg || []).map(function (t, i) { return { text: String(t), x: 0, y: 1000 - i * 20 }; }); });
+        const r = parseAnswerKeyPages(linesPages);
+        return { map: r.map, hasTests: r.hasTests, testNums: r.testNums, total: r.total };
+      },
+      parseAnswerEntriesFromLine: function (t) { return parseAnswerEntriesFromLine(t); },
+      matchAnswerTestHeader: function (t) { return matchAnswerTestHeader(t); },
+      parseBookQuestions: function (lines) { return parseBookQuestionsFromLines(lines); },
+      findReadBlank: function (t) { return findReadBlank(t); },
+      completeReadSentence: function (stem, blank, word) { return completeReadSentence(stem, blank, word); },
+      attachBookReadAnswers: function (res, pageNo) { return attachBookReadAnswers(res, pageNo); },
       koCacheInfo: function () {
         return { size: bookReadKoCache.size, requests: bookReadKoStats.requests, hits: bookReadKoStats.hits, fails: bookReadKoStats.fails, pending: bookReadKoPending.size, failed: bookReadKoFailed.size, keys: Array.from(bookReadKoCache.keys()) };
       },
