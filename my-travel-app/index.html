@@ -1413,11 +1413,13 @@ function mergeState(raw) {
   const def = defaultState();
   if (!raw || typeof raw !== "object") return def;
   const s = Object.assign({}, def.settings, (raw.settings && typeof raw.settings === "object") ? raw.settings : {});
-  s.dest_country = String(s.dest_country || "일본").slice(0, 20);
-  s.dest_city = String(s.dest_city || "").slice(0, 24);
+  // v3.6: '직접 입력…' / '__custom__' 같은 안내 문구가 국가·도시 값으로 저장·복원되지 않게 차단
+  const cleanCountry = cleanCustomName(s.dest_country, 20);
+  s.dest_country = cleanCountry || "일본";
+  s.dest_city = cleanCustomName(s.dest_city, 24);
   s.dest_lang = LANGS[s.dest_lang] ? s.dest_lang : "en";
-  s.dest_custom_country = !!s.dest_custom_country;
-  s.dest_custom_city = !!s.dest_custom_city;
+  s.dest_custom_country = !!s.dest_custom_country && !!cleanCountry;
+  s.dest_custom_city = !!s.dest_custom_city && !!s.dest_city;
   const cm = CURRENCIES.find(c => c.code === s.fx_currency) || CURRENCIES[0];
   s.fx_currency = cm.code;
   s.fx_unit = Number(s.fx_unit) > 0 ? Number(s.fx_unit) : cm.unit;
@@ -1500,8 +1502,16 @@ function langMeta(code) { return LANGS[code] || LANGS.en; }
 function langTabName(code) { return code === "zh-TW" ? "중국어" : langMeta(code).lang_name; }
 function langNameOf(code) { return code === "ko" ? "한국어" : langMeta(code).lang_name; }
 function destLang() { return LANGS[STATE.settings.dest_lang] ? STATE.settings.dest_lang : "en"; }
-function destCountry() { return STATE.settings.dest_country || ""; }
-function destCity() { return STATE.settings.dest_city || ""; }
+// v3.6: 방문국가·방문도시 직접 입력값 정리 — 빈 값과 '직접 입력…' 안내 문구/내부 코드는 절대 저장·표시하지 않는다
+function cleanCustomName(v, maxLen) {
+  const t = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  if (t.indexOf("__custom__") >= 0 || t === "__custom_current__") return "";
+  if (t.indexOf("직접 입력") >= 0 || t.indexOf("직접입력") >= 0) return "";
+  return t.slice(0, maxLen || 20);
+}
+function destCountry() { return cleanCustomName(STATE.settings.dest_country, 20); }
+function destCity() { return cleanCustomName(STATE.settings.dest_city, 24); }
 function countryPresetByName(name) { return COUNTRIES.find(c => c.country === name) || null; }
 function droneSiteFor(country) {
   const c = String(country || "").trim();
@@ -3899,14 +3909,24 @@ function renderSettings() {
   if (!host) return;
   renderLocalSearch();
   const s = STATE.settings;
-  const preset = countryPresetByName(s.dest_country);
-  const countryOpts = COUNTRIES.map(c =>
-    '<option value="' + esc(c.country) + '"' + (!s.dest_custom_country && s.dest_country === c.country ? " selected" : "") + ">" + esc(c.country) + "</option>"
-  ).join("") + '<option value="__custom__"' + (s.dest_custom_country ? " selected" : "") + ">직접 입력…</option>";
+  const curCountry = cleanCustomName(s.dest_country, 20);
+  const curCity = cleanCustomName(s.dest_city, 24);
+  const preset = countryPresetByName(curCountry);
+  const countryIsCustom = !!s.dest_custom_country && !!curCountry;
+  // v3.6: 직접 입력한 국가/도시는 그 이름 자체를 선택 표시값으로 보여 준다 ('직접 입력…'이 화면 표시값으로 남지 않게)
+  const countryOpts =
+    (countryIsCustom ? '<option value="__custom_current__" selected>' + esc(curCountry) + "</option>" : "") +
+    COUNTRIES.map(c =>
+      '<option value="' + esc(c.country) + '"' + (!countryIsCustom && curCountry === c.country ? " selected" : "") + ">" + esc(c.country) + "</option>"
+    ).join("") + '<option value="__custom__">직접 입력…</option>';
   const cityList = preset ? preset.cities : [];
+  const cityIsCustom = !!curCity && (!!s.dest_custom_city || cityList.indexOf(curCity) < 0);
   const cityOpts = cityList.map(c =>
-    '<option value="' + esc(c) + '"' + (!s.dest_custom_city && s.dest_city === c ? " selected" : "") + ">" + esc(c) + "</option>"
-  ).join("") + '<option value="__custom__"' + (s.dest_custom_city || !preset ? " selected" : "") + ">직접 입력…</option>";
+    '<option value="' + esc(c) + '"' + (!cityIsCustom && curCity === c ? " selected" : "") + ">" + esc(c) + "</option>"
+  ).join("")
+    + (cityIsCustom ? '<option value="__custom_current__" selected>' + esc(curCity) + "</option>" : "")
+    + (!curCity ? '<option value="" selected disabled>도시 선택</option>' : "")
+    + '<option value="__custom__">직접 입력…</option>';
   const langOpts = LANG_CODES.map(code => '<option value="' + esc(code) + '"' + (code === destLang() ? " selected" : "") + ">" + esc(langMeta(code).lang_name) + "</option>").join("");
   const fxOpts = CURRENCIES.map(c => '<option value="' + esc(c.code) + '"' + (c.code === fxCode() ? " selected" : "") + ">" + esc(c.name) + " (" + esc(c.code) + " · " + fmtNum(c.unit) + esc(c.unit_label) + " 기준)</option>").join("");
 
@@ -3934,18 +3954,18 @@ function renderSettings() {
         '<div><label class="label" for="citySelect">방문도시</label><select id="citySelect" aria-label="방문도시 선택">' + cityOpts + "</select></div>" +
       "</div>" +
       '<div><label class="label" for="langSelect">언어</label><select id="langSelect" aria-label="언어 선택">' + langOpts + "</select></div>" +
-      '<div class="topbar-row' + (s.dest_custom_country ? "" : " hidden") + '" id="customCountryRow">' +
-        '<input type="text" id="customCountryIn" maxlength="20" placeholder="방문국가 이름" aria-label="방문국가 이름 직접 입력" value="' + esc(s.dest_custom_country ? s.dest_country : "") + '">' +
+      '<div class="topbar-row' + (countryIsCustom ? "" : " hidden") + '" id="customCountryRow">' +
+        '<input type="text" id="customCountryIn" maxlength="20" placeholder="예: 스페인" aria-label="방문국가 이름 직접 입력" autocomplete="off" enterkeyhint="done" value="' + esc(countryIsCustom ? curCountry : "") + '">' +
         '<select id="customLangSelect" aria-label="현지 언어 선택">' + LANG_CODES.map(code => '<option value="' + esc(code) + '"' + (code === destLang() ? " selected" : "") + ">" + esc(langMeta(code).lang_name) + "</option>").join("") + "</select>" +
         '<button type="button" class="primary" id="applyCustomCountryBtn">적용</button>' +
       "</div>" +
-      '<div class="topbar-row' + (s.dest_custom_city ? "" : " hidden") + '" id="customCityRow">' +
-        '<input type="text" id="customCityIn" maxlength="24" placeholder="방문도시 이름" aria-label="방문도시 이름 직접 입력" value="' + esc(s.dest_custom_city ? s.dest_city : "") + '">' +
+      '<div class="topbar-row' + (((s.dest_custom_city && curCity) || !curCity) ? "" : " hidden") + '" id="customCityRow">' +
+        '<input type="text" id="customCityIn" maxlength="24" placeholder="예: 바르셀로나" aria-label="방문도시 이름 직접 입력" autocomplete="off" enterkeyhint="done" value="' + esc((s.dest_custom_city && curCity) ? curCity : "") + '">' +
         '<button type="button" class="primary" id="applyCustomCityBtn">적용</button>' +
       "</div>" +
       '<div class="sub-fill">' +
         '<div class="row-between" style="flex-wrap:wrap;gap:6px;">' +
-          '<span style="font-weight:800;font-size:16px;" id="settingsDestPreview">' + esc((s.dest_country || "방문국가") + " · " + (s.dest_city || "도시 미정")) + "</span>" +
+          '<span style="font-weight:800;font-size:16px;" id="settingsDestPreview">' + esc((curCountry || "방문국가") + " · " + (curCity || "도시 미정")) + "</span>" +
           '<span class="pill accent" id="settingsLangPill">' + esc(langMeta(destLang()).lang_name) + "</span>" +
         "</div>" +
         '<div class="quiet" id="settingsDestMeta">통역 탭 이름: ' + esc(langTabName(destLang())) + " · 번역기 대상 언어: " + esc(langMeta(destLang()).lang_name) + "</div>" +
@@ -4014,14 +4034,81 @@ function renderSettings() {
   });
 
   /* ---- destination handlers ---- */
+  // v3.6 설정 버그 수정: '직접 입력…'을 고르면 select 표시를 기존 국가/도시로 되돌리고(값 덮어쓰기 방지),
+  // 바로 아래 전용 입력칸을 빈 값으로 보여 준 뒤 즉시 focus()해서 키보드가 올라오게 한다.
+  function revertCountrySelect(sel) {
+    if (!sel) return;
+    const cur = cleanCustomName(s.dest_country, 20);
+    const p = countryPresetByName(cur);
+    if (s.dest_custom_country && cur) sel.value = "__custom_current__";
+    else if (p && !s.dest_custom_country) sel.value = p.country;
+    else sel.selectedIndex = 0;
+    if (sel.value === "__custom__") sel.selectedIndex = 0;
+  }
+  function revertCitySelect(sel) {
+    if (!sel) return;
+    const cur = cleanCustomName(s.dest_city, 24);
+    const p = countryPresetByName(cleanCustomName(s.dest_country, 20));
+    const isPresetCity = !!(p && !s.dest_custom_city && p.cities.indexOf(cur) >= 0);
+    if (cur && !isPresetCity) sel.value = "__custom_current__";
+    else if (isPresetCity) sel.value = cur;
+    else sel.selectedIndex = 0;
+    if (sel.value === "__custom__") { if (cur) sel.value = "__custom_current__"; else sel.selectedIndex = 0; }
+  }
+  function beginCustomDestination(kind, sel) {
+    const isCountry = kind === "country";
+    const row = document.getElementById(isCountry ? "customCountryRow" : "customCityRow");
+    const inp = document.getElementById(isCountry ? "customCountryIn" : "customCityIn");
+    if (isCountry) revertCountrySelect(sel); else revertCitySelect(sel);
+    if (row) row.classList.remove("hidden");
+    if (inp) {
+      inp.value = "";                      // 빈 칸에서 새로 입력 (기존 국가/도시 값은 그대로 보호)
+      try { inp.focus(); } catch (_) {}    // 선택 즉시 키보드가 올라오도록 동기 focus()
+      try { inp.scrollIntoView({ block: "nearest" }); } catch (_) {}
+    }
+  }
+  function applyCustomCountry(showEmptyToast) {
+    const inp = document.getElementById("customCountryIn");
+    const name = cleanCustomName(inp ? inp.value : "", 20);
+    if (!name) {
+      if (inp && String(inp.value || "").trim()) inp.value = ""; // '직접 입력…' 같은 안내 문구는 입력칸에서도 지운다
+      if (showEmptyToast) toast("방문국가 이름을 직접 입력해 주세요. (예: 스페인)");
+      return false;
+    }
+    if (s.dest_custom_country && s.dest_country === name) return true; // 이미 같은 값 — 중복 저장/토스트 방지
+    const lang = document.getElementById("customLangSelect")?.value || destLang();
+    s.dest_country = name;
+    s.dest_custom_country = true;
+    s.dest_lang = LANGS[lang] ? lang : "en";
+    if (!s.dest_city) s.dest_custom_city = true;
+    trTarget = null; trResult = null; trFail = null; trOffline = null;
+    saveState();
+    renderAll();
+    toast("방문국가를 '" + s.dest_country + "'로 설정했어요.");
+    return true;
+  }
+  function applyCustomCity(showEmptyToast) {
+    const inp = document.getElementById("customCityIn");
+    const name = cleanCustomName(inp ? inp.value : "", 24);
+    if (!name) {
+      if (inp && String(inp.value || "").trim()) inp.value = ""; // '직접 입력…' 같은 안내 문구는 입력칸에서도 지운다
+      if (showEmptyToast) toast("방문도시 이름을 직접 입력해 주세요. (예: 바르셀로나)");
+      return false;
+    }
+    if (s.dest_custom_city && s.dest_city === name) return true; // 이미 같은 값 — 중복 저장/토스트 방지
+    s.dest_city = name;
+    s.dest_custom_city = true;
+    saveState();
+    renderAll();
+    toast("방문도시를 '" + s.dest_city + "'로 설정했어요.");
+    return true;
+  }
   document.getElementById("countrySelect")?.addEventListener("change", (e) => {
     const v = e.target.value;
-    if (v === "__custom__") {
-      document.getElementById("customCountryRow")?.classList.remove("hidden");
-      return;
-    }
+    if (v === "__custom__") { beginCustomDestination("country", e.target); return; }
+    if (v === "__custom_current__") return;
     const p = countryPresetByName(v);
-    if (!p) return;
+    if (!p) { revertCountrySelect(e.target); return; }
     s.dest_country = p.country;
     s.dest_custom_country = false;
     s.dest_custom_city = false;
@@ -4042,15 +4129,15 @@ function renderSettings() {
   });
   document.getElementById("citySelect")?.addEventListener("change", (e) => {
     const v = e.target.value;
-    if (v === "__custom__") {
-      document.getElementById("customCityRow")?.classList.remove("hidden");
-      return;
-    }
-    s.dest_city = v;
+    if (v === "__custom__") { beginCustomDestination("city", e.target); return; }
+    if (v === "__custom_current__") return;
+    const vv = String(v || "").trim();
+    if (!vv) { revertCitySelect(e.target); return; }
+    s.dest_city = vv;
     s.dest_custom_city = false;
     saveState();
     renderAll();
-    toast("방문도시를 " + v + "로 바꿨어요.");
+    toast("방문도시를 " + vv + "로 바꿨어요.");
   });
   document.getElementById("langSelect")?.addEventListener("change", (e) => {
     s.dest_lang = e.target.value;
@@ -4059,28 +4146,16 @@ function renderSettings() {
     renderAll();
     toast("통역 언어를 " + langMeta(s.dest_lang).lang_name + "로 바꿨어요.");
   });
-  document.getElementById("applyCustomCountryBtn")?.addEventListener("click", () => {
-    const name = (document.getElementById("customCountryIn")?.value || "").trim();
-    if (!name) return toast("방문국가 이름을 입력해 주세요.");
-    const lang = document.getElementById("customLangSelect")?.value || destLang();
-    s.dest_country = name.slice(0, 20);
-    s.dest_custom_country = true;
-    s.dest_lang = LANGS[lang] ? lang : "en";
-    if (!s.dest_city) s.dest_custom_city = true;
-    trTarget = null; trResult = null; trFail = null; trOffline = null;
-    saveState();
-    renderAll();
-    toast("방문국가를 '" + s.dest_country + "'로 설정했어요.");
+  document.getElementById("applyCustomCountryBtn")?.addEventListener("click", () => applyCustomCountry(true));
+  document.getElementById("applyCustomCityBtn")?.addEventListener("click", () => applyCustomCity(true));
+  document.getElementById("customCountryIn")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); applyCustomCountry(true); }
   });
-  document.getElementById("applyCustomCityBtn")?.addEventListener("click", () => {
-    const name = (document.getElementById("customCityIn")?.value || "").trim();
-    if (!name) return toast("방문도시 이름을 입력해 주세요.");
-    s.dest_city = name.slice(0, 24);
-    s.dest_custom_city = true;
-    saveState();
-    renderAll();
-    toast("방문도시를 '" + s.dest_city + "'로 설정했어요.");
+  document.getElementById("customCityIn")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); applyCustomCity(true); }
   });
+  document.getElementById("customCountryIn")?.addEventListener("blur", () => { applyCustomCountry(false); });
+  document.getElementById("customCityIn")?.addEventListener("blur", () => { applyCustomCity(false); });
 
   /* ---- currency handlers ---- */
   document.getElementById("setCurrency")?.addEventListener("change", (e) => {
