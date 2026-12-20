@@ -611,31 +611,6 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   .mic-error { color: #FCA5A5; }
   .mic-notice { color: var(--warn); }
 }
-.tr-start-guide {
-  border-radius: 12px;
-  padding: 10px 12px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.tr-input-tip {
-  border-radius: 12px;
-  padding: 10px 12px;
-  margin: 0;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-@media (prefers-color-scheme: dark) {
-  .tr-start-guide, .tr-input-tip { color: #BFDBFE; }
-}
 .mic-guide {
   border-radius: 12px;
   padding: 12px;
@@ -650,7 +625,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
 .mic-guide-body { font-size: 13px; font-weight: 600; line-height: 1.45; }
 .tr-input-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tr-input-wrap { position: relative; min-width: 0; }
-.tr-input-wrap .tr-input { padding-right: 50px; min-height: 84px; }
+.tr-input-wrap .tr-input { padding-right: 50px; min-height: 68px; }
 .tr-clear {
   position: absolute;
   top: 6px;
@@ -674,6 +649,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
 .tr-result-text { font-size: 24px; font-weight: 800; line-height: 1.35; word-break: break-word; overflow-wrap: anywhere; }
 .tr-result-text.translating { font-size: 21px; font-weight: 800; color: var(--quiet); animation: trBusyPulse 1.1s ease-in-out infinite; }
 .tr-result-text.failed { font-size: 20px; font-weight: 800; color: var(--danger); }
+/* v3.4: always-visible result card — slim idle placeholder until a translation arrives */
+.tr-result-text.idle-placeholder { font-size: 13px; font-weight: 600; color: var(--quiet); line-height: 1.4; padding: 2px 0 0; }
+.tr-result-idle { padding-top: 10px; padding-bottom: 10px; gap: 4px; }
 @keyframes trBusyPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .tr-result-text.translating { animation: none; } }
 .tr-result-actions button:disabled { opacity: .45; cursor: default; }
@@ -1010,6 +988,101 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   overflow-wrap: anywhere;
 }
 .drone-title-ico { font-size: 18px; line-height: 1; }
+
+/* v3.4: 홈 화면 앱 설치 안내 배너(비설치 상태에서만 표시) · 설치 방법 모달 */
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 12px 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%);
+  color: #FFFFFF;
+  box-shadow: 0 10px 22px -14px rgba(79, 70, 229, 0.65);
+  min-width: 0;
+}
+.install-banner-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: #FFFFFF;
+  overflow-wrap: anywhere;
+}
+.install-banner-view {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.install-banner-close {
+  flex: 0 0 auto;
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 800;
+}
+.install-banner-view:focus-visible, .install-banner-close:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+@media (max-width: 350px) {
+  .install-banner { margin: 6px 8px 0; padding: 6px 4px 6px 10px; gap: 4px; }
+  .install-banner-text { font-size: 11.5px; }
+  .install-banner-view { padding: 0 8px; font-size: 11.5px; min-height: 34px; }
+  .install-banner-close { width: 32px; min-width: 32px; min-height: 34px; }
+}
+.install-steps {
+  background: var(--fill);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.install-step-title { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; color: var(--text); }
+.install-steps-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.install-steps-list li::marker { font-weight: 800; color: var(--accent-ink); }
+.install-share-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 15px;
+  vertical-align: middle;
+}
+.install-tip p { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+.install-now-btn { width: 100%; min-height: 54px; font-size: 16.5px; font-weight: 800; border-radius: 16px; }
+.install-guide-btn { width: 100%; }
+.install-guide-card .quiet { margin: 0; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -1022,6 +1095,13 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
     <button type="button" class="tab" role="tab" data-tab="budget" id="tabBudgetBtn" aria-selected="false">가계부</button>
     <button type="button" class="tab" role="tab" data-tab="settings" id="tabSettingsBtn" aria-selected="false">설정</button>
   </nav>
+
+  <!-- v3.4: 홈 화면 앱 설치 안내 배너 (홈 화면 앱(standalone)으로 열면 숨김, ✕로 닫으면 기억) -->
+  <div class="install-banner hidden" id="installBanner" role="region" aria-label="홈 화면 앱 설치 안내">
+    <span class="install-banner-text" id="installBannerText">📲 홈 화면에 앱으로 추가하고 마이크 끊김 없이 쓰세요</span>
+    <button type="button" class="install-banner-view" id="installBannerViewBtn">방법 보기</button>
+    <button type="button" class="install-banner-close" id="installBannerCloseBtn" aria-label="설치 안내 배너 닫기">✕</button>
+  </div>
 
   <main id="tab-itinerary" class="content" role="tabpanel" aria-labelledby="tabItineraryBtn">
     <div id="itineraryDynamic" style="display:flex;flex-direction:column;gap:12px;"></div>
@@ -1100,6 +1180,38 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
     <div class="grid-2">
       <button type="button" id="confirmResetNo">취소</button>
       <button type="button" class="btn-danger danger" id="confirmResetYes">초기화</button>
+    </div>
+  </div>
+</div>
+
+<!-- v3.4: 홈 화면 앱 설치 방법 모달 -->
+<div class="overlay" id="installOverlay" role="dialog" aria-modal="true" aria-labelledby="installOverlayTitle">
+  <div class="sheet">
+    <div class="row-between">
+      <h2 class="section-title" id="installOverlayTitle">📲 홈 화면에 앱으로 추가하는 법</h2>
+      <button type="button" class="icon-btn" id="installCloseBtn" aria-label="닫기">✕</button>
+    </div>
+    <button type="button" class="primary install-now-btn hidden" id="installNowBtn">지금 바로 앱 설치</button>
+    <div class="install-steps" id="installIosSteps">
+      <div class="install-step-title">🍎 아이폰 (Safari)</div>
+      <ol class="install-steps-list">
+        <li><b>Safari(나침반 아이콘)</b>로 이 페이지를 엽니다.</li>
+        <li>아래 <b>공유</b> 버튼(<span class="install-share-ico" aria-hidden="true">↑</span>)을 누릅니다.</li>
+        <li><b>홈 화면에 추가</b>를 누르고 오른쪽 위 <b>추가</b>를 누릅니다.</li>
+      </ol>
+    </div>
+    <div class="install-steps" id="installAndroidSteps">
+      <div class="install-step-title">🤖 안드로이드 (Chrome)</div>
+      <ol class="install-steps-list">
+        <li><b>Chrome</b>으로 이 페이지를 엽니다.</li>
+        <li>오른쪽 위 <b>⋮</b> 메뉴를 누릅니다.</li>
+        <li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다.</li>
+      </ol>
+    </div>
+    <div class="install-steps install-tip" id="installMicTip">
+      <div class="install-step-title">🎤 외국어 마이크 팁</div>
+      <p>상대방 언어를 마이크로 받아쓰려면 <b>설정 → 일반 → 키보드 → 키보드 → 새 키보드 추가</b>에서 그 나라 언어(예: 日本語)를 추가해 주세요.</p>
+      <p class="quiet" style="font-size:13px;">카카오톡 같은 앱 안에서 열었다면 오른쪽 위 <b>⋮</b> → <b>다른 브라우저로 열기</b>로 Safari·Chrome에서 열어 주세요.</p>
     </div>
   </div>
 </div>
@@ -1893,12 +2005,12 @@ window.deleteIt = function (id) {
    Tab 2 — Live translator
    ========================================================= */
 const MIC_GUIDE_TITLE = "🎙 지금은 마이크 버튼을 쓸 수 없어요";
-const MIC_RESTRICTED_MSG = "지금 화면에서는 큰 마이크 버튼을 쓸 수 없어요. 아래 입력칸을 톡 누른 뒤, 자판 맨 오른쪽 아래 작은 🎤을 눌러 말씀하고 '번역'을 눌러 주세요!";
 
 let trDir = "ko2";           // ko2 | toKo
 let trTarget = null;         // null → settings dest_lang
 let trInputText = "";
 let trLoading = false;
+let trLoadingSeq = 0;        // v3.4: seq of the typed request that owns trLoading
 let trResult = null;
 let trFail = null;           // { original, source, target, reason } — last failed translation shown in the result card
 let trOffline = null;
@@ -1936,7 +2048,9 @@ function micLangInfo(mode) {
   return { sr: meta.speech || "en-US", code: code, name: meta.lang_name };
 }
 function engineLabel(e) {
+  if (e === "google") return "Google 번역";
   if (e === "mymemory") return "MyMemory 번역";
+  if (e === "cache") return "캐시 · 즉시";
   if (e === "quickdict") return "내장 표현집";
   if (e === "offline") return "내장 표현집";
   if (e === "same") return "같은 언어";
@@ -1952,36 +2066,92 @@ function decodeEntities(s) {
   ta.innerHTML = String(s || "");
   return ta.value;
 }
+
+/* ---- v3.4: 다중 번역 엔진 자동 폴백 + 0ms 캐시 + 요청 세대 토큰 ---- */
+const TRANSLATE_TIMEOUT_MS = 4000;        // per engine request timeout (AbortController)
+const TRANSLATE_RETRY_DELAY_MS = 400;     // both engines failed → one retry after 400ms
+const TRANSLATE_CACHE_MAX = 200;
+const TRANSLATE_CACHE_KEY = "my_travel_translate_cache_v1";
+let translateSeq = 0;                     // generation token — only the latest request may paint its result
+let translateCache = null;                // Map<src|dst|normText, { t, e, ts }>
+
+function translateSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+async function fetchWithAbortTimeout(url, options, timeoutMs) {
+  let ctrl = null, timer = null;
+  if (typeof AbortController !== "undefined") {
+    ctrl = new AbortController();
+    timer = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, timeoutMs || TRANSLATE_TIMEOUT_MS);
+  }
+  try {
+    return await fetch(url, Object.assign({}, options || {}, ctrl ? { signal: ctrl.signal } : {}));
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+function parseGoogleTranslation(data) {
+  let out = "";
+  if (Array.isArray(data)) {
+    if (data.length && Array.isArray(data[0])) {
+      // gtx: [[["번역", "원문", ...], ["번역2", ...]], null, "ko", ...]
+      for (const seg of data[0]) {
+        if (Array.isArray(seg) && typeof seg[0] === "string") out += seg[0];
+      }
+    } else if (data.length && typeof data[0] === "string") {
+      // clients5: ["번역"]
+      out = data[0];
+    }
+  } else if (data && typeof data === "object" && typeof data.translatedText === "string") {
+    out = data.translatedText;
+  }
+  return decodeEntities(String(out || "")).trim();
+}
+async function googleTranslate(text, srcCode, dstCode) {
+  const src = mmCode(srcCode), dst = mmCode(dstCode);
+  if (src === dst) return { translated: text, engine: "same" };
+  const q = encodeURIComponent(text);
+  const sl = encodeURIComponent(src), tl = encodeURIComponent(dst);
+  // 1st: the gtx endpoint (verified CORS-enabled via real browser fetch).
+  // Next: dict-chrome-ex variants (also CORS-enabled) in case gtx is rate-limited.
+  const urls = [
+    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + sl + "&tl=" + tl + "&dt=t&q=" + q,
+    "https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl=" + sl + "&tl=" + tl + "&dt=t&q=" + q,
+    "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=" + sl + "&tl=" + tl + "&q=" + q,
+  ];
+  let lastErr = null;
+  const deadline = nowMs() + TRANSLATE_TIMEOUT_MS;   // one 4s budget for the whole Google engine (all variants)
+  for (const url of urls) {
+    const remain = deadline - nowMs();
+    if (remain <= 0) { lastErr = lastErr || new Error("abort"); break; }
+    try {
+      const res = await fetchWithAbortTimeout(url, { headers: { Accept: "application/json" } }, remain);
+      if (!res.ok) throw new Error("http " + res.status);
+      const data = await res.json();
+      const t = parseGoogleTranslation(data);
+      if (!t) throw new Error("empty");
+      return { translated: t, engine: "google" };
+    } catch (err) { lastErr = err; }
+  }
+  throw lastErr || new Error("google failed");
+}
 async function mmTranslate(text, srcCode, dstCode) {
   const src = mmCode(srcCode), dst = mmCode(dstCode);
   if (src === dst) return { translated: text, engine: "same" };
   const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=" + encodeURIComponent(src + "|" + dst);
-  let res;
-  let ctrl = null;
-  let timer = null;
-  if (typeof AbortController !== "undefined") {
-    ctrl = new AbortController();
-    timer = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 8000);
-  }
-  try {
-    res = await fetch(url, { headers: { Accept: "application/json" }, signal: ctrl ? ctrl.signal : undefined });
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  const res = await fetchWithAbortTimeout(url, { headers: { Accept: "application/json" } }, TRANSLATE_TIMEOUT_MS);
   if (!res.ok) throw new Error("http " + res.status);
   const data = await res.json();
   const status = Number(data && (data.responseStatus || (data.responseData && data.responseData.status)) || 0);
+  if (status && status !== 200) throw new Error("status " + status);
   const raw = data && data.responseData && data.responseData.translatedText;
   const t = raw ? decodeEntities(String(raw)).trim() : "";
   if (!t) throw new Error("empty");
   if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR|PLEASE SELECT TWO DISTINCT/i.test(t)) throw new Error("limit");
-  if (status && status !== 200) throw new Error("status " + status);
   return { translated: t, engine: "mymemory" };
 }
 function translateFailReason(err) {
   const m = String((err && err.message) || err || "").trim();
   if (!m) return "알 수 없는 오류";
-  if (/abort/i.test(m)) return "응답 시간 초과 (8초)";
+  if (/abort/i.test(m)) return "응답 시간 초과 (4초)";
   if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return "네트워크 연결 실패";
   const hm = m.match(/^http (\d+)/);
   if (hm) return hm[1] === "429" ? "요청 한도 초과 (HTTP 429)" : "번역 서버 오류 (HTTP " + hm[1] + ")";
@@ -1991,6 +2161,66 @@ function translateFailReason(err) {
   return m;
 }
 function normText(s) { return String(s || "").trim().toLowerCase().replace(/[\s?!.。？！,،]/g, ""); }
+function translateCacheLoad() {
+  if (translateCache) return translateCache;
+  translateCache = new Map();
+  try {
+    const raw = localStorage.getItem(TRANSLATE_CACHE_KEY);
+    const arr = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(arr)) {
+      arr.forEach(it => {
+        if (Array.isArray(it) && typeof it[0] === "string" && typeof it[1] === "string" && it[1]) {
+          translateCache.set(it[0], { t: it[1], e: String(it[2] || ""), ts: Number(it[3]) || 0 });
+        }
+      });
+    }
+  } catch (_) { translateCache = new Map(); }
+  while (translateCache.size > TRANSLATE_CACHE_MAX) translateCache.delete(translateCache.keys().next().value);
+  return translateCache;
+}
+function translateCacheSave() {
+  if (!translateCache) return;
+  try {
+    const arr = Array.from(translateCache.entries()).map(([k, v]) => [k, v.t, v.e, v.ts]);
+    localStorage.setItem(TRANSLATE_CACHE_KEY, JSON.stringify(arr));
+  } catch (_) {}
+}
+function translateCacheKey(srcCode, dstCode, text) {
+  const norm = normText(text);
+  if (!norm) return "";
+  return srcCode + "|" + dstCode + "|" + norm;
+}
+function translateCacheGet(key) {
+  if (!key) return null;
+  const hit = translateCacheLoad().get(key);
+  return (hit && typeof hit.t === "string" && hit.t) ? hit : null;
+}
+function translateCacheSet(key, translated, engine) {
+  if (!key || !translated) return;
+  const c = translateCacheLoad();
+  if (c.has(key)) c.delete(key);
+  c.set(key, { t: translated, e: engine || "", ts: Date.now() });
+  while (c.size > TRANSLATE_CACHE_MAX) c.delete(c.keys().next().value);
+  translateCacheSave();
+}
+function clearTranslateCache() {
+  translateCache = new Map();
+  try { localStorage.removeItem(TRANSLATE_CACHE_KEY); } catch (_) {}
+}
+function fmtElapsedSec(ms) {
+  const s = Math.max(0, Number(ms) || 0) / 1000;
+  return (s < 10 ? s.toFixed(1) : String(Math.round(s))) + "s";
+}
+function translateDiagLabel(r) {
+  const eng = r && r.engine;
+  const name = eng === "cache" ? "캐시" : eng === "google" ? "Google" : eng === "mymemory" ? "MyMemory" : (eng === "quickdict" || eng === "offline") ? "내장 표현집" : eng === "same" ? "같은 언어" : "번역";
+  return "번역 완료 (" + name + " " + fmtElapsedSec(r && r.elapsedMs) + ")";
+}
+function diagLangFor(code) {
+  if (code === "ko") return "ko-KR";
+  const m = langMeta(code);
+  return m.speech || "en-US";
+}
 function lookupPhrase(text, srcCode, dstCode) {
   const q = normText(text);
   if (!q) return null;
@@ -2016,16 +2246,37 @@ function offlinePhrasesFor(dstCode, srcCode) {
   });
   return out;
 }
+function nowMs() { return (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now(); }
+async function translateOnline(text, srcCode, dstCode) {
+  // 1st Google (gtx → dict-chrome-ex variants), 2nd MyMemory; each 4s timeout, fail → immediately next engine.
+  let lastErr = null;
+  try { return await googleTranslate(text, srcCode, dstCode); } catch (err) { lastErr = err; }
+  try { return await mmTranslate(text, srcCode, dstCode); } catch (err) { lastErr = err; }
+  throw lastErr || new Error("all engines failed");
+}
 async function translateText(text, srcCode, dstCode) {
-  if (srcCode === dstCode) return { ok: true, translated: text, engine: "same" };
-  try {
-    const r = await mmTranslate(text, srcCode, dstCode);
-    return { ok: true, translated: r.translated, engine: r.engine };
-  } catch (err) {
-    const fb = lookupPhrase(text, srcCode, dstCode);
-    if (fb) return { ok: true, translated: fb, engine: "quickdict" };
-    return { ok: false, error: translateFailReason(err) };
+  const srcText = String(text || "").trim();
+  if (srcCode === dstCode) return { ok: true, translated: srcText, engine: "same", elapsedMs: 0 };
+  const t0 = nowMs();
+  // 0ms cache lookup: same (src, dst, normalizedText) returns instantly (retry / repeated taps).
+  const ck = translateCacheKey(srcCode, dstCode, srcText);
+  const hit = translateCacheGet(ck);
+  if (hit) return { ok: true, translated: hit.t, engine: "cache", via: hit.e || "", elapsedMs: 0 };
+  // Online: both engines failed → wait 400ms and retry once.
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await translateSleep(TRANSLATE_RETRY_DELAY_MS);
+    try {
+      const r = await translateOnline(srcText, srcCode, dstCode);
+      const elapsedMs = nowMs() - t0;
+      translateCacheSet(ck, r.translated, r.engine);
+      return { ok: true, translated: r.translated, engine: r.engine, elapsedMs };
+    } catch (err) { lastErr = err; }
   }
+  const elapsedMs = nowMs() - t0;
+  const fb = lookupPhrase(srcText, srcCode, dstCode);
+  if (fb) return { ok: true, translated: fb, engine: "quickdict", elapsedMs };
+  return { ok: false, error: translateFailReason(lastErr), elapsedMs };
 }
 function addRecentTranslation(item) {
   const entry = {
@@ -2218,9 +2469,11 @@ function startMic(mode) {
   if (!rec) {
     micState = "idle";
     micMode = null;
-    micError = MIC_RESTRICTED_MSG;
-    micErrorKind = "guide";
+    micError = "";
+    micErrorKind = "";
+    setMicDiag("이 화면에서는 마이크를 쓸 수 없어요");
     renderPhrases();
+    toast("이 화면에서는 마이크를 쓸 수 없어요. 아래 입력칸에 직접 입력해 주세요.");
     return;
   }
   const info = micLangInfo(mode);
@@ -2396,8 +2649,9 @@ function startMic(mode) {
       micError = micAbortedGuide(code, rec.lang);
       micErrorKind = "guide";
     } else if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") {
-      micError = MIC_RESTRICTED_MSG;
-      micErrorKind = "guide";
+      micError = "";
+      micErrorKind = "";
+      micNotice = "마이크를 쓸 수 없어요. 기기 설정에서 마이크 권한을 허용해 주세요.";
     } else if (code === "no-speech") {
       micNotice = "음성이 들리지 않았어요. 버튼을 다시 누르고 말씀해 주세요.";
     } else if (code === "network") {
@@ -2460,8 +2714,9 @@ function startMic(mode) {
     micState = "idle";
     micMode = null;
     micInterim = "";
-    micError = MIC_RESTRICTED_MSG;
-    micErrorKind = "guide";
+    micError = "";
+    micErrorKind = "";
+    micNotice = "마이크를 시작하지 못했어요. 다시 눌러 보거나 아래 입력칸에 직접 입력해 주세요.";
     setMicDiag("오류: start-failed");
     renderPhrases();
     return;
@@ -2475,6 +2730,8 @@ function startMic(mode) {
   }, MIC_MAX_LISTEN_MS);
 }
 async function translateMicTurn(text, mode, session) {
+  const seq = ++translateSeq;   // v3.4: generation token — a newer translation wins
+  trLoading = false;            // a new mic translation supersedes any older typed request's busy flag
   micState = "translating";
   micMode = mode;
   micInterim = text;
@@ -2491,6 +2748,12 @@ async function translateMicTurn(text, mode, session) {
   const dst = mode === "ko" ? targetCode : "ko";
   const r = await translateText(text, src, dst);
   if (session !== micSession) return;
+  if (seq !== translateSeq) {
+    // v3.4: a newer request (typed / quick / newer mic) superseded this one — drop the late result.
+    if (micState === "translating") { micState = "idle"; micMode = null; micInterim = ""; }
+    renderPhrases();
+    return;
+  }
   micState = "idle";
   micMode = null;
   micInterim = "";
@@ -2502,7 +2765,7 @@ async function translateMicTurn(text, mode, session) {
     micError = "";
     micErrorKind = "";
     micNotice = "";
-    setMicDiag("번역 완료");
+    setMicDiag(translateDiagLabel(r));
     renderPhrases();
     if (micAutoSpeak) speakTranslated(r.translated, dst, { silent: true });
   } else {
@@ -2536,6 +2799,8 @@ function clearMicTurns() {
 async function tapQuickPhrase(idx) {
   const p = PHRASEBOOK.find(x => x.pid === QUICK_IDS[idx]);
   if (!p || trQuickIdx !== null) return;
+  const seq = ++translateSeq;   // v3.4: generation token
+  trLoading = false;            // a new quick phrase supersedes any older typed request's busy flag
   const targetLang = trTargetLang();
   trQuickIdx = idx;
   trOffline = null;
@@ -2547,6 +2812,11 @@ async function tapQuickPhrase(idx) {
   const src = "ko", dst = targetLang;
   let ok = false, translated = "", engine = "";
   const r = await translateText(p.ko, src, dst);
+  if (seq !== translateSeq) {
+    trQuickIdx = null;
+    renderPhrases();
+    return;
+  }
   if (r.ok) { ok = true; translated = r.translated; engine = r.engine; }
   if (!ok) {
     const fb = (dst !== "ko" && p[dst]) ? p[dst] : null;
@@ -2560,6 +2830,7 @@ async function tapQuickPhrase(idx) {
     trFail = null;
     addRecentTranslation(trResult);
     addMicTurnFromTranslation(p.ko, translated, src, dst, engine, "me");
+    if (r.ok) setMicDiag(translateDiagLabel(r), diagLangFor(src));
     renderPhrases();
     if (micAutoSpeak) speakTranslated(translated, dst, { silent: true });
     if (engine === "quickdict") toast("지금은 번역 서버에 연결할 수 없어 16개 언어 내장 표현집에서 찾았어요.");
@@ -2597,14 +2868,23 @@ async function doTranslate() {
   trLoading = true;
   trOffline = null;
   trFail = null;
+  const seq = ++translateSeq;   // v3.4: generation token
+  trLoadingSeq = seq;
   renderPhrases();
   const r = await translateText(text, sourceLang, toCode);
-  trLoading = false;
+  if (seq !== translateSeq) {
+    // v3.4: a newer translation request superseded this one — drop the late response.
+    if (trLoadingSeq === seq) trLoading = false;
+    renderPhrases();
+    return;
+  }
+  if (trLoadingSeq === seq) trLoading = false;
   if (r.ok) {
     trResult = { original: text, translated: r.translated, engine: r.engine, source: sourceLang, target: toCode, ts: Date.now() };
     trOffline = null;
     trFail = null;
     addRecentTranslation(trResult);
+    setMicDiag(translateDiagLabel(r), diagLangFor(sourceLang));
   } else {
     trResult = null;
     trFail = { original: text, source: sourceLang, target: toCode, reason: r.error || "알 수 없는 오류" };
@@ -2681,7 +2961,6 @@ function micPanelHTML(targetLang, tMeta) {
   const koListening = listening && micMode === "ko";
   const localListening = listening && micMode === "local";
   const langName = tMeta.lang_name;
-  const srSupported = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   const liveHtml = (listening || translating)
     ? '<div class="mic-live' + (translating ? " translating" : "") + '" id="micLiveBox" role="status" aria-live="polite">' +
@@ -2700,20 +2979,16 @@ function micPanelHTML(targetLang, tMeta) {
     } else {
       guideHtml = '<div class="mic-error" id="micErrorBox" role="alert">' + esc(micError) + "</div>";
     }
-  } else if (!srSupported) {
-    guideHtml = '<div class="mic-guide" id="micErrorBox" role="status" aria-live="polite"><div class="mic-guide-title">🎙 이 화면에서는 마이크 버튼을 쓸 수 없어요</div><div class="mic-guide-body">' + esc(MIC_RESTRICTED_MSG) + "</div></div>";
   }
   const noticeHtml = micNotice ? '<div class="mic-notice" id="micNoticeBox" role="status">' + esc(micNotice) + "</div>" : "";
   const waitingHtml = micWaitingForText ? '<div class="mic-waiting" id="micWaitingBox" role="status" aria-live="polite">🔄 음성을 글자로 바꾸는 중…</div>' : "";
   const diagHtml = '<div class="mic-diag" id="micDiagLine" role="status" aria-live="polite">' + esc(micDiag || micDiagIdleText()) + "</div>";
-  const startGuide = STATE.micTurns.length === 0 ? '<div class="tr-start-guide" id="trStartGuide">위 마이크를 누르거나 아래 빠른 말을 눌러 보세요!</div>' : "";
   const inAppNote = isInAppBrowser() ? '<div class="mic-inapp-note" id="micInAppNote" role="note">' + esc(MIC_INAPP_NOTE) + "</div>" : "";
 
   return (
     '<div class="mic-panel" id="micPanel">' +
       '<div class="tr-step-label">① 큰 마이크로 말하기 — 왼쪽 파랑: 나, 오른쪽 초록: 상대방</div>' +
       inAppNote +
-      startGuide +
       '<div class="mic-grid">' +
         '<button type="button" id="micKoBtn" class="mic-btn mic-ko' + (koListening ? " listening" : "") + (listening && !koListening ? " dimmed" : "") + '" onclick="startMic(\'ko\')" aria-pressed="' + (koListening ? "true" : "false") + '"' + (listening && !koListening ? " disabled" : "") + ' aria-label="나 한국어로 말하기 — ' + (koListening ? "멈춤" : "시작") + '">' +
           '<span class="mic-label">' + (koListening ? "■ 멈춤" : "🎤 나 (한국어)") + "</span>" +
@@ -2779,7 +3054,8 @@ function translatorCardHTML() {
     busyMeta = langNameOf(bSrc) + " → " + langNameOf(bDst) + " · 번역 중…";
   }
   const trFailed = !trBusy && !!trFail;
-  const showResultCard = trBusy || trFailed || !!trResult;
+  // v3.4: the result card is ALWAYS visible right under the mic buttons; idle = slim placeholder.
+  const trIdle = !trBusy && !trFailed && !trResult;
   const failReason = trFailed ? (trFail.reason || "알 수 없는 오류") : "";
   const resultMeta = trBusy ? busyMeta : trFailed ? langNameOf(trFail.source) + " → " + langNameOf(trFail.target) + " · 번역 실패" : (trResult ? langNameOf(trResult.source) + " → " + langNameOf(trResult.target) + " · " + engineLabel(trResult.engine) : "");
   const resultPill = trBusy ? "번역 중" : trFailed ? "번역 실패" : (trResult
@@ -2829,25 +3105,31 @@ function translatorCardHTML() {
         '<span class="pill accent" id="trDirPill">' + esc(sourceName) + " → " + esc(destName) + "</span>" +
       "</div>" +
       micPanelHTML(targetLang, tMeta) +
-      '<div id="trResultCard" class="sub-fill ' + (showResultCard ? "" : "hidden") + '">' +
+      '<div id="trResultCard" class="sub-fill' + (trIdle ? " tr-result-idle" : "") + '">' +
         '<div class="tr-step-label">② 번역 결과 — 크게 보거나 마주 보기로 상대방에게 바로 보여 주세요</div>' +
-        '<div class="row-between">' +
-          '<span class="quiet" id="trResultMeta">' + esc(resultMeta) + "</span>" +
-          '<span class="pill ' + pillClass + '" id="trResultPill">' + esc(resultPill) + "</span>" +
-        "</div>" +
-        '<div class="' + resultClass + '" id="trResultText"' + (resultBusyLike ? ' role="status" aria-live="polite"' : "") + ">" + esc(resultText) + "</div>" +
-        (resultOrig ? '<div class="tr-result-orig" id="trResultOrig">원문 · ' + esc(resultOrig) + "</div>" : "") +
-        '<div class="tr-result-actions">' +
-          '<button type="button" id="trSpeakBtn" class="accent"' + (resultBusyLike ? " disabled" : "") + ">🔊 듣기</button>" +
-          '<button type="button" id="trCopyBtn"' + (resultBusyLike ? " disabled" : "") + ">복사</button>" +
-          '<button type="button" id="trBigBtn" class="accent"' + (resultBusyLike ? " disabled" : "") + ">크게 보여 주기</button>" +
-          '<button type="button" id="trFlipBtn"' + (resultBusyLike ? " disabled" : "") + ">↺ 마주 보기</button>" +
-        "</div>" +
+        (trIdle
+          ? '<div class="tr-result-text idle-placeholder" id="trResultText">번역 결과가 여기에 크게 나타납니다</div>'
+          : '<div class="row-between">' +
+              '<span class="quiet" id="trResultMeta">' + esc(resultMeta) + "</span>" +
+              '<span class="pill ' + pillClass + '" id="trResultPill">' + esc(resultPill) + "</span>" +
+            "</div>" +
+            '<div class="' + resultClass + '" id="trResultText"' + (resultBusyLike ? ' role="status" aria-live="polite"' : "") + ">" + esc(resultText) + "</div>" +
+            (resultOrig ? '<div class="tr-result-orig" id="trResultOrig">원문 · ' + esc(resultOrig) + "</div>" : "") +
+            '<div class="tr-result-actions">' +
+              '<button type="button" id="trSpeakBtn" class="accent"' + (resultBusyLike ? " disabled" : "") + ">🔊 듣기</button>" +
+              '<button type="button" id="trCopyBtn"' + (resultBusyLike ? " disabled" : "") + ">복사</button>" +
+              '<button type="button" id="trBigBtn" class="accent"' + (resultBusyLike ? " disabled" : "") + ">크게 보여 주기</button>" +
+              '<button type="button" id="trFlipBtn"' + (resultBusyLike ? " disabled" : "") + ">↺ 마주 보기</button>" +
+            "</div>"
+        ) +
+      "</div>" +
+      '<div class="tr-quick">' +
+        '<div class="tr-step-label">③ 1초 상황별 빠른 말 — 누르면 바로 번역돼요</div>' +
+        '<div class="tr-chips" id="trQuickChips">' + chipsHtml + "</div>" +
       "</div>" +
       offHtml +
       '<div class="tr-input-block" id="trInputBlock">' +
-        '<div class="tr-step-label">③ 직접 입력칸 — 여기를 톡 눌러 말하거나 글로 적어요</div>' +
-        '<p class="tr-input-tip" id="trInputTip">입력칸을 톡 누른 뒤, 자판 맨 오른쪽 아래 작은 🎤을 눌러 말하고 \'번역\'을 누르세요!</p>' +
+        '<div class="tr-step-label">④ 직접 입력</div>' +
         '<div class="tr-input-wrap">' +
           '<textarea id="trInput" class="tr-input" maxlength="500" placeholder="' + (dirKo2 ? "한국어로 입력하면 " + esc(tMeta.lang_name) + "로 번역해요" : esc(tMeta.lang_name) + "로 입력하면 한국어로 번역해요") + '">' + esc(trInputText) + "</textarea>" +
           '<button type="button" id="trClearBtn" class="tr-clear' + (trInputText ? "" : " hidden") + '" aria-label="입력 지우기" title="입력 지우기">✕</button>' +
@@ -2863,10 +3145,6 @@ function translatorCardHTML() {
             '<select id="trTargetSelect" aria-label="번역 대상 언어">' + langOpts + "</select>" +
           "</div>" +
         "</div>" +
-      "</div>" +
-      '<div class="tr-quick">' +
-        '<div class="tr-step-label">④ 1초 상황별 빠른 말 — 누르면 바로 번역돼요</div>' +
-        '<div class="tr-chips" id="trQuickChips">' + chipsHtml + "</div>" +
       "</div>" +
       '<div class="mic-turns-section" id="micTurnsSection">' +
         '<div class="mic-turns-head">' +
@@ -3383,6 +3661,15 @@ function renderSettings() {
         '<input type="file" id="restoreFileInput" class="hidden" accept="application/json,.json">' +
         '<button type="button" class="danger" id="resetBtn">🗑️ 전체 초기화</button>' +
       "</div>" +
+    "</section>" +
+
+    /* v3.4: 설정 탭에 상시 배치 — 배너를 닫았던 사람도 언제든 설치 방법을 다시 볼 수 있게 */
+    '<section class="card install-guide-card" id="installGuideCard">' +
+      '<h2 class="section-title" id="installGuideTitle">📲 휴대폰 앱으로 설치하는 법</h2>' +
+      '<p class="quiet" id="installGuideDesc">' + (isStandaloneMode()
+        ? "지금은 홈 화면 앱으로 열고 있어요. 👍"
+        : "홈 화면에 앱으로 추가하면 주소창 없이 전체 화면으로 열리고 마이크가 더 안정적으로 동작해요. 설치는 5초면 끝나요.") + "</p>" +
+      '<button type="button" class="accent install-guide-btn" id="installGuideBtn">설치 방법 보기</button>' +
     "</section>";
 
   /* ---- drone toggle handler ---- */
@@ -3571,6 +3858,85 @@ function renderSettings() {
   document.getElementById("resetBtn")?.addEventListener("click", () => {
     document.getElementById("confirmResetOverlay")?.classList.add("open");
   });
+
+  /* v3.4: 설정 탭 설치 안내 카드 → 설치 방법 모달 */
+  document.getElementById("installGuideBtn")?.addEventListener("click", openInstallGuide);
+}
+
+/* =========================================================
+   v3.4 — 홈 화면 앱으로 설치 안내 (배너 · 모달 · 원클릭 설치)
+   ========================================================= */
+const INSTALL_BANNER_KEY = "my_travel_install_banner_dismissed";
+let deferredInstallPrompt = null;
+
+function isStandaloneMode() {
+  try {
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+  } catch (_) {}
+  return navigator.standalone === true;
+}
+function isInstallBannerDismissed() {
+  try { return localStorage.getItem(INSTALL_BANNER_KEY) === "1"; } catch (_) { return false; }
+}
+function updateInstallBanner() {
+  const el = document.getElementById("installBanner");
+  if (!el) return;
+  el.classList.toggle("hidden", isStandaloneMode() || isInstallBannerDismissed());
+}
+function canDirectInstall() {
+  return !!deferredInstallPrompt && typeof deferredInstallPrompt.prompt === "function" && !isStandaloneMode();
+}
+function updateInstallNowBtn() {
+  const btn = document.getElementById("installNowBtn");
+  if (!btn) return;
+  btn.classList.toggle("hidden", !canDirectInstall());
+}
+function openInstallGuide() {
+  updateInstallNowBtn();
+  document.getElementById("installOverlay")?.classList.add("open");
+}
+function closeInstallGuide() {
+  document.getElementById("installOverlay")?.classList.remove("open");
+}
+function dismissInstallBanner() {
+  try { localStorage.setItem(INSTALL_BANNER_KEY, "1"); } catch (_) {}
+  updateInstallBanner();
+}
+async function triggerDirectInstall() {
+  if (!canDirectInstall()) {
+    toast("이 브라우저에서는 아래 방법으로 직접 추가해 주세요.");
+    return;
+  }
+  const evt = deferredInstallPrompt;
+  try {
+    evt.prompt();
+    const choice = await evt.userChoice;
+    if (choice && choice.outcome === "accepted") toast("홈 화면에 앱을 설치했어요!");
+    else toast("설치는 언제든 다시 할 수 있어요.");
+  } catch (_) {
+    toast("이 브라우저에서는 아래 방법으로 직접 추가해 주세요.");
+  }
+  deferredInstallPrompt = null;
+  updateInstallNowBtn();
+  updateInstallBanner();
+}
+function initInstallGuide() {
+  updateInstallBanner();
+  window.addEventListener("beforeinstallprompt", (e) => {
+    try { e.preventDefault(); } catch (_) {}
+    deferredInstallPrompt = e;
+    updateInstallNowBtn();
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    updateInstallNowBtn();
+    updateInstallBanner();
+  });
+  try {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    if (mq && mq.addEventListener) mq.addEventListener("change", updateInstallBanner);
+    else if (mq && mq.addListener) mq.addListener(updateInstallBanner);
+  } catch (_) {}
 }
 
 /* =========================================================
@@ -3600,10 +3966,18 @@ function bindStaticEvents() {
   document.getElementById("bigTrSpeakBtn")?.addEventListener("click", () => {
     if (trResult && trResult.translated) speakTranslated(trResult.translated, trResult.target);
   });
+  /* v3.4: 홈 화면 앱 설치 안내 배너·모달 */
+  document.getElementById("installBannerViewBtn")?.addEventListener("click", openInstallGuide);
+  document.getElementById("installBannerCloseBtn")?.addEventListener("click", dismissInstallBanner);
+  document.getElementById("installCloseBtn")?.addEventListener("click", closeInstallGuide);
+  document.getElementById("installOverlay")?.addEventListener("click", (e) => { if (e.target.id === "installOverlay") closeInstallGuide(); });
+  document.getElementById("installNowBtn")?.addEventListener("click", triggerDirectInstall);
+
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (document.getElementById("bigTrOverlay")?.classList.contains("open")) closeBigTr();
     if (document.getElementById("fxOverlay")?.classList.contains("open")) closeFxOverlay();
+    closeInstallGuide();
     document.getElementById("confirmResetOverlay")?.classList.remove("open");
   });
   window.addEventListener("resize", () => {
@@ -3632,7 +4006,9 @@ function bindStaticEvents() {
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && currentTab === "itinerary") renderItinerary();
+    if (document.hidden) return;
+    updateInstallBanner();
+    if (currentTab === "itinerary") renderItinerary();
   });
 }
 
@@ -3649,6 +4025,7 @@ function registerServiceWorker() {
 
 function boot() {
   bindStaticEvents();
+  initInstallGuide();
   renderAll();
   setTab(currentTab);
   registerServiceWorker();
