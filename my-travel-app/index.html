@@ -392,10 +392,40 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   word-break: keep-all;
 }
 
-/* Day nav */
-.day-nav { display: flex; align-items: center; gap: 8px; scroll-margin-top: 76px; }
-.day-nav select { flex: 1; min-width: 0; font-weight: 700; text-align: center; background: var(--card); }
-.day-nav button { background: var(--card); width: 44px; padding: 0; flex-shrink: 0; font-size: 20px; line-height: 1; }
+/* v2: horizontal-scroll date chip bar right below the hero banner */
+.day-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 2px 4px;
+  margin-top: -4px;
+}
+.day-chips::-webkit-scrollbar { display: none; }
+.day-chip {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06);
+}
+.day-chip.active { background: var(--key); color: var(--on-key); box-shadow: none; }
+@media (prefers-color-scheme: dark) {
+  .day-chip { box-shadow: 0 0 0 1px rgb(255 255 255 / .08); }
+  .day-chip.active { box-shadow: none; }
+}
 
 /* Itinerary items */
 .it-item { background: var(--card); border-radius: 20px; overflow: hidden; }
@@ -422,8 +452,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
 .it-body { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 8px; }
 .attach-thumb img { display: block; max-width: 100%; max-height: 220px; border-radius: 12px; }
 .attach-file { background: var(--fill); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
-.add-inline-card { scroll-margin-top: 76px; gap: 10px; }
-.add-toggle { width: 100%; background: transparent; padding: 0; min-height: 44px; justify-content: space-between; }
+.add-inline-card { scroll-margin-top: 76px; gap: 10px; padding: 4px 16px; }
+.add-inline-card.open { padding: 16px; }
+.add-toggle { width: 100%; background: transparent; padding: 0; min-height: 48px; justify-content: space-between; }
 .attach-box { background: var(--fill); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .attach-title { font-size: 13px; font-weight: 700; }
 .attach-btns { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -882,6 +913,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
 
   <main id="tab-itinerary" class="content" role="tabpanel" aria-labelledby="tabItineraryBtn">
     <div id="itineraryDynamic" style="display:flex;flex-direction:column;gap:12px;"></div>
+  </main>
+
+  <main id="tab-phrases" class="content hidden" role="tabpanel" aria-labelledby="tabPhrasesBtn"></main>
+  <main id="tab-checklist" class="content hidden" role="tabpanel" aria-labelledby="tabChecklistBtn"></main>
+  <main id="tab-budget" class="content hidden" role="tabpanel" aria-labelledby="tabBudgetBtn"></main>
+  <main id="tab-settings" class="content hidden" role="tabpanel" aria-labelledby="tabSettingsBtn">
     <section class="local-search-card" id="localSearchCard" aria-labelledby="localSearchTitle">
       <div class="local-search-head">
         <h2 class="local-search-title" id="localSearchTitle">현지 정보 검색</h2>
@@ -893,12 +930,6 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
         <a class="link-btn accent local-search-link" id="localSearchWebLink" href="https://www.google.com/search" target="_blank" rel="noopener">🔍 현지 정보 검색</a>
       </div>
     </section>
-  </main>
-
-  <main id="tab-phrases" class="content hidden" role="tabpanel" aria-labelledby="tabPhrasesBtn"></main>
-  <main id="tab-checklist" class="content hidden" role="tabpanel" aria-labelledby="tabChecklistBtn"></main>
-  <main id="tab-budget" class="content hidden" role="tabpanel" aria-labelledby="tabBudgetBtn"></main>
-  <main id="tab-settings" class="content hidden" role="tabpanel" aria-labelledby="tabSettingsBtn">
     <div id="settingsDynamic" style="display:flex;flex-direction:column;gap:12px;"></div>
   </main>
 </div>
@@ -1378,7 +1409,7 @@ function itItemHTML(it) {
 function inlineAddHTML(defaultDate) {
   const cats = ["관광", "맛집", "교통", "쇼핑", "행사", "숙소", "기타"];
   return (
-    '<section class="card add-inline-card" id="inlineAddCard">' +
+    '<section class="card add-inline-card' + (inlineAddOpen ? " open" : "") + '" id="inlineAddCard">' +
       '<button type="button" class="row-between add-toggle" id="inlineAddToggleBtn" aria-expanded="' + (inlineAddOpen ? "true" : "false") + '">' +
         '<span class="section-title">＋ 일정 추가</span>' +
         '<span class="quiet">' + (inlineAddOpen ? "접기 ▲" : "직접 입력 · 사진 첨부") + "</span>" +
@@ -1411,6 +1442,34 @@ function inlineAddHTML(defaultDate) {
   );
 }
 
+function todayInRange(days) {
+  const t = todayStr();
+  return (days || []).some(d => d.date === t);
+}
+
+function dayMainCity(dayItems) {
+  const counts = {};
+  (dayItems || []).forEach(i => {
+    const c = String(i.city || "").trim();
+    if (!c) return;
+    counts[c] = (counts[c] || 0) + 1;
+  });
+  const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  return top || destCity() || destCountry() || "현지";
+}
+
+function dayChipBarHTML(days, allSelected) {
+  const chips = (days || []).map(d => {
+    const md = String(d.date).slice(5).split("-").map(x => String(Number(x)));
+    const on = !allSelected && selectedDayDate === d.date;
+    return '<button type="button" class="day-chip' + (on ? " active" : "") + '" data-date="' + esc(d.date) + '" aria-pressed="' + (on ? "true" : "false") + '">' + d.day_num + "일차 " + md[0] + "/" + md[1] + "</button>";
+  }).join("");
+  return '<div class="day-chips" id="dayChipBar" role="group" aria-label="날짜 선택">' +
+    '<button type="button" class="day-chip' + (allSelected ? " active" : "") + '" data-date="" aria-pressed="' + (allSelected ? "true" : "false") + '">전체</button>' +
+    chips +
+  "</div>";
+}
+
 function renderItinerary() {
   const host = document.getElementById("itineraryDynamic");
   if (!host) return;
@@ -1419,8 +1478,30 @@ function renderItinerary() {
   const info = tripInfo();
   const chkTotal = STATE.checklist.length;
   const chkDone = STATE.checklist.filter(c => c.checked).length;
-  let heroLabel, heroFoot;
-  if (info.phase === "unset") {
+  const days = info.days;
+
+  /* v2: selectedDayDate "" = 전체(여행 전체 요약), otherwise that day's view */
+  if (selectedDayDate && !days.some(d => d.date === selectedDayDate)) selectedDayDate = "";
+  const allSelected = selectedDayDate === "";
+  const dayObj = allSelected ? null : (days.find(d => d.date === selectedDayDate) || null);
+
+  let heroLabel, heroFoot, heroBadge = null, heroTitle = null, heroSub = null, heroPct = null, heroAria = null;
+  if (dayObj) {
+    /* date-linked hero: Day N / total · M/D(요일) */
+    const dayItems = STATE.itinerary.filter(i => i.date === dayObj.date).sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
+    const doneCount = dayItems.filter(i => i.done).length;
+    const city = dayMainCity(dayItems);
+    const md = String(dayObj.date).slice(5).split("-").map(x => String(Number(x)));
+    heroLabel = "Day " + dayObj.day_num + " / " + info.totalDays + " · " + md[0] + "/" + md[1] + "(" + dayObj.weekday + ")";
+    heroBadge = city;
+    heroTitle = dayItems.length ? dayItems[0].title : tripTitle();
+    heroSub = city + " · " + dayObj.date + " (" + dayObj.weekday + ") · 일정 " + dayItems.length + "건 중 " + doneCount + "건 완료";
+    heroFoot = dayItems.length
+      ? "⏰ 첫 일정 " + (dayItems[0].time || "--:--") + " · " + dayObj.day_num + "/" + info.totalDays + "일차 · " + doneCount + "/" + dayItems.length + " 완료"
+      : tripTitle() + " · 아직 등록된 일정이 없어요";
+    heroPct = Math.min(100, Math.round((dayObj.day_num / Math.max(1, info.totalDays)) * 100));
+    heroAria = heroLabel + " 일정으로 이동";
+  } else if (info.phase === "unset") {
     heroLabel = "여행 준비 중";
     heroFoot = "설정 탭에서 출발일·귀국일을 입력하면 D-Day가 표시돼요";
   } else if (info.phase === "before") {
@@ -1436,46 +1517,45 @@ function renderItinerary() {
   const period = info.phase === "unset"
     ? "출발일 미설정"
     : s.start_date.replace(/-/g, ".") + " ~ " + s.end_date.slice(5).replace("-", ".") + " · " + info.totalDays + "일";
-  const pct = info.pct;
+  const pct = heroPct != null ? heroPct : info.pct;
 
   const heroHTML =
-    '<button type="button" class="trip-hero" id="tripHeroCard" aria-label="' + esc(heroLabel) + ' 여행 요약">' +
+    '<button type="button" class="trip-hero" id="tripHeroCard" aria-label="' + esc(heroAria || (heroLabel + " 여행 요약")) + '">' +
       '<span class="trip-hero-top">' +
         '<span class="trip-hero-label" id="heroLabel">' + esc(heroLabel) + "</span>" +
-        '<span class="trip-hero-badge" id="heroBadge">' + esc(destCountry() || "방문국가") + "</span>" +
+        '<span class="trip-hero-badge" id="heroBadge">' + esc(heroBadge != null ? heroBadge : (destCountry() || "방문국가")) + "</span>" +
       "</span>" +
-      '<span class="trip-hero-title" id="heroTitle">' + esc(tripTitle()) + "</span>" +
-      '<span class="trip-hero-sub" id="heroSub">' + esc((destCity() || "도시 미정") + " · " + period) + "</span>" +
+      '<span class="trip-hero-title" id="heroTitle">' + esc(heroTitle != null ? heroTitle : tripTitle()) + "</span>" +
+      '<span class="trip-hero-sub" id="heroSub">' + esc(heroSub != null ? heroSub : ((destCity() || "도시 미정") + " · " + period)) + "</span>" +
       '<span class="trip-hero-progress" aria-hidden="true"><span class="trip-hero-track"><span class="trip-hero-fill" style="width:' + pct + '%"></span><span class="trip-hero-knob" style="left:' + pct + '%"></span></span></span>' +
       '<span class="trip-hero-foot" id="heroFoot">' + esc(heroFoot) + "</span>" +
     "</button>";
 
-  const days = info.days;
   let html = heroHTML;
 
   if (days.length) {
-    if (!days.some(d => d.date === selectedDayDate)) {
-      const today = todayStr();
-      const cur = days.find(d => d.date === today) || days[0];
-      selectedDayDate = cur.date;
-    }
-    const idx = days.findIndex(d => d.date === selectedDayDate);
-    const dayObj = days[idx];
-    const dayItems = STATE.itinerary.filter(i => i.date === dayObj.date).sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
-    const doneCount = dayItems.filter(i => i.done).length;
-    html +=
-      '<div class="day-nav" id="dayNav">' +
-        '<button type="button" id="prevDayBtn" aria-label="이전 날" ' + (idx <= 0 ? "disabled" : "") + ">‹</button>" +
-        '<select id="daySelect" aria-label="날짜 선택">' + days.map(d => '<option value="' + d.date + '"' + (d.date === selectedDayDate ? " selected" : "") + ">" + esc(d.label) + "</option>").join("") + "</select>" +
-        '<button type="button" id="nextDayBtn" aria-label="다음 날" ' + (idx >= days.length - 1 ? "disabled" : "") + ">›</button>" +
-      "</div>" +
-      '<div class="quiz-meta quiet" id="daySummary" style="margin:0 4px;">' + esc(dayObj.date + " (" + dayObj.weekday + ") · 일정 " + dayItems.length + "건 중 " + doneCount + "건 완료") + "</div>";
-    if (!dayItems.length) {
-      html += '<div class="card"><div class="empty">이 날은 아직 등록된 일정이 없어요.<br>아래 <b>＋ 일정 추가</b>에서 직접 입력하거나 사진을 첨부해 보세요.</div></div>';
+    html += dayChipBarHTML(days, allSelected);
+    if (allSelected) {
+      const allItems = STATE.itinerary.slice().sort((a, b) => (String(a.date || "") + String(a.time || "")).localeCompare(String(b.date || "") + String(b.time || "")));
+      const allDone = allItems.filter(i => i.done).length;
+      html += '<div class="quiz-meta quiet" id="daySummary" style="margin:0 4px;">' + esc("전체 일정 " + allItems.length + "건" + (allItems.length ? " · " + allDone + "건 완료" : " · 날짜 칩을 눌러 날짜별로 볼 수 있어요")) + "</div>";
+      html += inlineAddHTML(todayInRange(days) ? todayStr() : days[0].date);
+      if (!allItems.length) {
+        html += '<div class="card"><div class="empty">아직 등록된 일정이 없어요.<br>위 <b>＋ 일정 추가</b>에서 직접 입력하거나 사진을 첨부해 보세요.</div></div>';
+      } else {
+        html += allItems.map(itItemHTML).join("");
+      }
     } else {
-      html += dayItems.map(itItemHTML).join("");
+      const dayItems = STATE.itinerary.filter(i => i.date === dayObj.date).sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
+      const doneCount = dayItems.filter(i => i.done).length;
+      html += '<div class="quiz-meta quiet" id="daySummary" style="margin:0 4px;">' + esc(dayObj.date + " (" + dayObj.weekday + ") · 일정 " + dayItems.length + "건 중 " + doneCount + "건 완료") + "</div>";
+      html += inlineAddHTML(dayObj.date);
+      if (!dayItems.length) {
+        html += '<div class="card"><div class="empty">이 날은 아직 등록된 일정이 없어요.<br>위 <b>＋ 일정 추가</b>에서 직접 입력하거나 사진을 첨부해 보세요.</div></div>';
+      } else {
+        html += dayItems.map(itItemHTML).join("");
+      }
     }
-    html += inlineAddHTML(dayObj.date);
   } else {
     const allItems = STATE.itinerary.slice().sort((a, b) => (String(a.date || "") + String(a.time || "")).localeCompare(String(b.date || "") + String(b.time || "")));
     html +=
@@ -1483,10 +1563,10 @@ function renderItinerary() {
         '<div class="empty" style="padding:8px 4px;">여행 기간을 아직 설정하지 않았어요.<br>설정 탭에서 <b>출발일·귀국일</b>을 입력하면 D-Day와 날짜별 일정이 자동으로 만들어져요.</div>' +
         '<button type="button" class="accent" id="goSettingsBtn">⚙️ 설정에서 여행 기간 입력하기</button>' +
       "</div>";
-    if (allItems.length) {
-      html += '<div class="quiet" style="margin:0 4px;">전체 일정 ' + allItems.length + "건</div>" + allItems.map(itItemHTML).join("");
-    }
     html += inlineAddHTML(todayStr());
+    if (allItems.length) {
+      html += '<div class="quiet" id="daySummary" style="margin:0 4px;">전체 일정 ' + allItems.length + "건</div>" + allItems.map(itItemHTML).join("");
+    }
   }
 
   host.innerHTML = html;
@@ -1494,26 +1574,38 @@ function renderItinerary() {
   /* bindings */
   const heroBtn = document.getElementById("tripHeroCard");
   if (heroBtn) heroBtn.addEventListener("click", () => {
-    const nav = document.getElementById("dayNav");
-    if (nav) nav.scrollIntoView({ behavior: "smooth", block: "start" });
-    else {
+    if (allSelected && days.length) {
+      let target = days[0].date;
+      if (info.phase === "after") target = days[days.length - 1].date;
+      else if (info.phase === "ongoing") { const t = days.find(d => d.date === todayStr()); if (t) target = t.date; }
+      selectedDayDate = target;
+      renderItinerary();
+    }
+    setTimeout(() => {
       const add = document.getElementById("inlineAddCard");
       if (add) add.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    }, 40);
   });
   document.getElementById("goSettingsBtn")?.addEventListener("click", () => setTab("settings"));
-  document.getElementById("prevDayBtn")?.addEventListener("click", () => {
-    const i = days.findIndex(d => d.date === selectedDayDate);
-    if (i > 0) { selectedDayDate = days[i - 1].date; renderItinerary(); }
+
+  /* keep the active date chip visible inside the horizontal chip bar */
+  const chipBar = document.getElementById("dayChipBar");
+  const activeChip = chipBar ? chipBar.querySelector(".day-chip.active") : null;
+  if (chipBar && activeChip) {
+    const target = activeChip.offsetLeft - Math.max(0, (chipBar.clientWidth - activeChip.offsetWidth) / 2);
+    chipBar.scrollLeft = Math.max(0, target);
+  }
+  document.querySelectorAll("#dayChipBar .day-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      selectedDayDate = btn.dataset.date || "";
+      renderItinerary();
+    });
   });
-  document.getElementById("nextDayBtn")?.addEventListener("click", () => {
-    const i = days.findIndex(d => d.date === selectedDayDate);
-    if (i >= 0 && i < days.length - 1) { selectedDayDate = days[i + 1].date; renderItinerary(); }
-  });
-  document.getElementById("daySelect")?.addEventListener("change", (e) => { selectedDayDate = e.target.value; renderItinerary(); });
 
   document.getElementById("inlineAddToggleBtn")?.addEventListener("click", () => {
     inlineAddOpen = !inlineAddOpen;
+    const card = document.getElementById("inlineAddCard");
+    if (card) card.classList.toggle("open", inlineAddOpen);
     const body = document.getElementById("inlineAddBody");
     if (body) body.classList.toggle("hidden", !inlineAddOpen);
     const btn = document.getElementById("inlineAddToggleBtn");
@@ -2613,6 +2705,7 @@ window.delExp = function (id) {
 function renderSettings() {
   const host = document.getElementById("settingsDynamic");
   if (!host) return;
+  renderLocalSearch();
   const s = STATE.settings;
   const preset = countryPresetByName(s.dest_country);
   const countryOpts = COUNTRIES.map(c =>
