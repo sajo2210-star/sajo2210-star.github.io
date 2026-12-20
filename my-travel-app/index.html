@@ -1592,7 +1592,7 @@ function mergeState(raw) {
     id: String(it.id),
     date: String(it.date || ""),
     time: String(it.time || "12:00"),
-    category: String(it.category || "기타"),
+    category: cleanCategoryName(it.category) || "기타",
     city: String(it.city || ""),
     title: String(it.title || ""),
     memo: String(it.memo || ""),
@@ -1674,6 +1674,10 @@ function cleanCustomName(v, maxLen) {
   if (t.indexOf("직접 입력") >= 0 || t.indexOf("직접입력") >= 0) return "";
   return t.slice(0, maxLen || 20);
 }
+// v3.9: 일정 카테고리 직접 입력값도 방문국가·방문도시와 똑같은 안전 규칙으로 정리한다
+// (빈 값과 '직접 입력…' 안내 문구·'__custom__' 내부 코드는 절대 저장·표시하지 않는다)
+function cleanCategoryName(v) { return cleanCustomName(v, 20); }
+function itCategoryName(it) { return cleanCategoryName(it && it.category) || "기타"; }
 function destCountry() { return cleanCustomName(STATE.settings.dest_country, 20); }
 function destCity() { return cleanCustomName(STATE.settings.dest_city, 24); }
 function countryPresetByName(name) { return COUNTRIES.find(c => c.country === name) || null; }
@@ -1799,6 +1803,14 @@ let selectedDayDate = "";
 let inlineAddOpen = false;
 let pendingAttach = null;
 const expandedIt = new Set();
+// v3.9: 일정 카테고리 — 기존 카테고리 유지 + 여행 필수(출국·항공편·체크인·체크아웃·귀국) + 맨 아래 '직접 입력…'
+const ITINERARY_CATEGORIES = ["출국", "항공편", "체크인", "숙소", "체크아웃", "귀국", "관광", "맛집", "교통", "쇼핑", "행사", "기타"];
+const ITINERARY_DEFAULT_CATEGORY = "관광";
+const ITINERARY_CUSTOM_OPT = "__custom__";
+const ITINERARY_CUSTOM_LABEL = "직접 입력…";
+let inlineCatCustomOpen = false;
+let inlineCatCustomText = "";
+let inlineCatLastPreset = ITINERARY_DEFAULT_CATEGORY;
 
 function renderLocalSearch() {
   const city = destCity() || "현지";
@@ -1832,7 +1844,7 @@ function itItemHTML(it) {
         '<button type="button" class="it-head-main" aria-expanded="' + (open ? "true" : "false") + '" onclick="toggleItExpand(\'' + it.id + '\')">' +
           '<span class="it-time">' + esc(it.time || "--:--") + "</span>" +
           '<span class="it-title-wrap">' +
-            '<span class="it-meta"><span class="pill">' + esc(it.category || "기타") + '</span><span class="quiet">' + esc(it.date || "") + (it.city ? " · " + esc(it.city) : "") + "</span></span>" +
+            '<span class="it-meta"><span class="pill">' + esc(itCategoryName(it)) + '</span><span class="quiet">' + esc(it.date || "") + (it.city ? " · " + esc(it.city) : "") + "</span></span>" +
             '<span class="it-title' + (it.done ? " done" : "") + '">' + esc(it.title || "") + "</span>" +
           "</span>" +
         "</button>" +
@@ -1853,7 +1865,8 @@ function itItemHTML(it) {
 }
 
 function inlineAddHTML(defaultDate) {
-  const cats = ["관광", "맛집", "교통", "쇼핑", "행사", "숙소", "기타"];
+  const cats = ITINERARY_CATEGORIES;
+  const catSel = cats.indexOf(inlineCatLastPreset) >= 0 ? inlineCatLastPreset : ITINERARY_DEFAULT_CATEGORY;
   return (
     '<section class="card add-inline-card' + (inlineAddOpen ? " open" : "") + '" id="inlineAddCard">' +
       '<button type="button" class="row-between add-toggle" id="inlineAddToggleBtn" aria-expanded="' + (inlineAddOpen ? "true" : "false") + '">' +
@@ -1866,8 +1879,11 @@ function inlineAddHTML(defaultDate) {
           '<div><label class="label" for="inlineItTime">시간</label><input type="time" id="inlineItTime" value="12:00"></div>' +
         "</div>" +
         '<div class="grid-2">' +
-          '<div><label class="label" for="inlineItCat">카테고리</label><select id="inlineItCat">' + cats.map(c => '<option value="' + c + '">' + c + "</option>").join("") + "</select></div>" +
+          '<div><label class="label" for="inlineItCat">카테고리</label><select id="inlineItCat" aria-label="일정 카테고리 선택">' + cats.map(c => '<option value="' + esc(c) + '"' + (c === catSel ? " selected" : "") + ">" + esc(c) + "</option>").join("") + '<option value="' + ITINERARY_CUSTOM_OPT + '">' + ITINERARY_CUSTOM_LABEL + "</option></select></div>" +
           '<div><label class="label" for="inlineItCity">도시 / 장소</label><input type="text" id="inlineItCity" maxlength="24" value="' + esc(destCity()) + '" placeholder="예: 도쿄"></div>' +
+        "</div>" +
+        '<div class="topbar-row' + (inlineCatCustomOpen ? "" : " hidden") + '" id="customCatRow">' +
+          '<input type="text" id="customCatIn" maxlength="20" placeholder="예: 드론 비행" aria-label="일정 카테고리 직접 입력" autocomplete="off" enterkeyhint="done" value="' + esc(inlineCatCustomOpen ? inlineCatCustomText : "") + '">' +
         "</div>" +
         '<div><label class="label" for="inlineItTitle">일정 제목</label><input type="text" id="inlineItTitle" maxlength="80" placeholder="예: 타워 전망대"></div>' +
         '<div><label class="label" for="inlineItMemo">메모</label><textarea id="inlineItMemo" maxlength="400" placeholder="시간·예약·주의사항 메모"></textarea></div>' +
@@ -2063,15 +2079,70 @@ function renderItinerary() {
     if (inlineAddOpen) renderAttachPreview();
   });
 
+  /* v3.9: 카테고리 '직접 입력…' — 방문국가·방문도시와 같은 규칙.
+     고르면 select 표시는 기존 카테고리로 되돌리고(값 덮어쓰기 방지), 바로 아래 전용 입력칸을 빈 값으로 열어 즉시 focus()(키보드 올라옴). */
+  const catSelEl = document.getElementById("inlineItCat");
+  const catRowEl = document.getElementById("customCatRow");
+  const catInEl = document.getElementById("customCatIn");
+  function revertCategorySelect(sel) {
+    if (!sel) return;
+    const back = ITINERARY_CATEGORIES.indexOf(inlineCatLastPreset) >= 0 ? inlineCatLastPreset : ITINERARY_DEFAULT_CATEGORY;
+    sel.value = back;
+    if (sel.value === ITINERARY_CUSTOM_OPT) sel.value = ITINERARY_DEFAULT_CATEGORY;
+  }
+  function beginCustomCategory(sel) {
+    revertCategorySelect(sel);
+    inlineCatCustomOpen = true;
+    inlineCatCustomText = "";
+    if (catRowEl) catRowEl.classList.remove("hidden");
+    if (catInEl) {
+      catInEl.value = "";                        // 빈 칸에서 새로 입력 (기존 카테고리 선택은 그대로 보호)
+      try { catInEl.focus(); } catch (_) {}      // 선택 즉시 키보드가 올라오도록 동기 focus()
+      try { catInEl.scrollIntoView({ block: "nearest" }); } catch (_) {}
+    }
+  }
+  function closeCustomCategory() {
+    inlineCatCustomOpen = false;
+    inlineCatCustomText = "";
+    if (catRowEl) catRowEl.classList.add("hidden");
+    if (catInEl) catInEl.value = "";
+  }
+  catSelEl?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    if (v === ITINERARY_CUSTOM_OPT) { beginCustomCategory(e.target); return; }
+    const ok = ITINERARY_CATEGORIES.indexOf(v) >= 0;
+    inlineCatLastPreset = ok ? v : ITINERARY_DEFAULT_CATEGORY;
+    closeCustomCategory();
+  });
+  catInEl?.addEventListener("input", () => { inlineCatCustomText = catInEl ? catInEl.value : ""; });
+  catInEl?.addEventListener("blur", () => { inlineCatCustomText = catInEl ? catInEl.value : ""; });
+
   document.getElementById("inlineAddSubmitBtn")?.addEventListener("click", () => {
     const title = (document.getElementById("inlineItTitle")?.value || "").trim();
     const date = document.getElementById("inlineItDate")?.value || "";
     const time = document.getElementById("inlineItTime")?.value || "12:00";
     if (!title) return toast("일정 제목을 입력해 주세요.");
     if (!parseDate(date)) return toast("날짜를 선택해 주세요.");
+    const catSelNow = document.getElementById("inlineItCat");
+    const catInNow = document.getElementById("customCatIn");
+    const usingCustomCat = inlineCatCustomOpen || (catSelNow && catSelNow.value === ITINERARY_CUSTOM_OPT);
+    let category = ITINERARY_DEFAULT_CATEGORY;
+    if (usingCustomCat) {
+      const typed = cleanCategoryName(catInNow ? catInNow.value : inlineCatCustomText);
+      if (!typed) {
+        if (catInNow && String(catInNow.value || "").trim()) catInNow.value = ""; // '직접 입력…' 같은 안내 문구는 입력칸에서도 지운다
+        inlineCatCustomText = "";
+        toast("카테고리 이름을 직접 입력해 주세요. (예: 드론 비행)");
+        try { catInNow && catInNow.focus(); } catch (_) {}
+        return;
+      }
+      category = typed;
+    } else {
+      category = cleanCategoryName(catSelNow ? catSelNow.value : "") || ITINERARY_DEFAULT_CATEGORY;
+    }
     const item = {
       id: uid(), date, time,
-      category: document.getElementById("inlineItCat")?.value || "관광",
+      category,
       city: (document.getElementById("inlineItCity")?.value || "").trim() || destCity(),
       title: title.slice(0, 80),
       memo: (document.getElementById("inlineItMemo")?.value || "").trim().slice(0, 400),
@@ -2083,6 +2154,9 @@ function renderItinerary() {
     pendingAttach = null;
     selectedDayDate = date;
     inlineAddOpen = false;
+    inlineCatCustomOpen = false;
+    inlineCatCustomText = "";
+    inlineCatLastPreset = ITINERARY_DEFAULT_CATEGORY;
     renderItinerary();
     toast("일정을 추가했어요.");
   });

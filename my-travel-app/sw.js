@@ -1,5 +1,5 @@
 /* Offline app-shell service worker: network-first, same-origin only, instant updates. */
-const CACHE_NAME = "my-travel-app-v11";
+const CACHE_NAME = "my-travel-app-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
