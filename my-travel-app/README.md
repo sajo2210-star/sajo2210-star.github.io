@@ -41,6 +41,7 @@
 - 로그인이나 회원가입이 없고, 광고·분석 도구도 넣지 않았습니다.
 - 인터넷이 연결된 상태에서만 공개 번역·환율 API를 호출합니다.
   - 번역: `translate.googleapis.com` / `clients5.google.com` (Google 번역) → `api.mymemory.translated.net` (MyMemory) — 입력한 문장이 번역을 위해 이 서비스들로 전송됩니다.
+  - 음성 듣기(아이폰): `translate.google.com/translate_tts` (Google TTS) — 번역된 문장의 음성 파일을 받기 위해 전송됩니다(Referer 헤더 없이 요청).
   - 환율: `open.er-api.com` — 실시간 환율 조회(입력한 개인정보는 전송되지 않음).
 - 오프라인에서도 일정·체크리스트·가계부·화면은 그대로 동작하고, 번역은 내장 표현집으로 대체됩니다.
 - 기기를 바꾸려면 **설정 → 데이터 백업·복원·초기화**에서 JSON 백업을 내려받아 새 기기에서 복원하세요.
