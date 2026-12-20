@@ -1,0 +1,3438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#2563EB" />
+  <meta name="description" content="교재·정답지·단어장·MP3를 내 기기에만 올려 쓰는 나만의 토익 학습 PWA" />
+  <title>나만의 토익 학습</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --fill: #F1F3F6;
+      --text: #111214;
+      --quiet: #5F646D;
+      --faint: #9AA0A8;
+      --key: #111214;
+      --on-key: #FFFFFF;
+      --green: #16803C;
+      --green-bg: rgba(22, 128, 60, 0.10);
+      --amber: #B45309;
+      --amber-bg: rgba(180, 83, 9, 0.10);
+      --red: #B91C1C;
+      --red-bg: rgba(185, 28, 28, 0.10);
+      --blue: #2563EB;
+      --blue-bg: rgba(37, 99, 235, 0.10);
+      --ring: rgba(17, 18, 20, 0.16);
+      --radius-card: 20px;
+      --radius-inner: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --fill: rgba(255, 255, 255, 0.08);
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #7E8490;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --green: #4ADE80;
+        --green-bg: rgba(74, 222, 128, 0.14);
+        --amber: #FBBF24;
+        --amber-bg: rgba(251, 191, 36, 0.14);
+        --red: #F87171;
+        --red-bg: rgba(248, 113, 113, 0.14);
+        --blue: #93C5FD;
+        --blue-bg: rgba(147, 197, 253, 0.14);
+        --ring: rgba(244, 245, 247, 0.22);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select, textarea, a {
+      font-family: inherit;
+      color: inherit;
+    }
+    button:disabled { opacity: 0.45; cursor: default; }
+    .hidden { display: none !important; }
+    .app-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+
+    /* ===== Sticky top tab bar ===== */
+    .tabs-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      padding: calc(10px + env(safe-area-inset-top)) 10px 8px;
+      background: var(--ground);
+    }
+    .tab-btn {
+      min-height: 44px;
+      min-width: 0;
+      padding: 0 2px;
+      border: none;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--quiet);
+      font-size: clamp(11px, 3.2vw, 13px);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      transition: transform 120ms ease-out;
+    }
+    .tab-btn.active {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .tab-btn:active { transform: scale(0.97); }
+
+    .content {
+      padding: 4px 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 360px) {
+      .content { padding-left: 16px; padding-right: 16px; }
+    }
+
+    /* ===== Common ===== */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      min-width: 0;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.35;
+      min-width: 0;
+    }
+    .section-sub {
+      font-size: 12px;
+      color: var(--quiet);
+      font-weight: 600;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .section-desc {
+      font-size: 13px;
+      color: var(--quiet);
+      line-height: 1.55;
+      margin: 8px 0 0;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--fill);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--quiet);
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pill.accent { background: var(--green-bg); color: var(--green); }
+    .pill.blue { background: var(--blue-bg); color: var(--blue); }
+    .pill.red { background: var(--red-bg); color: var(--red); }
+    .pill.amber { background: var(--amber-bg); color: var(--amber); }
+
+    .primary-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 16px;
+      border: none;
+      border-radius: var(--radius-inner);
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 120ms ease-out;
+    }
+    .primary-btn:active { transform: scale(0.98); }
+    .ghost-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 40px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .ghost-btn:active { transform: scale(0.97); }
+    .ghost-btn.danger { color: var(--red); background: var(--red-bg); }
+    .ghost-btn.small { min-height: 34px; padding: 0 10px; font-size: 12px; }
+    .ghost-btn.active { background: var(--amber-bg); color: var(--amber); }
+    .inline-link {
+      border: none;
+      background: transparent;
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 2px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border: none;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 120ms ease-out;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+    .empty-card, .card.empty-card { text-align: center; padding: 22px 16px; }
+    .empty-icon { font-size: 34px; line-height: 1; margin-bottom: 8px; }
+    .empty-title { font-size: 16px; font-weight: 800; line-height: 1.4; }
+    .empty-desc { font-size: 13px; color: var(--quiet); line-height: 1.55; margin: 6px 0 0; }
+    .empty-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .empty-note { font-size: 13px; color: var(--quiet); line-height: 1.55; padding: 4px 0; }
+
+    /* ===== Home: hero ===== */
+    .today-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 20px 20px 18px;
+      border: none;
+      border-radius: var(--radius-card);
+      text-align: left;
+      color: #FFFFFF;
+      cursor: pointer;
+      background:
+        radial-gradient(120% 90% at 92% 8%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 55%),
+        linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #7C3AED 100%);
+      box-shadow: 0 14px 30px -14px rgba(79, 70, 229, 0.6), 0 3px 10px rgba(37, 99, 235, 0.16);
+      transition: transform 120ms ease-out;
+    }
+    .today-hero:active { transform: scale(0.99); }
+    .today-hero:focus-visible { outline: 3px solid #1E1B4B; outline-offset: 3px; }
+    @media (prefers-color-scheme: dark) {
+      .today-hero { box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: rgba(255, 255, 255, 0.82);
+      text-transform: none;
+      min-width: 0;
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .hero-today {
+      font-size: 14px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.94);
+      min-width: 0;
+    }
+    .hero-badge {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      font-size: 13px;
+      font-weight: 800;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+    .hero-title {
+      display: block;
+      font-size: clamp(21px, 6.6vw, 29px);
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.025em;
+      color: #FFFFFF;
+    }
+    .hero-sub {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.95);
+    }
+    .hero-progress { display: block; margin-top: 6px; }
+    .hero-track {
+      position: relative;
+      display: block;
+      height: 5px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .hero-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      min-width: 4px;
+      border-radius: 999px;
+      background: #FFFFFF;
+    }
+    .hero-knob {
+      position: absolute;
+      top: 50%;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28);
+    }
+    .hero-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      margin-top: 4px;
+      min-width: 0;
+    }
+    .hero-foot {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: rgba(255, 255, 255, 0.92);
+      min-width: 0;
+      flex: 1 1 120px;
+    }
+    .hero-complete-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 16px;
+      margin-left: auto;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #1E1B4B;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 18px -6px rgba(30, 27, 75, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 120ms ease-out;
+    }
+    .hero-complete-btn:active { transform: scale(0.97); }
+    .hero-complete-btn.done {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: none;
+    }
+
+    /* ===== Home: materials status ===== */
+    .material-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .material-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      min-width: 0;
+      min-height: 44px;
+      padding: 12px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 120ms ease-out;
+    }
+    .material-btn:active { transform: scale(0.98); }
+    .material-btn.ok { border-color: rgba(22, 128, 60, 0.28); background: var(--green-bg); }
+    .material-label { font-size: 13px; font-weight: 800; line-height: 1.3; }
+    .material-badge { font-size: 11.5px; font-weight: 700; color: var(--quiet); line-height: 1.35; }
+    .material-btn.ok .material-badge { color: var(--green); }
+    .material-detail {
+      font-size: 11.5px;
+      color: var(--quiet);
+      line-height: 1.35;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ===== Home: today's summary ===== */
+    .home-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .home-preview-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--fill);
+    }
+    .home-preview-word { font-size: 14px; font-weight: 800; flex-shrink: 0; }
+    .home-preview-meaning {
+      font-size: 13px;
+      color: var(--quiet);
+      font-weight: 500;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .home-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+
+    /* ===== Words: now playing banner ===== */
+    .np-banner {
+      background: var(--card);
+      border-radius: var(--radius-card);
+      padding: 14px 16px;
+      min-width: 0;
+    }
+    .np-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+    .np-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--faint);
+      flex-shrink: 0;
+    }
+    .np-banner.playing .np-dot {
+      background: #10B981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+    .np-meta {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--quiet);
+      letter-spacing: 0.01em;
+    }
+    .np-banner.playing .np-meta { color: #059669; }
+    .np-empty {
+      font-size: 13px;
+      color: var(--quiet);
+      line-height: 1.55;
+    }
+    .np-lines { display: flex; flex-direction: column; gap: 4px; }
+    .np-line {
+      min-width: 0;
+      padding: 6px 10px;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+      transition: background 140ms ease-out, box-shadow 140ms ease-out;
+    }
+    #npWord { font-size: 19px; font-weight: 800; line-height: 1.35; }
+    #npMeaning { font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--quiet); }
+    .np-ex-en { font-size: 14.5px; font-weight: 600; line-height: 1.45; color: var(--quiet); }
+    .np-ex-ko { font-size: 13px; font-weight: 500; line-height: 1.45; color: var(--quiet); margin-top: 2px; }
+    /* 현재 읽는 줄만 초록색 강조 */
+    #nowPlayingBanner.word-playing #npWord,
+    #nowPlayingBanner.ko-playing #npMeaning,
+    #nowPlayingBanner.ex-playing #npExample {
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: inset 3px 0 0 #059669;
+      color: var(--text);
+    }
+    #nowPlayingBanner.word-playing #npWord { color: #047857; }
+    @media (prefers-color-scheme: dark) {
+      #nowPlayingBanner.word-playing #npWord,
+      #nowPlayingBanner.ko-playing #npMeaning,
+      #nowPlayingBanner.ex-playing #npExample {
+        background: rgba(52, 211, 153, 0.16);
+        box-shadow: inset 3px 0 0 #34D399;
+      }
+      #nowPlayingBanner.word-playing #npWord { color: #6EE7B7; }
+    }
+
+    /* ===== Words: controls ===== */
+    .words-head-main { min-width: 0; flex: 1 1 140px; }
+    .nav-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      min-width: 0;
+    }
+    .nav-step-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border: none;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .nav-step-btn:active { transform: scale(0.97); }
+    .styled-select {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-height: 44px;
+      background: var(--fill);
+      border: none;
+      border-radius: var(--radius-inner);
+      padding: 0 34px 0 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--quiet) 50%), linear-gradient(135deg, var(--quiet) 50%, transparent 50%);
+      background-position: calc(100% - 17px) 19px, calc(100% - 12px) 19px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+    .styled-select:focus { outline: 2px solid var(--key); }
+    .nav-select { flex: 1 1 100px; min-width: 0; }
+    .words-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      min-width: 0;
+    }
+    .ex-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--fill);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ex-toggle input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: #059669;
+      cursor: pointer;
+    }
+    .gap-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .gap-label { font-size: 12px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+    .gap-select {
+      width: auto;
+      min-width: 84px;
+      min-height: 40px;
+      padding: 0 30px 0 10px;
+      font-size: 12.5px;
+      background-position: calc(100% - 15px) 17px, calc(100% - 10px) 17px;
+    }
+    .play-all-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      margin-left: auto;
+      border: none;
+      border-radius: 999px;
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: transform 120ms ease-out;
+    }
+    .play-all-btn:active { transform: scale(0.97); }
+    .play-all-btn.playing { background: var(--red); color: #FFFFFF; }
+
+    /* ===== Words: cards ===== */
+    .word-list { display: flex; flex-direction: column; gap: 10px; }
+    .word-card {
+      background: var(--card);
+      border-radius: var(--radius-card);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .word-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .word-main { min-width: 0; flex: 1 1 auto; }
+    .word-en {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
+    }
+    .word-meaning {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--quiet);
+      line-height: 1.45;
+      margin-top: 2px;
+    }
+    .word-meaning.masked {
+      color: transparent;
+      background: var(--ring);
+      border-radius: 6px;
+      user-select: none;
+      -webkit-user-select: none;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .word-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .star-btn.starred { background: var(--amber-bg); color: var(--amber); }
+    .word-ex {
+      background: var(--fill);
+      border-radius: var(--radius-inner);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .word-ex-en { font-size: 13.5px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+    .word-ex-ko { font-size: 12.5px; color: var(--quiet); line-height: 1.5; overflow-wrap: anywhere; }
+
+    /* ===== MP3 player ===== */
+    .mp3-player-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-width: 0; }
+    .mp3-play-btn { width: auto; flex: 0 0 auto; min-width: 104px; padding: 0 16px; }
+    .mp3-now { font-size: 12.5px; color: var(--quiet); font-weight: 600; line-height: 1.4; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ===== Review ===== */
+    .quiz-word {
+      font-size: clamp(24px, 7.4vw, 32px);
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      margin: 14px 0 12px;
+      overflow-wrap: anywhere;
+    }
+    .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+    .quiz-opt {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.45;
+      text-align: left;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+    .quiz-opt.correct { background: var(--green-bg); border-color: var(--green); color: var(--green); font-weight: 800; }
+    .quiz-opt.wrong { background: var(--red-bg); border-color: var(--red); color: var(--red); font-weight: 800; }
+    .quiz-opt:disabled { opacity: 1; cursor: default; }
+    .quiz-opt.correct:disabled, .quiz-opt.wrong:disabled { opacity: 1; }
+    .quiz-feedback {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-inner);
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .quiz-feedback.ok { background: var(--green-bg); color: var(--green); }
+    .quiz-feedback.bad { background: var(--red-bg); color: var(--red); }
+    .quiz-card .primary-btn { margin-top: 12px; }
+    .quiz-result { text-align: center; padding: 8px 0 2px; }
+    .quiz-result-score { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+    .quiz-result-desc { font-size: 13.5px; color: var(--quiet); line-height: 1.5; margin-top: 4px; }
+    .review-list-card {
+      background: var(--card);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .review-items { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .review-item {
+      background: var(--fill);
+      border-radius: var(--radius-inner);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .review-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+    .review-item-word { font-size: 15px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; min-width: 0; }
+    .review-item-meaning { font-size: 13px; color: var(--quiet); font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+    .review-item-ex { font-size: 12px; color: var(--quiet); line-height: 1.45; overflow-wrap: anywhere; }
+    .review-empty { font-size: 13px; color: var(--quiet); line-height: 1.55; }
+    .memo-input {
+      width: 100%;
+      min-height: 64px;
+      padding: 10px 12px;
+      border: none;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .memo-input:focus { outline: 2px solid var(--key); }
+    .memo-item { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .memo-text { font-size: 13.5px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; flex: 1 1 auto; white-space: pre-wrap; }
+    .memo-date { font-size: 11px; color: var(--faint); margin-top: 3px; }
+
+    /* ===== Book ===== */
+    .book-toolbar { display: flex; flex-direction: column; gap: 0; }
+    .book-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+    .book-head-main { min-width: 0; flex: 1 1 auto; }
+    .book-name { font-size: 14px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+    .book-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .book-stage-card { padding: 10px; }
+    .pdf-stage {
+      width: 100%;
+      min-height: 160px;
+      overflow: auto;
+      background: var(--fill);
+      border-radius: var(--radius-inner);
+      text-align: center;
+      position: relative;
+    }
+    .pdf-stage canvas { display: none; margin: 0 auto; }
+    .pdf-loading { padding: 34px 12px; font-size: 13px; font-weight: 600; color: var(--quiet); text-align: center; }
+    .pdf-error { padding: 20px 12px; text-align: left; }
+    .pdf-error-title { font-size: 14px; font-weight: 800; line-height: 1.45; }
+    .pdf-error-desc { font-size: 12px; color: var(--quiet); line-height: 1.5; margin-top: 4px; overflow-wrap: anywhere; }
+    .pdf-error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .num-input {
+      min-height: 44px;
+      min-width: 0;
+      padding: 0 12px;
+      border: none;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .num-input:focus, .text-input:focus { outline: 2px solid var(--key); }
+    .num-input.wide { width: 100%; }
+    .text-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border: none;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .nav-row .num-input { flex: 1 1 76px; max-width: 130px; }
+    .zoom-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-width: 0; }
+    .zoom-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      border: none;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .zoom-btn.wide { font-size: 13px; }
+    .zoom-label { font-size: 13px; font-weight: 800; min-width: 46px; text-align: center; }
+    .book-offset-note { font-size: 11.5px; font-weight: 700; color: var(--blue); line-height: 1.4; min-width: 0; }
+
+    /* ===== Settings ===== */
+    .settings-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .upload-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      min-width: 0;
+      transition: box-shadow 200ms ease-out;
+    }
+    .upload-card.flash { box-shadow: 0 0 0 3px var(--blue); }
+    .upload-icon { font-size: 22px; line-height: 1; flex-shrink: 0; margin-top: 1px; }
+    .upload-main { min-width: 0; flex: 1 1 auto; }
+    .upload-title { font-size: 14px; font-weight: 800; line-height: 1.35; }
+    .upload-desc { font-size: 12px; color: var(--quiet); line-height: 1.45; margin-top: 2px; }
+    .upload-status { font-size: 12px; font-weight: 700; color: var(--green); line-height: 1.45; margin-top: 5px; overflow-wrap: anywhere; }
+    .upload-status.none { color: var(--quiet); font-weight: 500; }
+    .upload-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex-shrink: 0; }
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      text-align: center;
+    }
+    .hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+    .audio-file-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .audio-file-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--fill);
+      min-width: 0;
+    }
+    .audio-file-name { font-size: 12.5px; font-weight: 700; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .audio-file-size { font-size: 11.5px; color: var(--quiet); flex-shrink: 0; }
+    .field-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-width: 0; }
+    .field-row .num-input { max-width: 130px; }
+    .field-label { font-size: 13px; font-weight: 700; color: var(--text); }
+    .hint-text { font-size: 12px; color: var(--quiet); line-height: 1.5; margin-top: 8px; }
+    .setting-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 359px) {
+      .setting-grid { grid-template-columns: 1fr; }
+    }
+    .setting-cell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .setting-select { font-size: 14px; }
+    .save-status { font-size: 12px; color: var(--quiet); font-weight: 600; line-height: 1.45; margin-top: 12px; }
+    .save-status.ok { color: var(--green); }
+    .danger-btn {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 12px;
+      border: none;
+      border-radius: var(--radius-inner);
+      background: var(--red-bg);
+      color: var(--red);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* 설정 탭 맨 아래 저작권 푸터 */
+    .app-footer {
+      text-align: center;
+      padding: 10px 8px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--faint);
+      line-height: 1.5;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ===== Overlays / modals ===== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .overlay.open { display: flex; }
+    .sheet {
+      background: var(--card);
+      color: var(--text);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.45);
+    }
+    .sheet-title { font-size: 18px; font-weight: 800; line-height: 1.35; margin: 0; padding-right: 8px; }
+    .sheet-desc { font-size: 13.5px; color: var(--quiet); line-height: 1.6; margin: 10px 0 0; }
+    .sheet-close-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+    .sheet-actions .primary-btn, .sheet-actions .ghost-btn { min-height: 48px; width: 100%; }
+    .install-steps { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .install-steps li {
+      background: var(--fill);
+      border-radius: var(--radius-inner);
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+    .install-steps strong { font-weight: 800; }
+    .install-os-title { font-size: 14px; font-weight: 800; margin-top: 14px; }
+    .install-note { font-size: 12.5px; color: var(--quiet); line-height: 1.5; margin-top: 12px; }
+
+    /* Answer PDF full-screen overlay */
+    .answer-overlay { padding: 0; align-items: stretch; justify-content: stretch; background: var(--ground); }
+    .answer-panel { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
+    .answer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+      flex-shrink: 0;
+    }
+    .answer-title { font-size: 16px; font-weight: 800; }
+    .answer-overlay .book-toolbar { border-radius: 0; padding: 4px 16px 12px; background: transparent; flex-shrink: 0; }
+    .answer-stage { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 12px calc(16px + env(safe-area-inset-bottom)); }
+    .answer-stage .pdf-stage { min-height: 200px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(8px);
+      z-index: 200;
+      max-width: calc(100vw - 32px);
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: #111214;
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease-out, transform 160ms ease-out;
+      box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.5);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (prefers-color-scheme: dark) {
+      .toast { background: #F4F5F7; color: #111214; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 고정 탭 바 (스크롤해도 상단에 고정) -->
+    <nav class="tabs-bar" aria-label="학습 메뉴">
+      <button type="button" class="tab-btn active" data-tab="home" aria-current="page">홈</button>
+      <button type="button" class="tab-btn" data-tab="review">복습 노트</button>
+      <button type="button" class="tab-btn" data-tab="words">오늘 단어</button>
+      <button type="button" class="tab-btn" data-tab="book">교재 보기</button>
+      <button type="button" class="tab-btn" data-tab="settings">설정</button>
+    </nav>
+
+    <!-- ================= TAB 1: 홈 ================= -->
+    <main id="tab-home" class="content">
+      <div class="today-hero" id="todayHeroCard" role="button" tabindex="0" aria-label="오늘 학습으로 이동">
+        <span class="hero-eyebrow" id="heroEyebrow">나만의 토익 학습</span>
+        <span class="hero-top">
+          <span class="hero-today" id="heroTodayLabel"></span>
+          <span class="hero-badge" id="heroDayBadge">Day 1 / 90</span>
+        </span>
+        <span class="hero-title" id="heroTitle"></span>
+        <span class="hero-sub" id="heroSub"></span>
+        <span class="hero-progress" aria-hidden="true">
+          <span class="hero-track">
+            <span class="hero-fill" id="heroFill" style="width:0%;"></span>
+            <span class="hero-knob" id="heroKnob" style="left:6px;"></span>
+          </span>
+        </span>
+        <span class="hero-bottom">
+          <span class="hero-foot" id="heroFoot"></span>
+          <button type="button" class="hero-complete-btn" id="heroCompleteBtn">오늘 학습 완료</button>
+        </span>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <div class="section-title">내 자료 연결 상태</div>
+            <div class="section-sub">누르면 설정 탭 자료함으로 이동해요</div>
+          </div>
+        </div>
+        <div class="material-grid" id="materialStatusGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">오늘의 학습 요약</div>
+          <span class="pill blue" id="homeTodayMeta">Day 1 · 10개</span>
+        </div>
+        <div class="home-preview-list" id="homeWordPreview"></div>
+        <div class="home-actions">
+          <button type="button" class="primary-btn" id="homeQuizBtn">퀴즈 바로 시작 ▶</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================= TAB 2: 복습 노트 ================= -->
+    <section id="tab-review" class="content hidden">
+      <div class="card quiz-card" id="quizCard">
+        <div class="section-head">
+          <span class="section-title">4지선다 미니 퀴즈</span>
+          <span class="pill blue" id="quizScore">0 / 0</span>
+        </div>
+        <div id="quizBody"></div>
+      </div>
+
+      <div class="review-list-card">
+        <div class="section-head">
+          <span class="section-title">★ 별표 단어</span>
+          <span class="pill amber" id="starredCount">0개</span>
+        </div>
+        <div class="review-items" id="starredList"></div>
+      </div>
+
+      <div class="review-list-card">
+        <div class="section-head">
+          <span class="section-title">❌ 퀴즈 오답</span>
+          <span class="pill red" id="wrongCount">0개</span>
+        </div>
+        <div class="review-items" id="wrongList"></div>
+      </div>
+
+      <div class="review-list-card">
+        <div class="section-head">
+          <span class="section-title">📝 학습 메모</span>
+          <span class="pill" id="memoCount">0개</span>
+        </div>
+        <textarea id="memoInput" class="memo-input" rows="2" placeholder="예: schedule은 ‘일정’ 외에 동사 ‘일정을 잡다’도 있다"></textarea>
+        <button type="button" class="primary-btn" id="memoAddBtn">메모 추가</button>
+        <div class="review-items" id="memoList"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: 오늘 단어 ================= -->
+    <section id="tab-words" class="content hidden">
+      <div class="np-banner idle" id="nowPlayingBanner" aria-live="polite">
+        <div class="np-head">
+          <span class="np-dot" aria-hidden="true"></span>
+          <span class="np-meta" id="npMeta">지금 재생 중</span>
+        </div>
+        <div class="np-empty" id="npEmpty">▷ 오늘 단어 듣기를 누르면 지금 읽는 줄이 여기에 초록색으로 표시돼요.</div>
+        <div class="np-lines hidden" id="npLines">
+          <div class="np-line" id="npWord"></div>
+          <div class="np-line" id="npMeaning"></div>
+          <div class="np-line np-ex-line" id="npExample">
+            <div class="np-ex-en" id="npExampleEn"></div>
+            <div class="np-ex-ko" id="npExampleKo"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card words-control-card">
+        <div class="section-head">
+          <div class="words-head-main">
+            <div class="section-title" id="dayMetaLabel">TOEIC Day 1</div>
+            <div class="section-sub" id="dayMetaSub"></div>
+          </div>
+          <button type="button" class="ghost-btn" id="hideMeaningBtn" aria-pressed="false">뜻 가리기</button>
+        </div>
+        <div class="nav-row">
+          <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀ 이전</button>
+          <select id="daySelect" class="styled-select nav-select" aria-label="날짜 선택"></select>
+          <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">다음 ▶</button>
+        </div>
+        <div class="words-controls">
+          <label class="ex-toggle" for="includeMeaningChk">
+            <input type="checkbox" id="includeMeaningChk" checked />
+            <span>뜻 듣기</span>
+          </label>
+          <label class="ex-toggle" for="includeExampleChk">
+            <input type="checkbox" id="includeExampleChk" checked />
+            <span>예문 포함</span>
+          </label>
+          <label class="gap-wrap" for="gapSelect">
+            <span class="gap-label">간격</span>
+            <select id="gapSelect" class="styled-select gap-select" aria-label="재생 간격">
+              <option value="0.5">0.5초</option>
+              <option value="1" selected>1.0초</option>
+              <option value="1.5">1.5초</option>
+            </select>
+          </label>
+          <button type="button" id="playDayWordsBtn" class="play-all-btn" aria-pressed="false">▷ 오늘 단어 듣기</button>
+        </div>
+      </div>
+
+      <div id="dayWordsList" class="word-list"></div>
+
+      <div class="card mp3-player-card" id="mp3PlayerCard">
+        <div class="section-head">
+          <div class="section-title">🎵 전체 MP3 플레이어</div>
+        </div>
+        <div id="audioPlayerEmpty" class="section-desc">
+          올린 MP3가 없어요. 설정 탭에서 합본·회차 MP3를 올리면 여기서 바로 재생할 수 있어요.
+          <button type="button" class="inline-link" id="audioEmptyUploadBtn">MP3 올리기</button>
+        </div>
+        <div id="audioPlayerBody" class="hidden">
+          <select id="audioSelect" class="styled-select setting-select" aria-label="재생할 MP3 선택" style="margin-top:10px;"></select>
+          <div class="mp3-player-row">
+            <button type="button" id="audioPlayBtn" class="primary-btn mp3-play-btn">▷ 재생</button>
+            <span class="mp3-now" id="audioNowLabel">파일을 고르고 재생을 누르세요.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: 교재 보기 ================= -->
+    <section id="tab-book" class="content hidden">
+      <div class="card empty-card" id="bookEmpty">
+        <div class="empty-icon">📕</div>
+        <div class="empty-title">아직 교재 PDF를 올리지 않았어요</div>
+        <div class="empty-desc">내 교재 PDF를 올리면 이 탭에서 바로 넘겨 볼 수 있어요. PDF는 이 기기(브라우저) 안에만 저장되고 어디로도 전송되지 않아요.</div>
+        <div class="empty-actions">
+          <button type="button" class="primary-btn" id="bookEmptyUploadBtn">교재 PDF 올리기</button>
+          <button type="button" class="ghost-btn hidden" id="bookEmptyAnswerBtn">📗 정답지 열기</button>
+        </div>
+      </div>
+
+      <div id="bookViewer" class="hidden">
+        <div class="card book-toolbar">
+          <div class="book-head">
+            <div class="book-head-main">
+              <div class="book-name" id="bookFileName"></div>
+              <div class="book-meta">
+                <span class="pill accent" id="bookPageBadge">책 1쪽</span>
+                <span class="pill" id="bookPdfInfo">PDF 1 / 1</span>
+              </div>
+            </div>
+            <button type="button" class="ghost-btn" id="bookAnswerBtn">📗 정답지 열기</button>
+          </div>
+          <div class="nav-row">
+            <button type="button" class="nav-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀ 이전</button>
+            <input id="bookPageInput" class="num-input" type="number" inputmode="numeric" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
+            <button type="button" class="nav-step-btn" id="bookGoBtn">이동</button>
+            <button type="button" class="nav-step-btn" id="bookNextBtn" aria-label="다음 쪽">다음 ▶</button>
+          </div>
+          <div class="zoom-row">
+            <button type="button" class="zoom-btn" id="bookZoomOut" aria-label="축소">－</button>
+            <span class="zoom-label" id="bookZoomLabel">100%</span>
+            <button type="button" class="zoom-btn" id="bookZoomIn" aria-label="확대">＋</button>
+            <button type="button" class="zoom-btn wide" id="bookZoomReset">맞춤</button>
+            <span class="book-offset-note" id="bookOffsetNote"></span>
+          </div>
+        </div>
+        <div class="card book-stage-card" style="margin-top:12px;">
+          <div id="bookCanvasWrap" class="pdf-stage">
+            <div class="pdf-loading" id="bookLoading">PDF를 불러오는 중…</div>
+            <canvas id="bookCanvas"></canvas>
+            <div class="pdf-error hidden" id="bookError"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: 설정 ================= -->
+    <section id="tab-settings" class="content hidden">
+      <div class="card">
+        <div class="settings-head">
+          <div class="section-title">📁 내 교재 자료함</div>
+          <span class="pill accent">기기 안에만 저장 · 서버 전송 0%</span>
+        </div>
+        <p class="section-desc">교재·정답지·단어장·MP3는 오직 이 브라우저(IndexedDB)에만 저장돼요. 앱 코드에는 어떤 교재 내용도 포함되어 있지 않아요.</p>
+
+        <!-- 1. 교재 PDF -->
+        <div class="upload-card" id="upload-book">
+          <div class="upload-icon">📕</div>
+          <div class="upload-main">
+            <div class="upload-title">교재 PDF 올리기</div>
+            <div class="upload-desc">.pdf · 교재 보기 탭에서 바로 넘겨 봐요</div>
+            <div class="upload-status none" id="bookFileInfo">아직 올리지 않았어요</div>
+          </div>
+          <div class="upload-actions">
+            <input type="file" id="fileBook" class="hidden-file" accept=".pdf,application/pdf" />
+            <label class="upload-btn" for="fileBook" id="bookUploadLabel">올리기</label>
+            <button type="button" class="ghost-btn danger small hidden" id="bookDeleteBtn">삭제</button>
+          </div>
+        </div>
+
+        <!-- 2. 정답지 PDF -->
+        <div class="upload-card" id="upload-answer">
+          <div class="upload-icon">📗</div>
+          <div class="upload-main">
+            <div class="upload-title">정답지 PDF 올리기</div>
+            <div class="upload-desc">.pdf · 교재 보기 탭에서 즉시 열어 봐요</div>
+            <div class="upload-status none" id="answerFileInfo">아직 올리지 않았어요</div>
+          </div>
+          <div class="upload-actions">
+            <input type="file" id="fileAnswer" class="hidden-file" accept=".pdf,application/pdf" />
+            <label class="upload-btn" for="fileAnswer" id="answerUploadLabel">올리기</label>
+            <button type="button" class="ghost-btn danger small hidden" id="answerDeleteBtn">삭제</button>
+          </div>
+        </div>
+
+        <!-- 3. 단어장 -->
+        <div class="upload-card" id="upload-words">
+          <div class="upload-icon">📝</div>
+          <div class="upload-main">
+            <div class="upload-title">단어장 올리기</div>
+            <div class="upload-desc">.csv · .txt · .json · 단어,뜻,예문(선택),예문해석(선택) 순서</div>
+            <div class="upload-status none" id="wordsFileInfo">샘플 단어 20개로 학습 중</div>
+          </div>
+          <div class="upload-actions">
+            <input type="file" id="fileWords" class="hidden-file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" />
+            <label class="upload-btn" for="fileWords">올리기</label>
+            <button type="button" class="ghost-btn small" id="wordbookTemplateBtn">양식 예시</button>
+            <button type="button" class="ghost-btn small hidden" id="wordbookResetBtn">샘플 복원</button>
+          </div>
+        </div>
+
+        <!-- 4. MP3 -->
+        <div class="upload-card" id="upload-audio">
+          <div class="upload-icon">🎧</div>
+          <div class="upload-main">
+            <div class="upload-title">MP3 파일 올리기</div>
+            <div class="upload-desc">.mp3 · .m4a · .wav (여러 개 선택 가능) · 파일명이 단어명이나 번호와 같으면 자동 매칭돼요</div>
+            <div class="upload-status none" id="audioFileInfo">아직 올리지 않았어요</div>
+          </div>
+          <div class="upload-actions">
+            <input type="file" id="fileAudio" class="hidden-file" accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav,audio/x-m4a,audio/*" multiple />
+            <label class="upload-btn" for="fileAudio">올리기</label>
+            <button type="button" class="ghost-btn danger small hidden" id="audioClearBtn">전체 삭제</button>
+          </div>
+        </div>
+        <div class="audio-file-list" id="audioFileList"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">📐 책 인쇄 쪽수 보정</div>
+        <p class="section-desc">PDF 앞부분의 표지·목차 쪽수만큼 보정값을 넣으면 교재 보기에서 실제 책 쪽수로 표시돼요. (책 쪽수 = PDF 쪽수 + 보정값)</p>
+        <div class="field-row">
+          <label class="field-label" for="pdfOffsetInput">보정값</label>
+          <input type="number" id="pdfOffsetInput" class="num-input wide" step="1" inputmode="numeric" value="0" />
+        </div>
+        <div class="hint-text" id="pdfOffsetHint">예: -2를 넣으면 PDF 22쪽이 책 20쪽으로 표시돼요.</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">🎯 학습 목표 설정</div>
+        <div class="setting-grid">
+          <div class="setting-cell">
+            <label class="field-label" for="totalDaysInput">목표 일수</label>
+            <input type="number" id="totalDaysInput" class="num-input wide" min="1" max="400" step="1" inputmode="numeric" />
+          </div>
+          <div class="setting-cell">
+            <label class="field-label" for="dailyCountInput">하루 단어 수</label>
+            <input type="number" id="dailyCountInput" class="num-input wide" min="1" max="50" step="1" inputmode="numeric" />
+          </div>
+          <div class="setting-cell">
+            <label class="field-label" for="gapSelectSetting">음성 전환 쉼 간격</label>
+            <select id="gapSelectSetting" class="styled-select setting-select">
+              <option value="0.5">0.5초 (빠르게)</option>
+              <option value="1">1.0초 (기본)</option>
+              <option value="1.5">1.5초 (여유 있게)</option>
+            </select>
+          </div>
+          <div class="setting-cell">
+            <label class="field-label" for="startDateInput">학습 시작일</label>
+            <input type="date" id="startDateInput" class="num-input wide" />
+          </div>
+          <div class="setting-cell">
+            <label class="field-label" for="appTitleInput">앱 제목</label>
+            <input type="text" id="appTitleInput" class="text-input" maxlength="40" placeholder="나만의 토익 학습" />
+          </div>
+          <div class="setting-cell">
+            <label class="field-label" for="subjectInput">과목명</label>
+            <input type="text" id="subjectInput" class="text-input" maxlength="24" placeholder="TOEIC" />
+          </div>
+        </div>
+        <div class="save-status" id="settingsSavedNote">설정은 바꾸는 즉시 이 기기에 자동 저장돼요.</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">📲 홈 화면 앱 설치</div>
+        <p class="section-desc">홈 화면에 추가하면 전체 화면 앱처럼 열리고, 인터넷이 없어도 화면이 유지돼요.</p>
+        <button type="button" class="primary-btn" id="installGuideBtn" style="margin-top:12px;">홈 화면 앱 설치 안내 보기</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title">🧹 모든 데이터 초기화</div>
+        <p class="section-desc">학습 기록, 별표·오답·메모, 설정, 기기에 올린 교재 PDF·정답지 PDF·단어장·MP3가 모두 삭제돼요.</p>
+        <button type="button" class="danger-btn" id="resetAllBtn">모든 데이터 초기화</button>
+      </div>
+
+      <footer class="app-footer" id="appFooter">© 2026 최우영 · 로컬크리에이터</footer>
+    </section>
+  </div>
+
+  <!-- ================= 정답지 PDF 오버레이 ================= -->
+  <div class="overlay answer-overlay" id="answerOverlay" role="dialog" aria-modal="true" aria-labelledby="answerTitle">
+    <div class="answer-panel">
+      <div class="answer-head">
+        <div class="answer-title" id="answerTitle">📗 정답지</div>
+        <button type="button" class="icon-btn" id="answerCloseBtn" aria-label="정답지 닫기">✕</button>
+      </div>
+      <div class="book-toolbar">
+        <div class="book-head">
+          <div class="book-head-main">
+            <div class="book-name" id="answerFileName"></div>
+            <div class="book-meta">
+              <span class="pill accent" id="answerPageBadge">책 1쪽</span>
+              <span class="pill" id="answerPdfInfo">PDF 1 / 1</span>
+            </div>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button type="button" class="nav-step-btn" id="answerPrevBtn" aria-label="이전 쪽">◀ 이전</button>
+          <input id="answerPageInput" class="num-input" type="number" inputmode="numeric" aria-label="정답지 책 쪽수" placeholder="책 쪽수" />
+          <button type="button" class="nav-step-btn" id="answerGoBtn">이동</button>
+          <button type="button" class="nav-step-btn" id="answerNextBtn" aria-label="다음 쪽">다음 ▶</button>
+        </div>
+        <div class="zoom-row">
+          <button type="button" class="zoom-btn" id="answerZoomOut" aria-label="축소">－</button>
+          <span class="zoom-label" id="answerZoomLabel">100%</span>
+          <button type="button" class="zoom-btn" id="answerZoomIn" aria-label="확대">＋</button>
+          <button type="button" class="zoom-btn wide" id="answerZoomReset">맞춤</button>
+        </div>
+      </div>
+      <div class="answer-stage">
+        <div id="answerCanvasWrap" class="pdf-stage">
+          <div class="pdf-loading" id="answerLoading">PDF를 불러오는 중…</div>
+          <canvas id="answerCanvas"></canvas>
+          <div class="pdf-error hidden" id="answerError"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 홈 화면 앱 설치 안내 모달 ================= -->
+  <div class="overlay" id="installOverlay" role="dialog" aria-modal="true" aria-labelledby="installOverlayTitle">
+    <div class="sheet">
+      <h2 class="sheet-title" id="installOverlayTitle">📲 홈 화면에 앱으로 설치하기</h2>
+      <p class="sheet-desc" id="installStandaloneNote">홈 화면에 추가하면 주소창 없이 전체 화면 앱처럼 열려요.</p>
+      <div class="install-os-title">아이폰 (Safari)</div>
+      <ol class="install-steps">
+        <li><strong>1.</strong> Safari로 이 앱 주소를 엽니다.</li>
+        <li><strong>2.</strong> 아래 <strong>공유</strong> 버튼(□↑)을 누릅니다.</li>
+        <li><strong>3.</strong> <strong>홈 화면에 추가</strong>를 선택합니다.</li>
+        <li><strong>4.</strong> 오른쪽 위 <strong>추가</strong>를 누르면 홈 화면에 아이콘이 생겨요.</li>
+      </ol>
+      <div class="install-os-title">안드로이드 (Chrome)</div>
+      <ol class="install-steps">
+        <li><strong>1.</strong> Chrome으로 이 앱 주소를 엽니다.</li>
+        <li><strong>2.</strong> 오른쪽 위 <strong>⋮</strong> 메뉴를 누릅니다.</li>
+        <li><strong>3.</strong> <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong>를 선택합니다.</li>
+      </ol>
+      <p class="install-note">홈 화면 앱 설치는 HTTPS 주소에서만 동작해요.</p>
+      <button type="button" class="primary-btn hidden" id="installNowBtn" style="margin-top:14px;">지금 바로 앱 설치</button>
+      <div class="sheet-close-row">
+        <button type="button" class="ghost-btn" id="installCloseBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 초기화 확인 모달 ================= -->
+  <div class="overlay" id="resetOverlay" role="dialog" aria-modal="true" aria-labelledby="resetOverlayTitle">
+    <div class="sheet">
+      <h2 class="sheet-title" id="resetOverlayTitle">모든 데이터를 초기화할까요?</h2>
+      <p class="sheet-desc">학습 기록, 별표·오답·메모, 설정과 기기에 올린 교재 PDF·정답지 PDF·단어장·MP3가 모두 삭제됩니다. 이 작업은 되돌릴 수 없어요.</p>
+      <div class="sheet-actions">
+        <button type="button" class="ghost-btn" id="resetCancelBtn">취소</button>
+        <button type="button" class="primary-btn" id="resetConfirmBtn" style="background: var(--red); color: #FFFFFF;">정말 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>이 앱은 자바스크립트를 켜야 동작해요.</noscript>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* ===== 상수 ===== */
+    const LS_STATE = "my_toeic_state_v1";
+    const LS_WORDS = "my_toeic_words_v1";
+    const DB_NAME = "my-toeic-app-db";
+    const DB_VERSION = 1;
+    const DEFAULT_TITLE = "나만의 토익 학습";
+    const DEFAULT_SUBJECT = "TOEIC";
+    const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const SILENT_WAV = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+    const TABS = ["home", "review", "words", "book", "settings"];
+
+    /* ===== 자체 제작 샘플 단어 20개 (일반 영어 단어 + 새로 쓴 짧은 예문) ===== */
+    const SAMPLE_WORDS = [
+      { word: "schedule", meaning: "일정, 일정을 잡다", example: "Please check the meeting schedule for next week.", exampleKo: "다음 주 회의 일정을 확인해 주세요." },
+      { word: "deadline", meaning: "마감 기한", example: "The deadline for the report is Friday.", exampleKo: "보고서 마감 기한은 금요일입니다." },
+      { word: "confirm", meaning: "확인하다, 확정하다", example: "Could you confirm your attendance by email?", exampleKo: "이메일로 참석 여부를 확인해 주시겠어요?" },
+      { word: "reserve", meaning: "예약하다", example: "I would like to reserve a table for four.", exampleKo: "네 명 자리를 예약하고 싶습니다." },
+      { word: "receipt", meaning: "영수증", example: "Please keep the receipt for your records.", exampleKo: "기록을 위해 영수증을 보관해 주세요." },
+      { word: "approve", meaning: "승인하다", example: "The manager will approve the new plan tomorrow.", exampleKo: "관리자가 내일 새 계획을 승인할 것입니다." },
+      { word: "submit", meaning: "제출하다", example: "Submit your application before noon.", exampleKo: "정오 전까지 지원서를 제출하세요." },
+      { word: "postpone", meaning: "연기하다", example: "They decided to postpone the meeting until Monday.", exampleKo: "그들은 회의를 월요일로 연기하기로 했습니다." },
+      { word: "budget", meaning: "예산", example: "We need to stay within the project budget.", exampleKo: "우리는 프로젝트 예산 안에서 지출해야 합니다." },
+      { word: "deliver", meaning: "배달하다, 전달하다", example: "The package will be delivered on Thursday.", exampleKo: "소포는 목요일에 배달될 것입니다." },
+      { word: "review", meaning: "검토하다, 후기", example: "Please review the contract before signing.", exampleKo: "서명하기 전에 계약서를 검토해 주세요." },
+      { word: "policy", meaning: "정책, 규정", example: "The company changed its refund policy last month.", exampleKo: "그 회사는 지난달 환불 규정을 바꿨습니다." },
+      { word: "require", meaning: "요구하다, 필요로 하다", example: "This form requires a signature at the bottom.", exampleKo: "이 양식은 맨 아래에 서명이 필요합니다." },
+      { word: "update", meaning: "업데이트하다, 최신 정보", example: "I will update the list after lunch.", exampleKo: "점심 후에 목록을 업데이트하겠습니다." },
+      { word: "available", meaning: "이용 가능한, 구할 수 있는", example: "Is this room available on Saturday?", exampleKo: "토요일에 이 방을 이용할 수 있나요?" },
+      { word: "participate", meaning: "참여하다", example: "All staff members may participate in the survey.", exampleKo: "모든 직원이 설문에 참여할 수 있습니다." },
+      { word: "attach", meaning: "첨부하다", example: "Please attach your photo to the email.", exampleKo: "이메일에 사진을 첨부해 주세요." },
+      { word: "refund", meaning: "환불", example: "You can request a refund within seven days.", exampleKo: "7일 이내에 환불을 요청할 수 있습니다." },
+      { word: "estimate", meaning: "견적, 추산하다", example: "The repair estimate was higher than expected.", exampleKo: "수리 견적이 예상보다 높았습니다." },
+      { word: "maintain", meaning: "유지하다", example: "We maintain a clean work area at all times.", exampleKo: "우리는 항상 깨끗한 작업 공간을 유지합니다." }
+    ];
+
+    /* ===== 상태 ===== */
+    let state = defaultState();
+    let customWords = null;
+    let pdfRecords = { book: null, answer: null };
+    let pdfDocs = { book: null, answer: null };
+    let audioList = [];
+    let currentTab = "";
+
+    // 재생 엔진 (세대 토큰 playSeq + clearTimeout 즉시 취소)
+    let playSeq = 0;
+    let isPlaying = false;
+    let playTimer = null;
+    let playSleepResolve = null;
+    let currentSpeakCancel = null;
+    let audioUnlocked = false;
+    const speakerAudio = new Audio();
+    speakerAudio.preload = "auto";
+
+    // 하단 전체 MP3 플레이어
+    const globalAudio = new Audio();
+    globalAudio.preload = "none";
+    let globalAudioId = null;
+    let globalAudioObjectUrl = null;
+
+    // 퀴즈
+    const quiz = {
+      active: false, finished: false, pool: [], queue: [], idx: 0,
+      correct: 0, answeredCount: 0, current: null, options: [],
+      answered: false, selectedIndex: -1, lastCorrect: false
+    };
+
+    // 교재 보기
+    const bookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
+    const answerState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
+    let deferredPrompt = null;
+    let toastTimer = null;
+    let pdfJsPromise = null;
+    let resizeTimer = null;
+
+    /* ===== 유틸 ===== */
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+    function todayISO() {
+      const d = new Date();
+      return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
+    function isoOfDate(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+    function parseISODate(iso) {
+      const p = String(iso || "").split("-").map(Number);
+      if (!p[0] || !p[1] || !p[2]) return new Date();
+      return new Date(p[0], p[1] - 1, p[2]);
+    }
+    function dateLabelKR(iso) {
+      const d = parseISODate(iso);
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + days[d.getDay()] + ")";
+    }
+    function clampInt(v, min, max, fallback) {
+      let n = parseInt(v, 10);
+      if (!isFinite(n)) n = fallback;
+      if (n < min) n = min;
+      if (n > max) n = max;
+      return n;
+    }
+    function fmtSize(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return b + " B";
+      if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " KB";
+      if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + " MB";
+      return (b / 1024 / 1024 / 1024).toFixed(2) + " GB";
+    }
+    function wordKey(w) { return String(w || "").trim().toLowerCase(); }
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    function toast(msg) {
+      const el = $("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2800);
+    }
+
+    /* ===== 기본 상태 / 저장 ===== */
+    function defaultState() {
+      return {
+        settings: {
+          appTitle: DEFAULT_TITLE,
+          subject: DEFAULT_SUBJECT,
+          totalDays: 90,
+          dailyCount: 10,
+          gapSec: 1,
+          pdfOffset: 0,
+          startDate: todayISO(),
+          includeMeaning: true,
+          includeExample: true,
+          hideMeaning: false
+        },
+        progress: { completed: {} },
+        review: { starred: {}, wrong: {}, memo: [] },
+        day: 1
+      };
+    }
+    function loadState() {
+      const def = defaultState();
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(LS_STATE) || "null"); } catch (e) { raw = null; }
+      if (!raw || typeof raw !== "object") return def;
+      const s = Object.assign({}, def.settings, raw.settings || {});
+      s.totalDays = clampInt(s.totalDays, 1, 400, 90);
+      s.dailyCount = clampInt(s.dailyCount, 1, 50, 10);
+      s.gapSec = [0.5, 1, 1.5].indexOf(Number(s.gapSec)) !== -1 ? Number(s.gapSec) : 1;
+      s.pdfOffset = isFinite(parseInt(s.pdfOffset, 10)) ? parseInt(s.pdfOffset, 10) : 0;
+      s.startDate = /^\d{4}-\d{2}-\d{2}$/.test(String(s.startDate)) ? String(s.startDate) : todayISO();
+      s.includeMeaning = s.includeMeaning !== false;
+      s.includeExample = s.includeExample !== false;
+      s.hideMeaning = s.hideMeaning === true;
+      s.appTitle = String(s.appTitle || DEFAULT_TITLE).slice(0, 40) || DEFAULT_TITLE;
+      s.subject = String(s.subject || DEFAULT_SUBJECT).slice(0, 24) || DEFAULT_SUBJECT;
+      const progress = { completed: (raw.progress && raw.progress.completed && typeof raw.progress.completed === "object") ? raw.progress.completed : {} };
+      const rv = raw.review || {};
+      return {
+        settings: s,
+        progress: progress,
+        review: {
+          starred: (rv.starred && typeof rv.starred === "object") ? rv.starred : {},
+          wrong: (rv.wrong && typeof rv.wrong === "object") ? rv.wrong : {},
+          memo: Array.isArray(rv.memo) ? rv.memo : []
+        },
+        day: clampInt(raw.day, 1, s.totalDays, 1)
+      };
+    }
+    function saveState() {
+      try { localStorage.setItem(LS_STATE, JSON.stringify(state)); } catch (e) { /* 저장 공간 부족 등 무시 */ }
+    }
+    function loadCustomWords() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LS_WORDS) || "null");
+        if (raw && Array.isArray(raw.words) && raw.words.length) {
+          const words = sanitizeWords(raw.words);
+          if (words.length) return { name: String(raw.name || "내 단어장"), words: words, uploadedAt: raw.uploadedAt || Date.now() };
+        }
+      } catch (e) { /* 무시 */ }
+      return null;
+    }
+    function sanitizeWords(arr) {
+      const out = [];
+      const seen = new Set();
+      for (const o of arr) {
+        if (!o || typeof o !== "object") continue;
+        const word = String(o.word == null ? "" : o.word).trim();
+        const meaning = String(o.meaning == null ? "" : o.meaning).trim();
+        if (!word || !meaning) continue;
+        const key = wordKey(word);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          word: word.slice(0, 120),
+          meaning: meaning.slice(0, 300),
+          example: String(o.example == null ? "" : o.example).trim().slice(0, 500),
+          exampleKo: String(o.exampleKo == null ? "" : o.exampleKo).trim().slice(0, 500)
+        });
+        if (out.length >= 20000) break;
+      }
+      return out;
+    }
+    function getActiveWords() {
+      if (customWords && customWords.words && customWords.words.length) return customWords.words;
+      return SAMPLE_WORDS;
+    }
+    function getDayWords(day) {
+      const s = state.settings;
+      const start = (day - 1) * s.dailyCount;
+      const words = getActiveWords();
+      return words.slice(start, start + s.dailyCount);
+    }
+    function todayDay() {
+      const s = state.settings;
+      const start = parseISODate(s.startDate);
+      const now = parseISODate(todayISO());
+      let d = Math.floor((now - start) / 86400000) + 1;
+      if (!isFinite(d) || d < 1) d = 1;
+      return Math.min(d, s.totalDays);
+    }
+
+    /* ===== IndexedDB ===== */
+    let dbPromise = null;
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise(function (resolve, reject) {
+        if (!("indexedDB" in window)) { reject(new Error("IndexedDB를 사용할 수 없음")); return; }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = function () {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("pdfs")) db.createObjectStore("pdfs", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("audio")) db.createObjectStore("audio", { keyPath: "id", autoIncrement: true });
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { dbPromise = null; reject(req.error || new Error("DB 열기 실패")); };
+      });
+      return dbPromise;
+    }
+    function idbPut(store, val) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          const tx = db.transaction(store, "readwrite");
+          const req = tx.objectStore(store).put(val);
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      });
+    }
+    function idbDelete(store, key) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          const tx = db.transaction(store, "readwrite");
+          const req = tx.objectStore(store).delete(key);
+          req.onsuccess = function () { resolve(true); };
+          req.onerror = function () { reject(req.error); };
+        });
+      });
+    }
+    function idbGetAll(store) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          const tx = db.transaction(store, "readonly");
+          const req = tx.objectStore(store).getAll();
+          req.onsuccess = function () { resolve(req.result || []); };
+          req.onerror = function () { reject(req.error); };
+        });
+      });
+    }
+    function idbClear(store) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          const tx = db.transaction(store, "readwrite");
+          const req = tx.objectStore(store).clear();
+          req.onsuccess = function () { resolve(true); };
+          req.onerror = function () { reject(req.error); };
+        });
+      });
+    }
+    async function loadStoredFiles() {
+      try {
+        const pdfs = await idbGetAll("pdfs");
+        pdfRecords.book = pdfs.find(function (r) { return r.id === "book"; }) || null;
+        pdfRecords.answer = pdfs.find(function (r) { return r.id === "answer"; }) || null;
+      } catch (e) { /* 무시 */ }
+      try {
+        const audios = await idbGetAll("audio");
+        audios.sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
+        audioList = audios;
+      } catch (e) { /* 무시 */ }
+    }
+
+    /* ===== 탭 전환 ===== */
+    function switchTab(name, opts) {
+      if (TABS.indexOf(name) === -1) name = "home";
+      if (currentTab && currentTab !== name) stopPlayback();
+      currentTab = name;
+      const btns = document.querySelectorAll(".tab-btn");
+      for (let i = 0; i < btns.length; i++) {
+        const on = btns[i].dataset.tab === name;
+        btns[i].classList.toggle("active", on);
+        if (on) btns[i].setAttribute("aria-current", "page"); else btns[i].removeAttribute("aria-current");
+      }
+      for (const t of TABS) {
+        const sec = $("tab-" + t);
+        if (sec) sec.classList.toggle("hidden", t !== name);
+      }
+      try { sessionStorage.setItem("my_toeic_tab", name); } catch (e) { /* 무시 */ }
+      if (!opts || !opts.noScroll) window.scrollTo(0, 0);
+      if (name === "home") renderHome();
+      else if (name === "review") renderReviewTab();
+      else if (name === "words") { renderWordsTab(); }
+      else if (name === "book") { renderBookTab(true); }
+      else if (name === "settings") { renderSettings(); }
+    }
+
+    function scrollToUpload(kind) {
+      switchTab("settings", { noScroll: true });
+      const el = $("upload-" + kind);
+      if (!el) return;
+      setTimeout(function () {
+        try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { el.scrollIntoView(); }
+        el.classList.add("flash");
+        setTimeout(function () { el.classList.remove("flash"); }, 1400);
+      }, 60);
+    }
+
+    /* ===== 홈 렌더 ===== */
+    function calcStreak() {
+      const dates = new Set(Object.values(state.progress.completed || {}).filter(Boolean));
+      const now = parseISODate(todayISO());
+      if (!dates.has(todayISO())) now.setDate(now.getDate() - 1);
+      let streak = 0;
+      while (dates.has(isoOfDate(now))) {
+        streak++;
+        now.setDate(now.getDate() - 1);
+      }
+      return streak;
+    }
+    function renderHome() {
+      const s = state.settings;
+      const d = todayDay();
+      const dayWords = getDayWords(d);
+      const total = s.totalDays;
+      const completedCount = Object.keys(state.progress.completed || {}).filter(function (k) { return !!state.progress.completed[k]; }).length;
+      const pct = Math.max(0, Math.min(100, total ? Math.round((completedCount / total) * 100) : 0));
+      const doneToday = state.progress.completed[String(d)] === todayISO();
+      const streak = calcStreak();
+
+      $("heroEyebrow").textContent = s.appTitle;
+      $("heroTodayLabel").textContent = "오늘 · " + dateLabelKR(todayISO());
+      $("heroDayBadge").textContent = "Day " + d + " / " + total;
+      $("heroTitle").textContent = dayWords.length ? (s.subject + " 오늘의 단어 " + dayWords.length + "개") : (s.subject + " 오늘의 학습");
+      $("heroSub").textContent = "연속 학습 " + streak + "일 · 완료 " + completedCount + "일 / " + total + "일";
+      $("heroFill").style.width = pct + "%";
+      $("heroKnob").style.left = pct <= 0 ? "6px" : pct + "%";
+      $("heroFoot").textContent = doneToday ? "오늘 학습 완료 ✓ 잘하고 있어요!" : "배너를 누르면 오늘 단어로 이동해요";
+      const cbtn = $("heroCompleteBtn");
+      cbtn.classList.toggle("done", doneToday);
+      cbtn.textContent = doneToday ? "✓ 오늘 학습 완료됨" : "오늘 학습 완료";
+      cbtn.setAttribute("aria-pressed", doneToday ? "true" : "false");
+
+      // 내 자료 연결 상태
+      const items = [
+        { key: "book", icon: "📕", label: "교재 PDF", ok: !!pdfRecords.book, detail: pdfRecords.book ? pdfRecords.book.name : "PDF 올리기" },
+        { key: "answer", icon: "📗", label: "정답지 PDF", ok: !!pdfRecords.answer, detail: pdfRecords.answer ? pdfRecords.answer.name : "PDF 올리기" },
+        { key: "words", icon: "📝", label: "단어장", ok: !!customWords, detail: customWords ? (customWords.words.length + "개 · " + customWords.name) : ("샘플 " + SAMPLE_WORDS.length + "개로 학습 중") },
+        { key: "audio", icon: "🎧", label: "MP3", ok: audioList.length > 0, detail: audioList.length ? (audioList.length + "개 · " + fmtSize(audioList.reduce(function (a, x) { return a + (x.size || 0); }, 0))) : "MP3 올리기" }
+      ];
+      $("materialStatusGrid").innerHTML = items.map(function (it) {
+        const badge = it.ok ? "✅ 등록됨" : "➕ 올리기";
+        return '<button type="button" class="material-btn' + (it.ok ? " ok" : "") + '" data-upload="' + it.key + '">' +
+          '<span class="material-label">' + it.icon + " " + esc(it.label) + "</span>" +
+          '<span class="material-badge">' + badge + "</span>" +
+          '<span class="material-detail">' + esc(it.detail) + "</span>" +
+          "</button>";
+      }).join("");
+
+      // 오늘의 학습 요약
+      $("homeTodayMeta").textContent = "Day " + d + " · " + dayWords.length + "개";
+      const prev = $("homeWordPreview");
+      if (!dayWords.length) {
+        prev.innerHTML = '<div class="empty-note">이 날짜에 배정된 단어가 없어요. 단어장을 올리거나 설정에서 목표 일수·하루 단어 수를 조정해 보세요.</div>';
+      } else {
+        prev.innerHTML = dayWords.map(function (w) {
+          return '<div class="home-preview-row"><span class="home-preview-word">' + esc(w.word) + '</span><span class="home-preview-meaning">' + esc(w.meaning) + "</span></div>";
+        }).join("");
+      }
+      document.title = s.appTitle;
+    }
+
+    /* ===== 복습 노트 렌더 ===== */
+    function renderReviewTab() {
+      renderStarredList();
+      renderWrongList();
+      renderMemoList();
+      renderQuiz();
+    }
+    function renderStarredList() {
+      const keys = Object.keys(state.review.starred);
+      $("starredCount").textContent = keys.length + "개";
+      const box = $("starredList");
+      if (!keys.length) {
+        box.innerHTML = '<div class="review-empty">아직 별표 단어가 없어요. 오늘 단어 탭에서 ☆를 누르면 여기에 모여요.</div>';
+        return;
+      }
+      box.innerHTML = keys.map(function (k) {
+        const w = state.review.starred[k];
+        return '<div class="review-item">' +
+          '<div class="review-item-head">' +
+            '<div style="min-width:0;"><div class="review-item-word">' + esc(w.word) + '</div><div class="review-item-meaning">' + esc(w.meaning) + "</div></div>" +
+            '<button type="button" class="ghost-btn small unstar-btn" data-key="' + esc(k) + '">★ 해제</button>' +
+          "</div>" +
+          (w.example ? '<div class="review-item-ex">' + esc(w.example) + "</div>" : "") +
+          "</div>";
+      }).join("");
+    }
+    function renderWrongList() {
+      const keys = Object.keys(state.review.wrong);
+      $("wrongCount").textContent = keys.length + "개";
+      const box = $("wrongList");
+      if (!keys.length) {
+        box.innerHTML = '<div class="review-empty">아직 오답이 없어요. 퀴즈에서 틀린 단어가 여기에 자동으로 모여요.</div>';
+        return;
+      }
+      box.innerHTML = keys.map(function (k) {
+        const w = state.review.wrong[k];
+        return '<div class="review-item">' +
+          '<div class="review-item-head">' +
+            '<div style="min-width:0;"><div class="review-item-word">' + esc(w.word) + ' <span class="pill red" style="vertical-align:middle;">오답 ' + (Number(w.count) || 1) + '회</span></div><div class="review-item-meaning">' + esc(w.meaning) + "</div></div>" +
+            '<button type="button" class="ghost-btn small wrong-del-btn" data-key="' + esc(k) + '">외움 ✓</button>' +
+          "</div>" +
+          (w.example ? '<div class="review-item-ex">' + esc(w.example) + "</div>" : "") +
+          "</div>";
+      }).join("");
+    }
+    function renderMemoList() {
+      const memos = state.review.memo;
+      $("memoCount").textContent = memos.length + "개";
+      const box = $("memoList");
+      if (!memos.length) {
+        box.innerHTML = '<div class="review-empty">아직 학습 메모가 없어요. 헷갈리는 점이나 예문을 자유롭게 적어 두세요.</div>';
+        return;
+      }
+      box.innerHTML = memos.slice().reverse().map(function (m) {
+        const d = m.createdAt ? dateLabelKR(isoOfDate(new Date(m.createdAt))) : "";
+        return '<div class="review-item memo-item">' +
+          '<div class="memo-text">' + esc(m.text) + (d ? '<div class="memo-date">' + esc(d) + "</div>" : "") + "</div>" +
+          '<button type="button" class="ghost-btn small danger memo-del-btn" data-id="' + esc(m.id) + '" aria-label="메모 삭제">✕</button>' +
+          "</div>";
+      }).join("");
+    }
+    function renderQuiz() {
+      const body = $("quizBody");
+      const score = $("quizScore");
+      if (quiz.active) {
+        score.textContent = quiz.correct + " / " + quiz.queue.length;
+      } else {
+        score.textContent = "0 / 0";
+      }
+      if (!quiz.active) {
+        body.innerHTML = '<p class="section-desc">단어를 보고 알맞은 뜻을 4개 보기에서 고르세요. 틀린 단어는 오답 노트에 자동으로 저장돼요. 내 단어장(또는 샘플 단어)에서 10문제가 나와요.</p>' +
+          '<button type="button" class="primary-btn" id="quizStartBtn">퀴즈 시작 ▶</button>';
+        return;
+      }
+      if (quiz.finished) {
+        body.innerHTML = '<div class="quiz-result">' +
+          '<div class="quiz-result-score">' + quiz.correct + " / " + quiz.queue.length + "</div>" +
+          '<div class="quiz-result-desc">' + (quiz.correct === quiz.queue.length ? "전부 맞혔어요! 완벽해요 🎉" : "틀린 단어는 오답 노트에 모아 두었어요.") + "</div>" +
+          '<button type="button" class="primary-btn" id="quizRestartBtn">다시 풀기</button>' +
+          "</div>";
+        return;
+      }
+      const w = quiz.current;
+      let optsHtml = "";
+      for (let i = 0; i < quiz.options.length; i++) {
+        const opt = quiz.options[i];
+        let cls = "quiz-opt";
+        if (quiz.answered) {
+          if (opt === w.meaning) cls += " correct";
+          else if (i === quiz.selectedIndex) cls += " wrong";
+        }
+        optsHtml += '<button type="button" class="' + cls + '" data-opt-index="' + i + '"' + (quiz.answered ? " disabled" : "") + ">" + esc(opt) + "</button>";
+      }
+      body.innerHTML =
+        '<div class="section-head" style="margin-top:10px;"><span class="pill accent">문제 ' + (quiz.idx + 1) + " / " + quiz.queue.length + "</span></div>" +
+        '<div class="quiz-word">' + esc(w.word) + "</div>" +
+        '<div class="quiz-options">' + optsHtml + "</div>" +
+        (quiz.answered
+          ? '<div class="quiz-feedback ' + (quiz.lastCorrect ? "ok" : "bad") + '" id="quizFeedback">' +
+              (quiz.lastCorrect ? "정답이에요! 🎉" : "아쉬워요. 정답은 ‘" + esc(w.meaning) + "’예요. 오답 노트에 저장했어요.") +
+            "</div>" +
+            '<button type="button" class="primary-btn" id="quizNextBtn">' + (quiz.idx + 1 >= quiz.queue.length ? "결과 보기" : "다음 문제 ▶") + "</button>"
+          : "");
+    }
+    function startQuiz() {
+      let pool = getActiveWords().filter(function (w) { return w.word && w.meaning; });
+      if (pool.length < 4) pool = SAMPLE_WORDS.slice();
+      quiz.pool = pool;
+      const n = Math.min(10, pool.length);
+      quiz.queue = shuffle(pool).slice(0, n);
+      quiz.idx = 0;
+      quiz.correct = 0;
+      quiz.answeredCount = 0;
+      quiz.finished = false;
+      quiz.active = true;
+      buildQuestion();
+      renderQuiz();
+    }
+    function buildQuestion() {
+      const w = quiz.queue[quiz.idx];
+      const correctMeaning = w.meaning;
+      const seen = new Set([correctMeaning.trim().toLowerCase()]);
+      const wrongMeanings = [];
+      const others = shuffle(quiz.pool.filter(function (x) { return wordKey(x.word) !== wordKey(w.word); }));
+      for (const o of others) {
+        const m = String(o.meaning || "").trim();
+        const key = m.toLowerCase();
+        if (!m || seen.has(key)) continue;
+        seen.add(key);
+        wrongMeanings.push(m);
+        if (wrongMeanings.length === 3) break;
+      }
+      if (wrongMeanings.length < 3) {
+        for (const o of shuffle(SAMPLE_WORDS)) {
+          const m = String(o.meaning || "").trim();
+          const key = m.toLowerCase();
+          if (!m || seen.has(key)) continue;
+          seen.add(key);
+          wrongMeanings.push(m);
+          if (wrongMeanings.length === 3) break;
+        }
+      }
+      quiz.current = w;
+      quiz.options = shuffle([correctMeaning].concat(wrongMeanings));
+      quiz.answered = false;
+      quiz.selectedIndex = -1;
+      quiz.lastCorrect = false;
+    }
+    function answerQuiz(optIndex) {
+      if (!quiz.active || quiz.finished || quiz.answered) return;
+      const w = quiz.current;
+      const chosen = quiz.options[optIndex];
+      if (chosen == null) return;
+      quiz.answered = true;
+      quiz.selectedIndex = optIndex;
+      quiz.answeredCount++;
+      const ok = chosen === w.meaning;
+      quiz.lastCorrect = ok;
+      if (ok) {
+        quiz.correct++;
+      } else {
+        const key = wordKey(w.word);
+        const prev = state.review.wrong[key];
+        state.review.wrong[key] = {
+          word: w.word, meaning: w.meaning,
+          example: w.example || "", exampleKo: w.exampleKo || "",
+          count: (prev && prev.count ? prev.count : 0) + 1,
+          lastAt: todayISO()
+        };
+        saveState();
+        renderWrongList();
+      }
+      renderQuiz();
+    }
+    function nextQuizQuestion() {
+      if (!quiz.active || !quiz.answered) return;
+      if (quiz.idx + 1 >= quiz.queue.length) {
+        quiz.finished = true;
+        renderQuiz();
+        return;
+      }
+      quiz.idx++;
+      buildQuestion();
+      renderQuiz();
+    }
+
+    /* ===== 오늘 단어 렌더 ===== */
+    function updateHideMeaningBtn() {
+      const btn = $("hideMeaningBtn");
+      const on = !!state.settings.hideMeaning;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "뜻 보기" : "뜻 가리기";
+    }
+    function renderWordsTab() {
+      const s = state.settings;
+      const words = getActiveWords();
+      const total = s.totalDays;
+      state.day = clampInt(state.day, 1, total, 1);
+      const day = state.day;
+
+      const sel = $("daySelect");
+      if (sel.options.length !== total) {
+        let html = "";
+        for (let i = 1; i <= total; i++) html += '<option value="' + i + '">Day ' + i + "</option>";
+        sel.innerHTML = html;
+      }
+      sel.value = String(day);
+      $("dayPrevBtn").disabled = day <= 1;
+      $("dayNextBtn").disabled = day >= total;
+
+      const dayWords = getDayWords(day);
+      const startIdx = (day - 1) * s.dailyCount;
+      $("dayMetaLabel").textContent = s.subject + " Day " + day + " · " + dayWords.length + "개 단어";
+      $("dayMetaSub").textContent = customWords ? ("내 단어장 · 전체 " + words.length + "개") : ("샘플 단어 · 전체 " + words.length + "개");
+
+      $("includeMeaningChk").checked = !!s.includeMeaning;
+      $("includeExampleChk").checked = !!s.includeExample;
+      $("gapSelect").value = String(s.gapSec);
+      updateHideMeaningBtn();
+
+      const list = $("dayWordsList");
+      if (!dayWords.length) {
+        list.innerHTML = '<div class="card empty-card">' +
+          '<div class="empty-title">이 날짜에 배정된 단어가 없어요</div>' +
+          '<div class="empty-desc">설정에서 하루 단어 수를 줄이거나, 설정 탭에서 내 단어장을 올려 더 많은 단어로 학습해 보세요.</div>' +
+          "</div>";
+      } else {
+        list.innerHTML = dayWords.map(function (w, i) {
+          const gIdx = startIdx + i;
+          const key = wordKey(w.word);
+          const starred = !!state.review.starred[key];
+          const matched = !!findMatchedAudio(w.word, gIdx, i);
+          return '<article class="word-card" data-word-index="' + i + '">' +
+            '<div class="word-card-top">' +
+              '<div class="word-main">' +
+                '<div class="word-en">' + esc(w.word) + "</div>" +
+                '<div class="word-meaning' + (s.hideMeaning ? " masked" : "") + '">' + esc(w.meaning) + "</div>" +
+              "</div>" +
+              '<div class="word-actions">' +
+                '<button type="button" class="icon-btn word-play-btn" data-index="' + i + '" aria-label="' + esc(w.word) + ' 듣기" title="이 단어 듣기">' + (matched ? "🎧" : "▶") + "</button>" +
+                '<button type="button" class="icon-btn star-btn' + (starred ? " starred" : "") + '" data-index="' + i + '" aria-pressed="' + (starred ? "true" : "false") + '" aria-label="별표 ' + (starred ? "해제" : "표시") + '" title="별표">' + (starred ? "★" : "☆") + "</button>" +
+              "</div>" +
+            "</div>" +
+            (w.example
+              ? '<div class="word-ex"><div class="word-ex-en">' + esc(w.example) + "</div>" + (w.exampleKo ? '<div class="word-ex-ko">' + esc(w.exampleKo) + "</div>" : "") + "</div>"
+              : "") +
+            "</article>";
+        }).join("");
+      }
+      renderAudioPlayer();
+    }
+    function setBannerIdle(reset) {
+      const banner = $("nowPlayingBanner");
+      banner.classList.remove("playing", "word-playing", "ko-playing", "ex-playing");
+      banner.classList.add("idle");
+      if (reset) {
+        $("npEmpty").classList.remove("hidden");
+        $("npLines").classList.add("hidden");
+        $("npMeta").textContent = "지금 재생 중";
+      }
+    }
+    function showBannerStep(word, step) {
+      const banner = $("nowPlayingBanner");
+      banner.classList.remove("idle", "word-playing", "ko-playing", "ex-playing", "meaning-playing", "example-playing");
+      $("npEmpty").classList.add("hidden");
+      $("npLines").classList.remove("hidden");
+      $("npWord").textContent = word.word || "";
+      $("npMeaning").textContent = word.meaning || "";
+      $("npMeaning").classList.toggle("hidden", !word.meaning);
+      $("npExampleEn").textContent = word.example || "";
+      $("npExampleEn").classList.toggle("hidden", !word.example);
+      $("npExampleKo").textContent = word.exampleKo || "";
+      $("npExampleKo").classList.toggle("hidden", !word.exampleKo);
+      $("npExample").classList.toggle("hidden", !word.example && !word.exampleKo);
+      $("npMeta").textContent = step === "word" ? "지금 재생 중 · 영어 단어" : (step === "meaning" ? "지금 재생 중 · 한국어 뜻" : "지금 재생 중 · 예문");
+      const cls = step === "word" ? "word-playing" : (step === "meaning" ? "ko-playing" : "ex-playing");
+      banner.classList.add(cls, "playing");
+    }
+
+    /* ===== 오디오 매칭 / 재생 ===== */
+    function findMatchedAudio(word, globalIndex, dayIndex) {
+      if (!audioList.length) return null;
+      const w = String(word || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (!w) return null;
+      const wTokens = w.split(" ").filter(Boolean);
+      // 1) 파일명에 단어명이 들어 있는 경우 (예: schedule.mp3, 01_schedule.mp3)
+      for (const a of audioList) {
+        const base = String(a.name || "").replace(/\.[^.]+$/, "").toLowerCase();
+        if (base === w) return a;
+        if (/[a-z]/.test(base)) {
+          const tokens = base.replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+          if (wTokens.length && wTokens.every(function (t) { return tokens.indexOf(t) !== -1; })) return a;
+        }
+      }
+      // 2) 파일명 번호가 전체 단어 순번과 같은 경우
+      const numOf = function (a) {
+        const m = String(a.name || "").replace(/\.[^.]+$/, "").match(/\d+/g);
+        return m ? m.map(Number) : [];
+      };
+      for (const a of audioList) { if (numOf(a).indexOf(globalIndex + 1) !== -1) return a; }
+      // 3) 파일명 번호가 그날의 단어 순번과 같은 경우
+      for (const a of audioList) { if (numOf(a).indexOf(dayIndex + 1) !== -1) return a; }
+      return null;
+    }
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      try {
+        speakerAudio.muted = true;
+        speakerAudio.src = SILENT_WAV;
+        const p = speakerAudio.play();
+        const cleanup = function () {
+          // 그사이 실제 소리로 src가 바뀌었으면 건드리지 않음
+          if (speakerAudio.src === SILENT_WAV) {
+            try { speakerAudio.pause(); speakerAudio.muted = false; speakerAudio.removeAttribute("src"); } catch (e) { /* 무시 */ }
+          } else {
+            speakerAudio.muted = false;
+          }
+        };
+        if (p && typeof p.then === "function") p.then(cleanup).catch(function () { speakerAudio.muted = false; });
+        else cleanup();
+      } catch (e) { speakerAudio.muted = false; }
+    }
+    function gttsUrl(text, lang) {
+      const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 200);
+      const tl = lang === "ko" ? "ko" : "en";
+      return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(clean);
+    }
+    function playAudioSource(src, seq, timeoutMs) {
+      return new Promise(function (resolve) {
+        let finished = false;
+        let wd = null;
+        const finish = function (ok) {
+          if (finished) return;
+          finished = true;
+          if (wd) clearTimeout(wd);
+          speakerAudio.onended = null;
+          speakerAudio.onerror = null;
+          if (currentSpeakCancel === cancelFn) currentSpeakCancel = null;
+          resolve(ok);
+        };
+        const cancelFn = function () { finish(false); };
+        currentSpeakCancel = cancelFn;
+        try {
+          speakerAudio.pause();
+          speakerAudio.muted = false;
+          speakerAudio.onended = function () { finish(true); };
+          speakerAudio.onerror = function () { finish(false); };
+          speakerAudio.src = src;
+          speakerAudio.currentTime = 0;
+          const p = speakerAudio.play();
+          if (p && typeof p.catch === "function") p.catch(function () { finish(false); });
+        } catch (e) { finish(false); }
+        wd = setTimeout(function () { finish(false); }, timeoutMs || 8000);
+      });
+    }
+    function speakWithSynthesis(text, lang, seq) {
+      return new Promise(function (resolve) {
+        if (typeof window.speechSynthesis === "undefined" || typeof window.SpeechSynthesisUtterance === "undefined") { resolve(); return; }
+        let done = false;
+        let wd = null;
+        const finish = function () {
+          if (done) return;
+          done = true;
+          if (wd) clearTimeout(wd);
+          if (currentSpeakCancel === finish) currentSpeakCancel = null;
+          resolve();
+        };
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = lang === "ko" ? "ko-KR" : "en-US";
+          u.rate = 0.95;
+          u.onend = finish;
+          u.onerror = finish;
+          currentSpeakCancel = finish;
+          window.speechSynthesis.speak(u);
+          wd = setTimeout(finish, Math.min(10000, Math.max(4000, 1500 + String(text).length * 90)));
+        } catch (e) { finish(); }
+      });
+    }
+    async function speakText(text, lang, seq) {
+      if (!text || seq !== playSeq) return;
+      let ok = false;
+      if (navigator.onLine !== false) {
+        const tmo = Math.min(10000, Math.max(4500, 1500 + String(text).length * 90));
+        ok = await playAudioSource(gttsUrl(text, lang), seq, tmo);
+      }
+      if (seq !== playSeq) return;
+      if (!ok) await speakWithSynthesis(text, lang, seq);
+    }
+    function waitGap(ms, seq) {
+      return new Promise(function (resolve) {
+        if (seq !== playSeq) { resolve(); return; }
+        playSleepResolve = resolve;
+        playTimer = setTimeout(function () {
+          playTimer = null;
+          playSleepResolve = null;
+          resolve();
+        }, ms);
+      });
+    }
+    function stopPlayback() {
+      playSeq++;
+      const was = isPlaying;
+      isPlaying = false;
+      if (playTimer) { clearTimeout(playTimer); playTimer = null; }
+      if (playSleepResolve) { const r = playSleepResolve; playSleepResolve = null; r(); }
+      try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
+      if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
+      try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      if (was) {
+        updatePlayButtons(false);
+        const banner = $("nowPlayingBanner");
+        if (banner) {
+          banner.classList.remove("playing", "word-playing", "ko-playing", "ex-playing");
+          banner.classList.add("idle");
+          const m = $("npMeta");
+          if (m) m.textContent = "중지됨";
+        }
+      }
+    }
+    function updatePlayButtons(playing) {
+      const btn = $("playDayWordsBtn");
+      if (!btn) return;
+      btn.classList.toggle("playing", playing);
+      btn.setAttribute("aria-pressed", playing ? "true" : "false");
+      btn.textContent = playing ? "■ 중지" : "▷ 오늘 단어 듣기";
+    }
+    async function playWordsList(words, metas) {
+      if (!words.length) { toast("재생할 단어가 없어요."); return; }
+      stopGlobalAudio();
+      unlockAudio();
+      const seq = ++playSeq;
+      isPlaying = true;
+      updatePlayButtons(true);
+      for (let i = 0; i < words.length; i++) {
+        if (seq !== playSeq) return;
+        const w = words[i];
+        const meta = metas[i] || { globalIndex: i, dayIndex: i };
+        const steps = [{ type: "word", text: w.word, lang: "en" }];
+        if (state.settings.includeMeaning && w.meaning) steps.push({ type: "meaning", text: w.meaning, lang: "ko" });
+        if (state.settings.includeExample && w.example) {
+          steps.push({ type: "example", text: w.example, lang: "en" });
+          if (w.exampleKo) steps.push({ type: "exampleKo", text: w.exampleKo, lang: "ko" });
+        }
+        for (let s = 0; s < steps.length; s++) {
+          if (seq !== playSeq) return;
+          const st = steps[s];
+          const bannerKind = st.type === "word" ? "word" : (st.type === "meaning" ? "meaning" : "example");
+          showBannerStep(w, bannerKind);
+          if (st.type === "word") {
+            const matched = findMatchedAudio(w.word, meta.globalIndex, meta.dayIndex);
+            if (matched) {
+              const url = URL.createObjectURL(matched.blob);
+              const ok = await playAudioSource(url, seq, 15000);
+              try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ }
+              if (seq !== playSeq) return;
+              if (!ok) await speakText(st.text, st.lang, seq);
+            } else {
+              await speakText(st.text, st.lang, seq);
+            }
+          } else {
+            await speakText(st.text, st.lang, seq);
+          }
+          if (seq !== playSeq) return;
+          const isVeryLast = (i === words.length - 1) && (s === steps.length - 1);
+          if (!isVeryLast) {
+            const gapMs = Math.round(Number(state.settings.gapSec) * 1000);
+            await waitGap(gapMs, seq);
+            if (seq !== playSeq) return;
+          }
+        }
+      }
+      if (seq !== playSeq) return;
+      isPlaying = false;
+      updatePlayButtons(false);
+      const banner = $("nowPlayingBanner");
+      if (banner) {
+        banner.classList.remove("playing", "word-playing", "ko-playing", "ex-playing");
+        banner.classList.add("idle");
+      }
+      const m = $("npMeta");
+      if (m) m.textContent = "재생 완료";
+    }
+    function playDayWords() {
+      if (isPlaying) { stopPlayback(); return; }
+      const dayWords = getDayWords(state.day);
+      if (!dayWords.length) { toast("재생할 단어가 없어요."); return; }
+      const startIdx = (state.day - 1) * state.settings.dailyCount;
+      const metas = dayWords.map(function (_, i) { return { globalIndex: startIdx + i, dayIndex: i }; });
+      playWordsList(dayWords, metas);
+    }
+    function playSingleWord(i) {
+      const dayWords = getDayWords(state.day);
+      const w = dayWords[i];
+      if (!w) return;
+      if (isPlaying) stopPlayback();
+      const startIdx = (state.day - 1) * state.settings.dailyCount;
+      playWordsList([w], [{ globalIndex: startIdx + i, dayIndex: i }]);
+    }
+
+    /* ===== 하단 전체 MP3 플레이어 ===== */
+    function renderAudioPlayer() {
+      const card = $("mp3PlayerCard");
+      if (!card) return;
+      if (!audioList.length) {
+        $("audioPlayerEmpty").classList.remove("hidden");
+        $("audioPlayerBody").classList.add("hidden");
+        updateGlobalAudioUI();
+        return;
+      }
+      $("audioPlayerEmpty").classList.add("hidden");
+      $("audioPlayerBody").classList.remove("hidden");
+      const sel = $("audioSelect");
+      const prev = sel.value;
+      sel.innerHTML = audioList.map(function (a) {
+        return '<option value="' + a.id + '">' + esc(a.name) + " (" + fmtSize(a.size) + ")</option>";
+      }).join("");
+      if (prev && audioList.some(function (a) { return String(a.id) === String(prev); })) sel.value = prev;
+      updateGlobalAudioUI();
+    }
+    function updateGlobalAudioUI() {
+      const btn = $("audioPlayBtn");
+      const lbl = $("audioNowLabel");
+      if (!btn || !lbl) return;
+      const playing = globalAudioId != null && !globalAudio.paused;
+      btn.classList.toggle("playing", playing);
+      btn.textContent = playing ? "■ 정지" : "▷ 재생";
+      if (globalAudioId != null) {
+        const rec = audioList.find(function (a) { return String(a.id) === String(globalAudioId); });
+        lbl.textContent = playing ? ("지금 재생 중: " + (rec ? rec.name : "")) : "파일을 고르고 재생을 누르세요.";
+      } else {
+        lbl.textContent = "파일을 고르고 재생을 누르세요.";
+      }
+    }
+    function stopGlobalAudio() {
+      try { globalAudio.pause(); globalAudio.currentTime = 0; } catch (e) { /* 무시 */ }
+      globalAudioId = null;
+      updateGlobalAudioUI();
+    }
+    function toggleGlobalAudio() {
+      if (!audioList.length) { toast("먼저 MP3를 올려 주세요."); return; }
+      if (globalAudioId != null && !globalAudio.paused) { stopGlobalAudio(); return; }
+      stopPlayback();
+      unlockAudio();
+      const id = $("audioSelect").value;
+      const rec = audioList.find(function (a) { return String(a.id) === String(id); });
+      if (!rec) return;
+      if (globalAudioObjectUrl) { try { URL.revokeObjectURL(globalAudioObjectUrl); } catch (e) { /* 무시 */ } }
+      globalAudioObjectUrl = URL.createObjectURL(rec.blob);
+      globalAudio.src = globalAudioObjectUrl;
+      globalAudioId = rec.id;
+      const p = globalAudio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(function () { toast("MP3를 재생하지 못했어요."); stopGlobalAudio(); });
+      }
+      updateGlobalAudioUI();
+    }
+
+    /* ===== PDF 업로드 / 보기 ===== */
+    function ensurePdfJs() {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+        return Promise.resolve(window.pdfjsLib);
+      }
+      if (pdfJsPromise) return pdfJsPromise;
+      pdfJsPromise = new Promise(function (resolve, reject) {
+        const s = document.createElement("script");
+        s.src = PDFJS_CDN;
+        s.async = true;
+        let settled = false;
+        const timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          pdfJsPromise = null;
+          reject(new Error("PDF 도구 로딩 시간 초과"));
+        }, 12000);
+        s.onload = function () {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+            resolve(window.pdfjsLib);
+          } else {
+            pdfJsPromise = null;
+            reject(new Error("PDF 도구를 찾을 수 없음"));
+          }
+        };
+        s.onerror = function () {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          pdfJsPromise = null;
+          try { s.remove(); } catch (e) { /* 무시 */ }
+          reject(new Error("PDF 도구를 내려받지 못함"));
+        };
+        document.head.appendChild(s);
+      });
+      return pdfJsPromise;
+    }
+    async function handlePdfUpload(which, file) {
+      if (!file) return;
+      const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+      if (!isPdf) { toast("PDF 파일만 올릴 수 있어요."); return; }
+      if (file.size > 300 * 1024 * 1024) { toast("한 파일은 300MB 이하만 올릴 수 있어요."); return; }
+      try {
+        const rec = {
+          id: which, name: file.name, size: file.size,
+          type: file.type || "application/pdf", blob: file, pages: null, updatedAt: Date.now()
+        };
+        try {
+          const lib = await ensurePdfJs();
+          const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+          rec.pages = doc.numPages;
+          pdfDocs[which] = doc;
+        } catch (e) { pdfDocs[which] = null; }
+        await idbPut("pdfs", rec);
+        pdfRecords[which] = rec;
+        if (which === "book") { bookState.page = 1; bookState.renderToken++; } else { answerState.page = 1; answerState.renderToken++; }
+        renderHome();
+        renderSettings();
+        updateBookLabels();
+        updateAnswerLabels();
+        if (currentTab === "book") renderBookTab(true);
+        if ($("answerOverlay").classList.contains("open") && which === "answer") { updateAnswerLabels(); renderPdfPage("answer"); }
+        toast(which === "book" ? "교재 PDF를 기기에 저장했어요." : "정답지 PDF를 기기에 저장했어요.");
+      } catch (e) {
+        toast("파일을 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.");
+      }
+    }
+    async function deletePdf(which) {
+      try { await idbDelete("pdfs", which); } catch (e) { /* 무시 */ }
+      const rec = pdfRecords[which];
+      if (rec && rec.openUrl) { try { URL.revokeObjectURL(rec.openUrl); } catch (e) { /* 무시 */ } }
+      pdfRecords[which] = null;
+      pdfDocs[which] = null;
+      if (which === "book") { bookState.page = 1; bookState.renderToken++; } else { answerState.page = 1; answerState.renderToken++; }
+      renderHome();
+      renderSettings();
+      renderBookTab(false);
+      toast(which === "book" ? "교재 PDF를 삭제했어요." : "정답지 PDF를 삭제했어요.");
+    }
+    function renderBookTab(doRender) {
+      const has = !!pdfRecords.book;
+      $("bookEmpty").classList.toggle("hidden", has);
+      $("bookViewer").classList.toggle("hidden", !has);
+      $("bookEmptyAnswerBtn").classList.toggle("hidden", !(pdfRecords.answer && !has));
+      if (!has) return;
+      $("bookFileName").textContent = pdfRecords.book.name;
+      updateBookLabels();
+      if (doRender !== false) renderPdfPage("book");
+    }
+    function updateBookLabels() {
+      const rec = pdfRecords.book;
+      if (!rec) return;
+      const doc = pdfDocs.book;
+      const total = Number(rec.pages) || (doc && doc.numPages) || 0;
+      const page = total ? Math.min(Math.max(1, bookState.page), total) : Math.max(1, bookState.page);
+      bookState.page = page;
+      const offset = Number(state.settings.pdfOffset) || 0;
+      const bookPage = page + offset;
+      $("bookPageBadge").textContent = "책 " + bookPage + "쪽";
+      $("bookPdfInfo").textContent = total ? ("PDF " + page + " / " + total) : ("PDF " + page);
+      const input = $("bookPageInput");
+      if (document.activeElement !== input) input.value = String(bookPage);
+      input.min = String(1 + offset);
+      input.max = String((total || page) + offset);
+      $("bookZoomLabel").textContent = Math.round(bookState.zoom * 100) + "%";
+      $("bookPrevBtn").disabled = page <= 1;
+      $("bookNextBtn").disabled = total ? page >= total : false;
+      $("bookZoomOut").disabled = bookState.zoom <= 0.5;
+      $("bookZoomIn").disabled = bookState.zoom >= 3;
+      $("bookOffsetNote").textContent = offset !== 0 ? ("쪽수 보정 " + (offset > 0 ? "+" : "") + offset + " (PDF " + page + " → 책 " + bookPage + ")") : "";
+      $("bookAnswerBtn").textContent = pdfRecords.answer ? "📗 정답지 열기" : "📗 정답지 올리기";
+    }
+    function updateAnswerLabels() {
+      const rec = pdfRecords.answer;
+      if (!rec) return;
+      const doc = pdfDocs.answer;
+      const total = Number(rec.pages) || (doc && doc.numPages) || 0;
+      const page = total ? Math.min(Math.max(1, answerState.page), total) : Math.max(1, answerState.page);
+      answerState.page = page;
+      const offset = Number(state.settings.pdfOffset) || 0;
+      const bookPage = page + offset;
+      $("answerFileName").textContent = rec.name;
+      $("answerPageBadge").textContent = "책 " + bookPage + "쪽";
+      $("answerPdfInfo").textContent = total ? ("PDF " + page + " / " + total) : ("PDF " + page);
+      const input = $("answerPageInput");
+      if (document.activeElement !== input) input.value = String(bookPage);
+      $("answerZoomLabel").textContent = Math.round(answerState.zoom * 100) + "%";
+      $("answerPrevBtn").disabled = page <= 1;
+      $("answerNextBtn").disabled = total ? page >= total : false;
+      $("answerZoomOut").disabled = answerState.zoom <= 0.5;
+      $("answerZoomIn").disabled = answerState.zoom >= 3;
+    }
+    async function renderPdfPage(which) {
+      const rec = pdfRecords[which];
+      if (!rec) return;
+      const st = which === "book" ? bookState : answerState;
+      const ids = which === "book"
+        ? { wrap: "bookCanvasWrap", canvas: "bookCanvas", loading: "bookLoading", error: "bookError" }
+        : { wrap: "answerCanvasWrap", canvas: "answerCanvas", loading: "answerLoading", error: "answerError" };
+      const wrap = $(ids.wrap), canvas = $(ids.canvas), loading = $(ids.loading), errEl = $(ids.error);
+      if (!wrap || !canvas || !loading || !errEl) return;
+      if (st.renderTask) { try { st.renderTask.cancel(); } catch (e) { /* 무시 */ } st.renderTask = null; }
+      const token = ++st.renderToken;
+      loading.textContent = "PDF를 불러오는 중…";
+      loading.classList.remove("hidden");
+      errEl.classList.add("hidden");
+      errEl.innerHTML = "";
+      canvas.style.display = "none";
+      try {
+        const lib = await ensurePdfJs();
+        if (token !== st.renderToken) return;
+        if (!pdfDocs[which]) {
+          pdfDocs[which] = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
+        }
+        const doc = pdfDocs[which];
+        if (Number(rec.pages) !== doc.numPages) {
+          rec.pages = doc.numPages;
+          try { await idbPut("pdfs", rec); } catch (e) { /* 무시 */ }
+          if (which === "book") { renderHome(); renderSettings(); updateBookLabels(); } else { renderSettings(); updateAnswerLabels(); }
+        }
+        st.page = Math.min(Math.max(1, st.page), doc.numPages);
+        const page = await doc.getPage(st.page);
+        if (token !== st.renderToken) return;
+        const cssW = Math.max(220, wrap.clientWidth - 2);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: (cssW / base.width) * st.zoom });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(viewport.width * dpr));
+        canvas.height = Math.max(1, Math.floor(viewport.height * dpr));
+        canvas.style.width = Math.floor(viewport.width) + "px";
+        canvas.style.height = Math.floor(viewport.height) + "px";
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const task = page.render({ canvasContext: ctx, viewport: viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null });
+        st.renderTask = task;
+        await task.promise;
+        if (token !== st.renderToken) return;
+        st.renderTask = null;
+        loading.classList.add("hidden");
+        canvas.style.display = "block";
+        if (which === "book") updateBookLabels(); else updateAnswerLabels();
+      } catch (err) {
+        if (token !== st.renderToken) return;
+        if (err && err.name === "RenderingCancelledException") return;
+        loading.classList.add("hidden");
+        canvas.style.display = "none";
+        let friendly = "PDF를 표시하지 못했어요.";
+        if (!window.pdfjsLib) friendly = "PDF 보기 도구를 불러오지 못했어요. 인터넷에 연결한 뒤 다시 시도하거나 원본 PDF를 열어 보세요.";
+        if (!rec.openUrl) { try { rec.openUrl = URL.createObjectURL(rec.blob); } catch (e) { /* 무시 */ } }
+        errEl.innerHTML = '<div class="pdf-error-title">' + esc(friendly) + "</div>" +
+          '<div class="pdf-error-desc">' + esc(String((err && err.message) || err || "")) + "</div>" +
+          '<div class="pdf-error-actions">' +
+            '<button type="button" class="ghost-btn small pdf-retry-btn" data-which="' + which + '">다시 시도</button>' +
+            (rec.openUrl ? '<a class="ghost-btn small" href="' + rec.openUrl + '" target="_blank" rel="noopener">원본 PDF 열기</a>' : "") +
+          "</div>";
+        errEl.classList.remove("hidden");
+      }
+    }
+    function openAnswerOverlay() {
+      if (!pdfRecords.answer) { toast("정답지 PDF가 아직 없어요. 설정 탭에서 올려 주세요."); return; }
+      $("answerOverlay").classList.add("open");
+      updateAnswerLabels();
+      requestAnimationFrame(function () { renderPdfPage("answer"); });
+    }
+    function closeAnswerOverlay() {
+      $("answerOverlay").classList.remove("open");
+      if (answerState.renderTask) { try { answerState.renderTask.cancel(); } catch (e) { /* 무시 */ } answerState.renderTask = null; }
+      answerState.renderToken++;
+    }
+
+    /* ===== 단어장 파싱 / 업로드 ===== */
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = "";
+      let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQ) {
+          if (ch === '"') {
+            if (line[i + 1] === '"') { cur += '"'; i++; } else inQ = false;
+          } else cur += ch;
+        } else if (ch === '"') {
+          inQ = true;
+        } else if (ch === "," || ch === "\t") {
+          out.push(cur); cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+      return out.map(function (s) { return s.trim(); });
+    }
+    function parseDelimitedWords(text) {
+      const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+      let header = null;
+      const rows = [];
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+        let cells = parseCsvLine(line);
+        if (cells.length < 2) {
+          const m = line.match(/^([^\-\:–—]+?)\s*[\-:–—]\s*(.+)$/);
+          if (m) cells = [m[1].trim(), m[2].trim()];
+        }
+        if (cells.length < 2) continue;
+        if (!header) {
+          const lower = cells.map(function (c) { return c.toLowerCase().replace(/\s+/g, ""); });
+          const hasWordHdr = lower.some(function (c) { return /^(단어|word|english|영단어|영어)$/.test(c); });
+          const hasMeanHdr = lower.some(function (c) { return /^(뜻|의미|meaning|mean|뜻풀이)$/.test(c); });
+          if (hasWordHdr && hasMeanHdr) {
+            const find = function (re, def) { for (let i = 0; i < lower.length; i++) if (re.test(lower[i])) return i; return def; };
+            header = {
+              word: find(/^(단어|word|english|영단어|영어)$/, 0),
+              meaning: find(/^(뜻|의미|meaning|mean|뜻풀이)$/, 1),
+              example: find(/^(예문|영어예문|예문\(영어\)|example|exampleen)$/, 2),
+              exampleKo: find(/^(예문해석|해석|예문뜻|예문\(한글\)|번역|exampleko|예문번역)$/, 3)
+            };
+            continue;
+          }
+        }
+        rows.push(cells);
+      }
+      const map = header || { word: 0, meaning: 1, example: 2, exampleKo: 3 };
+      return rows.map(function (c) {
+        return {
+          word: c[map.word] || "",
+          meaning: c[map.meaning] || "",
+          example: c[map.example] || "",
+          exampleKo: c[map.exampleKo] || ""
+        };
+      });
+    }
+    function parseJsonWords(text) {
+      const data = JSON.parse(text);
+      let arr = null;
+      if (Array.isArray(data)) arr = data;
+      else if (data && Array.isArray(data.words)) arr = data.words;
+      else if (data && Array.isArray(data.list)) arr = data.list;
+      else if (data && typeof data === "object") {
+        arr = Object.keys(data).map(function (k) {
+          const v = data[k];
+          if (typeof v === "string") return { word: k, meaning: v };
+          if (v && typeof v === "object") return Object.assign({ word: k }, v);
+          return null;
+        }).filter(Boolean);
+      }
+      if (!arr) return [];
+      return arr.map(function (o) {
+        if (!o || typeof o !== "object") return null;
+        return {
+          word: String(o.word != null ? o.word : (o["단어"] != null ? o["단어"] : (o.english != null ? o.english : (o.en != null ? o.en : "")))),
+          meaning: String(o.meaning != null ? o.meaning : (o["뜻"] != null ? o["뜻"] : (o.mean != null ? o.mean : (o.ko != null ? o.ko : "")))),
+          example: String(o.example != null ? o.example : (o["예문"] != null ? o["예문"] : "")),
+          exampleKo: String(o.exampleKo != null ? o.exampleKo : (o.example_ko != null ? o.example_ko : (o["예문해석"] != null ? o["예문해석"] : (o.exampleTranslation != null ? o.exampleTranslation : ""))))
+        };
+      }).filter(Boolean);
+    }
+    function parseWordbook(text, filename) {
+      const lower = String(filename || "").toLowerCase();
+      const clean = String(text || "").replace(/^\uFEFF/, "");
+      if (lower.endsWith(".json")) return sanitizeWords(parseJsonWords(clean));
+      const trimmed = clean.trim();
+      if (trimmed.charAt(0) === "[" || trimmed.charAt(0) === "{") {
+        try { return sanitizeWords(parseJsonWords(trimmed)); } catch (e) { /* CSV로 시도 */ }
+      }
+      return sanitizeWords(parseDelimitedWords(clean));
+    }
+    async function handleWordbookUpload(file) {
+      if (!file) return;
+      let text = "";
+      try { text = await file.text(); } catch (e) { toast("단어장을 읽지 못했어요."); return; }
+      let words = [];
+      try { words = parseWordbook(text, file.name); } catch (e) { words = []; }
+      if (!words.length) { toast("단어를 읽지 못했어요. ‘양식 예시’를 확인해 주세요."); return; }
+      const data = { name: file.name, words: words, uploadedAt: Date.now() };
+      try {
+        localStorage.setItem(LS_WORDS, JSON.stringify(data));
+      } catch (e) {
+        toast("단어장이 너무 커서 저장하지 못했어요. 단어 수를 줄여 주세요.");
+        return;
+      }
+      customWords = data;
+      const maxDay = Math.max(1, Math.ceil(words.length / state.settings.dailyCount));
+      state.day = Math.min(state.day, Math.max(1, Math.min(state.settings.totalDays, maxDay)));
+      saveState();
+      renderHome();
+      renderSettings();
+      renderWordsTab();
+      toast("단어 " + words.length + "개를 불러왔어요.");
+    }
+    function resetWordbookToSample() {
+      customWords = null;
+      try { localStorage.removeItem(LS_WORDS); } catch (e) { /* 무시 */ }
+      state.day = Math.min(state.day, state.settings.totalDays);
+      saveState();
+      renderHome();
+      renderSettings();
+      renderWordsTab();
+      toast("샘플 단어 " + SAMPLE_WORDS.length + "개로 되돌렸어요.");
+    }
+    function downloadWordbookTemplate() {
+      const rows = [
+        ["단어", "뜻", "예문", "예문해석"],
+        ["schedule", "일정, 일정을 잡다", "Please check the meeting schedule for next week.", "다음 주 회의 일정을 확인해 주세요."],
+        ["deadline", "마감 기한", "The deadline for the report is Friday.", "보고서 마감 기한은 금요일입니다."],
+        ["confirm", "확인하다, 확정하다", "Could you confirm your attendance by email?", "이메일로 참석 여부를 확인해 주시겠어요?"]
+      ];
+      const csv = "\uFEFF" + rows.map(function (r) {
+        return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(",");
+      }).join("\r\n") + "\r\n";
+      try {
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "단어장_양식_예시.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        toast("단어장 양식 예시를 내려받았어요.");
+      } catch (e) {
+        toast("양식 예시를 만들지 못했어요.");
+      }
+    }
+
+    /* ===== MP3 업로드 / 삭제 ===== */
+    async function handleAudioUpload(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      let added = 0;
+      for (const file of files) {
+        if (file.size > 300 * 1024 * 1024) { toast("‘" + file.name + "’은 300MB를 넘어 건너뛰었어요."); continue; }
+        try {
+          const rec = { name: file.name, size: file.size, type: file.type || "audio/mpeg", blob: file, addedAt: Date.now() };
+          const id = await idbPut("audio", rec);
+          rec.id = id;
+          audioList.push(rec);
+          added++;
+        } catch (e) {
+          toast("MP3를 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.");
+          break;
+        }
+      }
+      renderHome();
+      renderSettings();
+      renderAudioPlayer();
+      if (currentTab === "words") renderWordsTab();
+      if (added) toast("MP3 " + added + "개를 기기에 저장했어요.");
+    }
+    async function deleteAudio(id) {
+      try { await idbDelete("audio", Number(id)); } catch (e) { /* 무시 */ }
+      audioList = audioList.filter(function (a) { return String(a.id) !== String(id); });
+      if (globalAudioId != null && String(globalAudioId) === String(id)) stopGlobalAudio();
+      renderHome();
+      renderSettings();
+      renderAudioPlayer();
+      if (currentTab === "words") renderWordsTab();
+      toast("MP3를 삭제했어요.");
+    }
+    async function clearAllAudio() {
+      for (const a of audioList.slice()) {
+        try { await idbDelete("audio", Number(a.id)); } catch (e) { /* 무시 */ }
+      }
+      audioList = [];
+      stopGlobalAudio();
+      renderHome();
+      renderSettings();
+      renderAudioPlayer();
+      if (currentTab === "words") renderWordsTab();
+      toast("MP3를 모두 삭제했어요.");
+    }
+
+    /* ===== 설정 렌더 ===== */
+    function renderSettings() {
+      const s = state.settings;
+      const b = pdfRecords.book;
+      const bInfo = $("bookFileInfo");
+      bInfo.textContent = b ? (b.name + " · " + fmtSize(b.size) + (b.pages ? " · " + b.pages + "쪽" : "")) : "아직 올리지 않았어요";
+      bInfo.classList.toggle("none", !b);
+      $("bookUploadLabel").textContent = b ? "교체" : "올리기";
+      $("bookDeleteBtn").classList.toggle("hidden", !b);
+
+      const a = pdfRecords.answer;
+      const aInfo = $("answerFileInfo");
+      aInfo.textContent = a ? (a.name + " · " + fmtSize(a.size) + (a.pages ? " · " + a.pages + "쪽" : "")) : "아직 올리지 않았어요";
+      aInfo.classList.toggle("none", !a);
+      $("answerUploadLabel").textContent = a ? "교체" : "올리기";
+      $("answerDeleteBtn").classList.toggle("hidden", !a);
+
+      const wInfo = $("wordsFileInfo");
+      if (customWords) {
+        wInfo.textContent = "내 단어장 · " + customWords.name + " · " + customWords.words.length + "개";
+        wInfo.classList.remove("none");
+      } else {
+        wInfo.textContent = "샘플 단어 " + SAMPLE_WORDS.length + "개로 학습 중";
+        wInfo.classList.add("none");
+      }
+      $("wordbookResetBtn").classList.toggle("hidden", !customWords);
+
+      const totalAudio = audioList.reduce(function (acc, x) { return acc + (x.size || 0); }, 0);
+      const auInfo = $("audioFileInfo");
+      auInfo.textContent = audioList.length ? (audioList.length + "개 · 총 " + fmtSize(totalAudio)) : "아직 올리지 않았어요";
+      auInfo.classList.toggle("none", !audioList.length);
+      $("audioClearBtn").classList.toggle("hidden", !audioList.length);
+      $("audioClearBtn").textContent = "전체 삭제";
+      $("audioClearBtn").dataset.confirm = "";
+      $("audioFileList").innerHTML = audioList.length ? audioList.map(function (x) {
+        return '<div class="audio-file-row">' +
+          '<span class="audio-file-name">' + esc(x.name) + "</span>" +
+          '<span class="audio-file-size">' + fmtSize(x.size) + "</span>" +
+          '<button type="button" class="ghost-btn small danger audio-del-btn" data-id="' + x.id + '" aria-label="' + esc(x.name) + ' 삭제">✕</button>' +
+          "</div>";
+      }).join("") : "";
+
+      const setIf = function (el, val) { if (document.activeElement !== el) el.value = val; };
+      setIf($("pdfOffsetInput"), String(s.pdfOffset));
+      setIf($("totalDaysInput"), String(s.totalDays));
+      setIf($("dailyCountInput"), String(s.dailyCount));
+      setIf($("startDateInput"), s.startDate);
+      if (document.activeElement !== $("appTitleInput")) $("appTitleInput").value = s.appTitle;
+      if (document.activeElement !== $("subjectInput")) $("subjectInput").value = s.subject;
+      $("gapSelectSetting").value = String(s.gapSec);
+      const note = $("settingsSavedNote");
+      note.textContent = "설정은 바꾸는 즉시 이 기기에 자동 저장돼요.";
+      note.classList.remove("ok");
+    }
+    function markSettingsSaved() {
+      const note = $("settingsSavedNote");
+      if (!note) return;
+      note.textContent = "✓ 저장됨 · 이 기기에만 저장돼요";
+      note.classList.add("ok");
+    }
+    function applyTitleToDom() {
+      const s = state.settings;
+      document.title = s.appTitle || DEFAULT_TITLE;
+      const eyebrow = $("heroEyebrow");
+      if (eyebrow) eyebrow.textContent = s.appTitle || DEFAULT_TITLE;
+    }
+
+    /* ===== PDF 캔버스 상호작용 ===== */
+    function clampBookPage() {
+      const rec = pdfRecords.book;
+      const doc = pdfDocs.book;
+      const total = Number(rec && rec.pages) || (doc && doc.numPages) || 0;
+      if (total) bookState.page = Math.min(Math.max(1, bookState.page), total);
+      else bookState.page = Math.max(1, bookState.page);
+    }
+    function clampAnswerPage() {
+      const rec = pdfRecords.answer;
+      const doc = pdfDocs.answer;
+      const total = Number(rec && rec.pages) || (doc && doc.numPages) || 0;
+      if (total) answerState.page = Math.min(Math.max(1, answerState.page), total);
+      else answerState.page = Math.max(1, answerState.page);
+    }
+
+    /* ===== 초기화 ===== */
+    async function resetAllData() {
+      stopPlayback();
+      stopGlobalAudio();
+      try { speakerAudio.pause(); speakerAudio.removeAttribute("src"); } catch (e) { /* 무시 */ }
+      try { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_WORDS); } catch (e) { /* 무시 */ }
+      try { sessionStorage.removeItem("my_toeic_tab"); } catch (e) { /* 무시 */ }
+      try { await idbClear("pdfs"); } catch (e) { /* 무시 */ }
+      try { await idbClear("audio"); } catch (e) { /* 무시 */ }
+      pdfRecords = { book: null, answer: null };
+      pdfDocs = { book: null, answer: null };
+      audioList = [];
+      customWords = null;
+      audioUnlocked = false;
+      bookState.page = 1; bookState.zoom = 1; bookState.renderToken++;
+      answerState.page = 1; answerState.zoom = 1; answerState.renderToken++;
+      state = defaultState();
+      state.day = 1;
+      quiz.active = false; quiz.finished = false;
+      saveState();
+      $("resetOverlay").classList.remove("open");
+      $("answerOverlay").classList.remove("open");
+      applyTitleToDom();
+      resetBannerFull();
+      renderAll();
+      switchTab("home");
+      toast("모든 데이터를 초기화했어요.");
+    }
+    function resetBannerFull() {
+      const banner = $("nowPlayingBanner");
+      if (!banner) return;
+      banner.classList.remove("playing", "word-playing", "ko-playing", "ex-playing");
+      banner.classList.add("idle");
+      $("npEmpty").classList.remove("hidden");
+      $("npLines").classList.add("hidden");
+      $("npMeta").textContent = "지금 재생 중";
+    }
+    function renderAll() {
+      renderHome();
+      renderReviewTab();
+      renderWordsTab();
+      renderBookTab(false);
+      renderSettings();
+    }
+
+    /* ===== 이벤트 바인딩 ===== */
+    function bindEvents() {
+      // 탭
+      document.querySelectorAll(".tab-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
+      });
+
+      // 홈
+      const hero = $("todayHeroCard");
+      hero.addEventListener("click", function (e) {
+        if (e.target.closest("#heroCompleteBtn")) return;
+        switchTab("words");
+      });
+      hero.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); switchTab("words"); }
+      });
+      $("heroCompleteBtn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        const d = todayDay();
+        const key = String(d);
+        if (state.progress.completed[key] === todayISO()) {
+          delete state.progress.completed[key];
+          toast("오늘 학습 완료를 풀었어요.");
+        } else {
+          state.progress.completed[key] = todayISO();
+          toast("오늘 학습 완료! 잘했어요 🎉");
+        }
+        saveState();
+        renderHome();
+      });
+      $("materialStatusGrid").addEventListener("click", function (e) {
+        const btn = e.target.closest(".material-btn");
+        if (btn) scrollToUpload(btn.dataset.upload);
+      });
+      $("homeQuizBtn").addEventListener("click", function () {
+        switchTab("review");
+        startQuiz();
+        try { $("quizCard").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { /* 무시 */ }
+      });
+
+      // 복습 노트: 퀴즈
+      $("quizBody").addEventListener("click", function (e) {
+        const opt = e.target.closest(".quiz-opt");
+        if (opt) { answerQuiz(Number(opt.dataset.optIndex)); return; }
+        if (e.target.closest("#quizStartBtn") || e.target.closest("#quizRestartBtn")) { startQuiz(); return; }
+        if (e.target.closest("#quizNextBtn")) { nextQuizQuestion(); return; }
+      });
+      // 별표/오답/메모
+      $("starredList").addEventListener("click", function (e) {
+        const btn = e.target.closest(".unstar-btn");
+        if (!btn) return;
+        const key = btn.dataset.key;
+        delete state.review.starred[key];
+        saveState();
+        renderStarredList();
+        renderWordsTab();
+        toast("별표를 해제했어요.");
+      });
+      $("wrongList").addEventListener("click", function (e) {
+        const btn = e.target.closest(".wrong-del-btn");
+        if (!btn) return;
+        delete state.review.wrong[btn.dataset.key];
+        saveState();
+        renderWrongList();
+        toast("오답 노트에서 지웠어요.");
+      });
+      $("memoAddBtn").addEventListener("click", function () {
+        const input = $("memoInput");
+        const text = input.value.trim();
+        if (!text) { toast("메모를 입력해 주세요."); return; }
+        state.review.memo.push({ id: uid(), text: text.slice(0, 1000), createdAt: Date.now() });
+        saveState();
+        input.value = "";
+        renderMemoList();
+        toast("메모를 추가했어요.");
+      });
+      $("memoList").addEventListener("click", function (e) {
+        const btn = e.target.closest(".memo-del-btn");
+        if (!btn) return;
+        state.review.memo = state.review.memo.filter(function (m) { return String(m.id) !== String(btn.dataset.id); });
+        saveState();
+        renderMemoList();
+        toast("메모를 삭제했어요.");
+      });
+
+      // 오늘 단어
+      $("dayPrevBtn").addEventListener("click", function () {
+        if (state.day <= 1) return;
+        stopPlayback();
+        state.day--;
+        saveState();
+        resetBannerOnDayChange();
+        renderWordsTab();
+      });
+      $("dayNextBtn").addEventListener("click", function () {
+        if (state.day >= state.settings.totalDays) return;
+        stopPlayback();
+        state.day++;
+        saveState();
+        resetBannerOnDayChange();
+        renderWordsTab();
+      });
+      $("daySelect").addEventListener("change", function () {
+        stopPlayback();
+        state.day = clampInt($("daySelect").value, 1, state.settings.totalDays, 1);
+        saveState();
+        resetBannerOnDayChange();
+        renderWordsTab();
+      });
+      $("includeMeaningChk").addEventListener("change", function () {
+        state.settings.includeMeaning = $("includeMeaningChk").checked;
+        saveState();
+      });
+      $("includeExampleChk").addEventListener("change", function () {
+        state.settings.includeExample = $("includeExampleChk").checked;
+        saveState();
+      });
+      $("gapSelect").addEventListener("change", function () {
+        const v = Number($("gapSelect").value);
+        state.settings.gapSec = [0.5, 1, 1.5].indexOf(v) !== -1 ? v : 1;
+        saveState();
+        $("gapSelectSetting").value = String(state.settings.gapSec);
+      });
+      $("playDayWordsBtn").addEventListener("click", function () {
+        unlockAudio();
+        playDayWords();
+      });
+      $("hideMeaningBtn").addEventListener("click", function () {
+        state.settings.hideMeaning = !state.settings.hideMeaning;
+        saveState();
+        updateHideMeaningBtn();
+        document.querySelectorAll("#dayWordsList .word-meaning").forEach(function (el) {
+          el.classList.toggle("masked", state.settings.hideMeaning);
+        });
+      });
+      $("dayWordsList").addEventListener("click", function (e) {
+        const starBtn = e.target.closest(".star-btn");
+        if (starBtn) {
+          const i = Number(starBtn.dataset.index);
+          const w = getDayWords(state.day)[i];
+          if (!w) return;
+          const key = wordKey(w.word);
+          let on;
+          if (state.review.starred[key]) { delete state.review.starred[key]; on = false; }
+          else {
+            state.review.starred[key] = {
+              word: w.word, meaning: w.meaning, example: w.example || "", exampleKo: w.exampleKo || "", addedAt: Date.now()
+            };
+            on = true;
+          }
+          saveState();
+          starBtn.classList.toggle("starred", on);
+          starBtn.textContent = on ? "★" : "☆";
+          starBtn.setAttribute("aria-pressed", on ? "true" : "false");
+          starBtn.setAttribute("aria-label", "별표 " + (on ? "해제" : "표시"));
+          renderStarredList();
+          toast(on ? ("‘" + w.word + "’ 별표 표시했어요.") : "별표를 해제했어요.");
+          return;
+        }
+        const playBtn = e.target.closest(".word-play-btn");
+        if (playBtn) {
+          playSingleWord(Number(playBtn.dataset.index));
+        }
+      });
+      $("audioSelect").addEventListener("change", function () {
+        if (globalAudioId != null) stopGlobalAudio();
+        updateGlobalAudioUI();
+      });
+      $("audioPlayBtn").addEventListener("click", function () { unlockAudio(); toggleGlobalAudio(); });
+      $("audioEmptyUploadBtn").addEventListener("click", function () { scrollToUpload("audio"); });
+      globalAudio.addEventListener("ended", function () { stopGlobalAudio(); });
+      globalAudio.addEventListener("pause", function () { updateGlobalAudioUI(); });
+      globalAudio.addEventListener("play", function () { updateGlobalAudioUI(); });
+
+      // 교재 보기
+      $("bookEmptyUploadBtn").addEventListener("click", function () { scrollToUpload("book"); });
+      $("bookEmptyAnswerBtn").addEventListener("click", openAnswerOverlay);
+      $("bookAnswerBtn").addEventListener("click", function () {
+        if (pdfRecords.answer) openAnswerOverlay();
+        else { toast("정답지 PDF가 아직 없어요. 설정 탭에서 올려 주세요."); scrollToUpload("answer"); }
+      });
+      $("bookPrevBtn").addEventListener("click", function () {
+        if (bookState.page <= 1) return;
+        bookState.page--; updateBookLabels(); renderPdfPage("book");
+      });
+      $("bookNextBtn").addEventListener("click", function () {
+        const rec = pdfRecords.book;
+        const total = Number(rec && rec.pages) || (pdfDocs.book && pdfDocs.book.numPages) || 0;
+        if (total && bookState.page >= total) return;
+        bookState.page++; updateBookLabels(); renderPdfPage("book");
+      });
+      $("bookGoBtn").addEventListener("click", function () {
+        const offset = Number(state.settings.pdfOffset) || 0;
+        const val = parseInt($("bookPageInput").value, 10);
+        if (!isFinite(val)) { toast("이동할 책 쪽수를 입력해 주세요."); return; }
+        bookState.page = val - offset;
+        clampBookPage();
+        updateBookLabels();
+        renderPdfPage("book");
+      });
+      $("bookPageInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("bookGoBtn").click(); } });
+      $("bookZoomOut").addEventListener("click", function () {
+        bookState.zoom = Math.max(0.5, Math.round((bookState.zoom - 0.25) * 100) / 100);
+        updateBookLabels(); renderPdfPage("book");
+      });
+      $("bookZoomIn").addEventListener("click", function () {
+        bookState.zoom = Math.min(3, Math.round((bookState.zoom + 0.25) * 100) / 100);
+        updateBookLabels(); renderPdfPage("book");
+      });
+      $("bookZoomReset").addEventListener("click", function () {
+        bookState.zoom = 1; updateBookLabels(); renderPdfPage("book");
+      });
+      // PDF 오류 재시도 (이벤트 위임)
+      document.addEventListener("click", function (e) {
+        const retry = e.target.closest(".pdf-retry-btn");
+        if (retry) renderPdfPage(retry.dataset.which === "answer" ? "answer" : "book");
+      });
+
+      // 정답지 오버레이
+      $("answerCloseBtn").addEventListener("click", closeAnswerOverlay);
+      $("answerOverlay").addEventListener("click", function (e) { if (e.target === $("answerOverlay")) closeAnswerOverlay(); });
+      $("answerPrevBtn").addEventListener("click", function () {
+        if (answerState.page <= 1) return;
+        answerState.page--; updateAnswerLabels(); renderPdfPage("answer");
+      });
+      $("answerNextBtn").addEventListener("click", function () {
+        const rec = pdfRecords.answer;
+        const total = Number(rec && rec.pages) || (pdfDocs.answer && pdfDocs.answer.numPages) || 0;
+        if (total && answerState.page >= total) return;
+        answerState.page++; updateAnswerLabels(); renderPdfPage("answer");
+      });
+      $("answerGoBtn").addEventListener("click", function () {
+        const offset = Number(state.settings.pdfOffset) || 0;
+        const val = parseInt($("answerPageInput").value, 10);
+        if (!isFinite(val)) { toast("이동할 책 쪽수를 입력해 주세요."); return; }
+        answerState.page = val - offset;
+        clampAnswerPage();
+        updateAnswerLabels();
+        renderPdfPage("answer");
+      });
+      $("answerPageInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("answerGoBtn").click(); } });
+      $("answerZoomOut").addEventListener("click", function () {
+        answerState.zoom = Math.max(0.5, Math.round((answerState.zoom - 0.25) * 100) / 100);
+        updateAnswerLabels(); renderPdfPage("answer");
+      });
+      $("answerZoomIn").addEventListener("click", function () {
+        answerState.zoom = Math.min(3, Math.round((answerState.zoom + 0.25) * 100) / 100);
+        updateAnswerLabels(); renderPdfPage("answer");
+      });
+      $("answerZoomReset").addEventListener("click", function () {
+        answerState.zoom = 1; updateAnswerLabels(); renderPdfPage("answer");
+      });
+
+      // 설정: 업로드
+      $("fileBook").addEventListener("change", function (e) {
+        const f = e.target.files && e.target.files[0];
+        handlePdfUpload("book", f);
+        e.target.value = "";
+      });
+      $("fileAnswer").addEventListener("change", function (e) {
+        const f = e.target.files && e.target.files[0];
+        handlePdfUpload("answer", f);
+        e.target.value = "";
+      });
+      $("bookDeleteBtn").addEventListener("click", function () { deletePdf("book"); });
+      $("answerDeleteBtn").addEventListener("click", function () { deletePdf("answer"); });
+      $("fileWords").addEventListener("change", function (e) {
+        const f = e.target.files && e.target.files[0];
+        handleWordbookUpload(f);
+        e.target.value = "";
+      });
+      $("wordbookTemplateBtn").addEventListener("click", downloadWordbookTemplate);
+      $("wordbookResetBtn").addEventListener("click", resetWordbookToSample);
+      $("fileAudio").addEventListener("change", function (e) {
+        const files = e.target.files;
+        handleAudioUpload(files);
+        e.target.value = "";
+      });
+      $("audioFileList").addEventListener("click", function (e) {
+        const btn = e.target.closest(".audio-del-btn");
+        if (btn) deleteAudio(btn.dataset.id);
+      });
+      $("audioClearBtn").addEventListener("click", function () {
+        const btn = $("audioClearBtn");
+        if (btn.dataset.confirm !== "1") {
+          btn.dataset.confirm = "1";
+          btn.textContent = "한 번 더 누르면 전체 삭제";
+          setTimeout(function () {
+            if (document.body.contains(btn)) { btn.dataset.confirm = ""; btn.textContent = "전체 삭제"; }
+          }, 3500);
+          return;
+        }
+        btn.dataset.confirm = "";
+        clearAllAudio();
+      });
+
+      // 설정: 값 변경 (자동 저장)
+      $("pdfOffsetInput").addEventListener("input", function () {
+        const v = parseInt($("pdfOffsetInput").value, 10);
+        state.settings.pdfOffset = isFinite(v) ? Math.max(-1000, Math.min(1000, v)) : 0;
+        saveState();
+        updateBookLabels();
+        if ($("answerOverlay").classList.contains("open")) updateAnswerLabels();
+        markSettingsSaved();
+      });
+      $("totalDaysInput").addEventListener("change", function () {
+        state.settings.totalDays = clampInt($("totalDaysInput").value, 1, 400, 90);
+        $("totalDaysInput").value = String(state.settings.totalDays);
+        state.day = clampInt(state.day, 1, state.settings.totalDays, 1);
+        saveState();
+        renderHome();
+        renderWordsTab();
+        markSettingsSaved();
+      });
+      $("dailyCountInput").addEventListener("change", function () {
+        state.settings.dailyCount = clampInt($("dailyCountInput").value, 1, 50, 10);
+        $("dailyCountInput").value = String(state.settings.dailyCount);
+        state.day = clampInt(state.day, 1, state.settings.totalDays, 1);
+        saveState();
+        renderHome();
+        renderWordsTab();
+        markSettingsSaved();
+      });
+      $("gapSelectSetting").addEventListener("change", function () {
+        const v = Number($("gapSelectSetting").value);
+        state.settings.gapSec = [0.5, 1, 1.5].indexOf(v) !== -1 ? v : 1;
+        $("gapSelect").value = String(state.settings.gapSec);
+        saveState();
+        markSettingsSaved();
+      });
+      $("startDateInput").addEventListener("change", function () {
+        const v = $("startDateInput").value;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+          state.settings.startDate = v;
+          saveState();
+          renderHome();
+          markSettingsSaved();
+        }
+      });
+      $("appTitleInput").addEventListener("input", function () {
+        state.settings.appTitle = ($("appTitleInput").value || "").trim().slice(0, 40) || DEFAULT_TITLE;
+        saveState();
+        applyTitleToDom();
+        markSettingsSaved();
+      });
+      $("appTitleInput").addEventListener("blur", function () {
+        if (!$("appTitleInput").value.trim()) $("appTitleInput").value = state.settings.appTitle;
+      });
+      $("subjectInput").addEventListener("input", function () {
+        state.settings.subject = ($("subjectInput").value || "").trim().slice(0, 24) || DEFAULT_SUBJECT;
+        saveState();
+        renderHome();
+        $("dayMetaLabel").textContent = state.settings.subject + " Day " + state.day + " · " + getDayWords(state.day).length + "개 단어";
+        markSettingsSaved();
+      });
+      $("subjectInput").addEventListener("blur", function () {
+        if (!$("subjectInput").value.trim()) $("subjectInput").value = state.settings.subject;
+      });
+
+      // 설치 안내 / 초기화
+      $("installGuideBtn").addEventListener("click", openInstallOverlay);
+      $("installCloseBtn").addEventListener("click", function () { $("installOverlay").classList.remove("open"); });
+      $("installOverlay").addEventListener("click", function (e) { if (e.target === $("installOverlay")) $("installOverlay").classList.remove("open"); });
+      $("installNowBtn").addEventListener("click", function () {
+        if (!deferredPrompt) return;
+        $("installOverlay").classList.remove("open");
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function () { deferredPrompt = null; updateInstallUI(); }).catch(function () {});
+      });
+      $("resetAllBtn").addEventListener("click", function () { $("resetOverlay").classList.add("open"); });
+      $("resetCancelBtn").addEventListener("click", function () { $("resetOverlay").classList.remove("open"); });
+      $("resetConfirmBtn").addEventListener("click", function () { resetAllData(); });
+      $("resetOverlay").addEventListener("click", function (e) { if (e.target === $("resetOverlay")) $("resetOverlay").classList.remove("open"); });
+
+      // 키보드 ESC로 모달 닫기
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        if ($("answerOverlay").classList.contains("open")) { closeAnswerOverlay(); return; }
+        $("installOverlay").classList.remove("open");
+        $("resetOverlay").classList.remove("open");
+      });
+
+      // 창 크기 변경 시 PDF 다시 맞춤
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          if (currentTab === "book" && pdfRecords.book) renderPdfPage("book");
+        }, 260);
+      });
+
+      // PWA 설치 프로ンプト
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        updateInstallUI();
+      });
+      window.addEventListener("appinstalled", function () {
+        deferredPrompt = null;
+        updateInstallUI();
+        toast("홈 화면에 앱을 설치했어요!");
+      });
+    }
+    function updateInstallUI() {
+      const btn = $("installNowBtn");
+      if (btn) btn.classList.toggle("hidden", !deferredPrompt);
+    }
+    function isStandalone() {
+      return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    }
+    function openInstallOverlay() {
+      const note = $("installStandaloneNote");
+      if (isStandalone()) note.textContent = "지금은 이미 홈 화면 앱으로 실행 중이에요. 설치 방법은 다른 기기에서 참고하세요.";
+      else note.textContent = "홈 화면에 추가하면 주소창 없이 전체 화면 앱처럼 열려요.";
+      updateInstallUI();
+      $("installOverlay").classList.add("open");
+    }
+    function resetBannerOnDayChange() {
+      resetBannerFull();
+    }
+
+    /* ===== 시작 ===== */
+    async function init() {
+      state = loadState();
+      customWords = loadCustomWords();
+      const savedTab = (function () { try { return sessionStorage.getItem("my_toeic_tab"); } catch (e) { return null; } })();
+      bindEvents();
+      applyTitleToDom();
+      renderAll();
+      updateInstallUI();
+      switchTab(savedTab && TABS.indexOf(savedTab) !== -1 ? savedTab : "home");
+      try { await loadStoredFiles(); } catch (e) { /* 무시 */ }
+      renderHome();
+      renderSettings();
+      renderBookTab(false);
+      if (currentTab === "words") { renderWordsTab(); }
+      if (currentTab === "book") renderBookTab(true);
+      // 서비스 워커 등록 (오프라인 앱 셸)
+      if ("serviceWorker" in navigator) {
+        try { navigator.serviceWorker.register("./sw.js").catch(function () {}); } catch (e) { /* 무시 */ }
+      }
+    }
+
+    // 테스트용 최소 진단 창구 (앱 동작에는 영향 없음)
+    window.__myToeicDebug = {
+      snapshot: function () {
+        const banner = $("nowPlayingBanner");
+        return {
+          tab: currentTab, day: state.day, isPlaying: isPlaying, seq: playSeq,
+          timerActive: playTimer !== null, audioCount: audioList.length,
+          wordCount: getActiveWords().length, hasBook: !!pdfRecords.book, hasAnswer: !!pdfRecords.answer,
+          pdfOffset: state.settings.pdfOffset, gapSec: state.settings.gapSec,
+          bannerClasses: banner ? banner.className : "",
+          supportsSynthesis: typeof window.speechSynthesis !== "undefined",
+          bookPage: bookState.page, bookZoom: bookState.zoom,
+          answerPage: answerState.page, answerZoom: answerState.zoom,
+          quiz: {
+            active: quiz.active, finished: quiz.finished, idx: quiz.idx,
+            total: quiz.queue.length, correct: quiz.correct,
+            word: quiz.current ? quiz.current.word : null,
+            meaning: quiz.current ? quiz.current.meaning : null,
+            options: quiz.options.slice(), answered: quiz.answered
+          }
+        };
+      },
+      activeWords: function () { return getActiveWords().slice(); },
+      state: function () { return JSON.parse(JSON.stringify(state)); }
+    };
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+    else init();
+  })();
+  </script>
+</body>
+</html>
