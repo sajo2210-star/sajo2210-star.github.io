@@ -30,6 +30,7 @@
   --ok-soft: rgb(21 128 61 / .12);
   --warn: #B45309;
   --warn-soft: rgb(180 83 9 / .12);
+  --warn-ink: #92400E;
   --danger: #B91C1C;
   --danger-soft: rgb(185 28 28 / .11);
   --shadow: 0 8px 28px rgb(0 0 0 / .14);
@@ -51,6 +52,7 @@
     --ok-soft: rgb(74 222 128 / .15);
     --warn: #FBBF24;
     --warn-soft: rgb(251 191 36 / .16);
+    --warn-ink: #FBBF24;
     --danger: #F87171;
     --danger-soft: rgb(248 113 113 / .16);
     --shadow: 0 10px 34px rgb(0 0 0 / .45);
@@ -898,6 +900,60 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   transition: opacity 180ms ease;
 }
 .toast.show { opacity: 1; }
+
+/* v3: optional drone mode (설정 → 드론을 가져가요 ON일 때만 준비물·체크 맨 위에 표시) */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.switch-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.switch {
+  flex: 0 0 auto;
+  width: 60px;
+  min-width: 60px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.switch-track {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 2px var(--quiet);
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+.switch-knob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--quiet);
+  transition: transform 160ms ease, background 160ms ease;
+}
+.switch[aria-checked="true"] .switch-track { background: var(--key); box-shadow: none; }
+.switch[aria-checked="true"] .switch-knob { transform: translateX(20px); background: var(--on-key); }
+.switch:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.drone-official { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.drone-official-link { width: 100%; padding: 8px 12px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.drone-note { margin: 0; font-size: 12px; }
+.drone-safety {
+  margin: 0;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.drone-title-ico { font-size: 18px; line-height: 1; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -1054,6 +1110,21 @@ const CURRENCIES = [
 
 const QUICK_IDS = ["toilet", "price", "card", "bill", "water", "here"];
 
+/* 방문국가별 공식 드론 규정 사이트 (설정의 방문국가에 따라 자동 전환) */
+const DRONE_EASA_URL = "https://www.easa.europa.eu/en/domains/civil-drones";
+const DRONE_SITES = {
+  "일본": { name: "DIPS 2.0 (국토교통성)", url: "https://www.ossportal.dips.mlit.go.jp/portal/top/?lang=en" },
+  "미국": { name: "FAA DroneZone", url: "https://faadronezone-access.faa.gov/" },
+  "프랑스": { name: "EASA Drones", url: DRONE_EASA_URL },
+  "스페인": { name: "EASA Drones", url: DRONE_EASA_URL },
+  "독일": { name: "EASA Drones", url: DRONE_EASA_URL },
+  "이탈리아": { name: "EASA Drones", url: DRONE_EASA_URL },
+  "영국": { name: "UK CAA Drone", url: "https://register-drones.caa.co.uk/" },
+  "호주": { name: "CASA Drone", url: "https://www.casa.gov.au/drones" },
+  "대만": { name: "CAA Taiwan Drone", url: "https://drone.caa.gov.tw/" },
+  "태국": { name: "CAAT Thailand", url: "https://www.caat.or.th/en/" },
+};
+
 /* 16-language built-in phrasebook (offline fallback) */
 const PHRASEBOOK = [
   { pid: "toilet", ko: "화장실 어디예요?", ja: "トイレはどこですか？", zh: "洗手间在哪里？", "zh-TW": "洗手間在哪裡？", th: "ห้องน้ำอยู่ที่ไหน", vi: "Nhà vệ sinh ở đâu?", en: "Where is the restroom?", fr: "Où sont les toilettes ?", es: "¿Dónde está el baño?", de: "Wo ist die Toilette?", it: "Dov'è il bagno?", pt: "Onde fica o banheiro?", ru: "Где туалет?", id: "Di mana toiletnya?", ar: "أين الحمام؟", hi: "बाथरूम कहाँ है?", tr: "Tuvalet nerede?" },
@@ -1144,6 +1215,14 @@ function defaultChecklist() {
     ["toiletries", "세면도구"], ["umbrella", "우산"], ["docs", "항공권·숙소 예약 확인서"],
   ].map(([id, title]) => ({ id, title, checked: false }));
 }
+function defaultDroneChecklist() {
+  return [
+    ["battery", "배터리 기내 반입 (위탁 수하물 금지)"],
+    ["props", "프로펠러 여분"],
+    ["label", "기체 등록표 부착"],
+    ["nofly", "현지 비행 금지구역 확인"],
+  ].map(([id, title]) => ({ id, title, checked: false }));
+}
 function defaultState() {
   return {
     settings: {
@@ -1158,6 +1237,7 @@ function defaultState() {
     expenses: [],
     micTurns: [],
     recentTranslations: [],
+    drone: { enabled: false, model: "", weight: "", reg_number: "", memo: "", checklist: defaultDroneChecklist() },
   };
 }
 function mergeState(raw) {
@@ -1213,7 +1293,18 @@ function mergeState(raw) {
     .filter(r => r && r.original && r.translated)
     .slice(0, 10)
     .map(r => ({ original: String(r.original), translated: String(r.translated), engine: String(r.engine || ""), source: String(r.source || "ko"), target: String(r.target || "en"), ts: Number(r.ts) || Date.now() }));
-  return { settings: s, itinerary, checklist, expenses, micTurns, recentTranslations };
+  const dr = (raw.drone && typeof raw.drone === "object") ? raw.drone : {};
+  const drone = {
+    enabled: !!dr.enabled,
+    model: String(dr.model == null ? "" : dr.model).slice(0, 40),
+    weight: String(dr.weight == null ? "" : dr.weight).replace(/[^0-9.]/g, "").slice(0, 8),
+    reg_number: String(dr.reg_number == null ? "" : dr.reg_number).slice(0, 60),
+    memo: String(dr.memo == null ? "" : dr.memo).slice(0, 300),
+    checklist: Array.isArray(dr.checklist)
+      ? dr.checklist.filter(c => c && c.id && c.title).map(c => ({ id: String(c.id), title: String(c.title).slice(0, 40), checked: !!c.checked }))
+      : defaultDroneChecklist(),
+  };
+  return { settings: s, itinerary, checklist, expenses, micTurns, recentTranslations, drone };
 }
 function loadState() {
   try {
@@ -1243,6 +1334,18 @@ function destLang() { return LANGS[STATE.settings.dest_lang] ? STATE.settings.de
 function destCountry() { return STATE.settings.dest_country || ""; }
 function destCity() { return STATE.settings.dest_city || ""; }
 function countryPresetByName(name) { return COUNTRIES.find(c => c.country === name) || null; }
+function droneSiteFor(country) {
+  const c = String(country || "").trim();
+  const hit = DRONE_SITES[c];
+  if (hit) return { name: hit.name, url: hit.url, isSearch: false, country: c };
+  const label = c || "해외";
+  return {
+    name: label + " 드론 규정 공식 사이트",
+    url: "https://www.google.com/search?q=" + encodeURIComponent(label + " 드론 규정 공식 사이트"),
+    isSearch: true,
+    country: c,
+  };
+}
 function tripTitle() { return String(STATE.settings.trip_title || "").trim() || "나의 해외여행"; }
 function currencyMeta(code) {
   const want = String(code || STATE.settings.fx_currency || "JPY").toUpperCase();
@@ -2463,6 +2566,76 @@ function addChk() {
   const again = document.getElementById("chkTitleIn");
   if (again) again.focus();
 }
+function droneCardHTML() {
+  const d = STATE.drone;
+  const site = droneSiteFor(destCountry());
+  const countryLabel = destCountry() || "방문국가 미설정";
+  const done = d.checklist.filter(c => c.checked).length;
+  const linkLabel = site.isSearch
+    ? "🔍 Google에서 \"" + site.name + "\" 검색"
+    : "🌐 " + site.name + " 바로가기";
+  const hint = site.isSearch
+    ? (destCountry()
+        ? "'" + destCountry() + "'은(는) 공식 사이트가 자동 연결되지 않아 Google 검색으로 연결해요. 검색 결과에서 정부·항공당국의 공식 사이트인지 확인하세요."
+        : "설정 탭에서 방문국가를 정하면 그 나라에 맞는 공식 사이트로 연결돼요.")
+    : destCountry() + " 공식 드론 규정 사이트로 연결돼요.";
+  return (
+    '<section class="card" id="droneCard" aria-labelledby="droneCardTitle">' +
+      '<div class="row-between">' +
+        '<h2 class="section-title" id="droneCardTitle"><span class="drone-title-ico" aria-hidden="true">🚁</span> 드론 비행 준비</h2>' +
+        '<span class="pill ' + (d.checklist.length && done === d.checklist.length ? "ok" : "accent") + '" id="droneChkPill">' + done + "/" + d.checklist.length + " 완료</span>" +
+      "</div>" +
+      '<div class="drone-official">' +
+        '<div class="label" style="margin:0;">방문국가 공식 드론 규정 사이트 · ' + esc(countryLabel) + "</div>" +
+        '<a class="link-btn primary drone-official-link" id="droneOfficialLink" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer">' + esc(linkLabel) + "</a>" +
+        '<div class="quiet drone-note" id="droneOfficialHint">' + esc(hint) + "</div>" +
+      "</div>" +
+      '<div class="sub-fill">' +
+        '<div class="label" style="margin:0;">내 기체 정보 (이 기기에만 저장)</div>' +
+        '<div class="grid-2">' +
+          '<div><label class="label" for="droneModel">기종</label><input type="text" id="droneModel" maxlength="40" placeholder="예: DJI Mini 4 Pro" value="' + esc(d.model) + '"></div>' +
+          '<div><label class="label" for="droneWeight">무게 (g)</label><input type="number" id="droneWeight" inputmode="numeric" min="0" max="99999" placeholder="예: 249" value="' + esc(d.weight) + '"></div>' +
+        "</div>" +
+        '<div><label class="label" for="droneRegNo">등록번호</label><input type="text" id="droneRegNo" maxlength="60" placeholder="예: 비행 전 발급받은 번호" value="' + esc(d.reg_number) + '"></div>' +
+        '<div><label class="label" for="droneMemo">메모</label><textarea id="droneMemo" maxlength="300" placeholder="비행 예정 장소·주의사항 등">' + esc(d.memo) + "</textarea></div>" +
+      "</div>" +
+      "<div>" +
+        '<div class="label" style="margin:0 0 6px;">드론 체크리스트</div>' +
+        (d.checklist.length
+          ? '<div class="chk-list" id="droneChkList">' + d.checklist.map(c =>
+              '<div class="chk-row" data-id="' + esc(c.id) + '">' +
+                '<button type="button" class="chk-box' + (c.checked ? " checked" : "") + '" role="checkbox" aria-checked="' + (c.checked ? "true" : "false") + '" aria-label="' + esc(c.title) + ' 체크" onclick="toggleDroneChk(\'' + esc(c.id) + '\')">' + (c.checked ? "✓" : "") + "</button>" +
+                '<span class="chk-label' + (c.checked ? " checked" : "") + '" onclick="toggleDroneChk(\'' + esc(c.id) + '\')">' + esc(c.title) + "</span>" +
+              "</div>").join("") + "</div>"
+          : '<div class="empty">드론 체크 항목이 없어요.</div>') +
+      "</div>" +
+      '<p class="drone-safety" id="droneSafetyNote">※ 드론 규정은 국가·지자체별로 수시로 바뀌니, 비행 전 해당 국가 공식 사이트에서 꼭 최종 확인하세요.</p>' +
+      '<div class="quiet drone-note">입력한 기체 정보·체크 상태는 이 기기의 브라우저 저장소에만 저장돼요.</div>' +
+    "</section>"
+  );
+}
+function bindDroneCardInputs() {
+  const d = STATE.drone;
+  const model = document.getElementById("droneModel");
+  model?.addEventListener("input", (e) => { d.model = e.target.value.slice(0, 40); saveState(); });
+  model?.addEventListener("change", () => toast("기종을 저장했어요."));
+  const weight = document.getElementById("droneWeight");
+  weight?.addEventListener("input", (e) => { d.weight = String(e.target.value || "").replace(/[^0-9.]/g, "").slice(0, 8); saveState(); });
+  weight?.addEventListener("change", () => toast("무게를 저장했어요."));
+  const reg = document.getElementById("droneRegNo");
+  reg?.addEventListener("input", (e) => { d.reg_number = e.target.value.slice(0, 60); saveState(); });
+  reg?.addEventListener("change", () => toast("등록번호를 저장했어요."));
+  const memo = document.getElementById("droneMemo");
+  memo?.addEventListener("input", (e) => { d.memo = e.target.value.slice(0, 300); saveState(); });
+  memo?.addEventListener("change", () => toast("메모를 저장했어요."));
+}
+window.toggleDroneChk = function (id) {
+  const c = STATE.drone.checklist.find(x => x.id === id);
+  if (!c) return;
+  c.checked = !c.checked;
+  saveState();
+  renderChecklist();
+};
 function renderChecklist() {
   const host = document.getElementById("tab-checklist");
   if (!host) return;
@@ -2470,6 +2643,7 @@ function renderChecklist() {
   const done = list.filter(c => c.checked).length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
   host.innerHTML =
+    (STATE.drone.enabled ? droneCardHTML() : "") +
     '<section class="card" id="checklistCard">' +
       '<div class="row-between">' +
         '<h2 class="section-title">준비물 체크리스트</h2>' +
@@ -2494,6 +2668,7 @@ function renderChecklist() {
   document.getElementById("chkTitleIn")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); addChk(); }
   });
+  if (STATE.drone.enabled) bindDroneCardInputs();
 }
 window.toggleChk = function (id) {
   const c = STATE.checklist.find(x => x.id === id);
@@ -2719,6 +2894,22 @@ function renderSettings() {
   const fxOpts = CURRENCIES.map(c => '<option value="' + esc(c.code) + '"' + (c.code === fxCode() ? " selected" : "") + ">" + esc(c.name) + " (" + esc(c.code) + " · " + fmtNum(c.unit) + esc(c.unit_label) + " 기준)</option>").join("");
 
   host.innerHTML =
+    (function () {
+      const droneOn = !!STATE.drone.enabled;
+      const droneSite = droneSiteFor(s.dest_country);
+      return '<section class="card" id="droneToggleCard">' +
+        '<div class="switch-row">' +
+          '<div class="switch-text">' +
+            '<h2 class="section-title" id="droneToggleTitle"><span><span class="drone-title-ico" aria-hidden="true">🚁</span> 드론을 가져가요</span><span class="pill ' + (droneOn ? "accent" : "") + '" id="droneStatePill">' + (droneOn ? "켜짐" : "꺼짐") + "</span></h2>" +
+            '<div class="quiet" id="droneToggleDesc">' + (droneOn
+              ? "켜짐 — 준비물·체크 탭 맨 위에 ‘드론 비행 준비’ 카드(기체 정보·공식 규정 사이트·체크리스트)가 보여요."
+              : "꺼짐(기본) — 켜면 준비물·체크 탭 맨 위에 ‘드론 비행 준비’ 카드가 나타나요. 켜지 않으면 드론 관련 내용은 어디에도 보이지 않아요.") + "</div>" +
+          "</div>" +
+          '<button type="button" class="switch" id="droneToggle" role="switch" aria-checked="' + (droneOn ? "true" : "false") + '" aria-labelledby="droneToggleTitle" aria-describedby="droneToggleDesc"><span class="switch-track"><span class="switch-knob"></span></span></button>' +
+        "</div>" +
+        (droneOn ? '<div class="quiet drone-note" id="droneToggleSite">현재 방문국가 ‘' + esc(s.dest_country || "미설정") + "’ 공식 사이트: " + esc(droneSite.isSearch ? "Google 검색 (" + droneSite.name + ")" : droneSite.name) + " — 방문국가를 바꾸면 자동으로 바뀌어요.</div>" : "") +
+      "</section>";
+    })() +
     '<section class="card" id="settingsDestCard">' +
       '<h2 class="section-title">방문국가 · 방문도시 · 언어</h2>' +
       '<div class="grid-2">' +
@@ -2784,6 +2975,17 @@ function renderSettings() {
         '<button type="button" class="danger" id="resetBtn">🗑️ 전체 초기화</button>' +
       "</div>" +
     "</section>";
+
+  /* ---- drone toggle handler ---- */
+  document.getElementById("droneToggle")?.addEventListener("click", () => {
+    STATE.drone.enabled = !STATE.drone.enabled;
+    saveState();
+    renderAll();
+    toast(STATE.drone.enabled
+      ? "드론을 가져가요를 켰어요. 준비물·체크 탭 맨 위에 드론 비행 준비 카드가 나타났어요."
+      : "드론을 가져가요를 껐어요. 드론 관련 카드는 숨겨졌어요.");
+    try { document.getElementById("droneToggle")?.focus({ preventScroll: true }); } catch (_) {}
+  });
 
   /* ---- destination handlers ---- */
   document.getElementById("countrySelect")?.addEventListener("change", (e) => {
