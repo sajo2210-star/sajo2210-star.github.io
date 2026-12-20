@@ -1331,7 +1331,7 @@
           <div class="upload-icon">🎧</div>
           <div class="upload-main">
             <div class="upload-title">MP3 파일 올리기</div>
-            <div class="upload-desc">.mp3 · .m4a · .wav (여러 개 선택 가능) · 파일명이 단어명이나 번호와 같으면 자동 매칭돼요</div>
+            <div class="upload-desc">.mp3 · .m4a · .wav (여러 개 선택 가능) · 단어명과 정확히 같은 파일(schedule.mp3)이나 순수 번호 파일(1.mp3)만 단어와 자동 매칭돼요 · 회차 합본(RC_VOCA-TEST_01 등)·500KB 이상 파일은 아래 전체 MP3 플레이어에서 재생돼요</div>
             <div class="upload-status none" id="audioFileInfo">아직 올리지 않았어요</div>
           </div>
           <div class="upload-actions">
@@ -2251,28 +2251,52 @@
     }
 
     /* ===== 오디오 매칭 / 재생 ===== */
+    // v1.3: 회차 전체 합본 MP3 판별 — 개별 단어 매칭에서 절대 제외
+    //  - .mp3/.m4a/.wav 이고 용량이 500KB 이상이면 단어 1개(보통 5~50KB)가 아닌 합본/장시간 트랙
+    //  - 파일명에 full/all/whole/combo/voca-test/rc_voca/test_01~10 같은 회차 통짜 패턴이 있고
+    //    개별 단어 번호가 따로 분리돼 있지 않으면 합본 (예: RC_VOCA-TEST_01.mp3, full_track.mp3)
+    const FULL_TRACK_MIN_BYTES = 500 * 1024;
+    function hasSeparatedWordNumber(base) {
+      // 예: voca_TEST01_1 → 회차 토큰(TEST01) 뒤에 단어 번호(_1)가 따로 붙은 경우
+      return /[a-z]+\d+[-_ .]+\d{1,3}$/i.test(base);
+    }
+    function isFullTrackAudio(fileName, size) {
+      const raw = String(fileName || "");
+      const base = raw.replace(/\.[^.]+$/, "");
+      const ext = (raw.match(/\.([^.]+)$/) || ["", ""])[1].toLowerCase();
+      const bytes = Number(size || 0);
+      if (/^(mp3|m4a|wav)$/.test(ext) && bytes >= FULL_TRACK_MIN_BYTES) return true;
+      const fullPatterns = [
+        /(^|[^a-z])(full|all|whole|combo)([^a-z]|$)/i,
+        /voca[-_ ]?test/i,
+        /rc[-_ ]?voca/i,
+        /(^|[^a-z])test[-_ ]?\d{1,2}($|[^0-9])/i
+      ];
+      const looksFull = fullPatterns.some(function (re) { return re.test(base); });
+      if (looksFull && !hasSeparatedWordNumber(base)) return true;
+      return false;
+    }
     function findMatchedAudio(word, globalIndex, dayIndex) {
       if (!audioList.length) return null;
-      const w = String(word || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      if (!w) return null;
-      const wTokens = w.split(" ").filter(Boolean);
-      // 1) 파일명에 단어명이 들어 있는 경우 (예: schedule.mp3, 01_schedule.mp3)
-      for (const a of audioList) {
+      const wTokens = String(word || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+      if (!wTokens.length) return null;
+      const w = wTokens.join(" ");
+      // 개별 단어 오디오 후보: 합본/장시간 트랙은 절대 제외
+      const candidates = audioList.filter(function (a) { return !isFullTrackAudio(a.name, a.size); });
+      if (!candidates.length) return null;
+      // 1) 영문 단어명과 정확히 일치 (예: schedule.mp3, take_place.mp3, 01_schedule.mp3)
+      for (const a of candidates) {
         const base = String(a.name || "").replace(/\.[^.]+$/, "").toLowerCase();
-        if (base === w) return a;
-        if (/[a-z]/.test(base)) {
-          const tokens = base.replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
-          if (wTokens.length && wTokens.every(function (t) { return tokens.indexOf(t) !== -1; })) return a;
-        }
+        const letterTokens = base.replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(function (t) { return /[a-z]/.test(t); });
+        if (letterTokens.length && letterTokens.join(" ") === w) return a;
       }
-      // 2) 파일명 번호가 전체 단어 순번과 같은 경우
+      // 2) 순수 숫자 파일명만 번호 매칭 (예: 1.mp3, 01.mp3, 001.mp3) — 합본은 위에서 이미 제외됨
       const numOf = function (a) {
-        const m = String(a.name || "").replace(/\.[^.]+$/, "").match(/\d+/g);
-        return m ? m.map(Number) : [];
+        const base = String(a.name || "").replace(/\.[^.]+$/, "");
+        return /^\d+$/.test(base) ? Number(base) : null;
       };
-      for (const a of audioList) { if (numOf(a).indexOf(globalIndex + 1) !== -1) return a; }
-      // 3) 파일명 번호가 그날의 단어 순번과 같은 경우
-      for (const a of audioList) { if (numOf(a).indexOf(dayIndex + 1) !== -1) return a; }
+      for (const a of candidates) { if (numOf(a) === globalIndex + 1) return a; }
+      for (const a of candidates) { if (numOf(a) === dayIndex + 1) return a; }
       return null;
     }
     function unlockAudio() {
@@ -4061,7 +4085,12 @@
         };
       },
       activeWords: function () { return getActiveWords().slice(); },
-      state: function () { return JSON.parse(JSON.stringify(state)); }
+      state: function () { return JSON.parse(JSON.stringify(state)); },
+      isFullTrackAudio: function (name, size) { return isFullTrackAudio(name, size); },
+      matchAudio: function (word, globalIndex, dayIndex) {
+        const hit = findMatchedAudio(word, globalIndex, dayIndex);
+        return hit ? { id: hit.id, name: hit.name, size: hit.size } : null;
+      }
     };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
