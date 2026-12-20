@@ -531,6 +531,17 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   .mic-btn.mic-ko.listening, .mic-btn.mic-local.listening { animation: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, .45); }
 }
 .mic-hint { font-size: 12px; color: var(--quiet); margin: 0; }
+.mic-inapp-note {
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--warn-soft);
+  color: #92400E;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) { .mic-inapp-note { color: var(--warn); } }
 .mic-waiting {
   border-radius: 10px;
   padding: 8px 10px;
@@ -661,6 +672,11 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
 .tr-target-label { font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
 .tr-target-wrap select { min-width: 0; flex: 1 1 auto; text-align: right; font-weight: 600; font-size: 13px; padding: 8px 8px; text-overflow: ellipsis; }
 .tr-result-text { font-size: 24px; font-weight: 800; line-height: 1.35; word-break: break-word; overflow-wrap: anywhere; }
+.tr-result-text.translating { font-size: 21px; font-weight: 800; color: var(--quiet); animation: trBusyPulse 1.1s ease-in-out infinite; }
+.tr-result-text.failed { font-size: 20px; font-weight: 800; color: var(--danger); }
+@keyframes trBusyPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .tr-result-text.translating { animation: none; } }
+.tr-result-actions button:disabled { opacity: .45; cursor: default; }
 .tr-result-orig { font-size: 13.5px; font-weight: 600; color: var(--quiet); overflow-wrap: anywhere; }
 .tr-result-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .tr-result-actions button { width: 100%; min-width: 0; padding: 0 6px; font-size: 13.5px; font-weight: 700; min-height: 46px; white-space: normal; }
@@ -1877,13 +1893,14 @@ window.deleteIt = function (id) {
    Tab 2 — Live translator
    ========================================================= */
 const MIC_GUIDE_TITLE = "🎙 지금은 마이크 버튼을 쓸 수 없어요";
-const MIC_RESTRICTED_MSG = "지금 화면에서는 큰 마이크 버튼이 막혀 있어요. 바로 아래 입력칸을 톡 누른 뒤, 자판 맨 오른쪽 아래 작은 🎤을 눌러 말씀하고 '번역'을 눌러 주세요!";
+const MIC_RESTRICTED_MSG = "지금 화면에서는 큰 마이크 버튼을 쓸 수 없어요. 아래 입력칸을 톡 누른 뒤, 자판 맨 오른쪽 아래 작은 🎤을 눌러 말씀하고 '번역'을 눌러 주세요!";
 
 let trDir = "ko2";           // ko2 | toKo
 let trTarget = null;         // null → settings dest_lang
 let trInputText = "";
 let trLoading = false;
 let trResult = null;
+let trFail = null;           // { original, source, target, reason } — last failed translation shown in the result card
 let trOffline = null;
 let trQuickIdx = null;
 let trModalFlip = false;
@@ -1902,7 +1919,8 @@ let micAbortTimers = [];     // 2.5s last-resort abort() fallback timers
 let micOpenRecs = [];        // SpeechRecognition instances whose onend has not arrived yet
 let stoppingSessionId = null; // session allowed to keep receiving late onresult after ■ 멈춤 (up to 1.8s)
 let micWaitingForText = false; // show the small "음성을 글자로 바꾸는 중…" line while stopping
-let micDiag = "대기";         // thin one-line live diagnostic under the mic panel
+let micDiag = "";            // thin one-line live diagnostic under the mic panel (shows [rec.lang] + state)
+let micDiagLang = "ko-KR";   // rec.lang of the current/last microphone session
 let micAutoSpeak = true;
 const MIC_MAX_LISTEN_MS = 12000;        // safety cap: auto-stop + translate mid-text even if onend never fires
 const MIC_STOP_GRACE_MS = 1800;         // after ■ 멈춤, wait this long for iOS Safari's late final onresult
@@ -1938,7 +1956,18 @@ async function mmTranslate(text, srcCode, dstCode) {
   const src = mmCode(srcCode), dst = mmCode(dstCode);
   if (src === dst) return { translated: text, engine: "same" };
   const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=" + encodeURIComponent(src + "|" + dst);
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  let res;
+  let ctrl = null;
+  let timer = null;
+  if (typeof AbortController !== "undefined") {
+    ctrl = new AbortController();
+    timer = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 8000);
+  }
+  try {
+    res = await fetch(url, { headers: { Accept: "application/json" }, signal: ctrl ? ctrl.signal : undefined });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
   if (!res.ok) throw new Error("http " + res.status);
   const data = await res.json();
   const status = Number(data && (data.responseStatus || (data.responseData && data.responseData.status)) || 0);
@@ -1948,6 +1977,18 @@ async function mmTranslate(text, srcCode, dstCode) {
   if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR|PLEASE SELECT TWO DISTINCT/i.test(t)) throw new Error("limit");
   if (status && status !== 200) throw new Error("status " + status);
   return { translated: t, engine: "mymemory" };
+}
+function translateFailReason(err) {
+  const m = String((err && err.message) || err || "").trim();
+  if (!m) return "알 수 없는 오류";
+  if (/abort/i.test(m)) return "응답 시간 초과 (8초)";
+  if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return "네트워크 연결 실패";
+  const hm = m.match(/^http (\d+)/);
+  if (hm) return hm[1] === "429" ? "요청 한도 초과 (HTTP 429)" : "번역 서버 오류 (HTTP " + hm[1] + ")";
+  if (/^status /i.test(m)) return "번역 서버 응답 오류 (" + m + ")";
+  if (m === "empty") return "번역 결과가 비어 있음";
+  if (m === "limit") return "요청 한도 초과·언어쌍 오류";
+  return m;
 }
 function normText(s) { return String(s || "").trim().toLowerCase().replace(/[\s?!.。？！,،]/g, ""); }
 function lookupPhrase(text, srcCode, dstCode) {
@@ -1980,10 +2021,10 @@ async function translateText(text, srcCode, dstCode) {
   try {
     const r = await mmTranslate(text, srcCode, dstCode);
     return { ok: true, translated: r.translated, engine: r.engine };
-  } catch (_) {
+  } catch (err) {
     const fb = lookupPhrase(text, srcCode, dstCode);
     if (fb) return { ok: true, translated: fb, engine: "quickdict" };
-    return { ok: false };
+    return { ok: false, error: translateFailReason(err) };
   }
 }
 function addRecentTranslation(item) {
@@ -2032,8 +2073,17 @@ function updateMicLive(text) {
   const el = document.getElementById("micInterimText");
   if (el) el.textContent = text || "버튼을 다시 누르면 멈춰요.";
 }
-function setMicDiag(text) {
-  micDiag = String(text || "대기");
+function micDiagIdleText() {
+  return "대기 · 마이크 언어: 나 ko-KR / 상대방 " + micLangInfo("local").sr;
+}
+function setMicDiag(text, lang) {
+  const raw = String(text || "").trim();
+  if (!raw || raw === "대기") {
+    micDiag = micDiagIdleText();
+  } else {
+    const code = lang || micDiagLang || "";
+    micDiag = (code ? "[" + code + "] " : "") + raw;
+  }
   const el = document.getElementById("micDiagLine");
   if (el) el.textContent = micDiag;
 }
@@ -2079,6 +2129,32 @@ function micCauseText(code) {
 function micNoSpeechMessage(code) {
   return "음성이 인식되지 않았어요. " + micCauseText(code);
 }
+function micLangNameFromCode(lang) {
+  const l = String(lang || "");
+  if (l === "ko-KR" || l === "ko") return "한국어";
+  const hit = Object.keys(LANGS).find(c => c !== "ko" && (LANGS[c].speech === l || LANGS[c].mm === l || c === l));
+  return hit ? LANGS[hit].lang_name : l;
+}
+function micAbortedGuide(code, lang) {
+  const name = micLangNameFromCode(lang);
+  if (lang && lang !== "ko-KR" && lang !== "ko") {
+    return "상대방 언어(" + name + ") 인식이 중단됐어요. ① 정식 Safari(또는 홈 화면 앱)에서 열었는지, ② 아이폰 설정 → 일반 → 키보드에 해당 언어(" + name + ")가 추가돼 있는지 확인해 주세요!";
+  }
+  return "음성 인식이 중단됐어요(" + code + "). ① 정식 Safari(또는 홈 화면 앱)에서 열었는지, ② 마이크 권한이 허용돼 있는지 확인해 주세요!";
+}
+function micErrorNotice(code, lang) {
+  if (code === "aborted" || code === "language-not-supported") return micAbortedGuide(code, lang);
+  return micNoSpeechMessage(code);
+}
+function isInAppBrowser() {
+  try {
+    const ua = navigator.userAgent || "";
+    return /KAKAOTALK|KAKAO\s?TALK|Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|DaumApps|DaumInapp|Snapchat|TikTok|musical_ly|Twitter|MicroMessenger|InApp|inapp/i.test(ua);
+  } catch (_) {
+    return false;
+  }
+}
+const MIC_INAPP_NOTE = "현재 앱 내 브라우저로 열렸어요. 마이크가 끊기면 오른쪽 아래 Safari 아이콘으로 열어 주세요.";
 function stopMic() {
   // "■ 멈춤": UI is released synchronously; the stopping session keeps its handlers
   // alive up to 1.8s so iOS Safari's late final onresult is not lost.
@@ -2148,6 +2224,7 @@ function startMic(mode) {
     return;
   }
   const info = micLangInfo(mode);
+  micDiagLang = info.sr;
   rec.lang = info.sr;
   rec.continuous = false;
   rec.interimResults = true;
@@ -2243,7 +2320,7 @@ function startMic(mode) {
       micInterim = "";
       micError = "";
       micErrorKind = "";
-      micNotice = micNoSpeechMessage(localErrorCode);
+      micNotice = micErrorNotice(localErrorCode, rec.lang);
       renderPhrases();
     }, MIC_STOP_GRACE_MS);
   };
@@ -2315,14 +2392,19 @@ function startMic(mode) {
     micState = "idle";
     micMode = null;
     micInterim = "";
-    if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture" || code === "language-not-supported") {
+    if (code === "language-not-supported") {
+      micError = micAbortedGuide(code, rec.lang);
+      micErrorKind = "guide";
+    } else if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") {
       micError = MIC_RESTRICTED_MSG;
       micErrorKind = "guide";
     } else if (code === "no-speech") {
       micNotice = "음성이 들리지 않았어요. 버튼을 다시 누르고 말씀해 주세요.";
     } else if (code === "network") {
       micNotice = "음성 인식 서버에 연결하지 못했어요. 인터넷 연결을 확인하거나 아래 입력칸에 직접 입력해 주세요.";
-    } else if (code !== "aborted") {
+    } else if (code === "aborted") {
+      micNotice = micAbortedGuide(code, rec.lang);
+    } else {
       micNotice = "음성 인식을 하지 못했어요. 아래 입력칸에 글자를 입력하거나 다시 시도해 주세요.";
     }
     // Only fall back to abort() after 2.5s when onend never arrives.
@@ -2352,7 +2434,7 @@ function startMic(mode) {
     micInterim = "";
     micError = "";
     micErrorKind = "";
-    micNotice = micNoSpeechMessage(localErrorCode);
+    micNotice = micErrorNotice(localErrorCode, rec.lang);
     renderPhrases();
   };
 
@@ -2401,6 +2483,8 @@ async function translateMicTurn(text, mode, session) {
   micError = "";
   micErrorKind = "";
   micNotice = "";
+  trFail = null;
+  setMicDiag("번역 중…");
   renderPhrases();
   const targetCode = trTargetLang();
   const src = mode === "ko" ? "ko" : targetCode;
@@ -2411,15 +2495,23 @@ async function translateMicTurn(text, mode, session) {
   micMode = null;
   micInterim = "";
   if (r.ok) {
+    // v3.3: show the mic translation in the big result card right under the mic too.
+    trResult = { original: text, translated: r.translated, engine: r.engine, source: src, target: dst, ts: Date.now() };
+    trFail = null;
     addMicTurnFromTranslation(text, r.translated, src, dst, r.engine, mode === "ko" ? "me" : "them");
     micError = "";
     micErrorKind = "";
     micNotice = "";
+    setMicDiag("번역 완료");
     renderPhrases();
     if (micAutoSpeak) speakTranslated(r.translated, dst, { silent: true });
   } else {
-    micError = "음성은 인식했어요: “" + text + "” — 지금은 번역 서버에 연결할 수 없어요. 아래 입력칸에서 다시 시도해 주세요.";
+    const reason = r.error || "알 수 없는 오류";
+    trResult = null;
+    trFail = { original: text, source: src, target: dst, reason };
+    micError = "음성은 인식했어요: “" + text + "” — 번역 실패: " + reason + ". 아래 입력칸에서 다시 시도해 주세요.";
     micErrorKind = "failure";
+    setMicDiag("번역 실패: " + reason);
     renderPhrases();
   }
 }
@@ -2447,6 +2539,7 @@ async function tapQuickPhrase(idx) {
   const targetLang = trTargetLang();
   trQuickIdx = idx;
   trOffline = null;
+  trFail = null;
   micError = "";
   micErrorKind = "";
   micNotice = "";
@@ -2464,6 +2557,7 @@ async function tapQuickPhrase(idx) {
     trResult = { original: p.ko, translated, engine, source: src, target: dst, ts: Date.now() };
     trInputText = p.ko;
     trOffline = null;
+    trFail = null;
     addRecentTranslation(trResult);
     addMicTurnFromTranslation(p.ko, translated, src, dst, engine, "me");
     renderPhrases();
@@ -2471,8 +2565,9 @@ async function tapQuickPhrase(idx) {
     if (engine === "quickdict") toast("지금은 번역 서버에 연결할 수 없어 16개 언어 내장 표현집에서 찾았어요.");
   } else {
     trResult = null;
+    trFail = { original: p.ko, source: src, target: dst, reason: r.error || "알 수 없는 오류" };
     trOffline = {
-      message: "지금은 번역 서버에 연결할 수 없어요. 인터넷 연결을 확인하고 다시 눌러 주세요.",
+      message: "지금은 번역 서버에 연결할 수 없어요 (" + (r.error || "알 수 없는 오류") + "). 인터넷 연결을 확인하고 다시 눌러 주세요.",
       suggestions: offlinePhrasesFor(dst, src),
     };
     renderPhrases();
@@ -2501,18 +2596,20 @@ async function doTranslate() {
   const toCode = trDir === "ko2" ? targetLang : "ko";
   trLoading = true;
   trOffline = null;
-  const btn = document.getElementById("trGoBtn");
-  if (btn) { btn.disabled = true; btn.textContent = "번역 중…"; }
+  trFail = null;
+  renderPhrases();
   const r = await translateText(text, sourceLang, toCode);
   trLoading = false;
   if (r.ok) {
     trResult = { original: text, translated: r.translated, engine: r.engine, source: sourceLang, target: toCode, ts: Date.now() };
     trOffline = null;
+    trFail = null;
     addRecentTranslation(trResult);
   } else {
     trResult = null;
+    trFail = { original: text, source: sourceLang, target: toCode, reason: r.error || "알 수 없는 오류" };
     trOffline = {
-      message: "지금은 번역 서버에 연결할 수 없어요. 인터넷 연결을 확인하거나 아래 내장 표현집에서 자주 쓰는 표현을 눌러 보세요.",
+      message: "지금은 번역 서버에 연결할 수 없어요 (" + (r.error || "알 수 없는 오류") + "). 인터넷 연결을 확인하거나 아래 내장 표현집에서 자주 쓰는 표현을 눌러 보세요.",
       suggestions: offlinePhrasesFor(toCode, sourceLang),
     };
   }
@@ -2608,12 +2705,14 @@ function micPanelHTML(targetLang, tMeta) {
   }
   const noticeHtml = micNotice ? '<div class="mic-notice" id="micNoticeBox" role="status">' + esc(micNotice) + "</div>" : "";
   const waitingHtml = micWaitingForText ? '<div class="mic-waiting" id="micWaitingBox" role="status" aria-live="polite">🔄 음성을 글자로 바꾸는 중…</div>' : "";
-  const diagHtml = '<div class="mic-diag" id="micDiagLine" role="status" aria-live="polite">' + esc(micDiag || "대기") + "</div>";
+  const diagHtml = '<div class="mic-diag" id="micDiagLine" role="status" aria-live="polite">' + esc(micDiag || micDiagIdleText()) + "</div>";
   const startGuide = STATE.micTurns.length === 0 ? '<div class="tr-start-guide" id="trStartGuide">위 마이크를 누르거나 아래 빠른 말을 눌러 보세요!</div>' : "";
+  const inAppNote = isInAppBrowser() ? '<div class="mic-inapp-note" id="micInAppNote" role="note">' + esc(MIC_INAPP_NOTE) + "</div>" : "";
 
   return (
     '<div class="mic-panel" id="micPanel">' +
       '<div class="tr-step-label">① 큰 마이크로 말하기 — 왼쪽 파랑: 나, 오른쪽 초록: 상대방</div>' +
+      inAppNote +
       startGuide +
       '<div class="mic-grid">' +
         '<button type="button" id="micKoBtn" class="mic-btn mic-ko' + (koListening ? " listening" : "") + (listening && !koListening ? " dimmed" : "") + '" onclick="startMic(\'ko\')" aria-pressed="' + (koListening ? "true" : "false") + '"' + (listening && !koListening ? " disabled" : "") + ' aria-label="나 한국어로 말하기 — ' + (koListening ? "멈춤" : "시작") + '">' +
@@ -2656,11 +2755,41 @@ function translatorCardHTML() {
         "</div>").join("")
     : '<div class="quiet" style="padding:2px 0;">최근 번역 기록이 없어요.</div>';
 
-  const resultMeta = trResult ? langNameOf(trResult.source) + " → " + langNameOf(trResult.target) + " · " + engineLabel(trResult.engine) : "";
-  const resultPill = trResult
+  // v3.3: the big result card sits right under the mic panel and also shows the
+  // "번역 중…" state while a mic / typed / quick-phrase translation is in flight.
+  const trBusy = micState === "translating" || trLoading || trQuickIdx !== null;
+  let busyMeta = "";
+  let busyOrig = "";
+  if (trBusy) {
+    const bTarget = trTargetLang();
+    let bSrc, bDst;
+    if (micState === "translating") {
+      bSrc = micMode === "ko" ? "ko" : bTarget;
+      bDst = micMode === "ko" ? bTarget : "ko";
+      busyOrig = micInterim;
+    } else if (trQuickIdx !== null) {
+      const qp = PHRASEBOOK.find(x => x.pid === QUICK_IDS[trQuickIdx]);
+      bSrc = "ko"; bDst = bTarget;
+      busyOrig = qp ? qp.ko : "";
+    } else {
+      bSrc = trDir === "ko2" ? "ko" : bTarget;
+      bDst = trDir === "ko2" ? bTarget : "ko";
+      busyOrig = trInputText;
+    }
+    busyMeta = langNameOf(bSrc) + " → " + langNameOf(bDst) + " · 번역 중…";
+  }
+  const trFailed = !trBusy && !!trFail;
+  const showResultCard = trBusy || trFailed || !!trResult;
+  const failReason = trFailed ? (trFail.reason || "알 수 없는 오류") : "";
+  const resultMeta = trBusy ? busyMeta : trFailed ? langNameOf(trFail.source) + " → " + langNameOf(trFail.target) + " · 번역 실패" : (trResult ? langNameOf(trResult.source) + " → " + langNameOf(trResult.target) + " · " + engineLabel(trResult.engine) : "");
+  const resultPill = trBusy ? "번역 중" : trFailed ? "번역 실패" : (trResult
     ? (trResult.engine === "quickdict" || trResult.engine === "offline" ? "내장 표현집" : trResult.engine === "same" ? "같은 언어" : "번역 완료")
-    : "";
-  const pillClass = trResult && (trResult.engine === "quickdict" || trResult.engine === "offline") ? "accent" : (trResult && trResult.engine === "same" ? "accent" : "ok");
+    : "");
+  const pillClass = trBusy ? "accent" : trFailed ? "danger" : (trResult && (trResult.engine === "quickdict" || trResult.engine === "offline") ? "accent" : (trResult && trResult.engine === "same" ? "accent" : "ok"));
+  const resultOrig = trBusy ? busyOrig : trFailed ? trFail.original : (trResult && trResult.original ? trResult.original : "");
+  const resultText = trBusy ? "번역 중…" : trFailed ? "번역 실패: " + failReason : (trResult ? trResult.translated : "");
+  const resultClass = "tr-result-text" + (trBusy ? " translating" : "") + (trFailed ? " failed" : "");
+  const resultBusyLike = trBusy || trFailed;
 
   const off = trOffline;
   const offHtml = off
@@ -2700,8 +2829,24 @@ function translatorCardHTML() {
         '<span class="pill accent" id="trDirPill">' + esc(sourceName) + " → " + esc(destName) + "</span>" +
       "</div>" +
       micPanelHTML(targetLang, tMeta) +
+      '<div id="trResultCard" class="sub-fill ' + (showResultCard ? "" : "hidden") + '">' +
+        '<div class="tr-step-label">② 번역 결과 — 크게 보거나 마주 보기로 상대방에게 바로 보여 주세요</div>' +
+        '<div class="row-between">' +
+          '<span class="quiet" id="trResultMeta">' + esc(resultMeta) + "</span>" +
+          '<span class="pill ' + pillClass + '" id="trResultPill">' + esc(resultPill) + "</span>" +
+        "</div>" +
+        '<div class="' + resultClass + '" id="trResultText"' + (resultBusyLike ? ' role="status" aria-live="polite"' : "") + ">" + esc(resultText) + "</div>" +
+        (resultOrig ? '<div class="tr-result-orig" id="trResultOrig">원문 · ' + esc(resultOrig) + "</div>" : "") +
+        '<div class="tr-result-actions">' +
+          '<button type="button" id="trSpeakBtn" class="accent"' + (resultBusyLike ? " disabled" : "") + ">🔊 듣기</button>" +
+          '<button type="button" id="trCopyBtn"' + (resultBusyLike ? " disabled" : "") + ">복사</button>" +
+          '<button type="button" id="trBigBtn" class="accent"' + (resultBusyLike ? " disabled" : "") + ">크게 보여 주기</button>" +
+          '<button type="button" id="trFlipBtn"' + (resultBusyLike ? " disabled" : "") + ">↺ 마주 보기</button>" +
+        "</div>" +
+      "</div>" +
+      offHtml +
       '<div class="tr-input-block" id="trInputBlock">' +
-        '<div class="tr-step-label">② 직접 입력칸 — 여기를 톡 눌러 말하거나 글로 적어요</div>' +
+        '<div class="tr-step-label">③ 직접 입력칸 — 여기를 톡 눌러 말하거나 글로 적어요</div>' +
         '<p class="tr-input-tip" id="trInputTip">입력칸을 톡 누른 뒤, 자판 맨 오른쪽 아래 작은 🎤을 눌러 말하고 \'번역\'을 누르세요!</p>' +
         '<div class="tr-input-wrap">' +
           '<textarea id="trInput" class="tr-input" maxlength="500" placeholder="' + (dirKo2 ? "한국어로 입력하면 " + esc(tMeta.lang_name) + "로 번역해요" : esc(tMeta.lang_name) + "로 입력하면 한국어로 번역해요") + '">' + esc(trInputText) + "</textarea>" +
@@ -2719,22 +2864,6 @@ function translatorCardHTML() {
           "</div>" +
         "</div>" +
       "</div>" +
-      '<div id="trResultCard" class="sub-fill ' + (trResult ? "" : "hidden") + '">' +
-        '<div class="tr-step-label">③ 번역 결과 — 크게 보거나 마주 보기로 상대방에게 바로 보여 주세요</div>' +
-        '<div class="row-between">' +
-          '<span class="quiet" id="trResultMeta">' + esc(resultMeta) + "</span>" +
-          '<span class="pill ' + pillClass + '" id="trResultPill">' + esc(resultPill) + "</span>" +
-        "</div>" +
-        '<div class="tr-result-text" id="trResultText">' + esc(trResult ? trResult.translated : "") + "</div>" +
-        (trResult && trResult.original ? '<div class="tr-result-orig" id="trResultOrig">원문 · ' + esc(trResult.original) + "</div>" : "") +
-        '<div class="tr-result-actions">' +
-          '<button type="button" id="trSpeakBtn" class="accent">🔊 듣기</button>' +
-          '<button type="button" id="trCopyBtn">복사</button>' +
-          '<button type="button" id="trBigBtn" class="accent">크게 보여 주기</button>' +
-          '<button type="button" id="trFlipBtn">↺ 마주 보기</button>' +
-        "</div>" +
-      "</div>" +
-      offHtml +
       '<div class="tr-quick">' +
         '<div class="tr-step-label">④ 1초 상황별 빠른 말 — 누르면 바로 번역돼요</div>' +
         '<div class="tr-chips" id="trQuickChips">' + chipsHtml + "</div>" +
@@ -2765,12 +2894,14 @@ function renderPhrases() {
   document.getElementById("trTargetSelect")?.addEventListener("change", (e) => {
     trTarget = e.target.value;
     trResult = null;
+    trFail = null;
     trOffline = null;
     renderPhrases();
   });
   document.getElementById("trSwapBtn")?.addEventListener("click", () => {
     trDir = trDir === "ko2" ? "toKo" : "ko2";
     trResult = null;
+    trFail = null;
     trOffline = null;
     renderPhrases();
   });
@@ -2804,6 +2935,7 @@ window.useRecentTr = function (i) {
   trInputText = r.original;
   trResult = { original: r.original, translated: r.translated, engine: r.engine, source: r.source, target: r.target, ts: r.ts };
   trOffline = null;
+  trFail = null;
   trDir = r.source === "ko" ? "ko2" : "toKo";
   trTarget = r.source === "ko" ? r.target : r.source;
   if (!trTarget || trTarget === "ko") trTarget = destLang();
@@ -2822,6 +2954,7 @@ window.useOfflinePhrase = function (i) {
   trResult = { original: s.original, translated: s.translated, engine: "offline", source: s.source, target: s.target, ts: Date.now() };
   trInputText = s.original;
   trOffline = null;
+  trFail = null;
   addRecentTranslation(trResult);
   renderPhrases();
   toast("내장 표현집에서 불러왔어요.");
@@ -3285,7 +3418,7 @@ function renderSettings() {
       s.rate_source = "default";
       s.rate_updated = "";
     }
-    trTarget = null; trResult = null; trOffline = null;
+    trTarget = null; trResult = null; trFail = null; trOffline = null;
     saveState();
     renderAll();
     toast("방문국가를 " + p.country + "로 바꿨어요. 통역 탭이 " + langTabName(p.lang) + "로 바뀌었어요.");
@@ -3304,7 +3437,7 @@ function renderSettings() {
   });
   document.getElementById("langSelect")?.addEventListener("change", (e) => {
     s.dest_lang = e.target.value;
-    trTarget = null; trResult = null; trOffline = null;
+    trTarget = null; trResult = null; trFail = null; trOffline = null;
     saveState();
     renderAll();
     toast("통역 언어를 " + langMeta(s.dest_lang).lang_name + "로 바꿨어요.");
@@ -3317,7 +3450,7 @@ function renderSettings() {
     s.dest_custom_country = true;
     s.dest_lang = LANGS[lang] ? lang : "en";
     if (!s.dest_city) s.dest_custom_city = true;
-    trTarget = null; trResult = null; trOffline = null;
+    trTarget = null; trResult = null; trFail = null; trOffline = null;
     saveState();
     renderAll();
     toast("방문국가를 '" + s.dest_country + "'로 설정했어요.");
@@ -3426,7 +3559,7 @@ function renderSettings() {
       pendingAttach = null;
       inlineAddOpen = false;
       budgetRateEditOpen = false;
-      trTarget = null; trResult = null; trOffline = null;
+      trTarget = null; trResult = null; trFail = null; trOffline = null;
       saveState();
       renderAll();
       toast("백업 데이터를 복원했어요.");
@@ -3490,7 +3623,7 @@ function bindStaticEvents() {
     inlineAddOpen = false;
     expandedIt.clear();
     budgetRateEditOpen = false;
-    trDir = "ko2"; trTarget = null; trInputText = ""; trResult = null; trOffline = null; trQuickIdx = null;
+    trDir = "ko2"; trTarget = null; trInputText = ""; trResult = null; trFail = null; trOffline = null; trQuickIdx = null;
     micError = ""; micErrorKind = ""; micNotice = ""; micInterim = "";
     document.getElementById("confirmResetOverlay")?.classList.remove("open");
     saveState();
