@@ -781,8 +781,9 @@
 
     /* ===== Book ===== */
     .book-toolbar { display: flex; flex-direction: column; gap: 0; }
-    .book-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+    .book-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 0; }
     .book-head-main { min-width: 0; flex: 1 1 auto; }
+    .book-head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
     .book-name { font-size: 14px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
     .book-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .book-stage-card { padding: 10px; }
@@ -964,6 +965,8 @@
     .sheet-close-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
     .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
     .sheet-actions .primary-btn, .sheet-actions .ghost-btn { min-height: 48px; width: 100%; }
+    .sheet-btn-col { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .sheet-btn-col .primary-btn, .sheet-btn-col .ghost-btn { min-height: 48px; width: 100%; white-space: normal; line-height: 1.35; }
     .install-steps { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
     .install-steps li {
       background: var(--fill);
@@ -1193,6 +1196,7 @@
         <div class="empty-actions">
           <button type="button" class="primary-btn" id="bookEmptyUploadBtn">교재 PDF 올리기</button>
           <button type="button" class="ghost-btn hidden" id="bookEmptyAnswerBtn">📗 정답지 열기</button>
+          <button type="button" class="ghost-btn hidden" id="bookEmptyWordPdfBtn">📝 단어장 PDF</button>
         </div>
       </div>
 
@@ -1206,7 +1210,10 @@
                 <span class="pill" id="bookPdfInfo">PDF 1 / 1</span>
               </div>
             </div>
-            <button type="button" class="ghost-btn" id="bookAnswerBtn">📗 정답지 열기</button>
+            <div class="book-head-actions">
+              <button type="button" class="ghost-btn hidden" id="bookWordPdfBtn">📝 단어장 PDF</button>
+              <button type="button" class="ghost-btn" id="bookAnswerBtn">📗 정답지 열기</button>
+            </div>
           </div>
           <div class="nav-row">
             <button type="button" class="nav-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀ 이전</button>
@@ -1276,14 +1283,16 @@
           <div class="upload-icon">📝</div>
           <div class="upload-main">
             <div class="upload-title">단어장 올리기</div>
-            <div class="upload-desc">.csv · .txt · .json · 단어,뜻,예문(선택),예문해석(선택) 순서</div>
+            <div class="upload-desc">CSV / TXT / JSON 권장 · 단어,뜻,예문(선택),예문해석(선택) 순서 · PDF도 올려서 보기 가능</div>
             <div class="upload-status none" id="wordsFileInfo">샘플 단어 20개로 학습 중</div>
+            <div class="upload-status none hidden" id="wordPdfFileInfo"></div>
           </div>
           <div class="upload-actions">
-            <input type="file" id="fileWords" class="hidden-file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" />
+            <input type="file" id="fileWords" class="hidden-file" accept=".csv,.txt,.json,.pdf,text/csv,text/plain,application/json,application/pdf" />
             <label class="upload-btn" for="fileWords">올리기</label>
             <button type="button" class="ghost-btn small" id="wordbookTemplateBtn">양식 예시</button>
             <button type="button" class="ghost-btn small hidden" id="wordbookResetBtn">샘플 복원</button>
+            <button type="button" class="ghost-btn danger small hidden" id="wordPdfDeleteBtn">단어장 PDF 삭제</button>
           </div>
         </div>
 
@@ -1405,6 +1414,55 @@
     </div>
   </div>
 
+  <!-- ================= 단어장 PDF 업로드 안내 모달 ================= -->
+  <div class="overlay" id="wordbookPdfModal" role="dialog" aria-modal="true" aria-labelledby="wordbookPdfModalTitle">
+    <div class="sheet">
+      <h2 class="sheet-title" id="wordbookPdfModalTitle">📝 단어장 PDF 감지</h2>
+      <p class="sheet-desc" id="wordbookPdfModalDesc"></p>
+      <div class="sheet-btn-col" id="wordbookPdfModalActions"></div>
+    </div>
+  </div>
+
+  <!-- ================= 단어장 PDF 오버레이 ================= -->
+  <div class="overlay answer-overlay" id="wordbookOverlay" role="dialog" aria-modal="true" aria-labelledby="wordbookOverlayTitle">
+    <div class="answer-panel">
+      <div class="answer-head">
+        <div class="answer-title" id="wordbookOverlayTitle">📝 단어장 PDF</div>
+        <button type="button" class="icon-btn" id="wordbookCloseBtn" aria-label="단어장 PDF 닫기">✕</button>
+      </div>
+      <div class="book-toolbar">
+        <div class="book-head">
+          <div class="book-head-main">
+            <div class="book-name" id="wordbookFileName"></div>
+            <div class="book-meta">
+              <span class="pill accent" id="wordbookPageBadge">PDF 1쪽</span>
+              <span class="pill" id="wordbookPdfInfo">PDF 1 / 1</span>
+            </div>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button type="button" class="nav-step-btn" id="wordbookPrevBtn" aria-label="이전 쪽">◀ 이전</button>
+          <input id="wordbookPageInput" class="num-input" type="number" inputmode="numeric" aria-label="단어장 PDF 쪽수" placeholder="쪽수" />
+          <button type="button" class="nav-step-btn" id="wordbookGoBtn">이동</button>
+          <button type="button" class="nav-step-btn" id="wordbookNextBtn" aria-label="다음 쪽">다음 ▶</button>
+        </div>
+        <div class="zoom-row">
+          <button type="button" class="zoom-btn" id="wordbookZoomOut" aria-label="축소">－</button>
+          <span class="zoom-label" id="wordbookZoomLabel">100%</span>
+          <button type="button" class="zoom-btn" id="wordbookZoomIn" aria-label="확대">＋</button>
+          <button type="button" class="zoom-btn wide" id="wordbookZoomReset">맞춤</button>
+        </div>
+      </div>
+      <div class="answer-stage">
+        <div id="wordbookCanvasWrap" class="pdf-stage">
+          <div class="pdf-loading" id="wordbookLoading">PDF를 불러오는 중…</div>
+          <canvas id="wordbookCanvas"></canvas>
+          <div class="pdf-error hidden" id="wordbookError"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 홈 화면 앱 설치 안내 모달 ================= -->
   <div class="overlay" id="installOverlay" role="dialog" aria-modal="true" aria-labelledby="installOverlayTitle">
     <div class="sheet">
@@ -1490,10 +1548,12 @@
     /* ===== 상태 ===== */
     let state = defaultState();
     let customWords = null;
-    let pdfRecords = { book: null, answer: null };
-    let pdfDocs = { book: null, answer: null };
+    let pdfRecords = { book: null, answer: null, wordbook: null };
+    let pdfDocs = { book: null, answer: null, wordbook: null };
     let audioList = [];
     let currentTab = "";
+    let corruptWordbookRepaired = false;
+    let pendingWordPdf = null;
 
     // 재생 엔진 (세대 토큰 playSeq + clearTimeout 즉시 취소)
     let playSeq = 0;
@@ -1521,6 +1581,7 @@
     // 교재 보기
     const bookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
     const answerState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
+    const wordbookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
     let deferredPrompt = null;
     let toastTimer = null;
     let pdfJsPromise = null;
@@ -1573,13 +1634,13 @@
       return a;
     }
     function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-    function toast(msg) {
+    function toast(msg, ms) {
       const el = $("toast");
       if (!el) return;
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2800);
+      toastTimer = setTimeout(function () { el.classList.remove("show"); }, typeof ms === "number" ? ms : 2800);
     }
 
     /* ===== 기본 상태 / 저장 ===== */
@@ -1634,14 +1695,38 @@
     function saveState() {
       try { localStorage.setItem(LS_STATE, JSON.stringify(state)); } catch (e) { /* 저장 공간 부족 등 무시 */ }
     }
+    function countBrokenChars(s) {
+      const m = String(s == null ? "" : s).match(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/g);
+      return m ? m.length : 0;
+    }
+    function isCorruptWordbookData(raw) {
+      const arr = raw && Array.isArray(raw.words) ? raw.words : (Array.isArray(raw) ? raw : null);
+      if (!arr || !arr.length) return false;
+      const first = String((arr[0] && arr[0].word) || "").trim();
+      if (/^%PDF/i.test(first)) return true;
+      const sample = arr.slice(0, 200);
+      let brokenWords = 0, brokenChars = 0;
+      for (const o of sample) {
+        const s = String((o && o.word) || "") + " " + String((o && o.meaning) || "");
+        const c = countBrokenChars(s);
+        if (c > 0) { brokenWords++; brokenChars += c; }
+      }
+      return brokenChars >= 5 && (brokenWords >= Math.ceil(sample.length * 0.2) || brokenChars >= 10);
+    }
     function loadCustomWords() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(LS_WORDS) || "null");
-        if (raw && Array.isArray(raw.words) && raw.words.length) {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(LS_WORDS) || "null"); } catch (e) { raw = null; }
+      if (raw && isCorruptWordbookData(raw)) {
+        try { localStorage.removeItem(LS_WORDS); } catch (e) { /* 무시 */ }
+        corruptWordbookRepaired = true;
+        return null;
+      }
+      if (raw && Array.isArray(raw.words) && raw.words.length) {
+        try {
           const words = sanitizeWords(raw.words);
           if (words.length) return { name: String(raw.name || "내 단어장"), words: words, uploadedAt: raw.uploadedAt || Date.now() };
-        }
-      } catch (e) { /* 무시 */ }
+        } catch (e) { /* 무시 */ }
+      }
       return null;
     }
     function sanitizeWords(arr) {
@@ -1746,6 +1831,7 @@
         const pdfs = await idbGetAll("pdfs");
         pdfRecords.book = pdfs.find(function (r) { return r.id === "book"; }) || null;
         pdfRecords.answer = pdfs.find(function (r) { return r.id === "answer"; }) || null;
+        pdfRecords.wordbook = pdfs.find(function (r) { return r.id === "wordbook"; }) || null;
       } catch (e) { /* 무시 */ }
       try {
         const audios = await idbGetAll("audio");
@@ -2503,6 +2589,8 @@
       $("bookEmpty").classList.toggle("hidden", has);
       $("bookViewer").classList.toggle("hidden", !has);
       $("bookEmptyAnswerBtn").classList.toggle("hidden", !(pdfRecords.answer && !has));
+      $("bookEmptyWordPdfBtn").classList.toggle("hidden", !(pdfRecords.wordbook && !has));
+      $("bookWordPdfBtn").classList.toggle("hidden", !pdfRecords.wordbook);
       if (!has) return;
       $("bookFileName").textContent = pdfRecords.book.name;
       updateBookLabels();
@@ -2554,10 +2642,12 @@
     async function renderPdfPage(which) {
       const rec = pdfRecords[which];
       if (!rec) return;
-      const st = which === "book" ? bookState : answerState;
+      const st = which === "book" ? bookState : (which === "answer" ? answerState : wordbookState);
       const ids = which === "book"
         ? { wrap: "bookCanvasWrap", canvas: "bookCanvas", loading: "bookLoading", error: "bookError" }
-        : { wrap: "answerCanvasWrap", canvas: "answerCanvas", loading: "answerLoading", error: "answerError" };
+        : (which === "answer"
+          ? { wrap: "answerCanvasWrap", canvas: "answerCanvas", loading: "answerLoading", error: "answerError" }
+          : { wrap: "wordbookCanvasWrap", canvas: "wordbookCanvas", loading: "wordbookLoading", error: "wordbookError" });
       const wrap = $(ids.wrap), canvas = $(ids.canvas), loading = $(ids.loading), errEl = $(ids.error);
       if (!wrap || !canvas || !loading || !errEl) return;
       if (st.renderTask) { try { st.renderTask.cancel(); } catch (e) { /* 무시 */ } st.renderTask = null; }
@@ -2577,7 +2667,9 @@
         if (Number(rec.pages) !== doc.numPages) {
           rec.pages = doc.numPages;
           try { await idbPut("pdfs", rec); } catch (e) { /* 무시 */ }
-          if (which === "book") { renderHome(); renderSettings(); updateBookLabels(); } else { renderSettings(); updateAnswerLabels(); }
+          if (which === "book") { renderHome(); renderSettings(); updateBookLabels(); }
+          else if (which === "answer") { renderSettings(); updateAnswerLabels(); }
+          else { renderSettings(); updateWordbookLabels(); }
         }
         st.page = Math.min(Math.max(1, st.page), doc.numPages);
         const page = await doc.getPage(st.page);
@@ -2601,7 +2693,9 @@
         st.renderTask = null;
         loading.classList.add("hidden");
         canvas.style.display = "block";
-        if (which === "book") updateBookLabels(); else updateAnswerLabels();
+        if (which === "book") updateBookLabels();
+        else if (which === "answer") updateAnswerLabels();
+        else updateWordbookLabels();
       } catch (err) {
         if (token !== st.renderToken) return;
         if (err && err.name === "RenderingCancelledException") return;
@@ -2629,6 +2723,36 @@
       $("answerOverlay").classList.remove("open");
       if (answerState.renderTask) { try { answerState.renderTask.cancel(); } catch (e) { /* 무시 */ } answerState.renderTask = null; }
       answerState.renderToken++;
+    }
+    function updateWordbookLabels() {
+      const rec = pdfRecords.wordbook;
+      if (!rec) return;
+      const doc = pdfDocs.wordbook;
+      const total = Number(rec.pages) || (doc && doc.numPages) || 0;
+      const page = total ? Math.min(Math.max(1, wordbookState.page), total) : Math.max(1, wordbookState.page);
+      wordbookState.page = page;
+      $("wordbookFileName").textContent = rec.name;
+      $("wordbookPageBadge").textContent = "PDF " + page + "쪽";
+      $("wordbookPdfInfo").textContent = total ? ("PDF " + page + " / " + total) : ("PDF " + page);
+      const input = $("wordbookPageInput");
+      if (document.activeElement !== input) input.value = String(page);
+      if (total) input.max = String(total);
+      $("wordbookZoomLabel").textContent = Math.round(wordbookState.zoom * 100) + "%";
+      $("wordbookPrevBtn").disabled = page <= 1;
+      $("wordbookNextBtn").disabled = total ? page >= total : false;
+      $("wordbookZoomOut").disabled = wordbookState.zoom <= 0.5;
+      $("wordbookZoomIn").disabled = wordbookState.zoom >= 3;
+    }
+    function openWordbookOverlay() {
+      if (!pdfRecords.wordbook) { toast("단어장 PDF가 아직 없어요. 설정 탭의 단어장 올리기에서 PDF를 올려 주세요."); return; }
+      $("wordbookOverlay").classList.add("open");
+      updateWordbookLabels();
+      requestAnimationFrame(function () { renderPdfPage("wordbook"); });
+    }
+    function closeWordbookOverlay() {
+      $("wordbookOverlay").classList.remove("open");
+      if (wordbookState.renderTask) { try { wordbookState.renderTask.cancel(); } catch (e) { /* 무시 */ } wordbookState.renderTask = null; }
+      wordbookState.renderToken++;
     }
 
     /* ===== 단어장 파싱 / 업로드 ===== */
@@ -2728,19 +2852,13 @@
       }
       return sanitizeWords(parseDelimitedWords(clean));
     }
-    async function handleWordbookUpload(file) {
-      if (!file) return;
-      let text = "";
-      try { text = await file.text(); } catch (e) { toast("단어장을 읽지 못했어요."); return; }
-      let words = [];
-      try { words = parseWordbook(text, file.name); } catch (e) { words = []; }
-      if (!words.length) { toast("단어를 읽지 못했어요. ‘양식 예시’를 확인해 주세요."); return; }
-      const data = { name: file.name, words: words, uploadedAt: Date.now() };
+    function applyWordbook(words, name) {
+      const data = { name: name, words: words, uploadedAt: Date.now() };
       try {
         localStorage.setItem(LS_WORDS, JSON.stringify(data));
       } catch (e) {
         toast("단어장이 너무 커서 저장하지 못했어요. 단어 수를 줄여 주세요.");
-        return;
+        return false;
       }
       customWords = data;
       const maxDay = Math.max(1, Math.ceil(words.length / state.settings.dailyCount));
@@ -2749,7 +2867,288 @@
       renderHome();
       renderSettings();
       renderWordsTab();
-      toast("단어 " + words.length + "개를 불러왔어요.");
+      return true;
+    }
+    function bytesStartWithPdf(u8) {
+      return !!u8 && u8.length >= 5 && u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46 && u8[4] === 0x2D;
+    }
+    function bytesLookBinary(u8) {
+      const n = Math.min(u8.length, 65536);
+      let nul = 0, ctrl = 0;
+      for (let i = 0; i < n; i++) {
+        const b = u8[i];
+        if (b === 0) nul++;
+        else if (b < 9 || (b > 13 && b < 32)) ctrl++;
+      }
+      return nul > 0 || ctrl > Math.max(4, n * 0.02);
+    }
+    function textLooksBrokenBinary(text) {
+      const s = String(text || "");
+      const n = Math.min(s.length, 200000);
+      if (!n) return false;
+      let bad = 0;
+      for (let i = 0; i < n; i++) {
+        const c = s.charCodeAt(i);
+        if (c === 0xFFFD || (c < 32 && c !== 9 && c !== 10 && c !== 13 && c !== 12)) bad++;
+      }
+      return (bad >= 3 && bad / n >= 0.01) || bad >= 30;
+    }
+    function openWordbookPdfModal(kind) {
+      const titleEl = $("wordbookPdfModalTitle"), descEl = $("wordbookPdfModalDesc"), actEl = $("wordbookPdfModalActions");
+      let title = "📝 단어장 PDF 감지", desc = "", actions = [];
+      if (kind === "scanned") {
+        title = "📝 단어장 PDF · 이미지 스캔 PDF";
+        desc = "이 파일은 이미지 스캔 PDF예요! 단어 목록으로 자동 변환은 어렵고, CSV/TXT/JSON 파일로 올려 주시거나 [교재 보기]에서 PDF로 보시는 게 좋아요.";
+        actions = [
+          { act: "savepdf", label: "📝 단어장 PDF로 저장해서 보기", cls: "primary-btn" },
+          { act: "close", label: "닫기", cls: "ghost-btn" }
+        ];
+      } else if (kind === "text") {
+        title = "📝 단어장 PDF · 텍스트 감지";
+        desc = "텍스트가 감지됐습니다. 단어·뜻 자동 추출을 시도할까요? (또는 PDF 그대로 보기)";
+        actions = [
+          { act: "extract", label: "✨ 단어·뜻 자동 추출 시도", cls: "primary-btn" },
+          { act: "savepdf", label: "📝 PDF 그대로 단어장 PDF로 저장", cls: "ghost-btn" },
+          { act: "close", label: "닫기", cls: "ghost-btn" }
+        ];
+      } else if (kind === "extractfail") {
+        title = "📝 자동 추출 결과가 부족해요";
+        desc = "PDF에서 단어·뜻을 안정적으로 추출하지 못했어요. 기존 단어장은 덮어쓰지 않고 그대로 보존했어요. PDF 그대로 보기를 원하시면 [단어장 PDF로 저장]을 눌러 교재 보기 탭의 [단어장 PDF] 버튼에서 열어 볼 수 있어요.";
+        actions = [
+          { act: "savepdf", label: "📝 단어장 PDF로 저장해서 보기", cls: "primary-btn" },
+          { act: "close", label: "닫기", cls: "ghost-btn" }
+        ];
+      } else if (kind === "nopdfjs") {
+        title = "📝 단어장 PDF 감지";
+        desc = "PDF 보기 도구를 불러오지 못해 단어·뜻 자동 추출은 할 수 없어요. 기존 단어장은 그대로 보존했어요. 단어장 PDF로 저장해 두고 교재 보기 탭의 [단어장 PDF] 버튼에서 열어 볼 수 있어요.";
+        actions = [
+          { act: "savepdf", label: "📝 단어장 PDF로 저장", cls: "primary-btn" },
+          { act: "close", label: "닫기", cls: "ghost-btn" }
+        ];
+      } else if (kind === "invalid") {
+        title = "📝 PDF 파일을 읽지 못했어요";
+        desc = "이 PDF의 내용을 읽지 못해 단어장으로 변환하지 않았어요. 기존 단어장은 그대로 보존했어요. 파일이 손상되지 않았는지 확인해 주세요.";
+        actions = [ { act: "close", label: "닫기", cls: "ghost-btn" } ];
+      } else if (kind === "binary") {
+        title = "📝 단어장으로 읽을 수 없는 파일";
+        desc = "이 파일은 이진(바이너리) 파일이라 단어장(CSV/TXT/JSON)으로 읽을 수 없어요. 기존 단어장은 그대로 보존했어요. CSV / TXT / JSON 파일로 올려 주세요.";
+        actions = [ { act: "close", label: "닫기", cls: "ghost-btn" } ];
+      }
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+      actEl.innerHTML = actions.map(function (a) {
+        return '<button type="button" class="' + a.cls + '" data-wb-act="' + a.act + '">' + esc(a.label) + "</button>";
+      }).join("");
+      $("wordbookPdfModal").classList.add("open");
+    }
+    function closeWordbookPdfModal() {
+      $("wordbookPdfModal").classList.remove("open");
+    }
+    function pdfTextItemsToLines(items) {
+      const parts = [];
+      for (const it of items || []) {
+        if (!it || typeof it.str !== "string" || !it.str) continue;
+        const tr = it.transform || [1, 0, 0, 1, 0, 0];
+        const h = Math.abs(tr[3]) || Math.abs(tr[1]) || it.height || 10;
+        parts.push({ str: it.str, x: Number(tr[4]) || 0, y: Number(tr[5]) || 0, h: h, w: typeof it.width === "number" ? it.width : 0 });
+      }
+      if (!parts.length) return [];
+      parts.sort(function (a, b) {
+        if (Math.abs(b.y - a.y) > 2.5) return b.y - a.y;
+        return a.x - b.x;
+      });
+      const rows = [];
+      let cur = [], curY = null;
+      for (const p of parts) {
+        if (curY === null || Math.abs(p.y - curY) <= 2.5) {
+          cur.push(p);
+          if (curY === null) curY = p.y;
+        } else {
+          rows.push(cur); cur = [p]; curY = p.y;
+        }
+      }
+      if (cur.length) rows.push(cur);
+      const lines = [];
+      for (const row of rows) {
+        row.sort(function (a, b) { return a.x - b.x; });
+        let out = "", prev = null;
+        for (const p of row) {
+          if (prev) {
+            const gap = p.x - (prev.x + prev.w);
+            const needSpace = gap > Math.max(0.8, Math.min(prev.h, p.h) * 0.22);
+            if (needSpace && !/\s$/.test(out) && !/^\s/.test(p.str)) out += " ";
+          }
+          out += p.str;
+          prev = p;
+        }
+        const line = out.replace(/\s+/g, " ").trim();
+        if (line) lines.push(line);
+      }
+      return lines;
+    }
+    function extractWordPairsFromPdfText(text) {
+      const rawLines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+      const lines = [];
+      for (const raw of rawLines) {
+        const s = raw.replace(/\s+/g, " ").trim();
+        if (s) lines.push(s);
+      }
+      const out = [];
+      const seen = new Set();
+      const stop = /^(page|chapter|unit|part|lesson|day|week|list|word|words|date|book|test|vocab|vocabulary|section|review|index|contents|no|name|english|korean|meaning|example)$/i;
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i].replace(/^(?:[\u2022\u00b7\u25cf\u25cb\u25aa\u25e6*]+|\(?\d{1,4}[.)]|\(\d{1,4}\)|\d{1,4}[)\]])\s*/, "").trim();
+        if (!line) continue;
+        let word = "", meaning = "";
+        let m = line.match(/^([A-Za-z][A-Za-z'\u2019\-]{1,24})\s*[\-\u2013\u2014:\\/|]\s*(.+)$/);
+        if (m) { word = m[1]; meaning = m[2]; }
+        else {
+          m = line.match(/^([A-Za-z][A-Za-z'\u2019\-]{1,24})\s+([^\s].*)$/);
+          if (m) { word = m[1]; meaning = m[2]; }
+        }
+        if (!word || !meaning) continue;
+        if (/^[A-Z]{2,}$/.test(word)) continue;
+        if (stop.test(word)) continue;
+        if (meaning.length > 240) continue;
+        if (!/[A-Za-z\uac00-\ud7a3\u4e00-\u9fff]/.test(meaning)) continue;
+        if (countBrokenChars(word + " " + meaning) > 0) continue;
+        const key = wordKey(word);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ word: word, meaning: meaning, example: "", exampleKo: "" });
+        if (out.length >= 5000) break;
+      }
+      return sanitizeWords(out);
+    }
+    async function handleWordbookPdf(file, buf) {
+      const u8 = new Uint8Array(buf);
+      if (!bytesStartWithPdf(u8)) {
+        pendingWordPdf = { file: file, buffer: buf, pages: null, doc: null };
+        openWordbookPdfModal("invalid");
+        toast("PDF 파일의 내용을 읽지 못했어요. 기존 단어장은 그대로 보존했어요.", 3600);
+        return;
+      }
+      let lib = null;
+      try { lib = await ensurePdfJs(); } catch (e) {
+        pendingWordPdf = { file: file, buffer: buf, pages: null, doc: null };
+        openWordbookPdfModal("nopdfjs");
+        toast("PDF 보기 도구를 불러오지 못했어요. 기존 단어장은 그대로 보존했어요.", 3600);
+        return;
+      }
+      try {
+        const doc = await lib.getDocument({ data: buf.slice(0) }).promise;
+        const pageCount = doc.numPages;
+        const maxPages = Math.min(pageCount, 10);
+        const lines = [];
+        for (let p = 1; p <= maxPages; p++) {
+          const page = await doc.getPage(p);
+          const tc = await page.getTextContent();
+          const pageLines = pdfTextItemsToLines(tc.items);
+          for (const ln of pageLines) lines.push(ln);
+        }
+        const text = lines.join("\n");
+        const compact = text.replace(/\s+/g, "");
+        const brokenCount = countBrokenChars(text);
+        const isScanned = compact.length < 20;
+        const pairs = isScanned ? [] : extractWordPairsFromPdfText(text);
+        pendingWordPdf = {
+          file: file, buffer: buf, text: text, compactLen: compact.length, brokenCount: brokenCount,
+          pairs: pairs, pages: pageCount, doc: doc, isScanned: isScanned
+        };
+        if (isScanned) {
+          openWordbookPdfModal("scanned");
+          toast("이미지 스캔 PDF라 단어 목록으로 자동 변환하지 않았어요. 기존 단어장은 그대로 보존했어요.", 3600);
+        } else {
+          openWordbookPdfModal("text");
+        }
+      } catch (e) {
+        pendingWordPdf = { file: file, buffer: buf, pages: null, doc: null };
+        openWordbookPdfModal("invalid");
+        toast("PDF 파일의 내용을 읽지 못했어요. 기존 단어장은 그대로 보존했어요.", 3600);
+      }
+    }
+    function extractPendingWordPdf() {
+      const p = pendingWordPdf;
+      if (!p) { closeWordbookPdfModal(); return; }
+      const pairs = Array.isArray(p.pairs) ? p.pairs : [];
+      if (!(p.brokenCount === 0 && pairs.length >= 3)) {
+        openWordbookPdfModal("extractfail");
+        toast("자동 추출 결과가 부족해 기존 단어장을 그대로 보존했어요.", 3600);
+        return;
+      }
+      if (applyWordbook(pairs, p.file ? p.file.name : "PDF 단어장")) {
+        closeWordbookPdfModal();
+        toast("PDF에서 단어 " + pairs.length + "개를 추출했어요.", 3600);
+      }
+    }
+    async function savePendingWordPdfAsWordbookPdf() {
+      const p = pendingWordPdf;
+      if (!p || !p.file) { closeWordbookPdfModal(); return; }
+      const file = p.file;
+      let rec = null;
+      try {
+        let pages = p.pages || null;
+        let doc = p.doc || null;
+        if (!pages) {
+          try {
+            const lib = await ensurePdfJs();
+            const dataBuf = p.buffer || await file.arrayBuffer();
+            doc = await lib.getDocument({ data: dataBuf.slice(0) }).promise;
+            pages = doc.numPages;
+          } catch (e) { /* 쪽수는 나중에 렌더링할 때 다시 확인 */ }
+        }
+        rec = { id: "wordbook", name: file.name, size: file.size, type: file.type || "application/pdf", blob: file, pages: pages, updatedAt: Date.now() };
+        await idbPut("pdfs", rec);
+      } catch (e) {
+        toast("단어장 PDF를 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.");
+        return;
+      }
+      pdfRecords.wordbook = rec;
+      pdfDocs.wordbook = null;
+      wordbookState.page = 1; wordbookState.zoom = 1; wordbookState.renderToken++;
+      renderSettings();
+      renderBookTab(false);
+      closeWordbookPdfModal();
+      toast("단어장 PDF를 기기에 저장했어요. 교재 보기 탭의 [단어장 PDF] 버튼에서 볼 수 있어요.", 4200);
+    }
+    async function deleteWordbookPdf() {
+      try { await idbDelete("pdfs", "wordbook"); } catch (e) { /* 무시 */ }
+      const rec = pdfRecords.wordbook;
+      if (rec && rec.openUrl) { try { URL.revokeObjectURL(rec.openUrl); } catch (e) { /* 무시 */ } }
+      pdfRecords.wordbook = null;
+      pdfDocs.wordbook = null;
+      wordbookState.page = 1; wordbookState.zoom = 1; wordbookState.renderToken++;
+      closeWordbookOverlay();
+      renderSettings();
+      renderBookTab(false);
+      toast("단어장 PDF를 삭제했어요.");
+    }
+    async function handleWordbookUpload(file) {
+      if (!file) return;
+      if (file.size > 300 * 1024 * 1024) { toast("한 파일은 300MB 이하만 올릴 수 있어요."); return; }
+      let buf = null;
+      try { buf = await file.arrayBuffer(); } catch (e) { toast("단어장을 읽지 못했어요."); return; }
+      const u8 = new Uint8Array(buf);
+      const nameOrTypePdf = /\.pdf$/i.test(file.name || "") || /application\/pdf/i.test(file.type || "");
+      if (nameOrTypePdf || bytesStartWithPdf(u8)) { handleWordbookPdf(file, buf); return; }
+      if (bytesLookBinary(u8)) {
+        pendingWordPdf = null;
+        openWordbookPdfModal("binary");
+        toast("이진 파일은 단어장으로 읽을 수 없어요. 기존 단어장은 그대로 보존했어요.", 3600);
+        return;
+      }
+      let text = "";
+      try { text = new TextDecoder("utf-8").decode(buf); } catch (e) { toast("단어장을 읽지 못했어요."); return; }
+      if (textLooksBrokenBinary(text)) {
+        pendingWordPdf = null;
+        openWordbookPdfModal("binary");
+        toast("깨진 문자가 많은 파일이라 단어장으로 읽지 않았어요. 기존 단어장은 그대로 보존했어요.", 3600);
+        return;
+      }
+      let words = [];
+      try { words = parseWordbook(text, file.name); } catch (e) { words = []; }
+      if (!words.length) { toast("단어를 읽지 못했어요. ‘양식 예시’를 확인해 주세요."); return; }
+      if (applyWordbook(words, file.name)) toast("단어 " + words.length + "개를 불러왔어요.");
     }
     function resetWordbookToSample() {
       customWords = null;
@@ -2861,6 +3260,18 @@
       }
       $("wordbookResetBtn").classList.toggle("hidden", !customWords);
 
+      const wpRec = pdfRecords.wordbook;
+      const wpInfo = $("wordPdfFileInfo");
+      if (wpRec) {
+        wpInfo.textContent = "단어장 PDF · " + wpRec.name + " · " + fmtSize(wpRec.size) + (wpRec.pages ? " · " + wpRec.pages + "쪽" : "");
+        wpInfo.classList.remove("hidden");
+        wpInfo.classList.remove("none");
+      } else {
+        wpInfo.textContent = "";
+        wpInfo.classList.add("hidden");
+      }
+      $("wordPdfDeleteBtn").classList.toggle("hidden", !wpRec);
+
       const totalAudio = audioList.reduce(function (acc, x) { return acc + (x.size || 0); }, 0);
       const auInfo = $("audioFileInfo");
       auInfo.textContent = audioList.length ? (audioList.length + "개 · 총 " + fmtSize(totalAudio)) : "아직 올리지 않았어요";
@@ -2926,19 +3337,23 @@
       try { sessionStorage.removeItem("my_toeic_tab"); } catch (e) { /* 무시 */ }
       try { await idbClear("pdfs"); } catch (e) { /* 무시 */ }
       try { await idbClear("audio"); } catch (e) { /* 무시 */ }
-      pdfRecords = { book: null, answer: null };
-      pdfDocs = { book: null, answer: null };
+      pdfRecords = { book: null, answer: null, wordbook: null };
+      pdfDocs = { book: null, answer: null, wordbook: null };
       audioList = [];
       customWords = null;
+      pendingWordPdf = null;
       audioUnlocked = false;
       bookState.page = 1; bookState.zoom = 1; bookState.renderToken++;
       answerState.page = 1; answerState.zoom = 1; answerState.renderToken++;
+      wordbookState.page = 1; wordbookState.zoom = 1; wordbookState.renderToken++;
       state = defaultState();
       state.day = 1;
       quiz.active = false; quiz.finished = false;
       saveState();
       $("resetOverlay").classList.remove("open");
       $("answerOverlay").classList.remove("open");
+      $("wordbookOverlay").classList.remove("open");
+      $("wordbookPdfModal").classList.remove("open");
       applyTitleToDom();
       resetBannerFull();
       renderAll();
@@ -3177,7 +3592,10 @@
       // PDF 오류 재시도 (이벤트 위임)
       document.addEventListener("click", function (e) {
         const retry = e.target.closest(".pdf-retry-btn");
-        if (retry) renderPdfPage(retry.dataset.which === "answer" ? "answer" : "book");
+        if (retry) {
+          const w = retry.dataset.which;
+          renderPdfPage(w === "answer" ? "answer" : (w === "wordbook" ? "wordbook" : "book"));
+        }
       });
 
       // 정답지 오버레이
@@ -3215,6 +3633,41 @@
         answerState.zoom = 1; updateAnswerLabels(); renderPdfPage("answer");
       });
 
+      // 단어장 PDF 오버레이
+      $("bookWordPdfBtn").addEventListener("click", openWordbookOverlay);
+      $("bookEmptyWordPdfBtn").addEventListener("click", openWordbookOverlay);
+      $("wordbookCloseBtn").addEventListener("click", closeWordbookOverlay);
+      $("wordbookOverlay").addEventListener("click", function (e) { if (e.target === $("wordbookOverlay")) closeWordbookOverlay(); });
+      $("wordbookPrevBtn").addEventListener("click", function () {
+        if (wordbookState.page <= 1) return;
+        wordbookState.page--; updateWordbookLabels(); renderPdfPage("wordbook");
+      });
+      $("wordbookNextBtn").addEventListener("click", function () {
+        const rec = pdfRecords.wordbook;
+        const total = Number(rec && rec.pages) || (pdfDocs.wordbook && pdfDocs.wordbook.numPages) || 0;
+        if (total && wordbookState.page >= total) return;
+        wordbookState.page++; updateWordbookLabels(); renderPdfPage("wordbook");
+      });
+      $("wordbookGoBtn").addEventListener("click", function () {
+        const val = parseInt($("wordbookPageInput").value, 10);
+        if (!isFinite(val)) { toast("이동할 쪽수를 입력해 주세요."); return; }
+        wordbookState.page = Math.max(1, val);
+        updateWordbookLabels();
+        renderPdfPage("wordbook");
+      });
+      $("wordbookPageInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("wordbookGoBtn").click(); } });
+      $("wordbookZoomOut").addEventListener("click", function () {
+        wordbookState.zoom = Math.max(0.5, Math.round((wordbookState.zoom - 0.25) * 100) / 100);
+        updateWordbookLabels(); renderPdfPage("wordbook");
+      });
+      $("wordbookZoomIn").addEventListener("click", function () {
+        wordbookState.zoom = Math.min(3, Math.round((wordbookState.zoom + 0.25) * 100) / 100);
+        updateWordbookLabels(); renderPdfPage("wordbook");
+      });
+      $("wordbookZoomReset").addEventListener("click", function () {
+        wordbookState.zoom = 1; updateWordbookLabels(); renderPdfPage("wordbook");
+      });
+
       // 설정: 업로드
       $("fileBook").addEventListener("change", function (e) {
         const f = e.target.files && e.target.files[0];
@@ -3233,6 +3686,16 @@
         handleWordbookUpload(f);
         e.target.value = "";
       });
+      $("wordbookPdfModalActions").addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-wb-act]");
+        if (!btn) return;
+        const act = btn.dataset.wbAct;
+        if (act === "extract") extractPendingWordPdf();
+        else if (act === "savepdf") savePendingWordPdfAsWordbookPdf();
+        else closeWordbookPdfModal();
+      });
+      $("wordbookPdfModal").addEventListener("click", function (e) { if (e.target === $("wordbookPdfModal")) closeWordbookPdfModal(); });
+      $("wordPdfDeleteBtn").addEventListener("click", deleteWordbookPdf);
       $("wordbookTemplateBtn").addEventListener("click", downloadWordbookTemplate);
       $("wordbookResetBtn").addEventListener("click", resetWordbookToSample);
       $("fileAudio").addEventListener("change", function (e) {
@@ -3339,6 +3802,8 @@
       // 키보드 ESC로 모달 닫기
       document.addEventListener("keydown", function (e) {
         if (e.key !== "Escape") return;
+        if ($("wordbookOverlay").classList.contains("open")) { closeWordbookOverlay(); return; }
+        if ($("wordbookPdfModal").classList.contains("open")) { closeWordbookPdfModal(); return; }
         if ($("answerOverlay").classList.contains("open")) { closeAnswerOverlay(); return; }
         $("installOverlay").classList.remove("open");
         $("resetOverlay").classList.remove("open");
@@ -3392,6 +3857,10 @@
       renderAll();
       updateInstallUI();
       switchTab(savedTab && TABS.indexOf(savedTab) !== -1 ? savedTab : "home");
+      if (corruptWordbookRepaired) {
+        corruptWordbookRepaired = false;
+        toast("이전에 잘못 읽힌 PDF 단어장 데이터가 감지됐어요. 샘플 20단어로 자동 복구했어요.", 5200);
+      }
       try { await loadStoredFiles(); } catch (e) { /* 무시 */ }
       renderHome();
       renderSettings();
@@ -3412,6 +3881,8 @@
           tab: currentTab, day: state.day, isPlaying: isPlaying, seq: playSeq,
           timerActive: playTimer !== null, audioCount: audioList.length,
           wordCount: getActiveWords().length, hasBook: !!pdfRecords.book, hasAnswer: !!pdfRecords.answer,
+          hasWordbookPdf: !!pdfRecords.wordbook, wordbookWords: customWords ? customWords.words.length : 0,
+          wordbookPdfModalOpen: $("wordbookPdfModal") ? $("wordbookPdfModal").classList.contains("open") : false,
           pdfOffset: state.settings.pdfOffset, gapSec: state.settings.gapSec,
           bannerClasses: banner ? banner.className : "",
           supportsSynthesis: typeof window.speechSynthesis !== "undefined",
