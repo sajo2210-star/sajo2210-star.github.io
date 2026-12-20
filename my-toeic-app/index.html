@@ -908,6 +908,25 @@
     .read-caption-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
     .read-caption-status { font-size: 11.5px; font-weight: 700; color: var(--blue); }
     .read-caption-sentence { margin-top: 8px; font-size: 16px; font-weight: 700; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; min-height: 24px; }
+    /* v1.8: 자막 카드 헤더 우측 ■ 정지 버튼 — 재생/OCR 중에만 표시, 빨간 고대비 */
+    .read-caption-stop {
+      margin-left: auto; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 38px; min-width: 84px; padding: 0 14px;
+      border: 1.5px solid #991B1B; border-radius: 999px;
+      background: #B91C1C; color: #FFFFFF;
+      font-size: 13px; font-weight: 800; line-height: 1.2; letter-spacing: 0.01em;
+      white-space: nowrap; cursor: pointer; touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .read-caption-stop:active { transform: scale(0.97); }
+    @media (prefers-color-scheme: dark) {
+      .read-caption-stop { border-color: #FCA5A5; background: #B91C1C; color: #FFFFFF; }
+    }
+    /* v1.8: 영어 문장 바로 아래 한국어 번역문 — 영어보다 한 톤 부드러운 크기/색상 */
+    .read-caption-ko { margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--quiet); overflow-wrap: anywhere; }
+    .read-caption-ko.loading { color: var(--faint); font-weight: 600; }
+    .read-sentence-ko { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--quiet); overflow-wrap: anywhere; }
     .read-sentence-list-wrap { margin-top: 10px; min-width: 0; }
     .read-sentence-list-wrap summary { cursor: pointer; min-height: 34px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: var(--quiet); list-style-position: inside; }
     .read-sentence-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
@@ -1320,8 +1339,10 @@
           <div class="read-caption-head">
             <span class="pill blue" id="bookReadCounter">1 / 1</span>
             <span class="read-caption-status" id="bookReadStatus">읽는 중</span>
+            <button type="button" class="read-caption-stop hidden" id="bookReadCardStopBtn" aria-label="읽어주기 정지">■ 정지</button>
           </div>
           <div class="read-caption-sentence" id="bookReadSentence"></div>
+          <div class="read-caption-ko hidden" id="bookReadKo" lang="ko" data-ko-state="hidden"></div>
           <details class="read-sentence-list-wrap" id="bookReadListWrap">
             <summary id="bookReadListSummary">이 쪽 문장 목록</summary>
             <ol class="read-sentence-list" id="bookReadSentenceList"></ol>
@@ -1735,6 +1756,14 @@
     let bookReadSeq = 0;
     let bookReadReq = 0;
     let bookReadPrefetch = null;
+    // v1.8: 자막 카드 한국어 번역문 — 문장별 메모리 캐시(bookReadKoCache)·중복 요청 방지(bookReadKoPending)·실패 기억(bookReadKoFailed)·세대 토큰(bookReadKoSeq)
+    const bookReadKoCache = new Map();
+    const bookReadKoPending = new Map();
+    const bookReadKoFailed = new Set();
+    const bookReadKoStats = { requests: 0, hits: 0, fails: 0 };
+    let bookReadKoSeq = 0;
+    const BOOK_READ_KO_TIMEOUT_MS = 6000;
+    const BOOK_READ_KO_LOADING_TEXT = "번역 불러오는 중…";
     // v1.7: Tesseract.js 지연 로드·워커 1회 생성 후 재사용·OCR 결과 캐시(메모리 + localStorage LRU 30쪽)
     let tesseractLibPromise = null;
     let cachedTesseractWorker = null;
@@ -3830,6 +3859,18 @@
       } else {
         btn.textContent = on ? "■ 정지" : "▷ 이 쪽 읽어주기";
       }
+      updateReadCardStopBtn();
+    }
+    // v1.8: 자막 카드 헤더 우측 ■ 정지 버튼 — 재생/OCR 진행 중에만 보이고 읽기 완료·정지 시 숨김
+    function updateReadCardStopBtn() {
+      const b = $("bookReadCardStopBtn");
+      if (!b) return;
+      const active = !!(bookRead.playing || bookRead.loading);
+      b.classList.toggle("hidden", !active);
+    }
+    function onBookReadCardStopClick() {
+      if (!(bookRead.playing || bookRead.loading)) return;
+      stopBookRead();
     }
     function showReadCard() {
       const card = $("bookReadCard");
@@ -3846,11 +3887,110 @@
       const sum = $("bookReadListSummary");
       if (!list) return;
       list.innerHTML = bookRead.sentences.map(function (s, i) {
+        const ko = bookReadKoCache.get(bookReadKoKey(s)) || "";
         return '<li><button type="button" class="read-sentence-item" data-idx="' + i + '">' +
           '<span class="read-sentence-num">' + (i + 1) + '</span>' +
-          '<span class="read-sentence-text">' + esc(s) + '</span></button></li>';
+          '<span class="read-sentence-text">' + esc(s) +
+          '<span class="read-sentence-ko' + (ko ? "" : " hidden") + '" data-ko-idx="' + i + '">' + esc(ko) + '</span>' +
+          '</span></button></li>';
       }).join("");
       if (sum) sum.textContent = "이 쪽 문장 목록 (" + bookRead.sentences.length + "개)";
+    }
+    /* ===== v1.8: 자막 카드 한국어 번역문 — 무료 Google translate_a (sl=en&tl=ko) =====
+       - 영문 문장이면 현재 문장 1개를 먼저 번역하고, 끝나면 다음 문장 1개만 순차로 미리 번역(prefetch)해 문장 전환 딜레이를 줄인다.
+       - 문장별 메모리 캐시(bookReadKoCache)로 같은 문장은 다시 요청하지 않는다. 429 방지로 동시 요청은 최대 2개(현재+다음 1개).
+       - 실패·오프라인·429는 조용히 숨기고 그 문장을 bookReadKoFailed에 기억해 반복 요청하지 않는다. */
+    function bookReadKoKey(text) {
+      return String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    }
+    function isBookReadEnglish(text) {
+      const t = String(text || "");
+      return /[A-Za-z]/.test(t) && detectTtsLang(t, "en") === "en";
+    }
+    function setBookReadKoView(text, state) {
+      const el = $("bookReadKo");
+      if (!el) return;
+      const s = state || "hidden";
+      el.dataset.koState = s;
+      if (!text || s === "hidden") {
+        el.classList.add("hidden");
+        el.classList.remove("loading");
+        el.textContent = "";
+        return;
+      }
+      el.classList.remove("hidden");
+      el.classList.toggle("loading", s === "loading");
+      el.textContent = text;
+    }
+    function updateReadSentenceListKo(sentence, ko) {
+      const list = $("bookReadSentenceList");
+      if (!list || !ko) return;
+      const key = bookReadKoKey(sentence);
+      if (!key) return;
+      const sents = bookRead.sentences;
+      for (let i = 0; i < sents.length; i++) {
+        if (bookReadKoKey(sents[i]) !== key) continue;
+        const el = list.querySelector('.read-sentence-ko[data-ko-idx="' + i + '"]');
+        if (el) { el.textContent = ko; el.classList.remove("hidden"); }
+      }
+    }
+    function fetchBookReadTranslationKo(text) {
+      const key = bookReadKoKey(text);
+      if (!key) return Promise.resolve("");
+      if (bookReadKoCache.has(key)) { bookReadKoStats.hits++; return Promise.resolve(bookReadKoCache.get(key)); }
+      if (bookReadKoPending.has(key)) return bookReadKoPending.get(key);
+      if (bookReadKoFailed.has(key)) return Promise.resolve("");
+      if (typeof navigator !== "undefined" && navigator.onLine === false) { bookReadKoStats.fails++; return Promise.resolve(""); }
+      bookReadKoStats.requests++;
+      const p = fetchJsonWithTimeout(EXAMPLE_TRANSLATE_API + encodeURIComponent(key), BOOK_READ_KO_TIMEOUT_MS)
+        .then(function (data) {
+          bookReadKoPending.delete(key);
+          if (!Array.isArray(data) || !Array.isArray(data[0])) throw new Error("bad translate response");
+          const out = data[0].map(function (seg) { return (seg && seg[0]) ? String(seg[0]) : ""; }).join("").replace(/\s+/g, " ").trim().slice(0, 500);
+          if (!out) throw new Error("empty translate");
+          bookReadKoCache.set(key, out);
+          return out;
+        })
+        .catch(function () {
+          bookReadKoPending.delete(key);
+          bookReadKoFailed.add(key);
+          bookReadKoStats.fails++;
+          return "";
+        });
+      bookReadKoPending.set(key, p);
+      return p;
+    }
+    function prefetchNextBookReadKo(idx) {
+      if (!bookRead.playing) return;
+      const sents = bookRead.sentences;
+      const j = idx + 1;
+      if (j >= sents.length) return;
+      const nextKey = bookReadKoKey(sents[j]);
+      if (!nextKey || !isBookReadEnglish(nextKey)) return;
+      if (bookReadKoCache.has(nextKey) || bookReadKoPending.has(nextKey) || bookReadKoFailed.has(nextKey)) return;
+      fetchBookReadTranslationKo(nextKey).then(function (ko) {
+        if (ko) updateReadSentenceListKo(nextKey, ko);
+      });
+    }
+    function updateReadKo(text, idx) {
+      const seq = ++bookReadKoSeq;
+      const key = bookReadKoKey(text);
+      if (!key || !isBookReadEnglish(key)) { setBookReadKoView("", "hidden"); return; }
+      if (bookReadKoCache.has(key)) {
+        bookReadKoStats.hits++;
+        setBookReadKoView(bookReadKoCache.get(key), "done");
+        prefetchNextBookReadKo(idx);
+        return;
+      }
+      if (bookReadKoFailed.has(key)) { setBookReadKoView("", "hidden"); return; }
+      setBookReadKoView(BOOK_READ_KO_LOADING_TEXT, "loading");
+      fetchBookReadTranslationKo(key).then(function (ko) {
+        if (seq !== bookReadKoSeq) return;
+        if (!ko) { setBookReadKoView("", "hidden"); return; }
+        setBookReadKoView(ko, "done");
+        updateReadSentenceListKo(key, ko);
+        prefetchNextBookReadKo(idx);
+      });
     }
     function updateReadCaption() {
       const sents = bookRead.sentences;
@@ -3861,6 +4001,7 @@
       if (sentEl) sentEl.textContent = sents[i] || "";
       const st = $("bookReadStatus");
       if (st) st.textContent = "읽는 중";
+      updateReadKo(sents[i] || "", i);
       const list = $("bookReadSentenceList");
       if (list) {
         const items = list.querySelectorAll(".read-sentence-item");
@@ -3886,6 +4027,8 @@
       bookReadPrefetch = null;
       bookRead.ocrActive = false;
       bookRead.ocrPct = null;
+      bookReadKoSeq++;
+      setBookReadKoView("", "hidden");
     }
     function prepareBookReadPage(pageNum) {
       if (!pdfRecords.book) return null;
@@ -4107,6 +4250,8 @@
     }
     function showOcrProgressCard(pct) {
       showReadCard();
+      bookReadKoSeq++;
+      setBookReadKoView("", "hidden");
       const counter = $("bookReadCounter");
       if (counter) counter.textContent = "…";
       const st = $("bookReadStatus");
@@ -4289,6 +4434,8 @@
       const active = bookRead.playing || bookRead.loading;
       bookReadSeq++;
       bookReadReq++;
+      bookReadKoSeq++;
+      setBookReadKoView("", "hidden");
       const wasOcr = !!bookRead.ocrActive;
       bookRead.playing = false;
       bookRead.loading = false;
@@ -5320,6 +5467,8 @@
       $("bookPageInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("bookGoBtn").click(); } });
       // v1.5: 교재 보기 — 이 쪽 읽어주기 버튼·문장 목록
       $("bookReadBtn").addEventListener("click", function () { onBookReadBtnClick(); });
+      // v1.8: 자막 카드 헤더 우측 ■ 정지 버튼 — 즉시 중단 + #bookReadBtn 복귀
+      $("bookReadCardStopBtn").addEventListener("click", function () { onBookReadCardStopClick(); });
       $("bookReadSentenceList").addEventListener("click", function (e) {
         const btn = e.target.closest(".read-sentence-item");
         if (!btn) return;
@@ -5698,8 +5847,21 @@
           counter: $("bookReadCounter") ? $("bookReadCounter").textContent : "",
           sentence: $("bookReadSentence") ? $("bookReadSentence").textContent : "",
           status: $("bookReadStatus") ? $("bookReadStatus").textContent : "",
-          hint: $("bookReadHint") ? $("bookReadHint").textContent : ""
+          hint: $("bookReadHint") ? $("bookReadHint").textContent : "",
+          koText: $("bookReadKo") ? $("bookReadKo").textContent : "",
+          koState: $("bookReadKo") ? ($("bookReadKo").dataset.koState || "hidden") : "hidden",
+          koVisible: $("bookReadKo") ? !$("bookReadKo").classList.contains("hidden") : false,
+          stopBtnVisible: $("bookReadCardStopBtn") ? !$("bookReadCardStopBtn").classList.contains("hidden") : false,
+          stopBtnText: $("bookReadCardStopBtn") ? $("bookReadCardStopBtn").textContent : ""
         };
+      },
+      koCacheInfo: function () {
+        return { size: bookReadKoCache.size, requests: bookReadKoStats.requests, hits: bookReadKoStats.hits, fails: bookReadKoStats.fails, pending: bookReadKoPending.size, failed: bookReadKoFailed.size, keys: Array.from(bookReadKoCache.keys()) };
+      },
+      clearBookReadKo: function () {
+        bookReadKoCache.clear(); bookReadKoFailed.clear(); bookReadKoPending.clear();
+        bookReadKoStats.requests = 0; bookReadKoStats.hits = 0; bookReadKoStats.fails = 0;
+        return true;
       },
       buildReadableSentences: function (tc) { return buildReadableSentencesFromTextContent(tc); },
       buildReadableSentencesFromOcrText: function (t) { return buildReadableSentencesFromOcrText(t); },
