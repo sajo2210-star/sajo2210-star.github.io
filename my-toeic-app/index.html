@@ -864,6 +864,30 @@
     .zoom-btn.wide { font-size: 13px; }
     .zoom-label { font-size: 13px; font-weight: 800; min-width: 46px; text-align: center; }
     .book-offset-note { font-size: 11.5px; font-weight: 700; color: var(--blue); line-height: 1.4; min-width: 0; }
+    /* ===== v1.5: 교재 보기 — 이 쪽 읽어주기 (자막 카드·문장 목록) ===== */
+    .read-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-width: 0; }
+    .read-aloud-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 48px; padding: 0 16px; border: none; border-radius: var(--radius-inner);
+      background: var(--key); color: var(--on-key); font-size: 14px; font-weight: 800;
+      cursor: pointer; flex: 0 1 auto; max-width: 100%; white-space: nowrap; line-height: 1.2;
+      transition: transform 120ms ease-out;
+    }
+    .read-aloud-btn:active { transform: scale(0.98); }
+    .read-aloud-btn.playing { background: var(--red-bg); color: var(--red); }
+    .read-hint { font-size: 11.5px; font-weight: 600; color: var(--quiet); line-height: 1.45; min-width: 0; flex: 1 1 120px; }
+    .read-hint.scan { color: var(--amber); font-weight: 700; }
+    .read-caption-card { margin-bottom: 12px; border: 1.5px solid var(--blue); }
+    .read-caption-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    .read-caption-status { font-size: 11.5px; font-weight: 700; color: var(--blue); }
+    .read-caption-sentence { margin-top: 8px; font-size: 16px; font-weight: 700; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; min-height: 24px; }
+    .read-sentence-list-wrap { margin-top: 10px; min-width: 0; }
+    .read-sentence-list-wrap summary { cursor: pointer; min-height: 34px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: var(--quiet); list-style-position: inside; }
+    .read-sentence-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
+    .read-sentence-item { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 44px; padding: 9px 10px; border: none; border-radius: 10px; background: var(--fill); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.45; text-align: left; cursor: pointer; }
+    .read-sentence-item.current { background: var(--blue-bg); box-shadow: inset 3px 0 0 var(--blue); font-weight: 800; }
+    .read-sentence-num { flex-shrink: 0; min-width: 18px; font-size: 11px; font-weight: 800; color: var(--blue); padding-top: 2px; }
+    .read-sentence-text { min-width: 0; overflow-wrap: anywhere; }
 
     /* ===== Settings ===== */
     .settings-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -916,6 +940,19 @@
     .audio-file-size { font-size: 11.5px; color: var(--quiet); flex-shrink: 0; }
     .field-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-width: 0; }
     .field-row .num-input { max-width: 130px; }
+    /* ===== v1.5: 책 인쇄 쪽수 보정 －/＋ 스테퍼 ===== */
+    .field-row.offset-row { flex-wrap: wrap; row-gap: 8px; }
+    .offset-stepper { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
+    .offset-step-btn {
+      width: 48px; height: 48px; flex: 0 0 auto;
+      border: none; border-radius: 14px;
+      background: var(--key); color: var(--on-key);
+      font-size: 24px; font-weight: 800; line-height: 1;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 100ms ease-out;
+    }
+    .offset-step-btn:active { transform: scale(0.94); }
+    .offset-input { width: 86px; max-width: 86px !important; min-height: 48px; text-align: center; font-size: 18px; font-weight: 800; }
     .field-label { font-size: 13px; font-weight: 700; color: var(--text); }
     .hint-text { font-size: 12px; color: var(--quiet); line-height: 1.5; margin-top: 8px; }
     .setting-grid {
@@ -1252,6 +1289,17 @@
       </div>
 
       <div id="bookViewer" class="hidden">
+        <div class="card read-caption-card hidden" id="bookReadCard" aria-live="polite">
+          <div class="read-caption-head">
+            <span class="pill blue" id="bookReadCounter">1 / 1</span>
+            <span class="read-caption-status" id="bookReadStatus">읽는 중</span>
+          </div>
+          <div class="read-caption-sentence" id="bookReadSentence"></div>
+          <details class="read-sentence-list-wrap" id="bookReadListWrap">
+            <summary id="bookReadListSummary">이 쪽 문장 목록</summary>
+            <ol class="read-sentence-list" id="bookReadSentenceList"></ol>
+          </details>
+        </div>
         <div class="card book-toolbar">
           <div class="book-head">
             <div class="book-head-main">
@@ -1271,6 +1319,10 @@
             <input id="bookPageInput" class="num-input" type="number" inputmode="numeric" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
             <button type="button" class="nav-step-btn" id="bookGoBtn">이동</button>
             <button type="button" class="nav-step-btn" id="bookNextBtn" aria-label="다음 쪽">다음 ▶</button>
+          </div>
+          <div class="read-row">
+            <button type="button" class="read-aloud-btn" id="bookReadBtn" aria-pressed="false">▷ 이 쪽 읽어주기</button>
+            <span class="read-hint" id="bookReadHint">지금 쪽 글을 문장별로 소리 내어 읽어 줘요</span>
           </div>
           <div class="zoom-row">
             <button type="button" class="zoom-btn" id="bookZoomOut" aria-label="축소">－</button>
@@ -1367,11 +1419,15 @@
       <div class="card">
         <div class="section-title">📐 책 인쇄 쪽수 보정</div>
         <p class="section-desc">PDF 앞부분의 표지·목차 쪽수만큼 보정값을 넣으면 교재 보기에서 실제 책 쪽수로 표시돼요. (책 쪽수 = PDF 쪽수 + 보정값)</p>
-        <div class="field-row">
+        <div class="field-row offset-row">
           <label class="field-label" for="pdfOffsetInput">보정값</label>
-          <input type="number" id="pdfOffsetInput" class="num-input wide" step="1" inputmode="numeric" value="0" />
+          <div class="offset-stepper" role="group" aria-label="책 인쇄 쪽수 보정값 조절">
+            <button type="button" class="offset-step-btn" id="pdfOffsetMinus" aria-label="보정값 1 줄이기">－</button>
+            <input type="text" id="pdfOffsetInput" class="num-input offset-input" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="0" aria-label="책 인쇄 쪽수 보정값 (-50 ~ +50)" />
+            <button type="button" class="offset-step-btn" id="pdfOffsetPlus" aria-label="보정값 1 늘리기">＋</button>
+          </div>
         </div>
-        <div class="hint-text" id="pdfOffsetHint">예: -2를 넣으면 PDF 22쪽이 책 20쪽으로 표시돼요.</div>
+        <div class="hint-text" id="pdfOffsetHint">－/＋ 버튼으로 조절하거나 -2처럼 직접 입력하세요. (책 쪽수 = PDF 쪽수 + 보정값 · -50 ~ +50)</div>
       </div>
 
       <div class="card">
@@ -1572,6 +1628,9 @@
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     const SILENT_WAV = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
     const TABS = ["home", "review", "words", "book", "settings"];
+    // v1.5: 책 인쇄 쪽수 보정 범위
+    const PDF_OFFSET_MIN = -50;
+    const PDF_OFFSET_MAX = 50;
 
     /* ===== 자체 제작 샘플 단어 20개 (일반 영어 단어 + 새로 쓴 짧은 예문) ===== */
     const SAMPLE_WORDS = [
@@ -1632,6 +1691,11 @@
 
     // 교재 보기
     const bookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
+    // v1.5: 교재 보기 '이 쪽 읽어주기' 상태 (자막 카드·문장 목록·공용 <audio> 재사용)
+    const bookRead = { playing: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false };
+    let bookReadSeq = 0;
+    let bookReadReq = 0;
+    let bookReadPrefetch = null;
     const answerState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
     const wordbookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
     let deferredPrompt = null;
@@ -1724,7 +1788,7 @@
       s.totalDays = clampInt(s.totalDays, 1, 400, 90);
       s.dailyCount = clampInt(s.dailyCount, 1, 50, 10);
       s.gapSec = [0.5, 1, 1.5].indexOf(Number(s.gapSec)) !== -1 ? Number(s.gapSec) : 1;
-      s.pdfOffset = isFinite(parseInt(s.pdfOffset, 10)) ? parseInt(s.pdfOffset, 10) : 0;
+      s.pdfOffset = clampInt(s.pdfOffset, PDF_OFFSET_MIN, PDF_OFFSET_MAX, 0);
       s.startDate = /^\d{4}-\d{2}-\d{2}$/.test(String(s.startDate)) ? String(s.startDate) : todayISO();
       s.includeMeaning = s.includeMeaning !== false;
       s.includeExample = s.includeExample !== false;
@@ -1896,6 +1960,8 @@
     function switchTab(name, opts) {
       if (TABS.indexOf(name) === -1) name = "home";
       if (currentTab && currentTab !== name) stopPlayback();
+      // v1.5: 교재 보기 밖으로 나가면 이 쪽 읽어주기 즉시 중단 + 자막 숨김
+      if (name !== "book") stopBookRead();
       currentTab = name;
       const btns = document.querySelectorAll(".tab-btn");
       for (let i = 0; i < btns.length; i++) {
@@ -2273,9 +2339,14 @@
     }
 
     /* ===== v1.4: 예문 자동 채우기 (무료 사전 API + Google 번역, 전부 브라우저 안에서) ===== */
+    /* ===== v1.5: 다중 무료 예문 소스 체인 — ① dictionaryapi.dev → ② Wiktionary REST → ③ Wiktionary parse(wikitext) =====
+       - Tatoeba API는 브라우저 CORS가 막혀(2026-12-21 fetch 실패 실측) 넣지 않음 */
     const EXAMPLE_API = "https://api.dictionaryapi.dev/api/v2/entries/en/";
+    const EXAMPLE_WIKTIONARY_API = "https://en.wiktionary.org/api/rest_v1/page/definition/";
+    const EXAMPLE_WIKTIONARY_PARSE_API = "https://en.wiktionary.org/w/api.php?action=parse&prop=wikitext&format=json&origin=*&page=";
     const EXAMPLE_TRANSLATE_API = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=";
     const EXAMPLE_TIMEOUT_MS = 5000;
+    const EXAMPLE_SOURCE_TIMEOUT_MS = 4500;
     const EXAMPLE_STEP_DELAY_MS = 150;
     let fillingExamples = false;
 
@@ -2289,7 +2360,7 @@
         }, ms || EXAMPLE_TIMEOUT_MS);
         fetch(url, { method: "GET", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
           .then(function (res) {
-            if (!res || !res.ok) throw new Error("http " + (res ? res.status : 0));
+            if (!res || !res.ok) { const err = new Error("http " + (res ? res.status : 0)); err.status = res ? res.status : 0; throw err; }
             return res.json();
           })
           .then(function (json) {
@@ -2321,6 +2392,17 @@
       return s;
     }
 
+    // 정리된 예문 후보들 중 가장 깔끔하고 짧은 예문 하나를 고른다. 마음에 드는 예문이 없으면 "" (억지로 넣지 않음)
+    function pickBestExampleFromCandidates(cands) {
+      if (!Array.isArray(cands) || !cands.length) return "";
+      // ① 대문자로 시작하고 마침표 같은 문장 부호로 끝나는 온전한 문장, 세미콜론·슬래시 없는 것 우선
+      const clean = cands.filter(function (s) {
+        return /^["'A-Z0-9]/.test(s) && /[.!?]["']?$/.test(s) && !/[;\/|]/.test(s);
+      });
+      const pool = clean.length ? clean : cands;
+      pool.sort(function (a, b) { return a.length - b.length; });
+      return pool[0];
+    }
     // 사전 응답에서 가장 깔끔하고 짧은 예문 하나를 고른다. 마음에 드는 예문이 없으면 "" (억지로 넣지 않음)
     function pickBestExampleFromEntries(data) {
       if (!Array.isArray(data)) return "";
@@ -2346,27 +2428,142 @@
           }
         }
       }
-      if (!cands.length) return "";
-      // ① 대문자로 시작하고 마침표 같은 문장 부호로 끝나는 온전한 문장, 세미콜론·슬래시 없는 것 우선
-      const clean = cands.filter(function (s) {
-        return /^["'A-Z0-9]/.test(s) && /[.!?]["']?$/.test(s) && !/[;\/|]/.test(s);
-      });
-      const pool = clean.length ? clean : cands;
-      pool.sort(function (a, b) { return a.length - b.length; });
-      return pool[0];
+      return pickBestExampleFromCandidates(cands);
     }
 
-    async function fetchEnglishExample(word) {
-      const w = String(word == null ? "" : word).trim();
-      if (!w) return "";
+    // v1.5: Wiktionary 예문은 HTML 태그·위키 마크업이 섞여 있어 안전하게 글자만 뽑아낸다
+    function stripExampleHtml(raw) {
+      let s = String(raw == null ? "" : raw);
+      if (!s) return "";
+      s = s.replace(/<br\s*\/?>/gi, " ");
       try {
-        const data = await fetchJsonWithTimeout(EXAMPLE_API + encodeURIComponent(w), EXAMPLE_TIMEOUT_MS);
-        return pickBestExampleFromEntries(data);
+        if (typeof DOMParser !== "undefined") {
+          const doc = new DOMParser().parseFromString(s, "text/html");
+          const txt = doc && doc.body ? doc.body.textContent : "";
+          if (txt != null) s = txt;
+        } else {
+          s = s.replace(/<[^>]*>/g, " ");
+        }
       } catch (e) {
-        return "";
+        s = s.replace(/<[^>]*>/g, " ");
       }
+      return s.replace(/\{\{[^{}]*\}\}/g, " ").replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2");
+    }
+    function pickExamplesFromRawList(rawList) {
+      if (!Array.isArray(rawList) || !rawList.length) return "";
+      const seen = {};
+      const cands = [];
+      for (let i = 0; i < rawList.length; i++) {
+        const s = cleanEnglishExample(stripExampleHtml(rawList[i]));
+        if (!s) continue;
+        const key = s.toLowerCase();
+        if (seen[key]) continue;
+        seen[key] = true;
+        if (s.length < 15 || s.length > 120) continue;
+        if (!/[A-Za-z]/.test(s)) continue;
+        cands.push(s);
+      }
+      return pickBestExampleFromCandidates(cands);
+    }
+    // 2순위: Wiktionary REST definition 응답 → definitions[].parsedExamples[].example · examples[]
+    function pickBestExampleFromWiktionary(data) {
+      const entries = (data && Array.isArray(data.en)) ? data.en : (Array.isArray(data) ? data : []);
+      const raw = [];
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        if (!entry || !Array.isArray(entry.definitions)) continue;
+        for (let j = 0; j < entry.definitions.length; j++) {
+          const def = entry.definitions[j];
+          if (!def) continue;
+          if (Array.isArray(def.parsedExamples)) {
+            for (let k = 0; k < def.parsedExamples.length; k++) {
+              const pe = def.parsedExamples[k];
+              if (pe && typeof pe.example === "string") raw.push(pe.example);
+            }
+          }
+          if (Array.isArray(def.examples)) {
+            for (let k = 0; k < def.examples.length; k++) {
+              if (typeof def.examples[k] === "string") raw.push(def.examples[k]);
+            }
+          }
+        }
+      }
+      return pickExamplesFromRawList(raw);
+    }
+    // 3순위(2순위가 막혔을 때): action=parse wikitext의 영어 섹션 예문 줄(#:, #*)에서 {{ux|en|...}}·{{coi|en|...}} 추출
+    function pickBestExampleFromWikitext(wikitext) {
+      const wt = String(wikitext == null ? "" : wikitext);
+      if (!wt) return "";
+      let scope = wt;
+      const enStart = wt.indexOf("==English==");
+      if (enStart !== -1) {
+        const after = wt.slice(enStart + "==English==".length);
+        const mNext = after.match(/\n==[A-Za-z][^\n=]*==\n/);
+        scope = mNext ? after.slice(0, mNext.index) : after;
+      }
+      const lines = scope.split(/\r?\n/);
+      const raw = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!/^#[:*]/.test(line)) continue;
+        const re = /\{\{(?:ux|coi|usex)\|en\|([^{}]+)\}\}/g;
+        let m;
+        while ((m = re.exec(line)) !== null) {
+          let t = m[1].split("|")[0];
+          t = t.replace(/'''/g, "").replace(/''/g, "");
+          t = t.replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2");
+          raw.push(t);
+        }
+      }
+      return pickExamplesFromRawList(raw);
     }
 
+    // v1.5: 다중 무료 예문 소스 체인 — 실패하거나 예문이 없으면 타임아웃(4~5초) 안에서 조용히 다음 순위로
+    async function fetchEnglishExampleFromDictionary(word) {
+      try {
+        const data = await fetchJsonWithTimeout(EXAMPLE_API + encodeURIComponent(word), EXAMPLE_TIMEOUT_MS);
+        return pickBestExampleFromEntries(data);
+      } catch (e) { return ""; }
+    }
+    async function fetchEnglishExampleFromWiktionary(word) {
+      try {
+        const data = await fetchJsonWithTimeout(EXAMPLE_WIKTIONARY_API + encodeURIComponent(word), EXAMPLE_SOURCE_TIMEOUT_MS);
+        return pickBestExampleFromWiktionary(data);
+      } catch (e) { return ""; }
+    }
+    async function fetchEnglishExampleFromWiktionaryParse(word) {
+      try {
+        const data = await fetchJsonWithTimeout(EXAMPLE_WIKTIONARY_PARSE_API + encodeURIComponent(word), EXAMPLE_SOURCE_TIMEOUT_MS);
+        const wt = (data && data.parse && data.parse.wikitext && typeof data.parse.wikitext["*"] === "string") ? data.parse.wikitext["*"] : "";
+        return pickBestExampleFromWikitext(wt);
+      } catch (e) { return ""; }
+    }
+    async function fetchEnglishExampleWithSource(word) {
+      const w = String(word == null ? "" : word).trim();
+      if (!w) return { example: "", source: "" };
+      // ① dictionaryapi.dev
+      const fromDict = await fetchEnglishExampleFromDictionary(w);
+      if (fromDict) return { example: fromDict, source: "dictionaryapi" };
+      // ② Wiktionary REST (definition 응답의 parsedExamples·examples)
+      try {
+        const data = await fetchJsonWithTimeout(EXAMPLE_WIKTIONARY_API + encodeURIComponent(w), EXAMPLE_SOURCE_TIMEOUT_MS);
+        const fromWikt = pickBestExampleFromWiktionary(data);
+        if (fromWikt) return { example: fromWikt, source: "wiktionary" };
+        // 200 응답이지만 예문이 없는 단어는 같은 원본이라 ③도 건너뛰고 비워 둠
+        return { example: "", source: "" };
+      } catch (e) {
+        // 404(없는 단어)면 ③도 건너뜀. 그 밖의 네트워크·CORS·서버 오류면 ③ action=parse로 한 번 더
+        if (e && e.status === 404) return { example: "", source: "" };
+      }
+      // ③ Wiktionary action=parse (wikitext, origin=* CORS)
+      const fromParse = await fetchEnglishExampleFromWiktionaryParse(w);
+      if (fromParse) return { example: fromParse, source: "wiktionary-parse" };
+      return { example: "", source: "" };
+    }
+    async function fetchEnglishExample(word) {
+      const r = await fetchEnglishExampleWithSource(word);
+      return r && r.example ? r.example : "";
+    }
     async function fetchExampleTranslationKo(example) {
       const t = String(example == null ? "" : example).trim();
       if (!t) return "";
@@ -2418,12 +2615,15 @@
       if (btn) btn.disabled = true;
       const total = targets.length;
       let filled = 0, missing = 0, noKo = 0;
+      const sources = { dictionaryapi: 0, wiktionary: 0, "wiktionary-parse": 0 };
       try {
         for (let i = 0; i < total; i++) {
           if (btn) btn.textContent = "채우는 중… " + (i + 1) + "/" + total;
           const w = targets[i];
-          const ex = await fetchEnglishExample(w.word);
+          const result = await fetchEnglishExampleWithSource(w.word);
+          const ex = result && result.example ? result.example : "";
           if (ex) {
+            if (sources[result.source] != null) sources[result.source]++;
             w.example = ex;
             w.exampleKo = "";
             const ko = await fetchExampleTranslationKo(ex);
@@ -2818,7 +3018,7 @@
         } catch (e) { pdfDocs[which] = null; }
         await idbPut("pdfs", rec);
         pdfRecords[which] = rec;
-        if (which === "book") { bookState.page = 1; bookState.renderToken++; } else { answerState.page = 1; answerState.renderToken++; }
+        if (which === "book") { stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++; } else { answerState.page = 1; answerState.renderToken++; }
         renderHome();
         renderSettings();
         updateBookLabels();
@@ -2836,7 +3036,7 @@
       if (rec && rec.openUrl) { try { URL.revokeObjectURL(rec.openUrl); } catch (e) { /* 무시 */ } }
       pdfRecords[which] = null;
       pdfDocs[which] = null;
-      if (which === "book") { bookState.page = 1; bookState.renderToken++; } else { answerState.page = 1; answerState.renderToken++; }
+      if (which === "book") { stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++; } else { answerState.page = 1; answerState.renderToken++; }
       renderHome();
       renderSettings();
       renderBookTab(false);
@@ -2844,6 +3044,7 @@
     }
     function renderBookTab(doRender) {
       const has = !!pdfRecords.book;
+      if (!has) stopBookRead({ clear: true });
       $("bookEmpty").classList.toggle("hidden", has);
       $("bookViewer").classList.toggle("hidden", !has);
       $("bookEmptyAnswerBtn").classList.toggle("hidden", !(pdfRecords.answer && !has));
@@ -2896,6 +3097,26 @@
       $("answerNextBtn").disabled = total ? page >= total : false;
       $("answerZoomOut").disabled = answerState.zoom <= 0.5;
       $("answerZoomIn").disabled = answerState.zoom >= 3;
+    }
+    /* ===== v1.5: 책 인쇄 쪽수 보정 (−50 ~ +50) ===== */
+    function clampPdfOffset(v) {
+      let n = parseInt(v, 10);
+      if (!isFinite(n)) n = 0;
+      if (n < PDF_OFFSET_MIN) n = PDF_OFFSET_MIN;
+      if (n > PDF_OFFSET_MAX) n = PDF_OFFSET_MAX;
+      return n;
+    }
+    function applyPdfOffset(value, opts) {
+      const o = opts || {};
+      const next = clampPdfOffset(value);
+      const changed = state.settings.pdfOffset !== next;
+      state.settings.pdfOffset = next;
+      if (changed || o.force) saveState();
+      updateBookLabels();
+      if ($("answerOverlay").classList.contains("open")) updateAnswerLabels();
+      if (o.syncInput) { const el = $("pdfOffsetInput"); if (el) el.value = String(next); }
+      markSettingsSaved();
+      return next;
     }
     async function renderPdfPage(which) {
       const rec = pdfRecords[which];
@@ -2951,7 +3172,7 @@
         st.renderTask = null;
         loading.classList.add("hidden");
         canvas.style.display = "block";
-        if (which === "book") updateBookLabels();
+        if (which === "book") { updateBookLabels(); prepareBookReadPage(st.page); }
         else if (which === "answer") updateAnswerLabels();
         else updateWordbookLabels();
       } catch (err) {
@@ -2973,6 +3194,7 @@
     }
     function openAnswerOverlay() {
       if (!pdfRecords.answer) { toast("정답지 PDF가 아직 없어요. 설정 탭에서 올려 주세요."); return; }
+      stopBookRead();
       $("answerOverlay").classList.add("open");
       updateAnswerLabels();
       requestAnimationFrame(function () { renderPdfPage("answer"); });
@@ -3003,6 +3225,7 @@
     }
     function openWordbookOverlay() {
       if (!pdfRecords.wordbook) { toast("단어장 PDF가 아직 없어요. 설정 탭의 단어장 올리기에서 PDF를 올려 주세요."); return; }
+      stopBookRead();
       $("wordbookOverlay").classList.add("open");
       updateWordbookLabels();
       requestAnimationFrame(function () { renderPdfPage("wordbook"); });
@@ -3011,6 +3234,361 @@
       $("wordbookOverlay").classList.remove("open");
       if (wordbookState.renderTask) { try { wordbookState.renderTask.cancel(); } catch (e) { /* 무시 */ } wordbookState.renderTask = null; }
       wordbookState.renderToken++;
+    }
+
+    /* ===== v1.5: 교재 보기 — ▷ 이 쪽 읽어주기 (pdf.js 텍스트 추출·문장 분할·Google TTS→speechSynthesis 폴백·자막 카드) ===== */
+    const READ_ABBREV = /^(mr|mrs|ms|dr|prof|jr|sr|st|vs|etc|fig|no|vol|pp|p)$/i;
+    function splitForTts(text, maxLen) {
+      const src = String(text || "").replace(/\s+/g, " ").trim();
+      const max = maxLen || 190;
+      if (!src) return [];
+      if (src.length <= max) return [src];
+      const out = [];
+      let rest = src;
+      while (rest.length > max) {
+        let cut = rest.lastIndexOf(" ", max);
+        if (cut < Math.floor(max * 0.5)) cut = max;
+        out.push(rest.slice(0, cut).trim());
+        rest = rest.slice(cut).trim();
+      }
+      if (rest) out.push(rest);
+      return out.filter(function (x) { return !!x; });
+    }
+    function detectTtsLang(text, fallback) {
+      const s = String(text || "");
+      const ko = (s.match(/[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/g) || []).length;
+      const en = (s.match(/[A-Za-z]/g) || []).length;
+      if (ko > en) return "ko";
+      if (en > ko) return "en";
+      return fallback === "ko" ? "ko" : "en";
+    }
+    function splitReadableSentences(line) {
+      const src = String(line || "").replace(/\s+/g, " ").trim();
+      if (!src) return [];
+      const out = [];
+      let start = 0;
+      for (let i = 0; i < src.length; i++) {
+        const ch = src[i];
+        if (ch !== "." && ch !== "!" && ch !== "?") continue;
+        if (ch === ".") {
+          const prev = src[i - 1] || "";
+          const next = src[i + 1] || "";
+          // 소수점(3.5)은 문장 끝이 아님
+          if (/\d/.test(prev) && /\d/.test(next)) continue;
+          const before = src.slice(start, i);
+          const lastWord = (before.match(/([A-Za-z]+)$/) || ["", ""])[1];
+          // 약어(Mr. Smith, Dr. Lee 등)·이니셜·e.g. 뒤는 문장 끝으로 보지 않음
+          if (READ_ABBREV.test(lastWord)) continue;
+          if (/(^|[\s(])(e\.g|i\.e)$/i.test(before)) continue;
+          if (/(^|[\s(])[ap]\.m$/i.test(before)) continue;
+          if (/^[A-Z]$/.test(lastWord) && /\s/.test(next) && /[A-Z]/.test(src[i + 2] || "")) continue;
+        }
+        let j = i + 1;
+        while (j < src.length && /[.!?]/.test(src[j])) j++;
+        while (j < src.length && /["'”’)\]]/.test(src[j])) j++;
+        if (j < src.length && !/\s/.test(src[j])) { i = j - 1; continue; }
+        const seg = src.slice(start, j).trim();
+        if (seg) out.push(seg);
+        start = j;
+        i = j - 1;
+      }
+      const tail = src.slice(start).trim();
+      if (tail) out.push(tail);
+      return out;
+    }
+    function buildReadableSentencesFromTextContent(tc) {
+      const items = (tc && Array.isArray(tc.items)) ? tc.items : [];
+      const rawTextAll = items.map(function (it) { return (it && typeof it.str === "string") ? it.str : ""; }).join(" ");
+      const charCount = rawTextAll.replace(/\s+/g, "").length;
+      const rawLines = [];
+      let cur = "";
+      let prevY = null;
+      const flush = function () {
+        const t = cur.replace(/\s+/g, " ").trim();
+        if (t) rawLines.push(t);
+        cur = "";
+      };
+      for (let k = 0; k < items.length; k++) {
+        const it = items[k];
+        if (!it || typeof it.str !== "string") continue;
+        const raw = it.str;
+        if (!raw.trim()) { if (it.hasEOL) flush(); continue; }
+        let y = null;
+        if (Array.isArray(it.transform) && it.transform.length >= 6) {
+          const yy = Number(it.transform[5]);
+          if (isFinite(yy)) y = yy;
+        }
+        if (y !== null && prevY !== null && Math.abs(y - prevY) > 3) flush();
+        if (y !== null) prevY = y;
+        const str = raw.replace(/\s+/g, " ");
+        const needSpace = cur && !/\s$/.test(cur) && !/^\s/.test(str) &&
+          !/^[,.;:!?)\]”’%]/.test(str) && !/[([\u201C\u2018]$/.test(cur) && !/-$/.test(cur);
+        cur += (needSpace ? " " : "") + str;
+        if (it.hasEOL) flush();
+      }
+      flush();
+      const cleaned = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        const t = rawLines[i].replace(/\s+/g, " ").trim();
+        if (!t) continue;
+        const noSpace = t.replace(/\s+/g, "");
+        // 1~2글자 쪽번호·잡음 제외 ("3", "12", "- 4 -" 등)
+        if (noSpace.length <= 2) continue;
+        // 숫자·기호만 있는 줄(쪽번호·장식) 제외
+        if (!/[A-Za-z\uAC00-\uD7A3]/.test(t)) continue;
+        cleaned.push(t);
+      }
+      const sentences = [];
+      for (let i = 0; i < cleaned.length; i++) {
+        const parts = splitReadableSentences(cleaned[i]);
+        for (let j = 0; j < parts.length; j++) {
+          const t = parts[j].replace(/\s+/g, " ").trim();
+          if (!t) continue;
+          const alnum = (t.match(/[A-Za-z0-9\uAC00-\uD7A3]/g) || []).length;
+          if (alnum < 2) continue;
+          sentences.push(t);
+        }
+      }
+      return { sentences: sentences, charCount: charCount, lines: cleaned, lang: detectTtsLang(sentences.join(" "), "en") };
+    }
+    async function extractBookPageText(pageNum) {
+      const rec = pdfRecords.book;
+      if (!rec) return { sentences: [], charCount: 0, lines: [], lang: "en" };
+      const lib = await ensurePdfJs();
+      if (!pdfDocs.book) pdfDocs.book = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
+      const page = await pdfDocs.book.getPage(pageNum);
+      const tc = await page.getTextContent();
+      return buildReadableSentencesFromTextContent(tc);
+    }
+    function updateReadHintDefault() {
+      const hint = $("bookReadHint");
+      if (!hint) return;
+      hint.textContent = "지금 쪽 글을 문장별로 소리 내어 읽어 줘요";
+      hint.classList.remove("scan");
+    }
+    function updateReadButton() {
+      const btn = $("bookReadBtn");
+      if (!btn) return;
+      const on = bookRead.playing || bookRead.loading;
+      btn.classList.toggle("playing", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = bookRead.loading ? "▷ 준비 중…" : (on ? "■ 정지" : "▷ 이 쪽 읽어주기");
+    }
+    function showReadCard() {
+      const card = $("bookReadCard");
+      if (card) card.classList.remove("hidden");
+    }
+    function hideReadCard() {
+      const card = $("bookReadCard");
+      if (card) card.classList.add("hidden");
+      const wrap = $("bookReadListWrap");
+      if (wrap) wrap.open = false;
+    }
+    function renderReadSentenceList() {
+      const list = $("bookReadSentenceList");
+      const sum = $("bookReadListSummary");
+      if (!list) return;
+      list.innerHTML = bookRead.sentences.map(function (s, i) {
+        return '<li><button type="button" class="read-sentence-item" data-idx="' + i + '">' +
+          '<span class="read-sentence-num">' + (i + 1) + '</span>' +
+          '<span class="read-sentence-text">' + esc(s) + '</span></button></li>';
+      }).join("");
+      if (sum) sum.textContent = "이 쪽 문장 목록 (" + bookRead.sentences.length + "개)";
+    }
+    function updateReadCaption() {
+      const sents = bookRead.sentences;
+      const i = bookRead.idx;
+      const counter = $("bookReadCounter");
+      if (counter) counter.textContent = (i + 1) + " / " + sents.length;
+      const sentEl = $("bookReadSentence");
+      if (sentEl) sentEl.textContent = sents[i] || "";
+      const st = $("bookReadStatus");
+      if (st) st.textContent = "읽는 중";
+      const list = $("bookReadSentenceList");
+      if (list) {
+        const items = list.querySelectorAll(".read-sentence-item");
+        for (let k = 0; k < items.length; k++) {
+          const on = k === i;
+          items[k].classList.toggle("current", on);
+          if (on) items[k].setAttribute("aria-current", "true"); else items[k].removeAttribute("aria-current");
+        }
+        const wrap = $("bookReadListWrap");
+        const cur = items[i];
+        if (cur && wrap && wrap.open) {
+          try { cur.scrollIntoView({ block: "nearest" }); } catch (e) { /* 무시 */ }
+        }
+      }
+    }
+    function clearBookReadCache() {
+      bookRead.ready = false;
+      bookRead.sentences = [];
+      bookRead.charCount = 0;
+      bookRead.lang = "en";
+      bookRead.page = 0;
+      bookRead.idx = 0;
+      bookReadPrefetch = null;
+    }
+    function prepareBookReadPage(pageNum) {
+      if (!pdfRecords.book) return null;
+      if (bookRead.playing || bookRead.loading) return null;
+      if (bookRead.ready && bookRead.page === pageNum) {
+        return Promise.resolve({ sentences: bookRead.sentences.slice(), charCount: bookRead.charCount, lang: bookRead.lang });
+      }
+      bookRead.ready = false;
+      bookRead.sentences = [];
+      bookRead.charCount = 0;
+      bookRead.page = pageNum;
+      updateReadHintDefault();
+      const docRef = pdfDocs.book;
+      const p = extractBookPageText(pageNum).then(function (res) {
+        if (bookState.page === pageNum && pdfDocs.book === docRef && !bookRead.playing) {
+          bookRead.sentences = res.sentences.slice();
+          bookRead.charCount = res.charCount;
+          bookRead.lang = res.lang;
+          bookRead.page = pageNum;
+          bookRead.ready = true;
+        }
+        return res;
+      }).catch(function () { return { sentences: [], charCount: 0, lines: [], lang: "en", error: true }; });
+      bookReadPrefetch = { page: pageNum, promise: p };
+      return p;
+    }
+    function showScanNotice() {
+      const msg = "이 쪽은 스캔 이미지라 읽을 텍스트가 없어요.";
+      toast(msg, 3600);
+      const hint = $("bookReadHint");
+      if (hint) { hint.textContent = msg; hint.classList.add("scan"); }
+      hideReadCard();
+      updateReadButton();
+    }
+    async function speakReadSentence(text, lang, seq) {
+      if (seq !== bookReadSeq) return false;
+      const chunks = splitForTts(text, 190);
+      if (!chunks.length) return true;
+      if (navigator.onLine !== false) {
+        let allOk = true;
+        for (let i = 0; i < chunks.length; i++) {
+          if (seq !== bookReadSeq) return false;
+          const ch = chunks[i];
+          const tmo = Math.min(20000, Math.max(5000, 1800 + ch.length * 120));
+          const ok = await playAudioSource(gttsUrl(ch, lang), seq, tmo);
+          if (!ok) { allOk = false; break; }
+        }
+        if (allOk) return seq === bookReadSeq;
+        if (seq !== bookReadSeq) return false;
+      }
+      for (let i = 0; i < chunks.length; i++) {
+        if (seq !== bookReadSeq) return false;
+        await speakWithSynthesis(chunks[i], lang, seq);
+      }
+      return seq === bookReadSeq;
+    }
+    async function runBookRead(seq) {
+      const sents = bookRead.sentences;
+      for (let i = bookRead.idx; i < sents.length; i++) {
+        if (seq !== bookReadSeq) return;
+        bookRead.idx = i;
+        updateReadCaption();
+        const text = sents[i];
+        const lang = detectTtsLang(text, bookRead.lang);
+        await speakReadSentence(text, lang, seq);
+        if (seq !== bookReadSeq) return;
+      }
+      if (seq !== bookReadSeq) return;
+      bookRead.playing = false;
+      updateReadButton();
+      const st = $("bookReadStatus");
+      if (st) st.textContent = "읽기 완료";
+      const list = $("bookReadSentenceList");
+      if (list) {
+        const cur = list.querySelector(".read-sentence-item.current");
+        if (cur) { cur.classList.remove("current"); cur.removeAttribute("aria-current"); }
+      }
+    }
+    function beginBookRead(startIdx) {
+      if (!bookRead.sentences.length) return;
+      const seq = ++bookReadSeq;
+      if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
+      try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
+      try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      bookRead.loading = false;
+      bookRead.playing = true;
+      bookRead.idx = Math.max(0, Math.min(Number(startIdx) || 0, bookRead.sentences.length - 1));
+      showReadCard();
+      renderReadSentenceList();
+      updateReadCaption();
+      updateReadButton();
+      runBookRead(seq);
+    }
+    function jumpBookRead(idx) {
+      if (!bookRead.sentences.length) return;
+      const seq = ++bookReadSeq;
+      if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
+      try { speakerAudio.pause(); } catch (e) { /* 무시 */ }
+      try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      bookRead.loading = false;
+      bookRead.playing = true;
+      bookRead.idx = Math.max(0, Math.min(idx, bookRead.sentences.length - 1));
+      showReadCard();
+      updateReadCaption();
+      updateReadButton();
+      runBookRead(seq);
+    }
+    function stopBookRead(opts) {
+      const o = opts || {};
+      const active = bookRead.playing || bookRead.loading;
+      bookReadSeq++;
+      bookReadReq++;
+      bookRead.playing = false;
+      bookRead.loading = false;
+      if (active) {
+        if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
+        try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
+        try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      }
+      hideReadCard();
+      updateReadButton();
+      if (o.clear) {
+        clearBookReadCache();
+        updateReadHintDefault();
+      }
+    }
+    async function onBookReadBtnClick() {
+      if (bookRead.playing || bookRead.loading) { stopBookRead(); return; }
+      if (!pdfRecords.book) { toast("먼저 교재 PDF를 올려 주세요."); return; }
+      unlockAudio();
+      stopPlayback();
+      stopGlobalAudio();
+      const pageNo = bookState.page;
+      if (bookRead.ready && bookRead.page === pageNo && bookRead.sentences.length) {
+        beginBookRead(0);
+        return;
+      }
+      bookRead.loading = true;
+      const reqToken = ++bookReadReq;
+      updateReadButton();
+      let res = null;
+      try {
+        if (bookReadPrefetch && bookReadPrefetch.page === pageNo) res = await bookReadPrefetch.promise;
+        else res = await extractBookPageText(pageNo);
+      } catch (e) { res = null; }
+      if (reqToken !== bookReadReq) { return; }
+      bookRead.loading = false;
+      if (currentTab !== "book" || bookState.page !== pageNo) { updateReadButton(); return; }
+      const sentences = (res && Array.isArray(res.sentences)) ? res.sentences : [];
+      const charCount = (res && res.charCount) || 0;
+      if (charCount < 5 || !sentences.length) {
+        showScanNotice();
+        return;
+      }
+      if (!bookRead.ready || bookRead.page !== pageNo) {
+        bookRead.sentences = sentences.slice();
+        bookRead.charCount = charCount;
+        bookRead.lang = (res && res.lang) || "en";
+        bookRead.page = pageNo;
+        bookRead.ready = true;
+      }
+      beginBookRead(0);
     }
 
     /* ===== 단어장 파싱 / 업로드 ===== */
@@ -3722,6 +4300,7 @@
     async function resetAllData() {
       stopPlayback();
       stopGlobalAudio();
+      stopBookRead({ clear: true });
       try { speakerAudio.pause(); speakerAudio.removeAttribute("src"); } catch (e) { /* 무시 */ }
       try { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_WORDS); } catch (e) { /* 무시 */ }
       try { sessionStorage.removeItem("my_toeic_tab"); } catch (e) { /* 무시 */ }
@@ -3953,24 +4532,37 @@
       });
       $("bookPrevBtn").addEventListener("click", function () {
         if (bookState.page <= 1) return;
+        stopBookRead({ clear: true });
         bookState.page--; updateBookLabels(); renderPdfPage("book");
       });
       $("bookNextBtn").addEventListener("click", function () {
         const rec = pdfRecords.book;
         const total = Number(rec && rec.pages) || (pdfDocs.book && pdfDocs.book.numPages) || 0;
         if (total && bookState.page >= total) return;
+        stopBookRead({ clear: true });
         bookState.page++; updateBookLabels(); renderPdfPage("book");
       });
       $("bookGoBtn").addEventListener("click", function () {
         const offset = Number(state.settings.pdfOffset) || 0;
         const val = parseInt($("bookPageInput").value, 10);
         if (!isFinite(val)) { toast("이동할 책 쪽수를 입력해 주세요."); return; }
+        stopBookRead({ clear: true });
         bookState.page = val - offset;
         clampBookPage();
         updateBookLabels();
         renderPdfPage("book");
       });
       $("bookPageInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("bookGoBtn").click(); } });
+      // v1.5: 교재 보기 — 이 쪽 읽어주기 버튼·문장 목록
+      $("bookReadBtn").addEventListener("click", function () { onBookReadBtnClick(); });
+      $("bookReadSentenceList").addEventListener("click", function (e) {
+        const btn = e.target.closest(".read-sentence-item");
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.idx, 10);
+        if (!isFinite(idx)) return;
+        unlockAudio();
+        jumpBookRead(idx);
+      });
       $("bookZoomOut").addEventListener("click", function () {
         bookState.zoom = Math.max(0.5, Math.round((bookState.zoom - 0.25) * 100) / 100);
         updateBookLabels(); renderPdfPage("book");
@@ -4115,13 +4707,36 @@
       });
 
       // 설정: 값 변경 (자동 저장)
+      // v1.5: 책 인쇄 쪽수 보정 — －/＋ 스테퍼 + 음수(-) 직접 입력(type=text inputmode=text)
+      $("pdfOffsetMinus").addEventListener("click", function () {
+        applyPdfOffset((Number(state.settings.pdfOffset) || 0) - 1, { syncInput: true });
+      });
+      $("pdfOffsetPlus").addEventListener("click", function () {
+        applyPdfOffset((Number(state.settings.pdfOffset) || 0) + 1, { syncInput: true });
+      });
       $("pdfOffsetInput").addEventListener("input", function () {
-        const v = parseInt($("pdfOffsetInput").value, 10);
-        state.settings.pdfOffset = isFinite(v) ? Math.max(-1000, Math.min(1000, v)) : 0;
-        saveState();
-        updateBookLabels();
-        if ($("answerOverlay").classList.contains("open")) updateAnswerLabels();
-        markSettingsSaved();
+        const el = $("pdfOffsetInput");
+        // iOS·스마트 입력의 유니코드 마이너스(－, −, –, —)를 ASCII '-'로 통일
+        const raw = String(el.value || "").replace(/[\u2212\u2013\u2014\uFF0D]/g, "-").replace(/\uFF0B/g, "+").replace(/[^0-9+\-]/g, "");
+        if (raw !== el.value) {
+          const pos = typeof el.selectionStart === "number" ? el.selectionStart : raw.length;
+          el.value = raw;
+          try { el.setSelectionRange(pos, pos); } catch (e) { /* 무시 */ }
+        }
+        // '-' 또는 '+'만 치고 있거나 빈 칸이면 아직 저장하지 않고 타이핑을 그대로 허용
+        if (raw === "" || raw === "-" || raw === "+") return;
+        if (!/^[+-]?\d+$/.test(raw)) return;
+        const parsed = parseInt(raw, 10);
+        const clamped = clampPdfOffset(parsed);
+        applyPdfOffset(clamped, { force: true });
+        if (clamped !== parsed) el.value = String(clamped);
+      });
+      $("pdfOffsetInput").addEventListener("blur", function () {
+        const el = $("pdfOffsetInput");
+        el.value = String(clampPdfOffset(state.settings.pdfOffset));
+      });
+      $("pdfOffsetInput").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); $("pdfOffsetInput").blur(); }
       });
       $("totalDaysInput").addEventListener("change", function () {
         state.settings.totalDays = clampInt($("totalDaysInput").value, 1, 400, 90);
@@ -4293,8 +4908,29 @@
       activeWords: function () { return getActiveWords().slice(); },
       state: function () { return JSON.parse(JSON.stringify(state)); },
       pickBestExample: function (data) { return pickBestExampleFromEntries(data); },
+      pickBestExampleFromWiktionary: function (data) { return pickBestExampleFromWiktionary(data); },
+      pickBestExampleFromWikitext: function (wt) { return pickBestExampleFromWikitext(wt); },
+      stripExampleHtml: function (raw) { return stripExampleHtml(raw); },
+      fetchEnglishExampleWithSource: function (word) { return fetchEnglishExampleWithSource(word); },
+      fetchEnglishExample: function (word) { return fetchEnglishExample(word); },
       wordExampleText: function (w) { return wordExampleText(w); },
       fillExamples: function () { return fillExamplesForCurrentDay(); },
+      readState: function () {
+        return {
+          playing: bookRead.playing, loading: bookRead.loading, idx: bookRead.idx, total: bookRead.sentences.length,
+          page: bookRead.page, ready: bookRead.ready, charCount: bookRead.charCount, lang: bookRead.lang,
+          sentences: bookRead.sentences.slice(),
+          cardVisible: $("bookReadCard") ? !$("bookReadCard").classList.contains("hidden") : false,
+          btnText: $("bookReadBtn") ? $("bookReadBtn").textContent : "",
+          counter: $("bookReadCounter") ? $("bookReadCounter").textContent : "",
+          sentence: $("bookReadSentence") ? $("bookReadSentence").textContent : "",
+          status: $("bookReadStatus") ? $("bookReadStatus").textContent : "",
+          hint: $("bookReadHint") ? $("bookReadHint").textContent : ""
+        };
+      },
+      buildReadableSentences: function (tc) { return buildReadableSentencesFromTextContent(tc); },
+      splitReadableSentences: function (line) { return splitReadableSentences(line); },
+      detectTtsLang: function (text, fb) { return detectTtsLang(text, fb === undefined ? "en" : fb); },
       isFullTrackAudio: function (name, size) { return isFullTrackAudio(name, size); },
       matchAudio: function (word, globalIndex, dayIndex) {
         const hit = findMatchedAudio(word, globalIndex, dayIndex);
