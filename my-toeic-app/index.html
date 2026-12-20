@@ -3555,17 +3555,27 @@
 
     // v1.10: 발음기호(IPA) 보강 — freedictionaryapi.com(무료·CORS 허용)에서만, 2.5초 제한, 실패 시 빈 값
     async function fetchPronunciationIpa(word) {
+      const r = await fetchPronPosFromFreeDictionary(word);
+      return r.phonetic || "";
+    }
+    // v1.10: 예문이 이미 있어도 빈 품사·발음을 보강할 때 쓰는 freedictionaryapi 조회(응답에서 partOfSpeech·IPA만 추출)
+    async function fetchPronPosFromFreeDictionary(word) {
       const w = String(word == null ? "" : word).trim();
-      if (!w || navigator.onLine === false) return "";
+      if (!w || navigator.onLine === false) return { phonetic: "", pos: "" };
       try {
         const data = await fetchJsonWithTimeout(EXAMPLE_FREE_DICTIONARY_API + encodeURIComponent(w), 2500);
-        if (!data || !Array.isArray(data.entries)) return "";
+        if (!data || !Array.isArray(data.entries) || !data.entries.length) return { phonetic: "", pos: "" };
+        let phonetic = "", pos = "";
         for (let i = 0; i < data.entries.length; i++) {
-          const ipa = pickIpaFromFreeDictionaryEntry(data.entries[i]);
-          if (ipa) return ipa;
+          const e = data.entries[i];
+          if (!e) continue;
+          if (e.language && e.language.code && e.language.code !== "en") continue;
+          if (!phonetic) phonetic = pickIpaFromFreeDictionaryEntry(e);
+          if (!pos && e.partOfSpeech) pos = String(e.partOfSpeech).trim();
+          if (phonetic && pos) break;
         }
-      } catch (e) { /* 무시 */ }
-      return "";
+        return { phonetic: phonetic, pos: pos };
+      } catch (e) { return { phonetic: "", pos: "" }; }
     }
 
     // v1.10: 소스별 조회 결과 { entry: {example, pos} | null, status }
@@ -4094,7 +4104,11 @@
       if (fillingExamples) return;
       const btn = $("fillExamplesBtn");
       const dayWords = getDayWords(state.day);
-      const targets = dayWords.filter(function (w) { return !wordExampleText(w); });
+      // v1.10: 예문이 비어 있는 단어 + 예문은 있지만 품사·발음이 비어 있는 단어까지 보강 대상
+      const targets = dayWords.filter(function (w) {
+        if (!wordExampleText(w)) return true;
+        return !String(w.pos || "").trim() || !String(w.pron || "").trim();
+      });
       if (!dayWords.length) { toast("이 날짜에 배정된 단어가 없어요."); return; }
       if (!targets.length) { toast("이 날짜 단어는 예문이 다 있어요!"); return; }
       // v1.7: 기기에 정답지·교재 PDF가 있으면 오프라인에서도 1~2순위(PDF 안) 예문은 찾을 수 있다
@@ -4105,7 +4119,7 @@
       fillingExamples = true;
       if (btn) btn.disabled = true;
       const total = targets.length;
-      let filled = 0, missing = 0, noKo = 0;
+      let filled = 0, missing = 0, noKo = 0, enriched = 0;
       const sources = { answer: 0, book: 0, dictionaryapi: 0, wiktionary: 0, "wiktionary-parse": 0, freedictionaryapi: 0 };
       try {
         // 1순위: 내 정답지 PDF → 2순위: 내 교재 PDF 문장 인덱스 준비 (메모리 캐시에 있으면 즉시, 없으면 쪽별로 읽어 인덱싱)
@@ -4137,6 +4151,30 @@
         for (let i = 0; i < total; i++) {
           if (btn) btn.textContent = "채우는 중… " + (i + 1) + "/" + total;
           const w = targets[i];
+          if (wordExampleText(w)) {
+            // v1.10: 예문은 그대로 두고 빈 품사·발음만 freedictionaryapi에서 보강(원본 → 변형어)
+            const needPos = !String(w.pos || "").trim();
+            const needPron = !String(w.pron || "").trim();
+            let extra = { phonetic: "", pos: "" };
+            if (needPos || needPron) {
+              const vlist = getWordLookupVariants(w.word);
+              const tryList = (vlist && vlist.length) ? vlist : [String(w.word || "").trim()];
+              for (let vi = 0; vi < tryList.length; vi++) {
+                const r = await fetchPronPosFromFreeDictionary(tryList[vi]);
+                if (!extra.phonetic && r.phonetic) extra.phonetic = r.phonetic;
+                if (!extra.pos && r.pos) extra.pos = r.pos;
+                if ((!needPos || extra.pos) && (!needPron || extra.phonetic)) break;
+              }
+            }
+            let changed = false;
+            const posKo2 = partOfSpeechToKo(extra.pos);
+            if (needPos && posKo2) { w.pos = posKo2; changed = true; }
+            const pronKo2 = extra.phonetic ? ipaToHangul(extra.phonetic) : "";
+            if (needPron && pronKo2) { w.pron = pronKo2; changed = true; }
+            if (changed) enriched++;
+            if (i < total - 1) await delayMs(EXAMPLE_STEP_DELAY_MS);
+            continue;
+          }
           // 1순위 정답지 PDF → 2순위 교재 PDF → 3~6순위 무료 사전 API 체인 (fetchEnglishExampleWithSource)
           const result = await fetchEnglishExampleWithSource(w.word, bookCtx);
           const ex = result && result.example ? result.example : "";
@@ -4149,19 +4187,21 @@
             w.exampleKo = "";
             w.exampleSource = src;
             w.examplePage = ((src === "answer" || src === "book") && result && result.pageNum != null && isFinite(Number(result.pageNum))) ? Math.trunc(Number(result.pageNum)) : null;
-            // v1.10: 사전 응답의 품사(partOfSpeech)를 한글로 자동 저장 (pos가 비어 있을 때만)
-            const posKo = partOfSpeechToKo(result && result.partOfSpeech);
-            if (posKo && !String(w.pos || "").trim()) w.pos = posKo;
-            // v1.10: 사전 응답의 IPA를 한글 발음으로 변환해 저장 (pron이 비어 있을 때만 — 사용자가 넣은 발음은 보존)
-            if (!String(w.pron || "").trim()) {
-              let ipa = String((result && result.phonetic) || "").trim();
-              if (!ipa) {
-                const vlist = getWordLookupVariants(w.word);
-                ipa = await fetchPronunciationIpa((vlist && vlist[0]) || w.word);
-              }
-              const pronKo = ipa ? ipaToHangul(ipa) : "";
-              if (pronKo) w.pron = pronKo;
+            // v1.10: 품사(partOfSpeech) → 한글 품사, IPA → 한글 발음 자동 저장 (이미 값이 있는 필드는 절대 덮어쓰지 않음)
+            const needPos = !String(w.pos || "").trim();
+            const needPron = !String(w.pron || "").trim();
+            let ipa = String((result && result.phonetic) || "").trim();
+            let posEn = String((result && result.partOfSpeech) || "").trim();
+            if ((needPos && !posEn) || (needPron && !ipa)) {
+              const vlist = getWordLookupVariants(w.word);
+              const extra = await fetchPronPosFromFreeDictionary((vlist && vlist[0]) || w.word);
+              if (!ipa) ipa = extra.phonetic || "";
+              if (!posEn) posEn = extra.pos || "";
             }
+            const posKo = partOfSpeechToKo(posEn);
+            if (needPos && posKo) w.pos = posKo;
+            const pronKo = ipa ? ipaToHangul(ipa) : "";
+            if (needPron && pronKo) w.pron = pronKo;
             const ko = await fetchExampleTranslationKo(ex);
             if (ko) w.exampleKo = ko; else noKo++;
             filled++;
@@ -4174,7 +4214,7 @@
         fillingExamples = false;
         if (btn) { btn.disabled = false; btn.textContent = "✨ 예문 채우기"; }
       }
-      if (filled > 0) {
+      if (filled > 0 || enriched > 0) {
         const saved = persistCustomWords();
         renderWordsTab();
         if (!saved && customWords) { /* 저장 실패 토스트는 persistCustomWords에서 표시 */ }
@@ -4183,7 +4223,9 @@
       const bookCount = sources.book;
       const dictCount = sources.dictionaryapi + sources.wiktionary + sources["wiktionary-parse"] + sources.freedictionaryapi;
       if (filled === 0) {
-        toast("사전에서 예문을 찾지 못했어요 (사전 예문 없음 " + missing + "개)", 3600);
+        if (missing > 0) toast("사전에서 예문을 찾지 못했어요 (사전 예문 없음 " + missing + "개)", 3600);
+        else if (enriched > 0) toast("품사·발음 " + enriched + "개를 채웠어요!", 3600);
+        else toast("이 날짜 단어는 예문이 다 있어요!");
       } else if (answerCount > 0 || bookCount > 0) {
         // v1.7: 어디서 채웠는지 한눈에 — 예) 정답지 3개 · 교재 2개 · 사전 3개 채웠어요! (없음 2개)
         const parts = [];
