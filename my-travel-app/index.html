@@ -493,23 +493,42 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   line-height: 1.25;
   min-width: 0;
   white-space: normal;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .mic-btn.mic-ko { background: #2563EB; }
 .mic-btn.mic-local { background: #047857; }
-.mic-grid .mic-btn { min-height: 92px; padding: 12px 6px; border-radius: 18px; gap: 3px; }
-.mic-grid .mic-btn .mic-label { font-size: clamp(14px, 4.1vw, 16.5px); font-weight: 800; line-height: 1.25; }
+/* v3.1: giant START ↔ STOP buttons — readable for older users */
+.mic-grid .mic-btn { min-height: 112px; padding: 12px 6px; border-radius: 18px; gap: 3px; }
+.mic-grid .mic-btn .mic-label { font-size: 19px; font-weight: 800; line-height: 1.22; overflow-wrap: anywhere; }
+.mic-grid .mic-btn .mic-action { font-size: 21px; font-weight: 900; line-height: 1.15; letter-spacing: 0.03em; }
 .mic-grid .mic-btn .mic-sub { font-size: 11.5px; font-weight: 700; color: #FFFFFF; line-height: 1.3; }
+@media (max-width: 340px) {
+  .mic-grid .mic-btn .mic-label { font-size: 18px; }
+}
 .mic-btn.mic-ko.listening, .mic-btn.mic-local.listening {
-  background: #B91C1C;
+  background: #DC2626;
   animation: micPulse 1.15s ease-out infinite;
 }
+.mic-btn.mic-ko.listening .mic-label, .mic-btn.mic-local.listening .mic-label {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.mic-btn.mic-ko.listening .mic-sub, .mic-btn.mic-local.listening .mic-sub {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+/* listening 중 반대쪽 버튼은 살짝 비활성(반투명)으로 구분해 헷갈림 0 */
+.mic-btn:disabled, .mic-btn.dimmed { opacity: .45; cursor: default; }
 @keyframes micPulse {
-  0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, .55); }
-  70% { box-shadow: 0 0 0 12px rgba(185, 28, 28, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .55); }
+  70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mic-btn.mic-ko.listening, .mic-btn.mic-local.listening { animation: none; box-shadow: 0 0 0 3px rgba(185, 28, 28, .45); }
+  .mic-btn.mic-ko.listening, .mic-btn.mic-local.listening { animation: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, .45); }
 }
 .mic-hint { font-size: 12px; color: var(--quiet); margin: 0; }
 .mic-live {
@@ -1850,13 +1869,18 @@ let trModalFlip = false;
 
 let micState = "idle";       // idle | listening | translating
 let micMode = null;          // "ko" | "local"
-let micRec = null;
+let micRec = null;           // active SpeechRecognition instance (null once stopped/retired)
 let micInterim = "";
 let micError = "";
 let micErrorKind = "";       // "" | guide | failure
 let micNotice = "";
-let micSession = 0;
+let micSession = 0;          // generation token — only the latest session's handlers may touch state/UI
+let micStopFn = null;        // active session's synchronous stop handler (never waits for onend)
+let micSafetyTimer = null;   // 12s max-listening fallback timer (iOS Safari)
+let micAbortTimers = [];     // delayed abort() timers for retired instances
 let micAutoSpeak = true;
+const MIC_MAX_LISTEN_MS = 12000;   // safety cap: auto-stop + translate mid-text even if onend never fires
+const MIC_ABORT_DELAY_MS = 250;    // stop() followed by abort() fallback on iOS Safari
 try { micAutoSpeak = localStorage.getItem("my_travel_auto_speak") !== "0"; } catch (_) { micAutoSpeak = true; }
 
 function trTargetLang() { return trTarget || destLang(); }
@@ -1982,14 +2006,43 @@ function updateMicLive(text) {
   const el = document.getElementById("micInterimText");
   if (el) el.textContent = text || "버튼을 다시 누르면 멈춰요.";
 }
+function micClearSafety() {
+  if (micSafetyTimer) { clearTimeout(micSafetyTimer); micSafetyTimer = null; }
+}
+/* Retire a SpeechRecognition instance: detach handlers (so late onend/onresult can never
+   touch the UI), then stop() now + abort() after 250ms as the iOS Safari fallback. */
+function micRetireRec(rec, hardAbort) {
+  if (!rec) return;
+  try { rec.onstart = null; rec.onresult = null; rec.onend = null; rec.onerror = null; } catch (_) {}
+  if (hardAbort) { try { rec.abort(); } catch (_) {} return; }
+  try { rec.stop(); } catch (_) {}
+  const t = setTimeout(() => {
+    micAbortTimers = micAbortTimers.filter(x => x !== t);
+    try { rec.abort(); } catch (_) {}
+  }, MIC_ABORT_DELAY_MS);
+  micAbortTimers.push(t);
+}
 function stopMic() {
-  if (micRec) { try { micRec.stop(); } catch (_) {} }
+  // "■ 멈춤": release UI synchronously right now — never wait for onend (iOS Safari).
+  if (micStopFn) { micStopFn(); return; }
+  micSession++;
+  micClearSafety();
+  micStopFn = null;
+  const rec = micRec;
+  micRec = null;
+  micRetireRec(rec, false);
+  micState = "idle";
+  micMode = null;
+  micInterim = "";
+  if (document.getElementById("tab-phrases")) renderPhrases();
 }
 function cancelMic() {
   micSession++;
+  micClearSafety();
+  micStopFn = null;
   const rec = micRec;
   micRec = null;
-  if (rec) { try { rec.abort(); } catch (_) {} }
+  micRetireRec(rec, true);
   micState = "idle";
   micMode = null;
   micInterim = "";
@@ -2004,14 +2057,19 @@ function addMicTurnFromTranslation(orig, trans, srcLang, dstLang, engine, who) {
 function startMic(mode) {
   if (micState === "translating") return;
   if (micState === "listening" && micMode === mode) { stopMic(); return; }
+  // A new session always cleans up any previous instance first (abort immediately).
+  micClearSafety();
+  micStopFn = null;
+  const session = ++micSession;
   const oldRec = micRec;
   micRec = null;
-  const session = ++micSession;
-  if (oldRec) { try { oldRec.abort(); } catch (_) {} }
+  micRetireRec(oldRec, true);
   micNotice = "";
   micError = "";
   micErrorKind = "";
   micInterim = "";
+  micState = "idle";
+  micMode = null;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec = null;
   if (SR) { try { rec = new SR(); } catch (_) { rec = null; } }
@@ -2032,27 +2090,38 @@ function startMic(mode) {
   let done = false;
   let errored = false;
 
-  const finish = (text) => {
+  // Synchronous end of this listening session — used by "■ 멈춤", 12s safety timeout,
+  // final-result, and onend. Never waits for the browser to deliver onend.
+  const endSession = (rawText) => {
     if (done || errored || session !== micSession) return;
     done = true;
+    micClearSafety();
+    if (micStopFn === stopNow) micStopFn = null;
+    const text = String(rawText || "").trim();
+    const recToRetire = micRec || rec;
     micRec = null;
-    const clean = String(text || "").trim();
-    if (!clean) {
-      micState = "idle";
-      micMode = null;
-      micInterim = "";
+    const trSession = ++micSession;      // token bump: this instance's late events are ignored from now on
+    micRetireRec(recToRetire, false);    // stop() now, abort() after 250ms
+    micState = "idle";
+    micMode = null;
+    micInterim = "";
+    if (!text) {
       micNotice = "음성이 인식되지 않았어요. 버튼을 다시 누르고 또렷하게 말씀해 주세요.";
       renderPhrases();
       return;
     }
-    translateMicTurn(clean, mode, session);
+    translateMicTurn(text, mode, trSession);
+  };
+  const stopNow = () => {
+    if (session !== micSession) return;
+    endSession(finalText || micInterim || "");
   };
 
   rec.onstart = () => {
     if (session !== micSession) return;
     micState = "listening";
     micMode = mode;
-    micInterim = "";
+    // Do not clear micInterim here: text may already have arrived before onstart.
     renderPhrases();
   };
   rec.onresult = (ev) => {
@@ -2069,8 +2138,7 @@ function startMic(mode) {
       finalText = (finalText + " " + fin.trim()).trim();
       micInterim = finalText;
       updateMicLive(micInterim);
-      try { rec.stop(); } catch (_) {}
-      finish(finalText);
+      endSession(finalText);
     } else {
       micInterim = (finalText + " " + interim).trim();
       updateMicLive(micInterim);
@@ -2080,7 +2148,12 @@ function startMic(mode) {
     if (session !== micSession) return;
     errored = true;
     done = true;
+    micClearSafety();
+    if (micStopFn === stopNow) micStopFn = null;
+    micSession++;                        // ignore any late events from this instance
+    const recToRetire = micRec || rec;
     micRec = null;
+    micRetireRec(recToRetire, true);
     const code = (ev && ev.error) || "";
     micState = "idle";
     micMode = null;
@@ -2102,11 +2175,12 @@ function startMic(mode) {
     if (errored) return;
     if (!done) {
       const text = (finalText || micInterim || "").trim();
-      finish(text);
+      endSession(text);
     }
   };
 
   micRec = rec;
+  micStopFn = stopNow;
   micState = "listening";
   micMode = mode;
   micInterim = "";
@@ -2115,14 +2189,27 @@ function startMic(mode) {
     if (session !== micSession) return;
     done = true;
     errored = true;
+    micClearSafety();
+    if (micStopFn === stopNow) micStopFn = null;
+    micSession++;
     micRec = null;
+    micRetireRec(rec, true);
     micState = "idle";
     micMode = null;
     micInterim = "";
     micError = MIC_RESTRICTED_MSG;
     micErrorKind = "guide";
     renderPhrases();
+    return;
   }
+  // iOS Safari safety cap: if onend never arrives, auto-stop and translate mid-text after 12s.
+  micClearSafety();
+  micSafetyTimer = setTimeout(() => {
+    micSafetyTimer = null;
+    if (session !== micSession) return;
+    if (micState !== "listening" || done || errored) return;
+    endSession(finalText || micInterim || "");
+  }, MIC_MAX_LISTEN_MS);
 }
 async function translateMicTurn(text, mode, session) {
   micState = "translating";
@@ -2321,7 +2408,7 @@ function micPanelHTML(targetLang, tMeta) {
         '<span class="mic-dot" aria-hidden="true"></span>' +
         '<div class="mic-live-body">' +
           '<div class="mic-live-label">' + (translating ? "번역 중…" : "듣고 있어요… 말을 마치면 자동으로 번역해요") + "</div>" +
-          '<div class="mic-live-text" id="micInterimText">' + esc(micInterim || (translating ? "번역하고 있어요." : "■ 말하기 끝을 누르면 바로 멈춰요.")) + "</div>" +
+          '<div class="mic-live-text" id="micInterimText">' + esc(micInterim || (translating ? "번역하고 있어요." : "■ 멈춤을 누르면 바로 멈춰요.")) + "</div>" +
         "</div>" +
       "</div>"
     : "";
@@ -2344,13 +2431,17 @@ function micPanelHTML(targetLang, tMeta) {
       '<div class="tr-step-label">① 큰 마이크로 말하기 — 왼쪽 파랑: 나, 오른쪽 초록: 상대방</div>' +
       startGuide +
       '<div class="mic-grid">' +
-        '<button type="button" id="micKoBtn" class="mic-btn mic-ko' + (koListening ? " listening" : "") + '" onclick="startMic(\'ko\')" aria-pressed="' + (koListening ? "true" : "false") + '" aria-label="나 한국어로 말하기">' +
-          '<span class="mic-label">' + (koListening ? "■ 말하기 끝" : "🎤 나 (한국어)") + "</span>" +
-          '<span class="mic-sub">' + (koListening ? "한국어 듣는 중…" : "→ " + esc(langName) + "로 번역") + "</span>" +
+        '<button type="button" id="micKoBtn" class="mic-btn mic-ko' + (koListening ? " listening" : "") + (listening && !koListening ? " dimmed" : "") + '" onclick="startMic(\'ko\')" aria-pressed="' + (koListening ? "true" : "false") + '"' + (listening && !koListening ? " disabled" : "") + ' aria-label="나 한국어로 말하기 — ' + (koListening ? "멈춤" : "시작") + '">' +
+          '<span class="mic-label">' + (koListening ? "■ 멈춤" : "🎤 나 (한국어)") + "</span>" +
+          (koListening
+            ? '<span class="mic-sub">다 말하면 누르세요</span>'
+            : '<span class="mic-action">시작</span><span class="mic-sub">→ ' + esc(langName) + "로 번역</span>") +
         "</button>" +
-        '<button type="button" id="micLocalBtn" class="mic-btn mic-local' + (localListening ? " listening" : "") + '" onclick="startMic(\'local\')" aria-pressed="' + (localListening ? "true" : "false") + '" aria-label="상대방 ' + esc(langName) + '로 말하기">' +
-          '<span class="mic-label">' + (localListening ? "■ 말하기 끝" : "🎤 상대방 (" + esc(langName) + ")") + "</span>" +
-          '<span class="mic-sub">' + (localListening ? esc(langName) + " 듣는 중…" : "→ 한국어로 번역") + "</span>" +
+        '<button type="button" id="micLocalBtn" class="mic-btn mic-local' + (localListening ? " listening" : "") + (listening && !localListening ? " dimmed" : "") + '" onclick="startMic(\'local\')" aria-pressed="' + (localListening ? "true" : "false") + '"' + (listening && !localListening ? " disabled" : "") + ' aria-label="상대방 ' + esc(langName) + '로 말하기 — ' + (localListening ? "멈춤" : "시작") + '">' +
+          '<span class="mic-label">' + (localListening ? "■ 멈춤" : "🎤 상대방 (" + esc(langName) + ")") + "</span>" +
+          (localListening
+            ? '<span class="mic-sub">다 말하면 누르세요</span>'
+            : '<span class="mic-action">시작</span><span class="mic-sub">→ 한국어로 번역</span>') +
         "</button>" +
       "</div>" +
       '<p class="mic-hint">파란 버튼(나)은 한국어로 말하면 ' + esc(langName) + "로, 초록 버튼(상대방)은 " + esc(langName) + "로 말하면 한국어로 바꿔 드려요.</p>" +
