@@ -74,7 +74,7 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
-button, select, input[type="date"], input[type="time"], input[type="text"], input[type="number"], textarea {
+button, select, input[type="date"], input[type="time"], input[type="text"], input[type="number"], input[type="tel"], textarea {
   appearance: none;
   -webkit-appearance: none;
   border: 0;
@@ -1084,6 +1084,34 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
 .install-now-btn { width: 100%; min-height: 54px; font-size: 16.5px; font-weight: 800; border-radius: 16px; }
 .install-guide-btn { width: 100%; }
 .install-guide-card .quiet { margin: 0; }
+
+/* v3.7: 설정 탭 최상단 내 여행자 정보 카드 (localStorage only, 여권번호 원문 입력칸 없음) */
+.traveler-notice { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.traveler-privacy { margin: 0; font-size: 11.5px; line-height: 1.4; }
+.traveler-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  background: #DC2626;
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  box-shadow: 0 6px 16px -8px rgba(220, 38, 38, .8);
+}
+.traveler-call-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.traveler-call-row input { flex: 1 1 150px; min-width: 0; }
+.traveler-call-btn { flex: 0 0 auto; min-height: 44px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.traveler-call-btn[aria-disabled="true"] { opacity: .55; cursor: default; }
+.traveler-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 350px) {
+  .traveler-actions { grid-template-columns: 1fr; }
+  .traveler-call-btn { padding: 0 10px; font-size: 12px; }
+}
 .hidden { display: none !important; }
 </style>
 </head>
@@ -1112,6 +1140,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   <main id="tab-checklist" class="content hidden" role="tabpanel" aria-labelledby="tabChecklistBtn"></main>
   <main id="tab-budget" class="content hidden" role="tabpanel" aria-labelledby="tabBudgetBtn"></main>
   <main id="tab-settings" class="content hidden" role="tabpanel" aria-labelledby="tabSettingsBtn">
+    <section class="card" id="travelerInfoCard" aria-labelledby="travelerInfoTitle"></section>
     <section class="local-search-card" id="localSearchCard" aria-labelledby="localSearchTitle">
       <div class="local-search-head">
         <h2 class="local-search-title" id="localSearchTitle">현지 정보 검색</h2>
@@ -1392,6 +1421,9 @@ function defaultDroneChecklist() {
     ["nofly", "현지 비행 금지구역 확인"],
   ].map(([id, title]) => ({ id, title, checked: false }));
 }
+function defaultTraveler() {
+  return { name_ko: "", name_en: "", passport_expiry: "", emergency_contact: "", memo: "" };
+}
 function defaultState() {
   return {
     settings: {
@@ -1406,6 +1438,7 @@ function defaultState() {
     expenses: [],
     micTurns: [],
     recentTranslations: [],
+    traveler: defaultTraveler(),
     drone: { enabled: false, model: "", weight: "", reg_number: "", memo: "", checklist: defaultDroneChecklist() },
   };
 }
@@ -1464,6 +1497,14 @@ function mergeState(raw) {
     .filter(r => r && r.original && r.translated)
     .slice(0, 10)
     .map(r => ({ original: String(r.original), translated: String(r.translated), engine: String(r.engine || ""), source: String(r.source || "ko"), target: String(r.target || "en"), ts: Number(r.ts) || Date.now() }));
+  const tv = (raw.traveler && typeof raw.traveler === "object") ? raw.traveler : {};
+  const traveler = {
+    name_ko: String(tv.name_ko == null ? "" : tv.name_ko).slice(0, 40),
+    name_en: String(tv.name_en == null ? "" : tv.name_en).slice(0, 60),
+    passport_expiry: parseDate(tv.passport_expiry) ? String(tv.passport_expiry) : "",
+    emergency_contact: String(tv.emergency_contact == null ? "" : tv.emergency_contact).slice(0, 30),
+    memo: String(tv.memo == null ? "" : tv.memo).slice(0, 300),
+  };
   const dr = (raw.drone && typeof raw.drone === "object") ? raw.drone : {};
   const drone = {
     enabled: !!dr.enabled,
@@ -1475,7 +1516,7 @@ function mergeState(raw) {
       ? dr.checklist.filter(c => c && c.id && c.title).map(c => ({ id: String(c.id), title: String(c.title).slice(0, 40), checked: !!c.checked }))
       : defaultDroneChecklist(),
   };
-  return { settings: s, itinerary, checklist, expenses, micTurns, recentTranslations, drone };
+  return { settings: s, itinerary, checklist, expenses, micTurns, recentTranslations, traveler, drone };
 }
 function loadState() {
   try {
@@ -3904,9 +3945,128 @@ window.delExp = function (id) {
 /* =========================================================
    Tab 5 — Settings
    ========================================================= */
+const PASSPORT_MIN_VALID_DAYS = 180;
+function telHref(raw) {
+  const s = String(raw == null ? "" : raw).trim();
+  if (!s) return "";
+  const digits = s.replace(/[^0-9]/g, "").slice(0, 20);
+  if (!digits) return "";
+  return "tel:" + (s.startsWith("+") ? "+" : "") + digits;
+}
+function travelerPassportNeedsWarning() {
+  const tv = (STATE.traveler && typeof STATE.traveler === "object") ? STATE.traveler : defaultTraveler();
+  const expiry = parseDate(tv.passport_expiry);
+  if (!expiry) return false;
+  const start = parseDate(STATE.settings && STATE.settings.start_date) || parseDate(todayStr());
+  if (!start) return false;
+  return dayDiff(start, expiry) < PASSPORT_MIN_VALID_DAYS;
+}
+function updateTravelerPassportWarning() {
+  const el = document.getElementById("travelerPassportWarning");
+  if (el) el.classList.toggle("hidden", !travelerPassportNeedsWarning());
+}
+function syncTravelerCallBtn() {
+  const btn = document.getElementById("travelerCallBtn");
+  if (!btn) return;
+  const tv = (STATE.traveler && typeof STATE.traveler === "object") ? STATE.traveler : defaultTraveler();
+  const href = telHref(tv.emergency_contact);
+  if (href) {
+    btn.setAttribute("href", href);
+    btn.setAttribute("aria-disabled", "false");
+    btn.setAttribute("tabindex", "0");
+  } else {
+    btn.setAttribute("href", "#");
+    btn.setAttribute("aria-disabled", "true");
+    btn.setAttribute("tabindex", "-1");
+  }
+}
+function readTravelerFields() {
+  const val = (id) => {
+    const el = document.getElementById(id);
+    return el && typeof el.value === "string" ? el.value : "";
+  };
+  const expiryRaw = val("travelerPassportExpiry");
+  return {
+    name_ko: val("travelerNameKo").slice(0, 40),
+    name_en: val("travelerNameEn").slice(0, 60),
+    passport_expiry: parseDate(expiryRaw) ? expiryRaw : "",
+    emergency_contact: val("travelerContact").slice(0, 30),
+    memo: val("travelerMemo").slice(0, 300),
+  };
+}
+function syncTravelerFromFields(showToast) {
+  STATE.traveler = readTravelerFields();
+  saveState();
+  updateTravelerPassportWarning();
+  syncTravelerCallBtn();
+  if (showToast) toast("여행자 정보를 저장했어요.");
+}
+function renderTravelerCard() {
+  const host = document.getElementById("travelerInfoCard");
+  if (!host) return;
+  if (!STATE.traveler || typeof STATE.traveler !== "object") STATE.traveler = defaultTraveler();
+  const tv = STATE.traveler;
+  const callHref = telHref(tv.emergency_contact);
+  const warn = travelerPassportNeedsWarning();
+  host.innerHTML =
+    '<h2 class="section-title" id="travelerInfoTitle">내 여행자 정보</h2>' +
+    '<p class="quiet traveler-notice" id="travelerLocalNotice" style="margin:0;">이 정보는 내 휴대폰 안에만 저장되며 다른 사람과 공유되지 않습니다.</p>' +
+    '<div class="grid-2">' +
+      '<div><label class="label" for="travelerNameKo">이름(한글)</label><input type="text" id="travelerNameKo" maxlength="40" placeholder="예: 홍길동" autocomplete="off" enterkeyhint="next" value="' + esc(tv.name_ko) + '"></div>' +
+      '<div><label class="label" for="travelerNameEn">영문 이름(여권 표기)</label><input type="text" id="travelerNameEn" maxlength="60" placeholder="예: HONG GILDONG" autocomplete="off" autocapitalize="characters" enterkeyhint="next" value="' + esc(tv.name_en) + '"></div>' +
+    '</div>' +
+    '<div>' +
+      '<label class="label" for="travelerPassportExpiry">여권 만료일</label>' +
+      '<input type="date" id="travelerPassportExpiry" value="' + esc(tv.passport_expiry) + '">' +
+      '<div class="quiet" style="font-size:11.5px;margin-top:4px;">출발일(없으면 오늘) 기준 6개월(180일) 미만 남으면 빨간 경고가 나타나요.</div>' +
+    '</div>' +
+    '<div class="traveler-warning' + (warn ? '' : ' hidden') + '" id="travelerPassportWarning" role="alert">여권 만료일이 6개월 미만입니다! 출국 전 갱신이 필요해요.</div>' +
+    '<div>' +
+      '<label class="label" for="travelerContact">비상 연락처</label>' +
+      '<div class="traveler-call-row">' +
+        '<input type="tel" id="travelerContact" maxlength="30" placeholder="예: 010-1234-5678" autocomplete="off" inputmode="tel" enterkeyhint="done" value="' + esc(tv.emergency_contact) + '">' +
+        '<a class="link-btn accent traveler-call-btn" id="travelerCallBtn" href="' + (callHref ? esc(callHref) : '#') + '" aria-disabled="' + (callHref ? 'false' : 'true') + '" tabindex="' + (callHref ? '0' : '-1') + '">📞 전화 걸기</a>' +
+      '</div>' +
+      '<div class="quiet" style="font-size:11.5px;margin-top:4px;">가족·지인 등 비상시 연락할 전화번호예요.</div>' +
+    '</div>' +
+    '<div><label class="label" for="travelerMemo">메모</label><textarea id="travelerMemo" maxlength="300" rows="3" placeholder="예: 혈액형 O+, 알레르기 없음, 복용약 없음">' + esc(tv.memo) + '</textarea></div>' +
+    '<p class="quiet traveler-privacy" id="travelerSecurityNotice" style="margin:0;">보안을 위해 여권번호 원문은 저장하지 않습니다.</p>' +
+    '<div class="traveler-actions">' +
+      '<button type="button" class="primary" id="travelerSaveBtn">저장</button>' +
+      '<button type="button" class="danger" id="travelerClearBtn">지우기</button>' +
+    '</div>';
+
+  ["travelerNameKo", "travelerNameEn", "travelerPassportExpiry", "travelerContact", "travelerMemo"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", () => syncTravelerFromFields(false));
+    el.addEventListener("change", () => syncTravelerFromFields(true));
+  });
+  document.getElementById("travelerSaveBtn")?.addEventListener("click", () => {
+    syncTravelerFromFields(true);
+    try { document.getElementById("travelerSaveBtn")?.focus({ preventScroll: true }); } catch (_) {}
+  });
+  document.getElementById("travelerClearBtn")?.addEventListener("click", () => {
+    STATE.traveler = defaultTraveler();
+    saveState();
+    renderTravelerCard();
+    toast("여행자 정보를 지웠어요.");
+  });
+  document.getElementById("travelerCallBtn")?.addEventListener("click", (e) => {
+    syncTravelerFromFields(false);
+    const href = telHref(STATE.traveler.emergency_contact);
+    if (!href) {
+      e.preventDefault();
+      toast("비상 연락처를 먼저 입력해 주세요.");
+    } else {
+      e.currentTarget.setAttribute("href", href);
+    }
+  });
+}
 function renderSettings() {
   const host = document.getElementById("settingsDynamic");
   if (!host) return;
+  renderTravelerCard();
   renderLocalSearch();
   const s = STATE.settings;
   const curCountry = cleanCustomName(s.dest_country, 20);
