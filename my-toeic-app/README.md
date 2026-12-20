@@ -6,6 +6,7 @@
 - 배포 주소: `https://sajo2210-star.github.io/my-toeic-app/`
 - 로그인·회원가입·광고·분석 도구 없음
 - 서버 없이 브라우저 혼자서 동작 (HTTPS에서 홈 화면 앱으로 설치 가능)
+- **손가락으로 앱 크기가 바뀌지 않게 고정 (v1.6)**: `viewport`를 `maximum-scale=1, user-scalable=no, viewport-fit=cover`로 고정하고, `html, body`에 `touch-action: pan-y; overflow-x: hidden; overscroll-behavior-x: none;`을 적용해 세로 스크롤만 허용합니다(고정 탭 바가 함께 움직이지 않도록 `body`에는 `overflow-x: clip`을 덮어씌웁니다). 입력 요소(`input, select, textarea`) 글자는 16px 이상으로 맞춰 iOS Safari의 입력칸 포커스 자동 확대를 막고, `gesturestart` 이벤트를 취소해 두 손가락 핀치 줌으로 화면 크기가 바뀌지 않게 합니다.
 
 ## 5개 탭
 
@@ -27,7 +28,7 @@
   - 세대 토큰(`playSeq`)과 `clearTimeout`으로 **중지·날짜 변경·탭 전환 시 대기 타이머를 즉시 취소**합니다.
   - **음성 재생 우선순위**: ① 사용자가 올린 매칭 MP3 Blob URL(합본·장시간 트랙을 제외한 개별 단어 파일만 — 영문 단어명 정확 일치 또는 순수 숫자 파일명) → ② 없으면 무료 Google TTS(`<audio>`, `referrer="no-referrer"`) → ③ 브라우저 `speechSynthesis` 폴백.
 - 날짜(`Day 1 ~ 목표일수`, 기본 90) 이동, 하루 단어 카드(기본 10개), 카드별 `▶` 듣기·`☆` 별표·`뜻 가리기` 토글.
-- **✨ 예문 채우기 버튼 (v1.4)**: 지금 고른 날짜의 단어 중 **예문이 비어 있는 단어만** 무료 영어 사전 API(`api.dictionaryapi.dev`)로 영어 예문을 찾고, Google 번역(`translate.googleapis.com`)으로 한글 해석을 붙여 단어장(`localStorage`)에 영구 저장합니다. 버튼에 진행 상태(`채우는 중… 3/10`)가 표시되고, 채운 예문은 `▷ 오늘 단어 듣기`와 자막 카드에 바로 나옵니다.
+- **✨ 예문 채우기 버튼 (v1.4 → v1.6)**: 지금 고른 날짜의 단어 중 **예문이 비어 있는 단어만** 먼저 내 기기에 올린 **교재 PDF**에서 실제로 쓰인 문장을 찾고, 없으면 무료 영어 사전 API(`api.dictionaryapi.dev` → Wiktionary)로 영어 예문을 찾고, Google 번역(`translate.googleapis.com`)으로 한글 해석을 붙여 단어장(`localStorage`)에 영구 저장합니다. 버튼에 진행 상태(`교재 PDF 읽는 중… 12/80쪽` · `채우는 중… 3/10`)가 표시되고, 채운 예문은 `▷ 오늘 단어 듣기`와 자막 카드에 바로 나옵니다.
 - **하단 전체 MP3 플레이어**: 올린 모든 합본·회차 MP3(예: `RC_VOCA-TEST_01.mp3` ~ `RC_VOCA-TEST_10.mp3`)를 골라 바로 재생합니다. 개별 단어 매칭에서 제외된 합본이라도 여기에는 그대로 표시됩니다.
 
 ### 4. 교재 보기
@@ -73,20 +74,24 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 - JSON은 `[{"word":"...","meaning":"...","example":"...","exampleKo":"..."}]` 형식(또는 `{"words":[...]}`)을 지원합니다.
 - 설정 탭의 **양식 예시** 버튼으로 예시 CSV를 내려받을 수 있습니다.
 
-## 예문 자동 채우기 (v1.4 → v1.5 — `✨ 예문 채우기` 버튼, 다중 무료 예문 소스 체인)
+## 예문 자동 채우기 (v1.4 → v1.6 — `✨ 예문 채우기` 버튼, 내 교재 PDF 1순위 + 다중 무료 예문 소스 체인)
 
-단어장 PDF에서 추출한 단어는 `영어 단어 + 한글 뜻`만 있고 예문이 없습니다. `오늘 단어` 탭 컨트롤 바의 **`✨ 예문 채우기`** 버튼을 누르면 지금 고른 날짜의 단어 중 예문(`example`)이 비어 있는 단어만 골라 자동으로 채웁니다. 모든 조회는 브라우저 안에서만 일어나고, 우리 서버나 다른 저장소로 단어장이 전송되지 않습니다.
+단어장 PDF에서 추출한 단어는 `영어 단어 + 한글 뜻`만 있고 예문이 없습니다. `오늘 단어` 탭 컨트롤 바의 **`✨ 예문 채우기`** 버튼을 누르면 지금 고른 날짜의 단어 중 예문(`example`)이 비어 있는 단어만 골라 자동으로 채웁니다. 모든 조회는 브라우저 안에서만 일어나고, 우리 서버나 다른 저장소로 단어장·교재가 전송되지 않습니다.
 
-- **영어 예문 — 다중 무료 예문 소스 체인 (v1.5)**: 한 소스가 막혀도 다음 무료 소스로 자동으로 넘어가 예문 적중률을 높입니다. 모든 후보는 줄바꿈·특수 공백·제어문자·HTML 태그를 정리한 뒤, **15~120자이면서 대문자로 시작해 `.` `!` `?`로 끝나는 깔끔한 문장**(세미콜론·슬래시 없음)을 우선하고, 그중 가장 짧은 것 하나를 고릅니다.
-  1. **1순위 — dictionaryapi.dev**: `https://api.dictionaryapi.dev/api/v2/entries/en/{단어}` 응답의 모든 `meanings[].definitions[].example`.
-  2. **2순위 — Wiktionary REST**: 1순위가 실패했거나 예문이 없으면 `https://en.wiktionary.org/api/rest_v1/page/definition/{단어}`(CORS 허용)의 `en[].definitions[].parsedExamples[].example`·`examples[]`를 읽습니다. `<b>`·`<a>`·`<span>` 같은 HTML 태그를 지우고(`DOMParser` `text/html`, `<br>`은 공백) 같은 예문 필터를 적용해 숙어(`took place`)·파생어·전문용어 예문도 찾습니다.
-  3. **3순위 — Wiktionary action=parse (2순위가 막혔을 때)**: 2순위 요청이 404(없는 단어)가 아닌 네트워크·CORS·서버 오류로 실패하면 `https://en.wiktionary.org/w/api.php?action=parse&prop=wikitext&format=json&origin=*&page={단어}`의 영어 섹션 예문 줄(`#:` `#*`)에서 `{{ux|en|…}}`·`{{coi|en|…}}` 예문을 뽑아 같은 필터로 고릅니다. 2순위가 200으로 응답했는데 예문이 없는 단어는 같은 위키낱말사전 데이터라 3순위를 건너뜁니다.
-  - **Tatoeba는 넣지 않았습니다**: `https://tatoeba.org/en/api_v0/search?...`는 2026-12-21 브라우저에서 실제 호출해 보니 CORS로 막혀(`fetch` 실패) 1·2·3순위만 깔끔하게 유지합니다.
-  - **소스별 타임아웃**: 1순위 5초, 2·3순위 4.5초(`AbortController`), 타임아웃·오류·예문 없음이면 조용히 다음 순위로 넘어갑니다.
+- **1순위 — 내 교재 PDF (v1.6, 100% 기기 안)**: `IndexedDB`에 올려 둔 교재 PDF가 있으면 `pdf.js`로 각 쪽 텍스트를 읽어 문장 목록 `{ text, pageNum }`으로 인덱싱해 두고(파일명+용량 기준 메모리 캐시로 두 번째부터 즉시 검색, 문장 1500개 이하 교재는 `localStorage` 경량 캐시 `my_toeic_book_index_v1`도 사용), 단어가 실제로 쓰인 문장을 **가장 먼저** 찾습니다. 큰 PDF도 멈추지 않도록 5쪽마다 UI에 양보하고 버튼에 `교재 PDF 읽는 중… 12/80쪽`을 표시합니다. 스캔 이미지 PDF처럼 추출 문장이 0건이면 조용히 2순위 무료 사전 체인으로 넘어갑니다.
+  - **매칭 규칙**: 단어경계 `\b` 정규식으로 `aim`이 `claim`에 오탐지되지 않게 하고, 단일 영단어는 기본 굴절형(`-s`, `-es`, `-ed`, `-ing`, `y→ies/ied`, 짧은 CVC 단어 자음 중복)을 허용합니다. 숙어·다단어(예: `put off`)는 단어 사이 공백을 유연하게(`\s+`) 매칭하고 `puts off`·`putting off` 같은 간단한 활용형도 찾습니다.
+  - **좋은 예문 점수**: 20~140자의 `.` `!` `?`로 끝나는 온전한 영문 평서문을 우선하고, 문제 보기 줄(`(A)(B)(C)(D)`)이나 빈칸 `___`가 많은 줄, 한글 설명 줄, 전부 대문자인 제목 줄, 기호 잡음은 감점하거나 제외합니다. 같은 문장이 여러 단어에 겹치지 않도록 이미 쓴 문장은 후순위로 미룹니다.
+  - **출처 배지**: 교재 PDF에서 뽑은 예문은 단어 카드 예문 옆에 작은 **`교재 N쪽`** 배지를 붙이고(책 인쇄 쪽수 보정값 반영), `exampleSource`·`examplePage`를 단어장(`localStorage`)에 영구 저장합니다.
+- **2~4순위 — 다중 무료 예문 소스 체인 (v1.5)**: 교재 PDF에 없거나 스캔본이면 한 소스가 막혀도 다음 무료 소스로 자동으로 넘어가 예문 적중률을 높입니다. 모든 후보는 줄바꿈·특수 공백·제어문자·HTML 태그를 정리한 뒤, **15~120자이면서 대문자로 시작해 `.` `!` `?`로 끝나는 깔끔한 문장**(세미콜론·슬래시 없음)을 우선하고, 그중 가장 짧은 것 하나를 고릅니다.
+  1. **2순위 — dictionaryapi.dev**: `https://api.dictionaryapi.dev/api/v2/entries/en/{단어}` 응답의 모든 `meanings[].definitions[].example`.
+  2. **3순위 — Wiktionary REST**: 2순위가 실패했거나 예문이 없으면 `https://en.wiktionary.org/api/rest_v1/page/definition/{단어}`(CORS 허용)의 `en[].definitions[].parsedExamples[].example`·`examples[]`를 읽습니다. `<b>`·`<a>`·`<span>` 같은 HTML 태그를 지우고(`DOMParser` `text/html`, `<br>`은 공백) 같은 예문 필터를 적용해 숙어(`took place`)·파생어·전문용어 예문도 찾습니다.
+  3. **4순위 — Wiktionary action=parse (3순위가 막혔을 때)**: 3순위 요청이 404(없는 단어)가 아닌 네트워크·CORS·서버 오류로 실패하면 `https://en.wiktionary.org/w/api.php?action=parse&prop=wikitext&format=json&origin=*&page={단어}`의 영어 섹션 예문 줄(`#:` `#*`)에서 `{{ux|en|…}}`·`{{coi|en|…}}` 예문을 뽑아 같은 필터로 고릅니다. 3순위가 200으로 응답했는데 예문이 없는 단어는 같은 위키낱말사전 데이터라 4순위를 건너뜁니다.
+  - **Tatoeba는 넣지 않았습니다**: `https://tatoeba.org/en/api_v0/search?...`는 2026-12-21 브라우저에서 실제 호출해 보니 CORS로 막혀(`fetch` 실패) 2·3·4순위만 깔끔하게 유지합니다.
+  - **소스별 타임아웃**: 2순위 5초, 3·4순위 4.5초(`AbortController`), 타임아웃·오류·예문 없음이면 조용히 다음 순위로 넘어갑니다.
 - **없으면 비워 둡니다**: 모든 소스에 마땅한 예문이 없으면(없는 단어 포함) 억지로 다른 문장을 넣지 않고 `사전 예문 없음`으로 셉니다.
-- **한글 해석**: 영어 예문을 찾으면 `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q={예문}`으로 자동 번역해 `exampleKo`에 저장합니다. 번역이 실패하면 영어 예문만 저장합니다.
-- **속도·안정성**: 단어 1개당 소스별 제한 시간(1순위 5초, 2·3순위 4.5초, 초과 시 `AbortController`로 중단), 단어 사이 150ms 간격으로 **순서대로** 호출합니다. 채우는 동안 버튼은 `채우는 중… 3/10`으로 바뀌고 다시 누를 수 없습니다(`disabled`). 체인의 모든 조회는 브라우저 안에서만 일어납니다.
-- **완료 안내**: 예) `예문 7개 채웠어요! (사전 예문 없음 3개)` 토스트 뒤 즉시 카드 목록을 다시 그리고 `localStorage`에 저장해, 앱을 닫았다 열거나 새로고침해도 그대로 유지됩니다. 이 날짜 단어에 예문이 이미 다 있으면 `이 날짜 단어는 예문이 다 있어요!`라고 알려 줍니다.
+- **한글 해석**: 영어 예문을 찾으면(교재 PDF 예문 포함) `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q={예문}`으로 자동 번역해 `exampleKo`에 저장합니다. 번역이 실패하면 영어 예문만 저장합니다.
+- **속도·안정성**: 단어 1개당 소스별 제한 시간(2순위 5초, 3·4순위 4.5초, 초과 시 `AbortController`로 중단), 단어 사이 150ms 간격으로 **순서대로** 호출합니다. 채우는 동안 버튼은 `채우는 중… 3/10`으로 바뀌고 다시 누를 수 없습니다(`disabled`). 체인의 모든 조회는 브라우저 안에서만 일어납니다.
+- **완료 안내**: 교재 PDF에서 채우면 예) `교재 5개 · 사전 3개 채웠어요! (없음 2개)`처럼 어디서 채웠는지 한눈에 보여 주고, 교재 기여가 없으면 예) `예문 7개 채웠어요! (사전 예문 없음 3개)` 토스트를 띄운 뒤 즉시 카드 목록을 다시 그리고 `localStorage`에 저장해, 앱을 닫았다 열거나 새로고침해도 그대로 유지됩니다. 이 날짜 단어에 예문이 이미 다 있으면 `이 날짜 단어는 예문이 다 있어요!`라고 알려 줍니다.
 - 채워진 예문은 기존 `▷ 오늘 단어 듣기` 순차 재생(단어 → 간격 → 뜻 → 간격 → 예문 → 예문 해석)과 자막 카드(`#nowPlayingBanner`)에 그대로 쓰입니다.
 - 외부 조회 실패는 서비스 워커가 가로채지 않고 네트워크로만 보내며(캐시 안 함), 실패한 단어는 조용히 `사전 예문 없음`으로 남습니다.
 
@@ -124,8 +129,8 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 - 외부 요청은 다음 세 가지뿐입니다.
   - 음성 듣기: `translate.google.com/translate_tts` (Google TTS) — 읽을 단어·뜻·예문 텍스트(그리고 `교재 보기`의 `▷ 이 쪽 읽어주기`에서 읽는 현재 쪽 문장)만 전송(Referer 헤더 없이 요청)
   - PDF 보기 도구: `cdnjs.cloudflare.com`의 `pdf.js` — 정적 스크립트만 내려받음(파일 내용은 전송되지 않음)
-  - 예문 자동 채우기(사용자가 `✨ 예문 채우기` 버튼을 눌렀을 때만): `api.dictionaryapi.dev` → `en.wiktionary.org`(REST definition, 실패 시 action=parse) 순서로 **단어 철자만** 조회하고, `translate.googleapis.com`으로 찾은 영어 예문 문장만 번역을 요청합니다. 단어장 전체나 다른 자료는 전송되지 않으며, 결과는 이 기기의 `localStorage`에만 저장됩니다.
-- 인터넷이 없어도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다(서비스 워커 오프라인 앱 셸 캐시 `my-toeic-app-v6`). 다만 처음 쓰는 기기에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, Google TTS 대신 브라우저 음성으로 읽습니다.
+  - 예문 자동 채우기(사용자가 `✨ 예문 채우기` 버튼을 눌렀을 때만): **1순위 내 교재 PDF 검색은 기기 안에서만** 일어나고(외부 전송 없음), 교재에 없는 단어만 `api.dictionaryapi.dev` → `en.wiktionary.org`(REST definition, 실패 시 action=parse) 순서로 **단어 철자만** 조회하며, `translate.googleapis.com`으로 찾은 영어 예문 문장만 번역을 요청합니다. 단어장 전체나 교재 내용은 전송되지 않으며, 결과는 이 기기의 `localStorage`에만 저장됩니다.
+- 인터넷이 없어도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다(서비스 워커 오프라인 앱 셸 캐시 `my-toeic-app-v7`). 다만 처음 쓰는 기기에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, Google TTS 대신 브라우저 음성으로 읽습니다.
 - 앱 코드에는 교재·정답지·원어민 MP3·기출 단어 데이터가 전혀 들어 있지 않습니다. 샘플 20단어는 직접 새로 쓴 일반 영어 단어와 짧은 예문입니다.
 
 ## 파일 구성
@@ -134,5 +139,5 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v6`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v7`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
