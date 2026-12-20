@@ -612,6 +612,26 @@
       font-size: 12.5px;
       background-position: calc(100% - 15px) 17px, calc(100% - 10px) 17px;
     }
+    .fill-ex-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 40px;
+      padding: 0 13px;
+      border: none;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: transform 120ms ease-out;
+    }
+    .fill-ex-btn:active { transform: scale(0.97); }
+    .fill-ex-btn:disabled { opacity: 0.62; cursor: default; }
     .play-all-btn {
       display: inline-flex;
       align-items: center;
@@ -1193,6 +1213,7 @@
               <option value="1.5">1.5초</option>
             </select>
           </label>
+          <button type="button" id="fillExamplesBtn" class="fill-ex-btn" title="이 날짜의 빈 예문을 무료 사전·번역으로 채워요">✨ 예문 채우기</button>
           <button type="button" id="playDayWordsBtn" class="play-all-btn" aria-pressed="false">▷ 오늘 단어 듣기</button>
         </div>
       </div>
@@ -1774,8 +1795,8 @@
         out.push({
           word: word.slice(0, 120),
           meaning: meaning.slice(0, 300),
-          example: String(o.example == null ? "" : o.example).trim().slice(0, 500),
-          exampleKo: String(o.exampleKo == null ? "" : o.exampleKo).trim().slice(0, 500)
+          example: String(o.example != null ? o.example : (o.ex != null ? o.ex : "")).trim().slice(0, 500),
+          exampleKo: String(o.exampleKo != null ? o.exampleKo : (o.example_ko != null ? o.example_ko : "")).trim().slice(0, 500)
         });
         if (out.length >= 20000) break;
       }
@@ -2220,6 +2241,7 @@
             "</article>";
         }).join("");
       }
+      updateFillExamplesBtn();
       renderAudioPlayer();
     }
     function setBannerIdle(reset) {
@@ -2248,6 +2270,187 @@
       $("npMeta").textContent = step === "word" ? "지금 재생 중 · 영어 단어" : (step === "meaning" ? "지금 재생 중 · 한국어 뜻" : "지금 재생 중 · 예문");
       const cls = step === "word" ? "word-playing" : (step === "meaning" ? "ko-playing" : "ex-playing");
       banner.classList.add(cls, "playing");
+    }
+
+    /* ===== v1.4: 예문 자동 채우기 (무료 사전 API + Google 번역, 전부 브라우저 안에서) ===== */
+    const EXAMPLE_API = "https://api.dictionaryapi.dev/api/v2/entries/en/";
+    const EXAMPLE_TRANSLATE_API = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=";
+    const EXAMPLE_TIMEOUT_MS = 5000;
+    const EXAMPLE_STEP_DELAY_MS = 150;
+    let fillingExamples = false;
+
+    function fetchJsonWithTimeout(url, ms) {
+      return new Promise(function (resolve, reject) {
+        let settled = false;
+        const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        const timer = setTimeout(function () {
+          try { if (ctrl) ctrl.abort(); } catch (e) { /* 무시 */ }
+          if (!settled) { settled = true; reject(new Error("timeout")); }
+        }, ms || EXAMPLE_TIMEOUT_MS);
+        fetch(url, { method: "GET", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+          .then(function (res) {
+            if (!res || !res.ok) throw new Error("http " + (res ? res.status : 0));
+            return res.json();
+          })
+          .then(function (json) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(json);
+          })
+          .catch(function (err) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(err);
+          });
+      });
+    }
+
+    function delayMs(ms) {
+      return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    function cleanEnglishExample(raw) {
+      let s = String(raw == null ? "" : raw)
+        .replace(/[\u00A0\u2000-\u200B\u202F\u3000]/g, " ")
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      s = s.replace(/^["'\u2018\u2019\u201C\u201D\s]+|[\"'\u2018\u2019\u201C\u201D\s]+$/g, "");
+      return s;
+    }
+
+    // 사전 응답에서 가장 깔끔하고 짧은 예문 하나를 고른다. 마음에 드는 예문이 없으면 "" (억지로 넣지 않음)
+    function pickBestExampleFromEntries(data) {
+      if (!Array.isArray(data)) return "";
+      const seen = {};
+      const cands = [];
+      for (let i = 0; i < data.length; i++) {
+        const entry = data[i];
+        if (!entry || !Array.isArray(entry.meanings)) continue;
+        for (let j = 0; j < entry.meanings.length; j++) {
+          const mean = entry.meanings[j];
+          if (!mean || !Array.isArray(mean.definitions)) continue;
+          for (let k = 0; k < mean.definitions.length; k++) {
+            const def = mean.definitions[k];
+            if (!def || typeof def.example !== "string") continue;
+            const s = cleanEnglishExample(def.example);
+            if (!s) continue;
+            const key = s.toLowerCase();
+            if (seen[key]) continue;
+            seen[key] = true;
+            if (s.length < 15 || s.length > 120) continue;
+            if (!/[A-Za-z]/.test(s)) continue;
+            cands.push(s);
+          }
+        }
+      }
+      if (!cands.length) return "";
+      // ① 대문자로 시작하고 마침표 같은 문장 부호로 끝나는 온전한 문장, 세미콜론·슬래시 없는 것 우선
+      const clean = cands.filter(function (s) {
+        return /^["'A-Z0-9]/.test(s) && /[.!?]["']?$/.test(s) && !/[;\/|]/.test(s);
+      });
+      const pool = clean.length ? clean : cands;
+      pool.sort(function (a, b) { return a.length - b.length; });
+      return pool[0];
+    }
+
+    async function fetchEnglishExample(word) {
+      const w = String(word == null ? "" : word).trim();
+      if (!w) return "";
+      try {
+        const data = await fetchJsonWithTimeout(EXAMPLE_API + encodeURIComponent(w), EXAMPLE_TIMEOUT_MS);
+        return pickBestExampleFromEntries(data);
+      } catch (e) {
+        return "";
+      }
+    }
+
+    async function fetchExampleTranslationKo(example) {
+      const t = String(example == null ? "" : example).trim();
+      if (!t) return "";
+      try {
+        const data = await fetchJsonWithTimeout(EXAMPLE_TRANSLATE_API + encodeURIComponent(t), EXAMPLE_TIMEOUT_MS);
+        if (!Array.isArray(data) || !Array.isArray(data[0])) return "";
+        const out = data[0].map(function (seg) { return (seg && seg[0]) ? String(seg[0]) : ""; }).join("").replace(/\s+/g, " ").trim();
+        return out.slice(0, 500);
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function wordExampleText(w) {
+      if (!w) return "";
+      const a = (w.example == null ? "" : String(w.example)).trim();
+      if (a) return a;
+      return (w.ex == null ? "" : String(w.ex)).trim();
+    }
+
+    function updateFillExamplesBtn() {
+      const btn = $("fillExamplesBtn");
+      if (!btn) return;
+      btn.disabled = !!fillingExamples;
+      if (!fillingExamples) btn.textContent = "✨ 예문 채우기";
+    }
+
+    function persistCustomWords() {
+      if (!customWords || !Array.isArray(customWords.words)) return false;
+      try {
+        localStorage.setItem(LS_WORDS, JSON.stringify(customWords));
+        return true;
+      } catch (e) {
+        toast("단어장이 너무 커서 저장하지 못했어요. 단어 수를 줄여 주세요.");
+        return false;
+      }
+    }
+
+    async function fillExamplesForCurrentDay() {
+      if (fillingExamples) return;
+      const btn = $("fillExamplesBtn");
+      const dayWords = getDayWords(state.day);
+      const targets = dayWords.filter(function (w) { return !wordExampleText(w); });
+      if (!dayWords.length) { toast("이 날짜에 배정된 단어가 없어요."); return; }
+      if (!targets.length) { toast("이 날짜 단어는 예문이 다 있어요!"); return; }
+      if (navigator.onLine === false) { toast("인터넷에 연결되어 있지 않아 예문을 채울 수 없어요."); return; }
+
+      fillingExamples = true;
+      if (btn) btn.disabled = true;
+      const total = targets.length;
+      let filled = 0, missing = 0, noKo = 0;
+      try {
+        for (let i = 0; i < total; i++) {
+          if (btn) btn.textContent = "채우는 중… " + (i + 1) + "/" + total;
+          const w = targets[i];
+          const ex = await fetchEnglishExample(w.word);
+          if (ex) {
+            w.example = ex;
+            w.exampleKo = "";
+            const ko = await fetchExampleTranslationKo(ex);
+            if (ko) w.exampleKo = ko; else noKo++;
+            filled++;
+          } else {
+            missing++;
+          }
+          if (i < total - 1) await delayMs(EXAMPLE_STEP_DELAY_MS);
+        }
+      } finally {
+        fillingExamples = false;
+        if (btn) { btn.disabled = false; btn.textContent = "✨ 예문 채우기"; }
+      }
+      if (filled > 0) {
+        const saved = persistCustomWords();
+        renderWordsTab();
+        if (!saved && customWords) { /* 저장 실패 토스트는 persistCustomWords에서 표시 */ }
+      }
+      if (filled === 0) {
+        toast("사전에서 예문을 찾지 못했어요 (사전 예문 없음 " + missing + "개)", 3600);
+      } else {
+        let msg = "예문 " + filled + "개 채웠어요!";
+        if (missing > 0) msg += " (사전 예문 없음 " + missing + "개)";
+        if (noKo > 0) msg += " (한글 해석 " + noKo + "개는 못 구했어요)";
+        toast(msg, 3600);
+      }
     }
 
     /* ===== 오디오 매칭 / 재생 ===== */
@@ -2892,7 +3095,7 @@
         return {
           word: String(o.word != null ? o.word : (o["단어"] != null ? o["단어"] : (o.english != null ? o.english : (o.en != null ? o.en : "")))),
           meaning: String(o.meaning != null ? o.meaning : (o["뜻"] != null ? o["뜻"] : (o.mean != null ? o.mean : (o.ko != null ? o.ko : "")))),
-          example: String(o.example != null ? o.example : (o["예문"] != null ? o["예문"] : "")),
+          example: String(o.example != null ? o.example : (o.ex != null ? o.ex : (o["예문"] != null ? o["예문"] : ""))),
           exampleKo: String(o.exampleKo != null ? o.exampleKo : (o.example_ko != null ? o.example_ko : (o["예문해석"] != null ? o["예문해석"] : (o.exampleTranslation != null ? o.exampleTranslation : ""))))
         };
       }).filter(Boolean);
@@ -3691,6 +3894,9 @@
         unlockAudio();
         playDayWords();
       });
+      $("fillExamplesBtn").addEventListener("click", function () {
+        fillExamplesForCurrentDay();
+      });
       $("hideMeaningBtn").addEventListener("click", function () {
         state.settings.hideMeaning = !state.settings.hideMeaning;
         saveState();
@@ -4086,6 +4292,9 @@
       },
       activeWords: function () { return getActiveWords().slice(); },
       state: function () { return JSON.parse(JSON.stringify(state)); },
+      pickBestExample: function (data) { return pickBestExampleFromEntries(data); },
+      wordExampleText: function (w) { return wordExampleText(w); },
+      fillExamples: function () { return fillExamplesForCurrentDay(); },
       isFullTrackAudio: function (name, size) { return isFullTrackAudio(name, size); },
       matchAudio: function (word, globalIndex, dayIndex) {
         const hit = findMatchedAudio(word, globalIndex, dayIndex);

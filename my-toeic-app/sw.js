@@ -1,5 +1,5 @@
-/* 오프라인 앱 셸 서비스 워커 — 같은 출처만 캐시(네트워크 우선), 외부 CDN·TTS 요청은 가로채지 않음 */
-const CACHE_NAME = "my-toeic-app-v4";
+/* 오프라인 앱 셸 서비스 워커 — 같은 출처만 캐시(네트워크 우선), 외부 CDN·TTS·사전/번역 API 요청은 가로채지 않음 */
+const CACHE_NAME = "my-toeic-app-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // 외부(CDN pdf.js, Google TTS) 요청은 캐시하지 않고 그대로 통과
+  // 외부(CDN pdf.js, Google TTS, 예문 사전·Google 번역) 요청은 캐시하지 않고 그대로 통과
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
