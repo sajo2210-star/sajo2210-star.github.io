@@ -1,0 +1,2955 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>나만의 해외여행 · 실시간 통역</title>
+<meta name="description" content="해외여행 일정·실시간 통역·준비물 체크리스트·가계부를 한 곳에서 관리하는 무료 여행 PWA. 모든 데이터는 이 기기에만 저장됩니다.">
+<meta name="theme-color" content="#2563EB">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="해외여행">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<style>
+:root {
+  --ground: #F8FAFC;
+  --card: #FFFFFF;
+  --fill: #F1F3F6;
+  --text: #111214;
+  --quiet: #646A73;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --accent: #2563EB;
+  --accent-ink: #1D4ED8;
+  --accent-soft: rgb(37 99 235 / .11);
+  --ok: #15803D;
+  --ok-soft: rgb(21 128 61 / .12);
+  --warn: #B45309;
+  --warn-soft: rgb(180 83 9 / .12);
+  --danger: #B91C1C;
+  --danger-soft: rgb(185 28 28 / .11);
+  --shadow: 0 8px 28px rgb(0 0 0 / .14);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .08);
+    --text: #F4F5F7;
+    --quiet: #B2B7C2;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --accent: #60A5FA;
+    --accent-ink: #60A5FA;
+    --accent-soft: rgb(96 165 250 / .16);
+    --ok: #4ADE80;
+    --ok-soft: rgb(74 222 128 / .15);
+    --warn: #FBBF24;
+    --warn-soft: rgb(251 191 36 / .16);
+    --danger: #F87171;
+    --danger-soft: rgb(248 113 113 / .16);
+    --shadow: 0 10px 34px rgb(0 0 0 / .45);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html, body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button, select, input[type="date"], input[type="time"], input[type="text"], input[type="number"], textarea {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  outline: 0;
+}
+button {
+  cursor: pointer;
+  background: var(--fill);
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  text-align: center;
+}
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--key); color: var(--on-key); font-weight: 700; }
+button.accent { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+button.danger { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+button.ghost { background: transparent; color: var(--quiet); padding: 0 10px; }
+input, select, textarea {
+  background: var(--fill);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  width: 100%;
+  min-width: 0;
+}
+textarea { padding: 10px 12px; resize: vertical; min-height: 84px; }
+input[type="date"], input[type="time"] { display: block; min-width: 0; }
+input[readonly] { color: var(--quiet); }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
+.icon-btn { width: 44px; min-width: 44px; padding: 0; border-radius: 999px; font-size: 16px; flex: 0 0 auto; }
+
+.wrap {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0 0 calc(36px + env(safe-area-inset-bottom));
+}
+
+/* 5-tab bar — sticky at the very top of the screen while scrolling */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--ground);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: calc(10px + env(safe-area-inset-top)) 10px 8px;
+  box-shadow: 0 8px 14px -10px rgb(0 0 0 / .22);
+}
+.tab {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 2px;
+  border-radius: 999px;
+  font-size: clamp(10.5px, 3.1vw, 13px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  background: var(--card);
+  color: var(--quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab.active { background: var(--key); color: var(--on-key); }
+.tab.tight { font-size: 9.5px; letter-spacing: -0.04em; }
+@media (max-width: 350px) {
+  .tabs { padding: calc(8px + env(safe-area-inset-top)) 8px 6px; gap: 3px; }
+  .tab { font-size: 10.5px; letter-spacing: -0.03em; padding: 0 1px; }
+  .tab.tight { font-size: 9px; }
+}
+
+/* Main content */
+.content { padding: 10px 14px; display: flex; flex-direction: column; gap: 12px; }
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.quiet { color: var(--quiet); font-size: 13px; }
+.row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.wrap-row { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--fill);
+  color: var(--quiet);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.accent { background: var(--accent-soft); color: var(--accent-ink); }
+.pill.danger { background: var(--danger-soft); color: var(--danger); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.grid-2 > * { min-width: 0; }
+.label { display: block; font-size: 12px; font-weight: 600; color: var(--quiet); margin-bottom: 4px; }
+.sub-fill {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.bar-track { width: 100%; height: 10px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--key); transition: width 200ms ease-out; }
+.bar-fill.over { background: var(--danger); }
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link-btn.primary { background: var(--key); color: var(--on-key); }
+.link-btn.accent { background: var(--accent-soft); color: var(--accent-ink); }
+.empty { text-align: center; color: var(--quiet); padding: 24px 12px; font-size: 14px; }
+.tip-box {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Trip hero banner */
+.trip-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 20px 20px 18px;
+  border: none;
+  border-radius: 20px;
+  text-align: left;
+  font-weight: 400;
+  color: #FFFFFF;
+  cursor: pointer;
+  background:
+    radial-gradient(120% 90% at 92% 8%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #7C3AED 100%);
+  box-shadow: 0 14px 30px -14px rgba(79, 70, 229, 0.6), 0 3px 10px rgba(37, 99, 235, 0.16);
+  transition: transform 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.trip-hero:active { transform: scale(0.985); }
+.trip-hero:focus-visible { outline: 3px solid rgba(79, 70, 229, 0.55); outline-offset: 2px; }
+.trip-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.trip-hero-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.94);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.trip-hero-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #FFFFFF;
+  white-space: nowrap;
+}
+.trip-hero-title {
+  display: block;
+  font-size: clamp(20px, 6.4vw, 28px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+  overflow-wrap: anywhere;
+}
+.trip-hero-sub {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.95);
+  overflow-wrap: anywhere;
+}
+.trip-hero-progress { display: block; margin-top: 6px; }
+.trip-hero-track {
+  position: relative;
+  display: block;
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.trip-hero-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  min-width: 4px;
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+.trip-hero-knob {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28);
+}
+.trip-hero-foot {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.92);
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  .trip-hero { box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+}
+
+/* Local info search card */
+.local-search-card {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.local-search-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.local-search-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.local-search-dest {
+  min-width: 0;
+  max-width: 68%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.local-search-actions { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.local-search-link {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+}
+
+/* Day nav */
+.day-nav { display: flex; align-items: center; gap: 8px; scroll-margin-top: 76px; }
+.day-nav select { flex: 1; min-width: 0; font-weight: 700; text-align: center; background: var(--card); }
+.day-nav button { background: var(--card); width: 44px; padding: 0; flex-shrink: 0; font-size: 20px; line-height: 1; }
+
+/* Itinerary items */
+.it-item { background: var(--card); border-radius: 20px; overflow: hidden; }
+.it-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 16px; min-width: 0; }
+.it-head-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+  border-radius: 12px;
+}
+.it-time { flex: 0 0 auto; font-size: 13px; font-weight: 800; color: var(--accent-ink); min-width: 40px; }
+.it-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.it-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.it-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.it-title.done { text-decoration: line-through; opacity: .55; }
+.it-check { flex: 0 0 auto; min-height: 40px; padding: 0 12px; }
+.it-body { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+.attach-thumb img { display: block; max-width: 100%; max-height: 220px; border-radius: 12px; }
+.attach-file { background: var(--fill); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.add-inline-card { scroll-margin-top: 76px; gap: 10px; }
+.add-toggle { width: 100%; background: transparent; padding: 0; min-height: 44px; justify-content: space-between; }
+.attach-box { background: var(--fill); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.attach-title { font-size: 13px; font-weight: 700; }
+.attach-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.attach-btns .link-btn { flex: 1 1 auto; }
+.attach-preview-row { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 12px; padding: 8px; min-width: 0; }
+.attach-preview-img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: 0 0 auto; }
+.attach-file-icon { font-size: 26px; flex: 0 0 auto; }
+
+/* Translator card */
+.tr-card { gap: 10px; }
+.tr-step-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--quiet);
+  margin: 0;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.mic-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mic-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.mic-btn {
+  min-height: 80px;
+  height: auto;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: #2563EB;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  line-height: 1.25;
+  min-width: 0;
+  white-space: normal;
+}
+.mic-btn.mic-ko { background: #2563EB; }
+.mic-btn.mic-local { background: #047857; }
+.mic-grid .mic-btn { min-height: 92px; padding: 12px 6px; border-radius: 18px; gap: 3px; }
+.mic-grid .mic-btn .mic-label { font-size: clamp(14px, 4.1vw, 16.5px); font-weight: 800; line-height: 1.25; }
+.mic-grid .mic-btn .mic-sub { font-size: 11.5px; font-weight: 700; color: #FFFFFF; line-height: 1.3; }
+.mic-btn.mic-ko.listening, .mic-btn.mic-local.listening {
+  background: #B91C1C;
+  animation: micPulse 1.15s ease-out infinite;
+}
+@keyframes micPulse {
+  0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, .55); }
+  70% { box-shadow: 0 0 0 12px rgba(185, 28, 28, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-btn.mic-ko.listening, .mic-btn.mic-local.listening { animation: none; box-shadow: 0 0 0 3px rgba(185, 28, 28, .45); }
+}
+.mic-hint { font-size: 12px; color: var(--quiet); margin: 0; }
+.mic-live {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.mic-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #DC2626;
+  flex: 0 0 auto;
+  margin-top: 4px;
+  animation: micBlink 1s ease-in-out infinite;
+}
+.mic-live.translating .mic-dot { background: var(--accent); }
+@keyframes micBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.mic-live-body { min-width: 0; flex: 1; }
+.mic-live-label { font-size: 12px; font-weight: 700; color: var(--danger); }
+.mic-live.translating .mic-live-label { color: var(--accent-ink); }
+.mic-live-text { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; word-break: break-word; }
+.mic-error {
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.mic-notice {
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--warn-soft);
+  color: #92400E;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  .mic-error { color: #FCA5A5; }
+  .mic-notice { color: var(--warn); }
+}
+.tr-start-guide {
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tr-input-tip {
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  .tr-start-guide, .tr-input-tip { color: #BFDBFE; }
+}
+.mic-guide {
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.mic-guide-title { font-size: 14px; font-weight: 800; line-height: 1.35; }
+.mic-guide-body { font-size: 13px; font-weight: 600; line-height: 1.45; }
+.tr-input-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tr-input-wrap { position: relative; min-width: 0; }
+.tr-input-wrap .tr-input { padding-right: 50px; min-height: 84px; }
+.tr-clear {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--quiet);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .18);
+}
+.tr-dir-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tr-dir-row .swap-btn { flex: 1 1 auto; width: auto; min-width: 0; }
+.tr-target-wrap { flex: 0 1 46%; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.tr-target-label { font-size: 11.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+.tr-target-wrap select { min-width: 0; flex: 1 1 auto; text-align: right; font-weight: 600; font-size: 13px; padding: 8px 8px; text-overflow: ellipsis; }
+.tr-result-text { font-size: 24px; font-weight: 800; line-height: 1.35; word-break: break-word; overflow-wrap: anywhere; }
+.tr-result-orig { font-size: 13.5px; font-weight: 600; color: var(--quiet); overflow-wrap: anywhere; }
+.tr-result-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tr-result-actions button { width: 100%; min-width: 0; padding: 0 6px; font-size: 13.5px; font-weight: 700; min-height: 46px; white-space: normal; }
+#trResultPill.pill.ok { color: #166534; }
+#trResultPill.pill.accent { color: #1E40AF; }
+@media (prefers-color-scheme: dark) {
+  .tr-result-actions button.accent { color: #BFDBFE; }
+  #trResultPill.pill.ok { color: #4ADE80; }
+  #trResultPill.pill.accent { color: #BFDBFE; }
+}
+.tr-quick { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.tr-chip {
+  min-height: 44px;
+  height: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: normal;
+  max-width: 100%;
+  line-height: 1.25;
+}
+.tr-chip.loading { opacity: .7; background: var(--accent-soft); color: var(--accent-ink); }
+.tr-chip:disabled { cursor: default; }
+.offline-box {
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--warn-soft);
+  color: #92400E;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) { .offline-box { color: var(--warn); } }
+.mic-turns-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mic-turns-head { flex-wrap: wrap; align-items: center; gap: 6px; display: flex; justify-content: space-between; }
+.mic-turns-title { font-size: 13.5px; font-weight: 800; letter-spacing: -0.01em; color: var(--text); min-width: 0; }
+.mic-turns-title .quiet { font-weight: 600; }
+.mic-turns-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-left: auto; min-width: 0; }
+.mic-toggle {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--fill);
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.mic-toggle.on { background: var(--accent-soft); color: var(--accent-ink); }
+@media (prefers-color-scheme: dark) { .mic-toggle.on { color: #BFDBFE; } }
+.mic-clear {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mic-turns { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mic-bubble {
+  border-radius: 16px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 94%;
+  min-width: 0;
+}
+.mic-bubble.me { align-self: flex-end; background: var(--accent-soft); }
+.mic-bubble.them { align-self: flex-start; background: var(--fill); }
+.mic-bubble-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.mic-who { font-size: 12px; font-weight: 700; color: var(--quiet); min-width: 0; overflow-wrap: anywhere; }
+.mic-replay {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mic-bubble-trans { font-size: 17px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; word-break: break-word; }
+.mic-bubble.latest .mic-bubble-trans { font-size: 22px; }
+.mic-bubble-orig { font-size: 13px; color: var(--quiet); overflow-wrap: anywhere; }
+.mic-empty { margin: 0; font-size: 12.5px; }
+.tr-recent-list { display: flex; flex-direction: column; gap: 6px; }
+.recent-row { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.recent-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.recent-orig { font-size: 12.5px; color: var(--quiet); overflow-wrap: anywhere; max-width: 100%; }
+.recent-trans { font-size: 15px; font-weight: 700; max-width: 100%; overflow-wrap: anywhere; }
+.recent-row .ghost { flex: 0 0 auto; min-width: 44px; padding: 0 8px; }
+
+/* Checklist */
+.chk-list { display: flex; flex-direction: column; gap: 6px; }
+.chk-row { display: flex; align-items: center; gap: 8px; background: var(--fill); border-radius: 12px; padding: 4px 6px 4px 10px; min-width: 0; }
+.chk-box {
+  flex: 0 0 auto;
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--key);
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px var(--quiet);
+}
+.chk-box.checked { background: var(--key); color: var(--on-key); box-shadow: none; }
+.chk-label { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; cursor: pointer; padding: 9px 0; overflow-wrap: anywhere; }
+.chk-label.checked { text-decoration: line-through; opacity: .5; }
+.chk-del { flex: 0 0 auto; min-width: 40px; padding: 0 8px; }
+
+/* Budget */
+.budget-rate-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.budget-rate-row .wrap-row { flex: 0 0 auto; }
+.budget-rate-row button { min-height: 36px; padding: 0 10px; font-size: 12px; }
+.exp-add-row { display: flex; gap: 8px; min-width: 0; }
+.exp-add-row input { flex: 1; min-width: 0; }
+.exp-add-row button { flex: 0 0 auto; }
+.exp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px; min-width: 0; }
+.exp-main { min-width: 0; flex: 1; }
+.exp-title { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.exp-amount { text-align: right; flex: 0 0 auto; }
+.exp-amount .amt { font-weight: 700; }
+.exp-row .ghost { flex: 0 0 auto; min-width: 40px; padding: 0 8px; }
+
+/* Settings */
+.topbar-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.topbar-row input { flex: 1 1 auto; min-width: 0; }
+.topbar-row select { flex: 0 0 96px; width: 96px; padding: 0 8px; font-size: 13px; }
+.topbar-row button { flex: 0 0 auto; padding: 0 12px; font-size: 13px; }
+
+/* Overlays */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / .45);
+  z-index: 60;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+.overlay.open { display: flex; }
+.sheet {
+  width: 100%;
+  max-width: 680px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--card);
+  border-radius: 24px;
+  padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Full-screen big translation display modal with 180° flip */
+.bigtr-overlay { padding: 0; align-items: stretch; justify-content: stretch; }
+.bigtr-sheet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  background: var(--card);
+  color: var(--text);
+  transition: transform 220ms ease-out;
+  transform-origin: 50% 50%;
+  box-shadow: none;
+}
+.bigtr-sheet.flipped { transform: rotate(180deg); }
+.bigtr-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.bigtr-lang { font-size: 13px; font-weight: 800; color: var(--quiet); min-width: 0; overflow-wrap: anywhere; }
+.bigtr-close {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.bigtr-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 8px 0;
+}
+.bigtr-trans {
+  width: 100%;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.bigtr-orig { width: 100%; font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--quiet); overflow-wrap: anywhere; }
+.bigtr-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.bigtr-btn {
+  min-height: 58px;
+  padding: 0 10px;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.bigtr-btn.accent { background: var(--accent-soft); color: var(--accent-ink); }
+.bigtr-btn[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+@media (prefers-color-scheme: dark) { .bigtr-btn.accent { color: #BFDBFE; } }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  width: max-content;
+  background: var(--key);
+  color: var(--on-key);
+  padding: 11px 16px;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
+  z-index: 90;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.toast.show { opacity: 1; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="tabs" role="tablist" aria-label="여행 메뉴">
+    <button type="button" class="tab active" role="tab" data-tab="itinerary" id="tabItineraryBtn" aria-selected="true">오늘의 일정</button>
+    <button type="button" class="tab" role="tab" data-tab="phrases" id="tabPhrasesBtn" aria-selected="false">일본어</button>
+    <button type="button" class="tab tight" role="tab" data-tab="checklist" id="tabChecklistBtn" aria-selected="false">준비물·체크</button>
+    <button type="button" class="tab" role="tab" data-tab="budget" id="tabBudgetBtn" aria-selected="false">가계부</button>
+    <button type="button" class="tab" role="tab" data-tab="settings" id="tabSettingsBtn" aria-selected="false">설정</button>
+  </nav>
+
+  <main id="tab-itinerary" class="content" role="tabpanel" aria-labelledby="tabItineraryBtn">
+    <div id="itineraryDynamic" style="display:flex;flex-direction:column;gap:12px;"></div>
+    <section class="local-search-card" id="localSearchCard" aria-labelledby="localSearchTitle">
+      <div class="local-search-head">
+        <h2 class="local-search-title" id="localSearchTitle">현지 정보 검색</h2>
+        <span class="local-search-dest" id="localSearchDest">일본 · 도쿄</span>
+      </div>
+      <p class="quiet" id="localSearchDesc" style="margin:0;font-size:12px;">인터넷이 되는 곳에서 구글 지도와 웹 검색으로 현지 장소·행사·날씨를 바로 찾아볼 수 있어요.</p>
+      <div class="local-search-actions">
+        <a class="link-btn primary local-search-link" id="localSearchMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener">🗺️ Google 지도에서 보기</a>
+        <a class="link-btn accent local-search-link" id="localSearchWebLink" href="https://www.google.com/search" target="_blank" rel="noopener">🔍 현지 정보 검색</a>
+      </div>
+    </section>
+  </main>
+
+  <main id="tab-phrases" class="content hidden" role="tabpanel" aria-labelledby="tabPhrasesBtn"></main>
+  <main id="tab-checklist" class="content hidden" role="tabpanel" aria-labelledby="tabChecklistBtn"></main>
+  <main id="tab-budget" class="content hidden" role="tabpanel" aria-labelledby="tabBudgetBtn"></main>
+  <main id="tab-settings" class="content hidden" role="tabpanel" aria-labelledby="tabSettingsBtn">
+    <div id="settingsDynamic" style="display:flex;flex-direction:column;gap:12px;"></div>
+  </main>
+</div>
+
+<!-- Quick FX calculator -->
+<div class="overlay" id="fxOverlay" role="dialog" aria-modal="true" aria-labelledby="fxOverlayTitle">
+  <div class="sheet">
+    <div class="row-between">
+      <h2 class="section-title" id="fxOverlayTitle">¥ ↔ ₩ 빠른 환율 계산</h2>
+      <button type="button" class="icon-btn" id="closeFxBtn" aria-label="닫기">✕</button>
+    </div>
+    <div class="row-between">
+      <p class="quiet" id="fxRateLabel" style="margin:0;"></p>
+      <button type="button" class="accent" id="fxRefreshBtn" style="min-height:38px;padding:0 12px;font-size:12px;">🔄 실시간 갱신</button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label class="label" for="fxAmountIn" id="fxFromLabel">엔화 (¥)</label>
+        <input type="number" id="fxAmountIn" inputmode="decimal" placeholder="예: 1,000">
+      </div>
+      <div>
+        <label class="label" for="fxKrwInput">원화 (₩)</label>
+        <input type="number" id="fxKrwInput" inputmode="decimal" placeholder="자동 계산">
+      </div>
+    </div>
+    <div class="wrap-row" id="fxQuickBtns"></div>
+  </div>
+</div>
+
+<!-- Full-screen big translation display (with 180° flip) -->
+<div class="overlay bigtr-overlay" id="bigTrOverlay" role="dialog" aria-modal="true" aria-labelledby="bigTrLangLabel">
+  <div class="bigtr-sheet" id="bigTrSheet">
+    <div class="bigtr-top">
+      <span class="bigtr-lang" id="bigTrLangLabel"></span>
+      <button type="button" class="bigtr-close" id="bigTrCloseBtn" aria-label="닫기">✕ 닫기</button>
+    </div>
+    <div class="bigtr-stage">
+      <div class="bigtr-trans" id="bigTrTrans"></div>
+      <div class="bigtr-orig" id="bigTrOrig"></div>
+    </div>
+    <div class="bigtr-actions">
+      <button type="button" class="bigtr-btn accent" id="bigTrSpeakBtn">🔊 다시 듣기</button>
+      <button type="button" class="bigtr-btn" id="bigTrFlipBtn" aria-pressed="false">↺ 마주 보기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset confirm -->
+<div class="overlay" id="confirmResetOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmResetTitle">
+  <div class="sheet">
+    <div class="row-between">
+      <h2 class="section-title" id="confirmResetTitle">전체 초기화</h2>
+      <button type="button" class="icon-btn" id="confirmResetClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="quiet" style="margin:0;">일정·준비물·가계부·대화 기록·설정이 모두 지워지고 처음 상태로 돌아가요. 이 기기의 저장 데이터만 지워요.</p>
+    <div class="grid-2">
+      <button type="button" id="confirmResetNo">취소</button>
+      <button type="button" class="btn-danger danger" id="confirmResetYes">초기화</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   Constants
+   ========================================================= */
+const STORAGE_KEY = "my_travel_app_v1";
+const VALID_TABS = ["itinerary", "phrases", "checklist", "budget", "settings"];
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+const LANGS = {
+  ko: { lang_name: "한국어", speech: "ko-KR", mm: "ko" },
+  ja: { lang_name: "일본어", speech: "ja-JP", mm: "ja" },
+  en: { lang_name: "영어", speech: "en-US", mm: "en" },
+  zh: { lang_name: "중국어", speech: "zh-CN", mm: "zh-CN" },
+  "zh-TW": { lang_name: "중국어(대만)", speech: "zh-TW", mm: "zh-TW" },
+  fr: { lang_name: "프랑스어", speech: "fr-FR", mm: "fr" },
+  es: { lang_name: "스페인어", speech: "es-ES", mm: "es" },
+  de: { lang_name: "독일어", speech: "de-DE", mm: "de" },
+  it: { lang_name: "이탈리아어", speech: "it-IT", mm: "it" },
+  pt: { lang_name: "포르투갈어", speech: "pt-PT", mm: "pt" },
+  th: { lang_name: "태국어", speech: "th-TH", mm: "th" },
+  vi: { lang_name: "베트남어", speech: "vi-VN", mm: "vi" },
+  id: { lang_name: "인도네시아어", speech: "id-ID", mm: "id" },
+  ru: { lang_name: "러시아어", speech: "ru-RU", mm: "ru" },
+  ar: { lang_name: "아랍어", speech: "ar-SA", mm: "ar" },
+  hi: { lang_name: "힌디어", speech: "hi-IN", mm: "hi" },
+  tr: { lang_name: "튀르키예어", speech: "tr-TR", mm: "tr" },
+};
+const LANG_CODES = Object.keys(LANGS).filter(c => c !== "ko");
+
+const COUNTRIES = [
+  { country: "일본", lang: "ja", currency: "JPY", cities: ["도쿄", "오사카", "교토", "후쿠오카", "삿포로", "오키나와", "나고야"] },
+  { country: "프랑스", lang: "fr", currency: "EUR", cities: ["파리", "니스", "리옹", "마르세유", "보르도"] },
+  { country: "미국", lang: "en", currency: "USD", cities: ["뉴욕", "로스앤젤레스", "샌프란시스코", "라스베이거스", "하와이", "시애틀"] },
+  { country: "중국", lang: "zh", currency: "CNY", cities: ["베이징", "상하이", "칭다오", "청두", "시안", "항저우"] },
+  { country: "대만", lang: "zh-TW", currency: "TWD", cities: ["타이베이", "타이중", "가오슝", "화롄"] },
+  { country: "태국", lang: "th", currency: "THB", cities: ["방콕", "치앙마이", "푸껫", "파타야"] },
+  { country: "베트남", lang: "vi", currency: "VND", cities: ["하노이", "호찌민", "다낭", "푸꾸옥"] },
+  { country: "스페인", lang: "es", currency: "EUR", cities: ["바르셀로나", "마드리드", "세비야", "그라나다"] },
+  { country: "독일", lang: "de", currency: "EUR", cities: ["베를린", "뮌헨", "프랑크푸르트", "함부르크"] },
+  { country: "이탈리아", lang: "it", currency: "EUR", cities: ["로마", "밀라노", "베네치아", "피렌체"] },
+  { country: "영국", lang: "en", currency: "GBP", cities: ["런던", "에든버러", "맨체스터"] },
+  { country: "호주", lang: "en", currency: "AUD", cities: ["시드니", "멜버른", "브리즈번", "골드코스트"] },
+];
+
+const CURRENCIES = [
+  { code: "JPY", name: "일본 엔", label: "엔 (JPY)", symbol: "¥", unit: 100, unit_label: "엔", default_rate: 832.63 },
+  { code: "USD", name: "미국 달러", label: "달러 (USD)", symbol: "$", unit: 1, unit_label: "달러", default_rate: 1342.28 },
+  { code: "EUR", name: "유로", label: "유로 (EUR)", symbol: "€", unit: 1, unit_label: "유로", default_rate: 1438.85 },
+  { code: "CNY", name: "중국 위안", label: "위안 (CNY)", symbol: "¥", unit: 1, unit_label: "위안", default_rate: 199.72 },
+  { code: "THB", name: "태국 바트", label: "바트 (THB)", symbol: "฿", unit: 1, unit_label: "바트", default_rate: 39.33 },
+  { code: "VND", name: "베트남 동", label: "동 (VND)", symbol: "₫", unit: 100, unit_label: "동", default_rate: 5.17 },
+  { code: "TWD", name: "대만 달러", label: "대만달러 (TWD)", symbol: "NT$", unit: 1, unit_label: "대만달러", default_rate: 40.52 },
+  { code: "GBP", name: "영국 파운드", label: "파운드 (GBP)", symbol: "£", unit: 1, unit_label: "파운드", default_rate: 1721.17 },
+  { code: "AUD", name: "호주 달러", label: "호주달러 (AUD)", symbol: "A$", unit: 1, unit_label: "호주달러", default_rate: 868.06 },
+];
+
+const QUICK_IDS = ["toilet", "price", "card", "bill", "water", "here"];
+
+/* 16-language built-in phrasebook (offline fallback) */
+const PHRASEBOOK = [
+  { pid: "toilet", ko: "화장실 어디예요?", ja: "トイレはどこですか？", zh: "洗手间在哪里？", "zh-TW": "洗手間在哪裡？", th: "ห้องน้ำอยู่ที่ไหน", vi: "Nhà vệ sinh ở đâu?", en: "Where is the restroom?", fr: "Où sont les toilettes ?", es: "¿Dónde está el baño?", de: "Wo ist die Toilette?", it: "Dov'è il bagno?", pt: "Onde fica o banheiro?", ru: "Где туалет?", id: "Di mana toiletnya?", ar: "أين الحمام؟", hi: "बाथरूम कहाँ है?", tr: "Tuvalet nerede?" },
+  { pid: "price", ko: "이거 얼마예요?", ja: "これはいくらですか？", zh: "这个多少钱？", "zh-TW": "這個多少錢？", th: "อันนี้เท่าไหร่", vi: "Cái này bao nhiêu tiền?", en: "How much is this?", fr: "Combien ça coûte ?", es: "¿Cuánto cuesta esto?", de: "Wie viel kostet das?", it: "Quanto costa questo?", pt: "Quanto custa isto?", ru: "Сколько это стоит?", id: "Berapa harganya ini?", ar: "كم سعر هذا؟", hi: "यह कितने का है?", tr: "Bu ne kadar?" },
+  { pid: "card", ko: "카드 되나요?", ja: "カードは使えますか？", zh: "可以刷卡吗？", "zh-TW": "可以刷卡嗎？", th: "จ่ายบัตรได้ไหม", vi: "Có thể trả bằng thẻ không?", en: "Do you accept cards?", fr: "Vous acceptez les cartes ?", es: "¿Aceptan tarjeta?", de: "Kann ich mit Karte zahlen?", it: "Posso pagare con la carta?", pt: "Aceita cartão?", ru: "Можно оплатить картой?", id: "Bisa bayar pakai kartu?", ar: "هل تقبلون البطاقة؟", hi: "क्या कार्ड चलता है?", tr: "Kart geçer mi?" },
+  { pid: "bill", ko: "계산해 주세요", ja: "お会計をお願いします。", zh: "请买单。", "zh-TW": "請結帳。", th: "เช็คบิลด้วย", vi: "Cho tôi xin hóa đơn.", en: "Check, please.", fr: "L'addition, s'il vous plaît.", es: "La cuenta, por favor.", de: "Die Rechnung, bitte.", it: "Il conto, per favore.", pt: "A conta, por favor.", ru: "Счёт, пожалуйста.", id: "Minta tagihannya.", ar: "الحساب من فضلك.", hi: "बिल लाइए।", tr: "Hesap, lütfen." },
+  { pid: "water", ko: "물 주세요", ja: "お水をください。", zh: "请给我水。", "zh-TW": "請給我水。", th: "ขอน้ำหน่อย", vi: "Cho tôi xin nước.", en: "Water, please.", fr: "De l'eau, s'il vous plaît.", es: "Agua, por favor.", de: "Wasser, bitte.", it: "Acqua, per favore.", pt: "Água, por favor.", ru: "Воды, пожалуйста.", id: "Minta air, ya.", ar: "ماء من فضلك.", hi: "पानी दीजिए।", tr: "Su, lütfen." },
+  { pid: "here", ko: "여기 가 주세요", ja: "ここへ行ってください。", zh: "请带我去这里。", "zh-TW": "請帶我去這裡。", th: "ช่วยพาไปที่นี่หน่อย", vi: "Làm ơn đưa tôi đến đây.", en: "Please take me here.", fr: "Emmenez-moi ici, s'il vous plaît.", es: "Lléveme aquí, por favor.", de: "Bringen Sie mich bitte hierher.", it: "Mi porti qui, per favore.", pt: "Leve-me aqui, por favor.", ru: "Отвезите меня сюда, пожалуйста.", id: "Tolong antar saya ke sini.", ar: "خذني إلى هنا من فضلك.", hi: "मुझे यहाँ ले चलिए।", tr: "Beni buraya götürün, lütfen." },
+  { pid: "hello", ko: "안녕하세요", ja: "こんにちは", zh: "你好", "zh-TW": "你好", th: "สวัสดี", vi: "Xin chào", en: "Hello", fr: "Bonjour", es: "Hola", de: "Hallo", it: "Ciao", pt: "Olá", ru: "Здравствуйте", id: "Halo", ar: "مرحباً", hi: "नमस्ते", tr: "Merhaba" },
+  { pid: "thanks", ko: "감사합니다", ja: "ありがとうございます", zh: "谢谢", "zh-TW": "謝謝", th: "ขอบคุณ", vi: "Cảm ơn", en: "Thank you", fr: "Merci", es: "Gracias", de: "Danke", it: "Grazie", pt: "Obrigado", ru: "Спасибо", id: "Terima kasih", ar: "شكراً", hi: "धन्यवाद", tr: "Teşekkürler" },
+  { pid: "excuse", ko: "실례합니다", ja: "すみません", zh: "不好意思", "zh-TW": "不好意思", th: "ขอโทษ", vi: "Xin lỗi", en: "Excuse me", fr: "Excusez-moi", es: "Disculpe", de: "Entschuldigung", it: "Mi scusi", pt: "Com licença", ru: "Извините", id: "Permisi", ar: "عفواً", hi: "माफ़ कीजिए", tr: "Affedersiniz" },
+  { pid: "help", ko: "도와주세요", ja: "助けてください", zh: "请帮帮我", "zh-TW": "請幫幫我", th: "ช่วยด้วย", vi: "Làm ơn giúp tôi", en: "Help me, please", fr: "Aidez-moi, s'il vous plaît", es: "Ayúdeme, por favor", de: "Helfen Sie mir bitte", it: "Mi aiuti, per favore", pt: "Ajude-me, por favor", ru: "Помогите, пожалуйста", id: "Tolong bantu saya", ar: "ساعدني من فضلك", hi: "मेरी मदद कीजिए", tr: "Lütfen bana yardım edin" },
+  { pid: "english", ko: "영어 할 수 있어요?", ja: "英語を話せますか？", zh: "你会说英语吗？", "zh-TW": "你會說英語嗎？", th: "คุณพูดภาษาอังกฤษได้ไหม", vi: "Bạn có nói được tiếng Anh không?", en: "Do you speak English?", fr: "Parlez-vous anglais ?", es: "¿Habla inglés?", de: "Sprechen Sie Englisch?", it: "Parla inglese?", pt: "Você fala inglês?", ru: "Вы говорите по-английски?", id: "Apakah Anda bisa berbahasa Inggris?", ar: "هل تتحدث الإنجليزية؟", hi: "क्या आप अंग्रेज़ी बोलते हैं?", tr: "İngilizce biliyor musunuz?" },
+];
+
+/* =========================================================
+   Small helpers
+   ========================================================= */
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function uid() { return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
+function pad2(n) { return String(n).padStart(2, "0"); }
+function fmtNum(n) { return Number(n || 0).toLocaleString("ko-KR"); }
+function fmtFileSize(bytes) {
+  const b = Number(bytes || 0);
+  if (b < 1024) return b + " B";
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " KB";
+  return (b / 1024 / 1024).toFixed(1) + " MB";
+}
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+}
+function fmtISO(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function parseDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ""))) return null;
+  const p = String(s).split("-").map(Number);
+  const dt = new Date(p[0], p[1] - 1, p[2]);
+  if (dt.getFullYear() !== p[0] || dt.getMonth() !== p[1] - 1 || dt.getDate() !== p[2]) return null;
+  return dt;
+}
+function dayDiff(a, b) { return Math.round((b.getTime() - a.getTime()) / 86400000); }
+function toast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function copyText(txt, label) {
+  const done = () => toast((label || "내용") + "을(를) 복사했어요.");
+  const fail = () => toast("복사하지 못했어요. 길게 눌러 직접 복사해 주세요.");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(() => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        ok ? done() : fail();
+      } catch (_) { fail(); }
+    });
+  } else {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      ok ? done() : fail();
+    } catch (_) { fail(); }
+  }
+}
+
+/* =========================================================
+   State (localStorage only)
+   ========================================================= */
+function defaultChecklist() {
+  return [
+    ["passport", "여권"], ["passport_copy", "여권 사본·사진"], ["sim", "유심·eSIM"],
+    ["charger", "충전기·보조배터리"], ["adapter", "전원 어댑터"], ["medicine", "상비약"],
+    ["card", "신용·체크카드"], ["cash", "현금·소액권"], ["insurance", "여행자보험"],
+    ["toiletries", "세면도구"], ["umbrella", "우산"], ["docs", "항공권·숙소 예약 확인서"],
+  ].map(([id, title]) => ({ id, title, checked: false }));
+}
+function defaultState() {
+  return {
+    settings: {
+      dest_country: "일본", dest_city: "도쿄", dest_lang: "ja",
+      dest_custom_country: false, dest_custom_city: false,
+      fx_currency: "JPY", fx_unit: 100, exchange_rate: 832.63,
+      rate_source: "default", rate_updated: "",
+      trip_title: "나의 해외여행", start_date: "", end_date: "", budget_fx: 0,
+    },
+    itinerary: [],
+    checklist: defaultChecklist(),
+    expenses: [],
+    micTurns: [],
+    recentTranslations: [],
+  };
+}
+function mergeState(raw) {
+  const def = defaultState();
+  if (!raw || typeof raw !== "object") return def;
+  const s = Object.assign({}, def.settings, (raw.settings && typeof raw.settings === "object") ? raw.settings : {});
+  s.dest_country = String(s.dest_country || "일본").slice(0, 20);
+  s.dest_city = String(s.dest_city || "").slice(0, 24);
+  s.dest_lang = LANGS[s.dest_lang] ? s.dest_lang : "en";
+  s.dest_custom_country = !!s.dest_custom_country;
+  s.dest_custom_city = !!s.dest_custom_city;
+  const cm = CURRENCIES.find(c => c.code === s.fx_currency) || CURRENCIES[0];
+  s.fx_currency = cm.code;
+  s.fx_unit = Number(s.fx_unit) > 0 ? Number(s.fx_unit) : cm.unit;
+  s.exchange_rate = Number(s.exchange_rate) > 0 ? Number(s.exchange_rate) : cm.default_rate;
+  s.rate_source = ["default", "live", "manual"].indexOf(s.rate_source) >= 0 ? s.rate_source : "default";
+  s.rate_updated = String(s.rate_updated || "");
+  s.trip_title = String(s.trip_title || "").slice(0, 60);
+  s.start_date = parseDate(s.start_date) ? s.start_date : "";
+  s.end_date = parseDate(s.end_date) ? s.end_date : "";
+  s.budget_fx = Number.isFinite(Number(s.budget_fx)) && Number(s.budget_fx) > 0 ? Number(s.budget_fx) : 0;
+
+  const arr = (v) => Array.isArray(v) ? v : [];
+  const itinerary = arr(raw.itinerary).filter(it => it && it.id && it.title).map(it => ({
+    id: String(it.id),
+    date: String(it.date || ""),
+    time: String(it.time || "12:00"),
+    category: String(it.category || "기타"),
+    city: String(it.city || ""),
+    title: String(it.title || ""),
+    memo: String(it.memo || ""),
+    done: !!it.done,
+    attach: (it.attach && typeof it.attach === "object" && it.attach.name) ? {
+      name: String(it.attach.name),
+      type: String(it.attach.type || ""),
+      size: Number(it.attach.size) || 0,
+      isImage: !!it.attach.isImage,
+      dataUrl: (typeof it.attach.dataUrl === "string" && it.attach.dataUrl.indexOf("data:image/") === 0) ? it.attach.dataUrl : "",
+    } : null,
+  }));
+  const checklist = Array.isArray(raw.checklist)
+    ? raw.checklist.filter(c => c && c.id && c.title).map(c => ({ id: String(c.id), title: String(c.title).slice(0, 40), checked: !!c.checked }))
+    : def.checklist;
+  const expenses = arr(raw.expenses).filter(e => e && e.id && e.title).map(e => ({
+    id: String(e.id), date: String(e.date || ""), category: String(e.category || "기타"),
+    title: String(e.title), amount: Number(e.amount) || 0,
+  }));
+  const micTurns = arr(raw.micTurns)
+    .filter(t => t && typeof t.orig === "string" && typeof t.trans === "string" && (t.who === "me" || t.who === "them"))
+    .slice(-10)
+    .map(t => ({ who: t.who, orig: t.orig, trans: t.trans, srcLang: String(t.srcLang || "ko"), dstLang: String(t.dstLang || "en"), engine: String(t.engine || ""), ts: Number(t.ts) || Date.now() }));
+  const recentTranslations = arr(raw.recentTranslations)
+    .filter(r => r && r.original && r.translated)
+    .slice(0, 10)
+    .map(r => ({ original: String(r.original), translated: String(r.translated), engine: String(r.engine || ""), source: String(r.source || "ko"), target: String(r.target || "en"), ts: Number(r.ts) || Date.now() }));
+  return { settings: s, itinerary, checklist, expenses, micTurns, recentTranslations };
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    return mergeState(JSON.parse(raw));
+  } catch (_) { return defaultState(); }
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+    return true;
+  } catch (_) {
+    toast("저장 공간이 부족해요. 사진 첨부를 줄이거나 JSON 백업 후 초기화해 주세요.");
+    return false;
+  }
+}
+let STATE = loadState();
+
+/* =========================================================
+   Settings / destination / currency helpers
+   ========================================================= */
+function langMeta(code) { return LANGS[code] || LANGS.en; }
+function langTabName(code) { return code === "zh-TW" ? "중국어" : langMeta(code).lang_name; }
+function langNameOf(code) { return code === "ko" ? "한국어" : langMeta(code).lang_name; }
+function destLang() { return LANGS[STATE.settings.dest_lang] ? STATE.settings.dest_lang : "en"; }
+function destCountry() { return STATE.settings.dest_country || ""; }
+function destCity() { return STATE.settings.dest_city || ""; }
+function countryPresetByName(name) { return COUNTRIES.find(c => c.country === name) || null; }
+function tripTitle() { return String(STATE.settings.trip_title || "").trim() || "나의 해외여행"; }
+function currencyMeta(code) {
+  const want = String(code || STATE.settings.fx_currency || "JPY").toUpperCase();
+  return CURRENCIES.find(c => c.code === want) || CURRENCIES[0];
+}
+function fxCode() { return STATE.settings.fx_currency || "JPY"; }
+function fxUnit() { const u = Number(STATE.settings.fx_unit); return u > 0 ? u : Number(currencyMeta().unit || 1); }
+function fxRate() { return Number(STATE.settings.exchange_rate || 0); }
+function fxSymbol() { return currencyMeta().symbol || "¥"; }
+function fxLabel() { return currencyMeta().label || "엔 (JPY)"; }
+function fxUnitLabel() { return currencyMeta().unit_label || "엔"; }
+function fxRateText(rateOverride, unitOverride) {
+  const m = currencyMeta();
+  const u = unitOverride != null ? Number(unitOverride) : fxUnit();
+  const r = rateOverride != null ? Number(rateOverride) : fxRate();
+  return fmtNum(u) + (m.unit_label || "단위") + " = " + fmtNum(r) + "원";
+}
+function rateSourceText() {
+  const src = STATE.settings.rate_source;
+  if (src === "live") return "실시간 환율" + (STATE.settings.rate_updated ? " (" + STATE.settings.rate_updated + ")" : "");
+  if (src === "manual") return "직접 입력";
+  return "오프라인 기본 환율";
+}
+function toKrw(amount) {
+  const r = fxRate(), u = fxUnit();
+  if (!(u > 0) || !(r > 0)) return 0;
+  return Math.round((Number(amount || 0) * r) / u);
+}
+function fromKrw(krw) {
+  const r = fxRate(), u = fxUnit();
+  if (!(r > 0)) return 0;
+  return Math.round((Number(krw || 0) * u) / r);
+}
+
+/* =========================================================
+   Trip period / phase
+   ========================================================= */
+function tripInfo() {
+  const s = STATE.settings;
+  const sd = parseDate(s.start_date), ed = parseDate(s.end_date), td = parseDate(todayStr());
+  if (!sd || !ed || ed < sd) return { phase: "unset", totalDays: 0, days: [], pct: 0, dDiff: 0, dayNum: 0 };
+  const totalDays = dayDiff(sd, ed) + 1;
+  const days = [];
+  const limit = Math.min(totalDays, 400);
+  for (let i = 0; i < limit; i++) {
+    const d = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate() + i);
+    const wd = WEEKDAYS[d.getDay()];
+    days.push({ day_num: i + 1, date: fmtISO(d), weekday: wd, label: "Day " + (i + 1) + " · " + pad2(d.getMonth() + 1) + "." + pad2(d.getDate()) + " (" + wd + ")" });
+  }
+  if (td < sd) return { phase: "before", dDiff: dayDiff(td, sd), dayNum: 0, totalDays, days, pct: 0 };
+  if (td > ed) return { phase: "after", dDiff: 0, dayNum: totalDays, totalDays, days, pct: 100 };
+  const dayNum = dayDiff(sd, td) + 1;
+  return { phase: "ongoing", dDiff: 0, dayNum, totalDays, days, pct: Math.min(100, Math.round((dayNum / totalDays) * 100)) };
+}
+
+/* =========================================================
+   Tabs
+   ========================================================= */
+let currentTab = "itinerary";
+try {
+  const savedTab = sessionStorage.getItem("my_travel_tab");
+  if (VALID_TABS.indexOf(savedTab) >= 0) currentTab = savedTab;
+} catch (_) {}
+
+function updateTabLabels() {
+  const btn = document.getElementById("tabPhrasesBtn");
+  if (!btn) return;
+  const name = langTabName(destLang());
+  btn.textContent = name;
+  btn.classList.toggle("tight", name.length >= 6);
+}
+function setTab(tab) {
+  currentTab = VALID_TABS.indexOf(tab) >= 0 ? tab : "itinerary";
+  document.querySelectorAll(".tab").forEach(btn => {
+    const on = btn.dataset.tab === currentTab;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  VALID_TABS.forEach(t => {
+    const el = document.getElementById("tab-" + t);
+    if (el) el.classList.toggle("hidden", t !== currentTab);
+  });
+  try { sessionStorage.setItem("my_travel_tab", currentTab); } catch (_) {}
+  renderCurrentTab();
+  window.scrollTo(0, 0);
+}
+function renderCurrentTab() {
+  if (currentTab === "itinerary") renderItinerary();
+  else if (currentTab === "phrases") renderPhrases();
+  else if (currentTab === "checklist") renderChecklist();
+  else if (currentTab === "budget") renderBudget();
+  else if (currentTab === "settings") renderSettings();
+}
+function renderAll() {
+  updateTabLabels();
+  renderItinerary();
+  renderPhrases();
+  renderChecklist();
+  renderBudget();
+  renderSettings();
+  document.title = tripTitle() + " · 실시간 통역";
+}
+
+/* =========================================================
+   Tab 1 — Itinerary
+   ========================================================= */
+let selectedDayDate = "";
+let inlineAddOpen = false;
+let pendingAttach = null;
+const expandedIt = new Set();
+
+function renderLocalSearch() {
+  const city = destCity() || "현지";
+  const country = destCountry();
+  const dest = document.getElementById("localSearchDest");
+  if (dest) dest.textContent = (country + " · " + city).replace(/^ · /, "");
+  const map = document.getElementById("localSearchMapLink");
+  if (map) {
+    map.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((city + " " + country).trim());
+    map.textContent = "🗺️ " + city + " Google 지도에서 보기";
+  }
+  const web = document.getElementById("localSearchWebLink");
+  if (web) {
+    web.href = "https://www.google.com/search?q=" + encodeURIComponent((city + " " + country + " 여행 정보 행사 축제 날씨").trim());
+    web.textContent = "🔍 " + city + " 현지 정보 검색";
+  }
+}
+
+function itItemHTML(it) {
+  const open = expandedIt.has(it.id);
+  const att = it.attach;
+  let attHtml = "";
+  if (att) {
+    if (att.isImage && att.dataUrl) attHtml = '<div class="attach-thumb"><img src="' + esc(att.dataUrl) + '" alt="' + esc(att.name || "첨부 사진") + '"></div>';
+    else attHtml = '<div class="attach-file">📄 ' + esc(att.name || "첨부 파일") + (att.size ? " · " + fmtFileSize(att.size) : "") + "</div>";
+  }
+  const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(((it.title || "") + " " + (it.city || "")).trim());
+  return (
+    '<div class="it-item" data-id="' + esc(it.id) + '">' +
+      '<div class="it-head">' +
+        '<button type="button" class="it-head-main" aria-expanded="' + (open ? "true" : "false") + '" onclick="toggleItExpand(\'' + it.id + '\')">' +
+          '<span class="it-time">' + esc(it.time || "--:--") + "</span>" +
+          '<span class="it-title-wrap">' +
+            '<span class="it-meta"><span class="pill">' + esc(it.category || "기타") + '</span><span class="quiet">' + esc(it.date || "") + (it.city ? " · " + esc(it.city) : "") + "</span></span>" +
+            '<span class="it-title' + (it.done ? " done" : "") + '">' + esc(it.title || "") + "</span>" +
+          "</span>" +
+        "</button>" +
+        '<button type="button" class="it-check pill ' + (it.done ? "ok" : "") + '" aria-pressed="' + (it.done ? "true" : "false") + '" onclick="toggleItDone(\'' + it.id + '\')">' + (it.done ? "완료 ✓" : "체크") + "</button>" +
+      "</div>" +
+      (open
+        ? '<div class="it-body">' +
+            (it.memo ? '<div class="tip-box">' + esc(it.memo) + "</div>" : "") +
+            attHtml +
+            '<div class="wrap-row">' +
+              '<a class="link-btn accent" href="' + esc(mapUrl) + '" target="_blank" rel="noopener">🗺️ 구글맵에서 찾기</a>' +
+              '<button type="button" class="danger" onclick="deleteIt(\'' + it.id + '\')">삭제</button>' +
+            "</div>" +
+          "</div>"
+        : "") +
+    "</div>"
+  );
+}
+
+function inlineAddHTML(defaultDate) {
+  const cats = ["관광", "맛집", "교통", "쇼핑", "행사", "숙소", "기타"];
+  return (
+    '<section class="card add-inline-card" id="inlineAddCard">' +
+      '<button type="button" class="row-between add-toggle" id="inlineAddToggleBtn" aria-expanded="' + (inlineAddOpen ? "true" : "false") + '">' +
+        '<span class="section-title">＋ 일정 추가</span>' +
+        '<span class="quiet">' + (inlineAddOpen ? "접기 ▲" : "직접 입력 · 사진 첨부") + "</span>" +
+      "</button>" +
+      '<div id="inlineAddBody" class="' + (inlineAddOpen ? "" : "hidden") + '" style="display:flex;flex-direction:column;gap:10px;">' +
+        '<div class="grid-2">' +
+          '<div><label class="label" for="inlineItDate">날짜</label><input type="date" id="inlineItDate" value="' + esc(defaultDate) + '"></div>' +
+          '<div><label class="label" for="inlineItTime">시간</label><input type="time" id="inlineItTime" value="12:00"></div>' +
+        "</div>" +
+        '<div class="grid-2">' +
+          '<div><label class="label" for="inlineItCat">카테고리</label><select id="inlineItCat">' + cats.map(c => '<option value="' + c + '">' + c + "</option>").join("") + "</select></div>" +
+          '<div><label class="label" for="inlineItCity">도시 / 장소</label><input type="text" id="inlineItCity" maxlength="24" value="' + esc(destCity()) + '" placeholder="예: 도쿄"></div>' +
+        "</div>" +
+        '<div><label class="label" for="inlineItTitle">일정 제목</label><input type="text" id="inlineItTitle" maxlength="80" placeholder="예: 타워 전망대"></div>' +
+        '<div><label class="label" for="inlineItMemo">메모</label><textarea id="inlineItMemo" maxlength="400" placeholder="시간·예약·주의사항 메모"></textarea></div>' +
+        '<button type="button" class="primary" id="inlineAddSubmitBtn">일정 추가</button>' +
+        '<div class="attach-box">' +
+          '<div class="attach-title">사진 · 파일 첨부</div>' +
+          '<div class="attach-btns">' +
+            '<label class="link-btn" for="attachFileInput">📎 사진·PDF 선택</label>' +
+            '<input type="file" id="attachFileInput" class="hidden" accept="image/*,application/pdf">' +
+            '<label class="link-btn" for="cameraFileInput">📷 카메라 촬영</label>' +
+            '<input type="file" id="cameraFileInput" class="hidden" accept="image/*" capture="environment">' +
+          "</div>" +
+          '<div id="attachPreview" class="hidden"></div>' +
+          '<div class="quiet" style="font-size:12px;line-height:1.5;">첨부한 사진은 이 기기(브라우저 저장소)에만 작은 미리보기로 저장돼요. 사진 내용을 자동으로 읽어 일정에 넣지는 않아요.</div>' +
+        "</div>" +
+      "</div>" +
+    "</section>"
+  );
+}
+
+function renderItinerary() {
+  const host = document.getElementById("itineraryDynamic");
+  if (!host) return;
+  renderLocalSearch();
+  const s = STATE.settings;
+  const info = tripInfo();
+  const chkTotal = STATE.checklist.length;
+  const chkDone = STATE.checklist.filter(c => c.checked).length;
+  let heroLabel, heroFoot;
+  if (info.phase === "unset") {
+    heroLabel = "여행 준비 중";
+    heroFoot = "설정 탭에서 출발일·귀국일을 입력하면 D-Day가 표시돼요";
+  } else if (info.phase === "before") {
+    heroLabel = "D-" + info.dDiff + " · 출발 준비 중";
+    heroFoot = "출발까지 " + info.dDiff + "일 · 준비물 " + chkDone + "/" + chkTotal + " 완료";
+  } else if (info.phase === "ongoing") {
+    heroLabel = "Day " + info.dayNum + "/" + info.totalDays + " · 여행 중";
+    heroFoot = "여행 " + info.totalDays + "일 중 " + info.dayNum + "일째 · 준비물 " + chkDone + "/" + chkTotal + " 완료";
+  } else {
+    heroLabel = "여행 완료";
+    heroFoot = info.totalDays + "일 여행 완료 · 준비물 " + chkDone + "/" + chkTotal + " 완료";
+  }
+  const period = info.phase === "unset"
+    ? "출발일 미설정"
+    : s.start_date.replace(/-/g, ".") + " ~ " + s.end_date.slice(5).replace("-", ".") + " · " + info.totalDays + "일";
+  const pct = info.pct;
+
+  const heroHTML =
+    '<button type="button" class="trip-hero" id="tripHeroCard" aria-label="' + esc(heroLabel) + ' 여행 요약">' +
+      '<span class="trip-hero-top">' +
+        '<span class="trip-hero-label" id="heroLabel">' + esc(heroLabel) + "</span>" +
+        '<span class="trip-hero-badge" id="heroBadge">' + esc(destCountry() || "방문국가") + "</span>" +
+      "</span>" +
+      '<span class="trip-hero-title" id="heroTitle">' + esc(tripTitle()) + "</span>" +
+      '<span class="trip-hero-sub" id="heroSub">' + esc((destCity() || "도시 미정") + " · " + period) + "</span>" +
+      '<span class="trip-hero-progress" aria-hidden="true"><span class="trip-hero-track"><span class="trip-hero-fill" style="width:' + pct + '%"></span><span class="trip-hero-knob" style="left:' + pct + '%"></span></span></span>' +
+      '<span class="trip-hero-foot" id="heroFoot">' + esc(heroFoot) + "</span>" +
+    "</button>";
+
+  const days = info.days;
+  let html = heroHTML;
+
+  if (days.length) {
+    if (!days.some(d => d.date === selectedDayDate)) {
+      const today = todayStr();
+      const cur = days.find(d => d.date === today) || days[0];
+      selectedDayDate = cur.date;
+    }
+    const idx = days.findIndex(d => d.date === selectedDayDate);
+    const dayObj = days[idx];
+    const dayItems = STATE.itinerary.filter(i => i.date === dayObj.date).sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
+    const doneCount = dayItems.filter(i => i.done).length;
+    html +=
+      '<div class="day-nav" id="dayNav">' +
+        '<button type="button" id="prevDayBtn" aria-label="이전 날" ' + (idx <= 0 ? "disabled" : "") + ">‹</button>" +
+        '<select id="daySelect" aria-label="날짜 선택">' + days.map(d => '<option value="' + d.date + '"' + (d.date === selectedDayDate ? " selected" : "") + ">" + esc(d.label) + "</option>").join("") + "</select>" +
+        '<button type="button" id="nextDayBtn" aria-label="다음 날" ' + (idx >= days.length - 1 ? "disabled" : "") + ">›</button>" +
+      "</div>" +
+      '<div class="quiz-meta quiet" id="daySummary" style="margin:0 4px;">' + esc(dayObj.date + " (" + dayObj.weekday + ") · 일정 " + dayItems.length + "건 중 " + doneCount + "건 완료") + "</div>";
+    if (!dayItems.length) {
+      html += '<div class="card"><div class="empty">이 날은 아직 등록된 일정이 없어요.<br>아래 <b>＋ 일정 추가</b>에서 직접 입력하거나 사진을 첨부해 보세요.</div></div>';
+    } else {
+      html += dayItems.map(itItemHTML).join("");
+    }
+    html += inlineAddHTML(dayObj.date);
+  } else {
+    const allItems = STATE.itinerary.slice().sort((a, b) => (String(a.date || "") + String(a.time || "")).localeCompare(String(b.date || "") + String(b.time || "")));
+    html +=
+      '<div class="card" id="periodNoticeCard">' +
+        '<div class="empty" style="padding:8px 4px;">여행 기간을 아직 설정하지 않았어요.<br>설정 탭에서 <b>출발일·귀국일</b>을 입력하면 D-Day와 날짜별 일정이 자동으로 만들어져요.</div>' +
+        '<button type="button" class="accent" id="goSettingsBtn">⚙️ 설정에서 여행 기간 입력하기</button>' +
+      "</div>";
+    if (allItems.length) {
+      html += '<div class="quiet" style="margin:0 4px;">전체 일정 ' + allItems.length + "건</div>" + allItems.map(itItemHTML).join("");
+    }
+    html += inlineAddHTML(todayStr());
+  }
+
+  host.innerHTML = html;
+
+  /* bindings */
+  const heroBtn = document.getElementById("tripHeroCard");
+  if (heroBtn) heroBtn.addEventListener("click", () => {
+    const nav = document.getElementById("dayNav");
+    if (nav) nav.scrollIntoView({ behavior: "smooth", block: "start" });
+    else {
+      const add = document.getElementById("inlineAddCard");
+      if (add) add.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+  document.getElementById("goSettingsBtn")?.addEventListener("click", () => setTab("settings"));
+  document.getElementById("prevDayBtn")?.addEventListener("click", () => {
+    const i = days.findIndex(d => d.date === selectedDayDate);
+    if (i > 0) { selectedDayDate = days[i - 1].date; renderItinerary(); }
+  });
+  document.getElementById("nextDayBtn")?.addEventListener("click", () => {
+    const i = days.findIndex(d => d.date === selectedDayDate);
+    if (i >= 0 && i < days.length - 1) { selectedDayDate = days[i + 1].date; renderItinerary(); }
+  });
+  document.getElementById("daySelect")?.addEventListener("change", (e) => { selectedDayDate = e.target.value; renderItinerary(); });
+
+  document.getElementById("inlineAddToggleBtn")?.addEventListener("click", () => {
+    inlineAddOpen = !inlineAddOpen;
+    const body = document.getElementById("inlineAddBody");
+    if (body) body.classList.toggle("hidden", !inlineAddOpen);
+    const btn = document.getElementById("inlineAddToggleBtn");
+    if (btn) {
+      btn.setAttribute("aria-expanded", String(inlineAddOpen));
+      const q = btn.querySelector(".quiet");
+      if (q) q.textContent = inlineAddOpen ? "접기 ▲" : "직접 입력 · 사진 첨부";
+    }
+    if (inlineAddOpen) renderAttachPreview();
+  });
+
+  document.getElementById("inlineAddSubmitBtn")?.addEventListener("click", () => {
+    const title = (document.getElementById("inlineItTitle")?.value || "").trim();
+    const date = document.getElementById("inlineItDate")?.value || "";
+    const time = document.getElementById("inlineItTime")?.value || "12:00";
+    if (!title) return toast("일정 제목을 입력해 주세요.");
+    if (!parseDate(date)) return toast("날짜를 선택해 주세요.");
+    const item = {
+      id: uid(), date, time,
+      category: document.getElementById("inlineItCat")?.value || "관광",
+      city: (document.getElementById("inlineItCity")?.value || "").trim() || destCity(),
+      title: title.slice(0, 80),
+      memo: (document.getElementById("inlineItMemo")?.value || "").trim().slice(0, 400),
+      done: false,
+      attach: pendingAttach || null,
+    };
+    STATE.itinerary.push(item);
+    if (!saveState()) { STATE.itinerary.pop(); return; }
+    pendingAttach = null;
+    selectedDayDate = date;
+    inlineAddOpen = false;
+    renderItinerary();
+    toast("일정을 추가했어요.");
+  });
+
+  const onAttachChange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      pendingAttach = await readFileToAttach(f);
+      renderAttachPreview();
+    } catch (err) {
+      toast(err && err.message === "type" ? "이미지 또는 PDF 파일만 첨부할 수 있어요." : "첨부 파일을 읽지 못했어요.");
+    }
+    try { e.target.value = ""; } catch (_) {}
+  };
+  document.getElementById("attachFileInput")?.addEventListener("change", onAttachChange);
+  document.getElementById("cameraFileInput")?.addEventListener("change", onAttachChange);
+  renderAttachPreview();
+}
+
+function renderAttachPreview() {
+  const el = document.getElementById("attachPreview");
+  if (!el) return;
+  if (!pendingAttach) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+  el.classList.remove("hidden");
+  const a = pendingAttach;
+  el.innerHTML =
+    '<div class="attach-preview-row">' +
+      (a.isImage && a.dataUrl ? '<img class="attach-preview-img" src="' + esc(a.dataUrl) + '" alt="첨부 미리보기">' : '<span class="attach-file-icon">📄</span>') +
+      '<div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:13px;overflow-wrap:anywhere;">' + esc(a.name) + '</div><div class="quiet">' + fmtFileSize(a.size) + " · " + (a.isImage ? "사진 미리보기" : "PDF 파일") + "</div></div>" +
+      '<button type="button" class="ghost" id="attachRemoveBtn" aria-label="첨부 삭제">✕</button>' +
+    "</div>";
+  document.getElementById("attachRemoveBtn")?.addEventListener("click", () => {
+    pendingAttach = null;
+    const fi = document.getElementById("attachFileInput"); if (fi) fi.value = "";
+    const ci = document.getElementById("cameraFileInput"); if (ci) ci.value = "";
+    renderAttachPreview();
+  });
+}
+
+function readFileToAttach(file) {
+  return new Promise((resolve, reject) => {
+    const isImage = (file.type || "").indexOf("image/") === 0;
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+    if (!isImage && !isPdf) return reject(new Error("type"));
+    if (!isImage) {
+      return resolve({ name: file.name || "첨부 파일", type: file.type || "application/pdf", size: file.size || 0, isImage: false });
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxSide = 720;
+        const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+        const scale = Math.min(1, maxSide / Math.max(nw, nh));
+        const w = Math.max(1, Math.round(nw * scale));
+        const h = Math.max(1, Math.round(nh * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        URL.revokeObjectURL(url);
+        resolve({ name: file.name || "사진", type: "image/jpeg", size: file.size || 0, isImage: true, dataUrl });
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image")); };
+    img.src = url;
+  });
+}
+
+window.toggleItExpand = function (id) {
+  if (expandedIt.has(id)) expandedIt.delete(id); else expandedIt.add(id);
+  renderItinerary();
+};
+window.toggleItDone = function (id) {
+  const it = STATE.itinerary.find(x => x.id === id);
+  if (!it) return;
+  it.done = !it.done;
+  saveState();
+  renderItinerary();
+  toast(it.done ? "완료로 표시했어요." : "체크를 풀었어요.");
+};
+window.deleteIt = function (id) {
+  STATE.itinerary = STATE.itinerary.filter(x => x.id !== id);
+  expandedIt.delete(id);
+  saveState();
+  renderItinerary();
+  toast("일정을 삭제했어요.");
+};
+
+/* =========================================================
+   Tab 2 — Live translator
+   ========================================================= */
+const MIC_GUIDE_TITLE = "🎙 지금은 마이크 버튼을 쓸 수 없어요";
+const MIC_RESTRICTED_MSG = "지금 화면에서는 큰 마이크 버튼이 막혀 있어요. 바로 아래 입력칸을 톡 누른 뒤, 자판 맨 오른쪽 아래 작은 🎤을 눌러 말씀하고 '번역'을 눌러 주세요!";
+
+let trDir = "ko2";           // ko2 | toKo
+let trTarget = null;         // null → settings dest_lang
+let trInputText = "";
+let trLoading = false;
+let trResult = null;
+let trOffline = null;
+let trQuickIdx = null;
+let trModalFlip = false;
+
+let micState = "idle";       // idle | listening | translating
+let micMode = null;          // "ko" | "local"
+let micRec = null;
+let micInterim = "";
+let micError = "";
+let micErrorKind = "";       // "" | guide | failure
+let micNotice = "";
+let micSession = 0;
+let micAutoSpeak = true;
+try { micAutoSpeak = localStorage.getItem("my_travel_auto_speak") !== "0"; } catch (_) { micAutoSpeak = true; }
+
+function trTargetLang() { return trTarget || destLang(); }
+function micLangName(code) { return code === "ko" ? "한국어" : langMeta(code).lang_name; }
+function micLangInfo(mode) {
+  if (mode === "ko") return { sr: "ko-KR", code: "ko", name: "한국어" };
+  const code = trTargetLang();
+  const meta = langMeta(code);
+  return { sr: meta.speech || "en-US", code: code, name: meta.lang_name };
+}
+function engineLabel(e) {
+  if (e === "mymemory") return "MyMemory 번역";
+  if (e === "quickdict") return "내장 표현집";
+  if (e === "offline") return "내장 표현집";
+  if (e === "same") return "같은 언어";
+  return "번역 완료";
+}
+function mmCode(code) {
+  if (code === "ko") return "ko";
+  const m = langMeta(code);
+  return m.mm || code;
+}
+function decodeEntities(s) {
+  const ta = document.createElement("textarea");
+  ta.innerHTML = String(s || "");
+  return ta.value;
+}
+async function mmTranslate(text, srcCode, dstCode) {
+  const src = mmCode(srcCode), dst = mmCode(dstCode);
+  if (src === dst) return { translated: text, engine: "same" };
+  const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=" + encodeURIComponent(src + "|" + dst);
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error("http " + res.status);
+  const data = await res.json();
+  const status = Number(data && (data.responseStatus || (data.responseData && data.responseData.status)) || 0);
+  const raw = data && data.responseData && data.responseData.translatedText;
+  const t = raw ? decodeEntities(String(raw)).trim() : "";
+  if (!t) throw new Error("empty");
+  if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR|PLEASE SELECT TWO DISTINCT/i.test(t)) throw new Error("limit");
+  if (status && status !== 200) throw new Error("status " + status);
+  return { translated: t, engine: "mymemory" };
+}
+function normText(s) { return String(s || "").trim().toLowerCase().replace(/[\s?!.。？！,،]/g, ""); }
+function lookupPhrase(text, srcCode, dstCode) {
+  const q = normText(text);
+  if (!q) return null;
+  for (const p of PHRASEBOOK) {
+    const srcText = srcCode === "ko" ? p.ko : p[srcCode];
+    const dstText = dstCode === "ko" ? p.ko : p[dstCode];
+    if (!srcText || !dstText) continue;
+    const n = normText(srcText);
+    if (n === q || (q.length >= 3 && n.indexOf(q) >= 0)) return dstText;
+  }
+  return null;
+}
+function offlinePhrasesFor(dstCode, srcCode) {
+  const out = [];
+  PHRASEBOOK.forEach(p => {
+    if (dstCode === "ko") {
+      const t = p[srcCode];
+      if (t) out.push({ label: t, original: t, translated: p.ko, source: srcCode, target: "ko" });
+    } else {
+      const t = p[dstCode];
+      if (t) out.push({ label: p.ko, original: p.ko, translated: t, source: "ko", target: dstCode });
+    }
+  });
+  return out;
+}
+async function translateText(text, srcCode, dstCode) {
+  if (srcCode === dstCode) return { ok: true, translated: text, engine: "same" };
+  try {
+    const r = await mmTranslate(text, srcCode, dstCode);
+    return { ok: true, translated: r.translated, engine: r.engine };
+  } catch (_) {
+    const fb = lookupPhrase(text, srcCode, dstCode);
+    if (fb) return { ok: true, translated: fb, engine: "quickdict" };
+    return { ok: false };
+  }
+}
+function addRecentTranslation(item) {
+  const entry = {
+    original: item.original, translated: item.translated, engine: item.engine || "mymemory",
+    source: item.source, target: item.target, ts: item.ts || Date.now(),
+  };
+  STATE.recentTranslations = STATE.recentTranslations.filter(r => !(r.original === entry.original && r.source === entry.source && r.target === entry.target));
+  STATE.recentTranslations.unshift(entry);
+  if (STATE.recentTranslations.length > 10) STATE.recentTranslations = STATE.recentTranslations.slice(0, 10);
+  saveState();
+}
+function speakTranslated(text, langCode, opts) {
+  opts = opts || {};
+  if (!text) return;
+  const meta = langCode === "ko" ? { lang_name: "한국어", speech: "ko-KR" } : langMeta(langCode);
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    if (!opts.silent) toast("이 기기·브라우저는 음성 듣기(speechSynthesis)를 지원하지 않아요.");
+    return;
+  }
+  try {
+    let voices = [];
+    try { voices = window.speechSynthesis.getVoices() || []; } catch (_) {}
+    const want = String(meta.speech || "en-US").toLowerCase();
+    const base = want.split("-")[0];
+    const match = voices.find(v => String(v.lang || "").toLowerCase() === want) || voices.find(v => String(v.lang || "").toLowerCase().indexOf(base) === 0);
+    if (voices.length > 0 && !match) {
+      toast("이 기기에는 " + (meta.lang_name || "해당 언어") + " 음성이 설치되어 있지 않아요.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = meta.speech || "en-US";
+    u.rate = 1.0;
+    if (match) u.voice = match;
+    u.onerror = () => { if (!opts.silent) toast((meta.lang_name || "현지어") + " 음성 재생을 지원하지 않는 기기예요."); };
+    window.speechSynthesis.speak(u);
+    if (!opts.silent) toast((meta.lang_name || "현지어") + " 음성으로 들려 드려요.");
+  } catch (_) {
+    if (!opts.silent) toast("음성 듣기를 지원하지 않아요.");
+  }
+}
+
+/* ---- microphone conversation state machine ---- */
+function updateMicLive(text) {
+  const el = document.getElementById("micInterimText");
+  if (el) el.textContent = text || "버튼을 다시 누르면 멈춰요.";
+}
+function stopMic() {
+  if (micRec) { try { micRec.stop(); } catch (_) {} }
+}
+function cancelMic() {
+  micSession++;
+  const rec = micRec;
+  micRec = null;
+  if (rec) { try { rec.abort(); } catch (_) {} }
+  micState = "idle";
+  micMode = null;
+  micInterim = "";
+}
+function addMicTurnFromTranslation(orig, trans, srcLang, dstLang, engine, who) {
+  const turn = { who, orig, trans, srcLang, dstLang, engine: engine || "", ts: Date.now() };
+  STATE.micTurns.push(turn);
+  if (STATE.micTurns.length > 10) STATE.micTurns = STATE.micTurns.slice(-10);
+  saveState();
+  return turn;
+}
+function startMic(mode) {
+  if (micState === "translating") return;
+  if (micState === "listening" && micMode === mode) { stopMic(); return; }
+  const oldRec = micRec;
+  micRec = null;
+  const session = ++micSession;
+  if (oldRec) { try { oldRec.abort(); } catch (_) {} }
+  micNotice = "";
+  micError = "";
+  micErrorKind = "";
+  micInterim = "";
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  if (SR) { try { rec = new SR(); } catch (_) { rec = null; } }
+  if (!rec) {
+    micState = "idle";
+    micMode = null;
+    micError = MIC_RESTRICTED_MSG;
+    micErrorKind = "guide";
+    renderPhrases();
+    return;
+  }
+  const info = micLangInfo(mode);
+  rec.lang = info.sr;
+  rec.continuous = false;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  let finalText = "";
+  let done = false;
+  let errored = false;
+
+  const finish = (text) => {
+    if (done || errored || session !== micSession) return;
+    done = true;
+    micRec = null;
+    const clean = String(text || "").trim();
+    if (!clean) {
+      micState = "idle";
+      micMode = null;
+      micInterim = "";
+      micNotice = "음성이 인식되지 않았어요. 버튼을 다시 누르고 또렷하게 말씀해 주세요.";
+      renderPhrases();
+      return;
+    }
+    translateMicTurn(clean, mode, session);
+  };
+
+  rec.onstart = () => {
+    if (session !== micSession) return;
+    micState = "listening";
+    micMode = mode;
+    micInterim = "";
+    renderPhrases();
+  };
+  rec.onresult = (ev) => {
+    if (session !== micSession) return;
+    let interim = "", fin = "";
+    try {
+      for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        const txt = (r && r[0] && r[0].transcript) || "";
+        if (r.isFinal) fin += txt; else interim += txt;
+      }
+    } catch (_) {}
+    if (fin.trim()) {
+      finalText = (finalText + " " + fin.trim()).trim();
+      micInterim = finalText;
+      updateMicLive(micInterim);
+      try { rec.stop(); } catch (_) {}
+      finish(finalText);
+    } else {
+      micInterim = (finalText + " " + interim).trim();
+      updateMicLive(micInterim);
+    }
+  };
+  rec.onerror = (ev) => {
+    if (session !== micSession) return;
+    errored = true;
+    done = true;
+    micRec = null;
+    const code = (ev && ev.error) || "";
+    micState = "idle";
+    micMode = null;
+    micInterim = "";
+    if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture" || code === "language-not-supported") {
+      micError = MIC_RESTRICTED_MSG;
+      micErrorKind = "guide";
+    } else if (code === "no-speech") {
+      micNotice = "음성이 들리지 않았어요. 버튼을 다시 누르고 말씀해 주세요.";
+    } else if (code === "network") {
+      micNotice = "음성 인식 서버에 연결하지 못했어요. 인터넷 연결을 확인하거나 아래 입력칸에 직접 입력해 주세요.";
+    } else if (code !== "aborted") {
+      micNotice = "음성 인식을 하지 못했어요. 아래 입력칸에 글자를 입력하거나 다시 시도해 주세요.";
+    }
+    renderPhrases();
+  };
+  rec.onend = () => {
+    if (session !== micSession) return;
+    if (errored) return;
+    if (!done) {
+      const text = (finalText || micInterim || "").trim();
+      finish(text);
+    }
+  };
+
+  micRec = rec;
+  micState = "listening";
+  micMode = mode;
+  micInterim = "";
+  renderPhrases();
+  try { rec.start(); } catch (_) {
+    if (session !== micSession) return;
+    done = true;
+    errored = true;
+    micRec = null;
+    micState = "idle";
+    micMode = null;
+    micInterim = "";
+    micError = MIC_RESTRICTED_MSG;
+    micErrorKind = "guide";
+    renderPhrases();
+  }
+}
+async function translateMicTurn(text, mode, session) {
+  micState = "translating";
+  micMode = mode;
+  micInterim = text;
+  micError = "";
+  micErrorKind = "";
+  micNotice = "";
+  renderPhrases();
+  const targetCode = trTargetLang();
+  const src = mode === "ko" ? "ko" : targetCode;
+  const dst = mode === "ko" ? targetCode : "ko";
+  const r = await translateText(text, src, dst);
+  if (session !== micSession) return;
+  micState = "idle";
+  micMode = null;
+  micInterim = "";
+  if (r.ok) {
+    addMicTurnFromTranslation(text, r.translated, src, dst, r.engine, mode === "ko" ? "me" : "them");
+    micError = "";
+    micErrorKind = "";
+    micNotice = "";
+    renderPhrases();
+    if (micAutoSpeak) speakTranslated(r.translated, dst, { silent: true });
+  } else {
+    micError = "음성은 인식했어요: “" + text + "” — 지금은 번역 서버에 연결할 수 없어요. 아래 입력칸에서 다시 시도해 주세요.";
+    micErrorKind = "failure";
+    renderPhrases();
+  }
+}
+function toggleMicAutoSpeak() {
+  micAutoSpeak = !micAutoSpeak;
+  try { localStorage.setItem("my_travel_auto_speak", micAutoSpeak ? "1" : "0"); } catch (_) {}
+  renderPhrases();
+  toast(micAutoSpeak ? "번역 결과를 자동으로 읽어 드려요." : "자동 읽어 주기를 껐어요. 말풍선의 🔊 듣기를 누르면 들을 수 있어요.");
+}
+function replayMicTurn(i) {
+  const t = STATE.micTurns[i];
+  if (!t) return;
+  speakTranslated(t.trans, t.dstLang);
+}
+function clearMicTurns() {
+  STATE.micTurns = [];
+  saveState();
+  renderPhrases();
+  toast("대화 기록을 지웠어요.");
+}
+
+async function tapQuickPhrase(idx) {
+  const p = PHRASEBOOK.find(x => x.pid === QUICK_IDS[idx]);
+  if (!p || trQuickIdx !== null) return;
+  const targetLang = trTargetLang();
+  trQuickIdx = idx;
+  trOffline = null;
+  micError = "";
+  micErrorKind = "";
+  micNotice = "";
+  renderPhrases();
+  const src = "ko", dst = targetLang;
+  let ok = false, translated = "", engine = "";
+  const r = await translateText(p.ko, src, dst);
+  if (r.ok) { ok = true; translated = r.translated; engine = r.engine; }
+  if (!ok) {
+    const fb = (dst !== "ko" && p[dst]) ? p[dst] : null;
+    if (fb) { ok = true; translated = fb; engine = "quickdict"; }
+  }
+  trQuickIdx = null;
+  if (ok) {
+    trResult = { original: p.ko, translated, engine, source: src, target: dst, ts: Date.now() };
+    trInputText = p.ko;
+    trOffline = null;
+    addRecentTranslation(trResult);
+    addMicTurnFromTranslation(p.ko, translated, src, dst, engine, "me");
+    renderPhrases();
+    if (micAutoSpeak) speakTranslated(translated, dst, { silent: true });
+    if (engine === "quickdict") toast("지금은 번역 서버에 연결할 수 없어 16개 언어 내장 표현집에서 찾았어요.");
+  } else {
+    trResult = null;
+    trOffline = {
+      message: "지금은 번역 서버에 연결할 수 없어요. 인터넷 연결을 확인하고 다시 눌러 주세요.",
+      suggestions: offlinePhrasesFor(dst, src),
+    };
+    renderPhrases();
+  }
+}
+
+function clearTrInput() {
+  trInputText = "";
+  const inputEl = document.getElementById("trInput");
+  if (inputEl) { inputEl.value = ""; try { inputEl.focus(); } catch (_) {} }
+  const cnt = document.getElementById("trCount");
+  if (cnt) cnt.textContent = "0 / 500";
+  const clr = document.getElementById("trClearBtn");
+  if (clr) clr.classList.add("hidden");
+}
+
+async function doTranslate() {
+  const inputEl = document.getElementById("trInput");
+  const text = (inputEl ? inputEl.value : trInputText || "").trim();
+  trInputText = text;
+  if (!text) return toast("번역할 문장을 입력해 주세요.");
+  if (text.length > 500) return toast("한 번에 최대 500자까지 번역할 수 있어요.");
+  if (trLoading) return;
+  const targetLang = trTargetLang();
+  const sourceLang = trDir === "ko2" ? "ko" : targetLang;
+  const toCode = trDir === "ko2" ? targetLang : "ko";
+  trLoading = true;
+  trOffline = null;
+  const btn = document.getElementById("trGoBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "번역 중…"; }
+  const r = await translateText(text, sourceLang, toCode);
+  trLoading = false;
+  if (r.ok) {
+    trResult = { original: text, translated: r.translated, engine: r.engine, source: sourceLang, target: toCode, ts: Date.now() };
+    trOffline = null;
+    addRecentTranslation(trResult);
+  } else {
+    trResult = null;
+    trOffline = {
+      message: "지금은 번역 서버에 연결할 수 없어요. 인터넷 연결을 확인하거나 아래 내장 표현집에서 자주 쓰는 표현을 눌러 보세요.",
+      suggestions: offlinePhrasesFor(toCode, sourceLang),
+    };
+  }
+  renderPhrases();
+}
+
+/* ---- big display modal ---- */
+function bigTrTargetMeta() {
+  if (!trResult) return null;
+  const srcCode = trResult.source || "ko";
+  const dstCode = trResult.target || trTargetLang();
+  const srcName = langNameOf(srcCode);
+  const dstName = langNameOf(dstCode);
+  const speech = dstCode === "ko" ? "ko-KR" : (langMeta(dstCode).speech || "en-US");
+  return { srcCode, dstCode, srcName, dstName, speech };
+}
+function updateBigTrSize() {
+  const el = document.getElementById("bigTrTrans");
+  if (!el || !trResult) return;
+  const len = String(trResult.translated || "").length;
+  const vw = Math.min(window.innerWidth || 390, 820);
+  let fs;
+  if (len <= 12) fs = vw * 0.115;
+  else if (len <= 24) fs = vw * 0.095;
+  else if (len <= 48) fs = vw * 0.074;
+  else if (len <= 90) fs = vw * 0.056;
+  else fs = vw * 0.044;
+  fs = Math.max(20, Math.min(54, Math.round(fs)));
+  el.style.fontSize = fs + "px";
+}
+function applyBigTrFlip() {
+  const sheet = document.getElementById("bigTrSheet");
+  const btn = document.getElementById("bigTrFlipBtn");
+  if (sheet) sheet.classList.toggle("flipped", !!trModalFlip);
+  if (btn) btn.setAttribute("aria-pressed", trModalFlip ? "true" : "false");
+}
+function openBigTr(flip) {
+  if (!trResult || !trResult.translated) return toast("먼저 번역할 문장을 만들어 주세요.");
+  trModalFlip = !!flip;
+  const m = bigTrTargetMeta();
+  const transEl = document.getElementById("bigTrTrans");
+  const origEl = document.getElementById("bigTrOrig");
+  const langEl = document.getElementById("bigTrLangLabel");
+  if (transEl) {
+    transEl.textContent = trResult.translated;
+    transEl.setAttribute("lang", String(m.speech || "en-US").split("-")[0]);
+  }
+  if (origEl) origEl.textContent = trResult.original ? "원문 · " + trResult.original : "";
+  if (langEl) langEl.textContent = m.srcName + " → " + m.dstName;
+  updateBigTrSize();
+  applyBigTrFlip();
+  const ov = document.getElementById("bigTrOverlay");
+  if (ov) ov.classList.add("open");
+}
+function closeBigTr() {
+  const ov = document.getElementById("bigTrOverlay");
+  if (ov) ov.classList.remove("open");
+  trModalFlip = false;
+  applyBigTrFlip();
+}
+function toggleBigTrFlip() {
+  trModalFlip = !trModalFlip;
+  applyBigTrFlip();
+}
+
+function micPanelHTML(targetLang, tMeta) {
+  const listening = micState === "listening";
+  const translating = micState === "translating";
+  const koListening = listening && micMode === "ko";
+  const localListening = listening && micMode === "local";
+  const langName = tMeta.lang_name;
+  const srSupported = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  const liveHtml = (listening || translating)
+    ? '<div class="mic-live' + (translating ? " translating" : "") + '" id="micLiveBox" role="status" aria-live="polite">' +
+        '<span class="mic-dot" aria-hidden="true"></span>' +
+        '<div class="mic-live-body">' +
+          '<div class="mic-live-label">' + (translating ? "번역 중…" : "듣고 있어요… 말을 마치면 자동으로 번역해요") + "</div>" +
+          '<div class="mic-live-text" id="micInterimText">' + esc(micInterim || (translating ? "번역하고 있어요." : "■ 말하기 끝을 누르면 바로 멈춰요.")) + "</div>" +
+        "</div>" +
+      "</div>"
+    : "";
+
+  let guideHtml = "";
+  if (micError) {
+    if (micErrorKind === "guide") {
+      guideHtml = '<div class="mic-guide" id="micErrorBox" role="status" aria-live="polite"><div class="mic-guide-title">' + esc(MIC_GUIDE_TITLE) + '</div><div class="mic-guide-body">' + esc(micError) + "</div></div>";
+    } else {
+      guideHtml = '<div class="mic-error" id="micErrorBox" role="alert">' + esc(micError) + "</div>";
+    }
+  } else if (!srSupported) {
+    guideHtml = '<div class="mic-guide" id="micErrorBox" role="status" aria-live="polite"><div class="mic-guide-title">🎙 이 화면에서는 마이크 버튼을 쓸 수 없어요</div><div class="mic-guide-body">' + esc(MIC_RESTRICTED_MSG) + "</div></div>";
+  }
+  const noticeHtml = micNotice ? '<div class="mic-notice" id="micNoticeBox" role="status">' + esc(micNotice) + "</div>" : "";
+  const startGuide = STATE.micTurns.length === 0 ? '<div class="tr-start-guide" id="trStartGuide">위 마이크를 누르거나 아래 빠른 말을 눌러 보세요!</div>' : "";
+
+  return (
+    '<div class="mic-panel" id="micPanel">' +
+      '<div class="tr-step-label">① 큰 마이크로 말하기 — 왼쪽 파랑: 나, 오른쪽 초록: 상대방</div>' +
+      startGuide +
+      '<div class="mic-grid">' +
+        '<button type="button" id="micKoBtn" class="mic-btn mic-ko' + (koListening ? " listening" : "") + '" onclick="startMic(\'ko\')" aria-pressed="' + (koListening ? "true" : "false") + '" aria-label="나 한국어로 말하기">' +
+          '<span class="mic-label">' + (koListening ? "■ 말하기 끝" : "🎤 나 (한국어)") + "</span>" +
+          '<span class="mic-sub">' + (koListening ? "한국어 듣는 중…" : "→ " + esc(langName) + "로 번역") + "</span>" +
+        "</button>" +
+        '<button type="button" id="micLocalBtn" class="mic-btn mic-local' + (localListening ? " listening" : "") + '" onclick="startMic(\'local\')" aria-pressed="' + (localListening ? "true" : "false") + '" aria-label="상대방 ' + esc(langName) + '로 말하기">' +
+          '<span class="mic-label">' + (localListening ? "■ 말하기 끝" : "🎤 상대방 (" + esc(langName) + ")") + "</span>" +
+          '<span class="mic-sub">' + (localListening ? esc(langName) + " 듣는 중…" : "→ 한국어로 번역") + "</span>" +
+        "</button>" +
+      "</div>" +
+      '<p class="mic-hint">파란 버튼(나)은 한국어로 말하면 ' + esc(langName) + "로, 초록 버튼(상대방)은 " + esc(langName) + "로 말하면 한국어로 바꿔 드려요.</p>" +
+      liveHtml + guideHtml + noticeHtml +
+    "</div>"
+  );
+}
+
+function translatorCardHTML() {
+  const targetLang = trTargetLang();
+  const tMeta = langMeta(targetLang);
+  const dirKo2 = trDir === "ko2";
+  const sourceName = dirKo2 ? "한국어" : tMeta.lang_name;
+  const destName = dirKo2 ? tMeta.lang_name : "한국어";
+  const langOpts = LANG_CODES.map(code => '<option value="' + esc(code) + '"' + (code === targetLang ? " selected" : "") + ">" + esc(langMeta(code).lang_name) + "</option>").join("");
+  const turns = STATE.micTurns;
+
+  const recentHTML = STATE.recentTranslations.length
+    ? STATE.recentTranslations.map((r, i) =>
+        '<div class="recent-row">' +
+          '<button type="button" class="recent-main" onclick="useRecentTr(' + i + ')">' +
+            '<span class="recent-orig">' + esc(r.original) + "</span>" +
+            '<span class="recent-trans">' + esc(r.translated) + "</span>" +
+            '<span class="quiet">' + esc(langNameOf(r.source)) + " → " + esc(langNameOf(r.target)) + (r.engine ? " · " + esc(engineLabel(r.engine)) : "") + "</span>" +
+          "</button>" +
+          '<button type="button" class="ghost" onclick="delRecentTr(' + i + ')" aria-label="최근 번역 삭제">✕</button>' +
+        "</div>").join("")
+    : '<div class="quiet" style="padding:2px 0;">최근 번역 기록이 없어요.</div>';
+
+  const resultMeta = trResult ? langNameOf(trResult.source) + " → " + langNameOf(trResult.target) + " · " + engineLabel(trResult.engine) : "";
+  const resultPill = trResult
+    ? (trResult.engine === "quickdict" || trResult.engine === "offline" ? "내장 표현집" : trResult.engine === "same" ? "같은 언어" : "번역 완료")
+    : "";
+  const pillClass = trResult && (trResult.engine === "quickdict" || trResult.engine === "offline") ? "accent" : (trResult && trResult.engine === "same" ? "accent" : "ok");
+
+  const off = trOffline;
+  const offHtml = off
+    ? '<div id="trOfflineBox" class="offline-box">' +
+        '<div style="font-weight:700;">' + esc(off.message || "") + "</div>" +
+        ((off.suggestions && off.suggestions.length)
+          ? '<div class="tr-chips" id="trOfflineChips">' + off.suggestions.map((s, i) => '<button type="button" class="tr-chip" onclick="useOfflinePhrase(' + i + ')">' + esc(s.label) + "</button>").join("") + "</div>" +
+            '<div style="font-size:12px;">16개 언어 내장 표현집에서 찾은 결과예요. 문장 전체 번역이 아닙니다.</div>'
+          : "") +
+      "</div>"
+    : "";
+
+  const activeTurns = STATE.micTurns;
+  const turnsListHtml = activeTurns.length
+    ? '<div class="mic-turns" id="micTurns">' + activeTurns.map((t, i) =>
+        '<div class="mic-bubble ' + (t.who === "me" ? "me" : "them") + (i === activeTurns.length - 1 ? " latest" : "") + '">' +
+          '<div class="mic-bubble-top">' +
+            '<span class="mic-who">' + (t.who === "me" ? "🗣 나" : "👤 상대방") + " · " + esc(micLangName(t.srcLang)) + " → " + esc(micLangName(t.dstLang)) + "</span>" +
+            '<button type="button" class="mic-replay" onclick="replayMicTurn(' + i + ')" aria-label="번역문 다시 듣기">🔊 듣기</button>' +
+          "</div>" +
+          '<div class="mic-bubble-trans">' + esc(t.trans) + "</div>" +
+          '<div class="mic-bubble-orig">' + esc(t.orig) + "</div>" +
+        "</div>").join("") + "</div>"
+    : '<div class="quiet mic-empty" id="micEmpty">아직 나눈 대화가 없어요. 위의 마이크를 누르거나 그 아래 빠른 말을 눌러 보세요.</div>';
+
+  const chipsHtml = QUICK_IDS.map((id, i) => {
+    const p = PHRASEBOOK.find(x => x.pid === id);
+    const busy = trQuickIdx === i;
+    const locked = trQuickIdx !== null && !busy;
+    return '<button type="button" class="tr-chip' + (busy ? " loading" : "") + '" data-quick-idx="' + i + '" onclick="tapQuickPhrase(' + i + ')" ' + (locked || busy ? "disabled" : "") + ">" + (busy ? "번역 중…" : esc(p.ko)) + "</button>";
+  }).join("");
+
+  return (
+    '<section class="card tr-card" id="translatorCard">' +
+      '<div class="row-between">' +
+        '<h2 class="section-title">실시간 번역기</h2>' +
+        '<span class="pill accent" id="trDirPill">' + esc(sourceName) + " → " + esc(destName) + "</span>" +
+      "</div>" +
+      micPanelHTML(targetLang, tMeta) +
+      '<div class="tr-input-block" id="trInputBlock">' +
+        '<div class="tr-step-label">② 직접 입력칸 — 여기를 톡 눌러 말하거나 글로 적어요</div>' +
+        '<p class="tr-input-tip" id="trInputTip">입력칸을 톡 누른 뒤, 자판 맨 오른쪽 아래 작은 🎤을 눌러 말하고 \'번역\'을 누르세요!</p>' +
+        '<div class="tr-input-wrap">' +
+          '<textarea id="trInput" class="tr-input" maxlength="500" placeholder="' + (dirKo2 ? "한국어로 입력하면 " + esc(tMeta.lang_name) + "로 번역해요" : esc(tMeta.lang_name) + "로 입력하면 한국어로 번역해요") + '">' + esc(trInputText) + "</textarea>" +
+          '<button type="button" id="trClearBtn" class="tr-clear' + (trInputText ? "" : " hidden") + '" aria-label="입력 지우기" title="입력 지우기">✕</button>' +
+        "</div>" +
+        '<div class="row-between">' +
+          '<span class="quiet" id="trCount">' + trInputText.length + ' / 500</span>' +
+          '<button type="button" class="primary" id="trGoBtn" ' + (trLoading ? "disabled" : "") + ">" + (trLoading ? "번역 중…" : "번역") + "</button>" +
+        "</div>" +
+        '<div class="tr-dir-row">' +
+          '<button type="button" class="accent swap-btn" id="trSwapBtn" aria-label="번역 방향 전환">한국어 ⇄ ' + esc(tMeta.lang_name) + "</button>" +
+          '<div class="tr-target-wrap">' +
+            '<label class="tr-target-label" for="trTargetSelect">대상</label>' +
+            '<select id="trTargetSelect" aria-label="번역 대상 언어">' + langOpts + "</select>" +
+          "</div>" +
+        "</div>" +
+      "</div>" +
+      '<div id="trResultCard" class="sub-fill ' + (trResult ? "" : "hidden") + '">' +
+        '<div class="tr-step-label">③ 번역 결과 — 크게 보거나 마주 보기로 상대방에게 바로 보여 주세요</div>' +
+        '<div class="row-between">' +
+          '<span class="quiet" id="trResultMeta">' + esc(resultMeta) + "</span>" +
+          '<span class="pill ' + pillClass + '" id="trResultPill">' + esc(resultPill) + "</span>" +
+        "</div>" +
+        '<div class="tr-result-text" id="trResultText">' + esc(trResult ? trResult.translated : "") + "</div>" +
+        (trResult && trResult.original ? '<div class="tr-result-orig" id="trResultOrig">원문 · ' + esc(trResult.original) + "</div>" : "") +
+        '<div class="tr-result-actions">' +
+          '<button type="button" id="trSpeakBtn" class="accent">🔊 듣기</button>' +
+          '<button type="button" id="trCopyBtn">복사</button>' +
+          '<button type="button" id="trBigBtn" class="accent">크게 보여 주기</button>' +
+          '<button type="button" id="trFlipBtn">↺ 마주 보기</button>' +
+        "</div>" +
+      "</div>" +
+      offHtml +
+      '<div class="tr-quick">' +
+        '<div class="tr-step-label">④ 1초 상황별 빠른 말 — 누르면 바로 번역돼요</div>' +
+        '<div class="tr-chips" id="trQuickChips">' + chipsHtml + "</div>" +
+      "</div>" +
+      '<div class="mic-turns-section" id="micTurnsSection">' +
+        '<div class="mic-turns-head">' +
+          '<span class="mic-turns-title">⑤ 최근 대화 말풍선 <span class="quiet">· 최근 ' + turns.length + "턴</span></span>" +
+          '<div class="mic-turns-tools">' +
+            '<button type="button" id="micAutoBtn" class="mic-toggle' + (micAutoSpeak ? " on" : "") + '" aria-pressed="' + (micAutoSpeak ? "true" : "false") + '" onclick="toggleMicAutoSpeak()">🔊 자동 읽기 ' + (micAutoSpeak ? "켜짐" : "꺼짐") + "</button>" +
+            (turns.length ? '<button type="button" id="micClearBtn" class="mic-clear" onclick="clearMicTurns()">전체 지우기</button>' : "") +
+          "</div>" +
+        "</div>" +
+        turnsListHtml +
+      "</div>" +
+      "<div>" +
+        '<div class="row-between" style="margin-bottom:6px;"><span class="quiet">최근 번역 기록 (최대 10건)</span></div>' +
+        '<div class="tr-recent-list" id="trRecentList">' + recentHTML + "</div>" +
+      "</div>" +
+    "</section>"
+  );
+}
+
+function renderPhrases() {
+  const host = document.getElementById("tab-phrases");
+  if (!host) return;
+  host.innerHTML = translatorCardHTML();
+
+  document.getElementById("trTargetSelect")?.addEventListener("change", (e) => {
+    trTarget = e.target.value;
+    trResult = null;
+    trOffline = null;
+    renderPhrases();
+  });
+  document.getElementById("trSwapBtn")?.addEventListener("click", () => {
+    trDir = trDir === "ko2" ? "toKo" : "ko2";
+    trResult = null;
+    trOffline = null;
+    renderPhrases();
+  });
+  document.getElementById("trInput")?.addEventListener("input", (e) => {
+    trInputText = e.target.value;
+    const cnt = document.getElementById("trCount");
+    if (cnt) cnt.textContent = trInputText.length + " / 500";
+    const clr = document.getElementById("trClearBtn");
+    if (clr) clr.classList.toggle("hidden", trInputText.length === 0);
+  });
+  document.getElementById("trClearBtn")?.addEventListener("click", clearTrInput);
+  document.getElementById("trGoBtn")?.addEventListener("click", doTranslate);
+  document.getElementById("trCopyBtn")?.addEventListener("click", () => {
+    if (trResult && trResult.translated) copyText(trResult.translated, "번역문");
+  });
+  document.getElementById("trSpeakBtn")?.addEventListener("click", () => {
+    if (trResult && trResult.translated) speakTranslated(trResult.translated, trResult.target);
+  });
+  document.getElementById("trBigBtn")?.addEventListener("click", () => openBigTr(false));
+  document.getElementById("trFlipBtn")?.addEventListener("click", () => openBigTr(true));
+}
+
+window.startMic = startMic;
+window.toggleMicAutoSpeak = toggleMicAutoSpeak;
+window.replayMicTurn = replayMicTurn;
+window.clearMicTurns = clearMicTurns;
+window.tapQuickPhrase = tapQuickPhrase;
+window.useRecentTr = function (i) {
+  const r = STATE.recentTranslations[i];
+  if (!r) return;
+  trInputText = r.original;
+  trResult = { original: r.original, translated: r.translated, engine: r.engine, source: r.source, target: r.target, ts: r.ts };
+  trOffline = null;
+  trDir = r.source === "ko" ? "ko2" : "toKo";
+  trTarget = r.source === "ko" ? r.target : r.source;
+  if (!trTarget || trTarget === "ko") trTarget = destLang();
+  renderPhrases();
+  toast("최근 번역을 불러왔어요.");
+};
+window.delRecentTr = function (i) {
+  STATE.recentTranslations.splice(i, 1);
+  saveState();
+  renderPhrases();
+  toast("최근 번역 기록에서 삭제했어요.");
+};
+window.useOfflinePhrase = function (i) {
+  if (!trOffline || !trOffline.suggestions || !trOffline.suggestions[i]) return;
+  const s = trOffline.suggestions[i];
+  trResult = { original: s.original, translated: s.translated, engine: "offline", source: s.source, target: s.target, ts: Date.now() };
+  trInputText = s.original;
+  trOffline = null;
+  addRecentTranslation(trResult);
+  renderPhrases();
+  toast("내장 표현집에서 불러왔어요.");
+};
+
+/* =========================================================
+   Tab 3 — Checklist
+   ========================================================= */
+function addChk() {
+  const input = document.getElementById("chkTitleIn");
+  const title = (input ? input.value : "").trim();
+  if (!title) return toast("준비물 이름을 입력해 주세요.");
+  STATE.checklist.push({ id: uid(), title: title.slice(0, 40), checked: false });
+  saveState();
+  renderChecklist();
+  renderItinerary();
+  toast("준비물을 추가했어요.");
+  const again = document.getElementById("chkTitleIn");
+  if (again) again.focus();
+}
+function renderChecklist() {
+  const host = document.getElementById("tab-checklist");
+  if (!host) return;
+  const list = STATE.checklist;
+  const done = list.filter(c => c.checked).length;
+  const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+  host.innerHTML =
+    '<section class="card" id="checklistCard">' +
+      '<div class="row-between">' +
+        '<h2 class="section-title">준비물 체크리스트</h2>' +
+        '<span class="pill ' + (list.length && done === list.length ? "ok" : "accent") + '" id="chkSummaryPill">' + done + "/" + list.length + " 완료</span>" +
+      "</div>" +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="row">' +
+        '<input type="text" id="chkTitleIn" maxlength="40" placeholder="준비물 추가 (예: 우산)" style="flex:1;min-width:0;">' +
+        '<button type="button" class="primary" id="addChkBtn" style="flex:0 0 auto;">추가</button>' +
+      "</div>" +
+      (list.length
+        ? '<div class="chk-list" id="chkList">' + list.map(c =>
+            '<div class="chk-row" data-id="' + esc(c.id) + '">' +
+              '<button type="button" class="chk-box' + (c.checked ? " checked" : "") + '" role="checkbox" aria-checked="' + (c.checked ? "true" : "false") + '" aria-label="' + esc(c.title) + ' 체크" onclick="toggleChk(\'' + c.id + '\')">' + (c.checked ? "✓" : "") + "</button>" +
+              '<span class="chk-label' + (c.checked ? " checked" : "") + '" onclick="toggleChk(\'' + c.id + '\')">' + esc(c.title) + "</span>" +
+              '<button type="button" class="ghost chk-del" aria-label="' + esc(c.title) + ' 삭제" onclick="delChk(\'' + c.id + '\')">✕</button>' +
+            "</div>").join("") + "</div>"
+        : '<div class="empty">준비물 항목이 없어요. 위에서 새 항목을 추가해 보세요.</div>') +
+      '<div class="quiet" style="margin:0;font-size:12px;">체크 상태와 추가한 항목은 이 기기에만 저장돼요.</div>' +
+    "</section>";
+  document.getElementById("addChkBtn")?.addEventListener("click", addChk);
+  document.getElementById("chkTitleIn")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); addChk(); }
+  });
+}
+window.toggleChk = function (id) {
+  const c = STATE.checklist.find(x => x.id === id);
+  if (!c) return;
+  c.checked = !c.checked;
+  saveState();
+  renderChecklist();
+  renderItinerary();
+};
+window.delChk = function (id) {
+  STATE.checklist = STATE.checklist.filter(x => x.id !== id);
+  saveState();
+  renderChecklist();
+  renderItinerary();
+  toast("준비물 항목을 삭제했어요.");
+};
+
+/* =========================================================
+   Tab 4 — Budget & FX
+   ========================================================= */
+let budgetRateEditOpen = false;
+
+function openFxOverlay() {
+  const sym = fxSymbol();
+  const unit = fxUnit();
+  const title = document.getElementById("fxOverlayTitle");
+  if (title) title.textContent = sym + " ↔ ₩ 빠른 환율 계산";
+  const fromLbl = document.getElementById("fxFromLabel");
+  if (fromLbl) fromLbl.textContent = fxLabel();
+  const lbl = document.getElementById("fxRateLabel");
+  if (lbl) lbl.textContent = "기준 환율: " + fxRateText() + " · " + rateSourceText();
+  const inp = document.getElementById("fxAmountIn");
+  if (inp) { inp.value = ""; inp.placeholder = "예: " + fmtNum(unit * 10); }
+  const krw = document.getElementById("fxKrwInput");
+  if (krw) krw.value = "";
+  const quick = document.getElementById("fxQuickBtns");
+  if (quick) {
+    const vals = [unit * 5, unit * 10, unit * 30, unit * 55, unit * 100];
+    quick.innerHTML = vals.map(v => '<button type="button" onclick="setFxAmount(' + v + ')">' + esc(sym) + fmtNum(v) + "</button>").join("");
+  }
+  document.getElementById("fxOverlay")?.classList.add("open");
+}
+function closeFxOverlay() {
+  document.getElementById("fxOverlay")?.classList.remove("open");
+}
+window.setFxAmount = function (v) {
+  const inp = document.getElementById("fxAmountIn");
+  const krw = document.getElementById("fxKrwInput");
+  if (inp) inp.value = v;
+  if (krw) krw.value = toKrw(v);
+};
+
+async function refreshFxRate(btn) {
+  const oldText = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "조회 중…"; }
+  let msg = "";
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/KRW", { cache: "no-store" });
+    if (!res.ok) throw new Error("http " + res.status);
+    const data = await res.json();
+    if (!data || data.result !== "success" || !data.rates) throw new Error("bad payload");
+    const m = currencyMeta();
+    const perKrw = Number(data.rates[m.code]);
+    if (!(perKrw > 0)) throw new Error("no rate");
+    const rate = Math.round((m.unit / perKrw) * 100) / 100;
+    STATE.settings.exchange_rate = rate;
+    STATE.settings.rate_source = "live";
+    STATE.settings.rate_updated = data.time_last_update_utc || new Date().toISOString();
+    saveState();
+    renderAll();
+    msg = "실시간 환율 적용: " + fxRateText();
+  } catch (_) {
+    msg = "실시간 환율을 불러오지 못했어요. 저장된 기준 환율을 그대로 사용해요.";
+  } finally {
+    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldText; }
+  }
+  const lbl = document.getElementById("fxRateLabel");
+  if (lbl) lbl.textContent = "기준 환율: " + fxRateText() + " · " + rateSourceText();
+  const a = document.getElementById("fxAmountIn");
+  if (a && a.value) {
+    const k = document.getElementById("fxKrwInput");
+    if (k) k.value = toKrw(Number(a.value));
+  }
+  toast(msg);
+}
+
+function renderBudget() {
+  const host = document.getElementById("tab-budget");
+  if (!host) return;
+  const sym = fxSymbol();
+  const total = STATE.expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const budget = Number(STATE.settings.budget_fx || 0);
+  const remain = budget - total;
+  const pct = budget > 0 ? Math.min(100, Math.round((total / budget) * 100)) : 0;
+  const exceed = budget > 0 && remain < 0;
+  const cats = ["식비", "교통", "쇼핑", "숙소", "입장료", "기타"];
+  const expenses = STATE.expenses.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+
+  host.innerHTML =
+    '<section class="card" id="budgetCard">' +
+      '<div class="row-between">' +
+        '<h2 class="section-title">' + esc(sym) + "·₩ 여행 가계부</h2>" +
+        '<button type="button" class="accent" id="budgetFxCalcBtn" style="min-height:36px;padding:0 10px;font-size:12px;">' + esc(sym) + "↔₩ 빠른 계산</button>" +
+      "</div>" +
+      '<div class="budget-rate-row">' +
+        '<div class="quiet" id="budgetRateText">기준 환율 · ' + esc(fxRateText()) + " · " + esc(rateSourceText()) + "</div>" +
+        '<div class="wrap-row">' +
+          '<button type="button" class="accent" id="budgetRateEditBtn">✏️ 직접 수정</button>' +
+          '<button type="button" class="accent" id="budgetFxRefreshBtn">🔄 실시간 환율</button>' +
+        "</div>" +
+      "</div>" +
+      '<div class="sub-fill' + (budgetRateEditOpen ? "" : " hidden") + '" id="budgetRateEditor">' +
+        '<label class="label" for="budgetRateIn" style="margin:0;">기준 환율 직접 입력 (' + fmtNum(fxUnit()) + esc(fxUnitLabel()) + " = 원)</label>" +
+        '<div class="row">' +
+          '<input type="number" id="budgetRateIn" step="0.01" inputmode="decimal" value="' + esc(fxRate()) + '" style="flex:1;min-width:0;">' +
+          '<button type="button" class="primary" id="budgetRateApplyBtn" style="flex:0 0 auto;">적용</button>' +
+          '<button type="button" id="budgetRateCancelBtn" style="flex:0 0 auto;">취소</button>' +
+        "</div>" +
+      "</div>" +
+      '<div class="row-between">' +
+        "<div>" +
+          '<div class="quiet">누적 지출 / 예산</div>' +
+          '<div style="font-size:22px;font-weight:800;">' + esc(sym) + fmtNum(total) + ' <span class="quiet">/ ' + (budget > 0 ? esc(sym) + fmtNum(budget) : "예산 미설정") + "</span></div>" +
+        "</div>" +
+        '<div style="text-align:right;">' +
+          '<div class="quiet">남은 예산</div>' +
+          '<div style="font-size:18px;font-weight:800;color:' + (exceed ? "var(--danger)" : "var(--ok)") + ';" id="budgetRemain">' + (budget > 0 ? esc(sym) + fmtNum(remain) : "-") + "</div>" +
+        "</div>" +
+      "</div>" +
+      '<div class="bar-track"><div class="bar-fill' + (exceed ? " over" : "") + '" style="width:' + pct + '%"></div></div>' +
+      '<div class="quiet" id="budgetKrwSummary">' + (budget > 0 ? "누적 지출 약 ₩" + fmtNum(toKrw(total)) + " · 예산 약 ₩" + fmtNum(toKrw(budget)) : "총 예산은 설정 탭에서 입력할 수 있어요.") + "</div>" +
+      '<div class="sub-fill">' +
+        '<div class="grid-2">' +
+          '<select id="expCatIn" aria-label="지출 카테고리">' + cats.map(c => '<option value="' + c + '">' + c + "</option>").join("") + "</select>" +
+          '<input type="number" id="expAmountIn" inputmode="decimal" min="0" placeholder="' + esc(fxUnitLabel()) + " 금액 (" + esc(sym) + ')">' +
+        "</div>" +
+        '<div class="exp-add-row">' +
+          '<input type="text" id="expTitleIn" maxlength="60" placeholder="지출 내용 (예: 라멘 2그릇)">' +
+          '<button type="button" class="primary" id="addExpBtn">추가</button>' +
+        "</div>" +
+        '<div class="quiet" style="font-size:12px;" id="expPreview">' + esc(fxRateText()) + " 기준으로 원화 환산돼요.</div>" +
+      "</div>" +
+      (expenses.length
+        ? '<div style="display:flex;flex-direction:column;gap:6px;" id="expList">' + expenses.map(e =>
+            '<div class="exp-row">' +
+              '<div class="exp-main">' +
+                '<div class="exp-title">' + esc(e.title) + "</div>" +
+                '<div class="quiet">' + esc(e.date || "") + " · " + esc(e.category || "기타") + "</div>" +
+              "</div>" +
+              '<div class="exp-amount">' +
+                '<div class="amt">' + esc(sym) + fmtNum(e.amount) + "</div>" +
+                '<div class="quiet">₩' + fmtNum(toKrw(e.amount)) + "</div>" +
+              "</div>" +
+              '<button type="button" class="ghost" onclick="delExp(\'' + e.id + '\')" aria-label="지출 삭제">✕</button>' +
+            "</div>").join("") + "</div>"
+        : '<div class="quiet" style="text-align:center;padding:8px 0;" id="expEmpty">아직 기록된 지출이 없어요.</div>') +
+    "</section>";
+
+  document.getElementById("budgetFxCalcBtn")?.addEventListener("click", openFxOverlay);
+  document.getElementById("budgetFxRefreshBtn")?.addEventListener("click", (e) => refreshFxRate(e.currentTarget));
+  document.getElementById("budgetRateEditBtn")?.addEventListener("click", () => {
+    budgetRateEditOpen = !budgetRateEditOpen;
+    const ed = document.getElementById("budgetRateEditor");
+    if (ed) ed.classList.toggle("hidden", !budgetRateEditOpen);
+  });
+  document.getElementById("budgetRateCancelBtn")?.addEventListener("click", () => {
+    budgetRateEditOpen = false;
+    renderBudget();
+  });
+  document.getElementById("budgetRateApplyBtn")?.addEventListener("click", () => {
+    const rate = Number(document.getElementById("budgetRateIn")?.value);
+    if (!(rate > 0)) return toast("기준 환율은 0보다 커야 해요.");
+    STATE.settings.exchange_rate = rate;
+    STATE.settings.rate_source = "manual";
+    budgetRateEditOpen = false;
+    saveState();
+    renderAll();
+    toast("기준 환율을 " + fxRateText() + "로 저장했어요.");
+  });
+  document.getElementById("expAmountIn")?.addEventListener("input", (e) => {
+    const v = Number(e.target.value || 0);
+    const p = document.getElementById("expPreview");
+    if (p) p.textContent = v > 0 ? "≈ ₩" + fmtNum(toKrw(v)) + " (" + fxRateText() + " 기준)" : fxRateText() + " 기준으로 원화 환산돼요.";
+  });
+  document.getElementById("addExpBtn")?.addEventListener("click", () => {
+    const title = (document.getElementById("expTitleIn")?.value || "").trim();
+    const amount = Number(document.getElementById("expAmountIn")?.value || 0);
+    const category = document.getElementById("expCatIn")?.value || "기타";
+    if (!title || !(amount > 0)) return toast("내용과 " + fxUnitLabel() + " 금액을 입력해 주세요.");
+    STATE.expenses.push({ id: uid(), date: todayStr(), category, title: title.slice(0, 60), amount });
+    saveState();
+    renderBudget();
+    toast("지출을 기록했어요.");
+  });
+  document.getElementById("expTitleIn")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("addExpBtn")?.click(); }
+  });
+}
+window.delExp = function (id) {
+  STATE.expenses = STATE.expenses.filter(x => x.id !== id);
+  saveState();
+  renderBudget();
+  toast("지출 기록을 삭제했어요.");
+};
+
+/* =========================================================
+   Tab 5 — Settings
+   ========================================================= */
+function renderSettings() {
+  const host = document.getElementById("settingsDynamic");
+  if (!host) return;
+  const s = STATE.settings;
+  const preset = countryPresetByName(s.dest_country);
+  const countryOpts = COUNTRIES.map(c =>
+    '<option value="' + esc(c.country) + '"' + (!s.dest_custom_country && s.dest_country === c.country ? " selected" : "") + ">" + esc(c.country) + "</option>"
+  ).join("") + '<option value="__custom__"' + (s.dest_custom_country ? " selected" : "") + ">직접 입력…</option>";
+  const cityList = preset ? preset.cities : [];
+  const cityOpts = cityList.map(c =>
+    '<option value="' + esc(c) + '"' + (!s.dest_custom_city && s.dest_city === c ? " selected" : "") + ">" + esc(c) + "</option>"
+  ).join("") + '<option value="__custom__"' + (s.dest_custom_city || !preset ? " selected" : "") + ">직접 입력…</option>";
+  const langOpts = LANG_CODES.map(code => '<option value="' + esc(code) + '"' + (code === destLang() ? " selected" : "") + ">" + esc(langMeta(code).lang_name) + "</option>").join("");
+  const fxOpts = CURRENCIES.map(c => '<option value="' + esc(c.code) + '"' + (c.code === fxCode() ? " selected" : "") + ">" + esc(c.name) + " (" + esc(c.code) + " · " + fmtNum(c.unit) + esc(c.unit_label) + " 기준)</option>").join("");
+
+  host.innerHTML =
+    '<section class="card" id="settingsDestCard">' +
+      '<h2 class="section-title">방문국가 · 방문도시 · 언어</h2>' +
+      '<div class="grid-2">' +
+        '<div><label class="label" for="countrySelect">방문국가</label><select id="countrySelect" aria-label="방문국가 선택">' + countryOpts + "</select></div>" +
+        '<div><label class="label" for="citySelect">방문도시</label><select id="citySelect" aria-label="방문도시 선택">' + cityOpts + "</select></div>" +
+      "</div>" +
+      '<div><label class="label" for="langSelect">언어</label><select id="langSelect" aria-label="언어 선택">' + langOpts + "</select></div>" +
+      '<div class="topbar-row' + (s.dest_custom_country ? "" : " hidden") + '" id="customCountryRow">' +
+        '<input type="text" id="customCountryIn" maxlength="20" placeholder="방문국가 이름" aria-label="방문국가 이름 직접 입력" value="' + esc(s.dest_custom_country ? s.dest_country : "") + '">' +
+        '<select id="customLangSelect" aria-label="현지 언어 선택">' + LANG_CODES.map(code => '<option value="' + esc(code) + '"' + (code === destLang() ? " selected" : "") + ">" + esc(langMeta(code).lang_name) + "</option>").join("") + "</select>" +
+        '<button type="button" class="primary" id="applyCustomCountryBtn">적용</button>' +
+      "</div>" +
+      '<div class="topbar-row' + (s.dest_custom_city ? "" : " hidden") + '" id="customCityRow">' +
+        '<input type="text" id="customCityIn" maxlength="24" placeholder="방문도시 이름" aria-label="방문도시 이름 직접 입력" value="' + esc(s.dest_custom_city ? s.dest_city : "") + '">' +
+        '<button type="button" class="primary" id="applyCustomCityBtn">적용</button>' +
+      "</div>" +
+      '<div class="sub-fill">' +
+        '<div class="row-between" style="flex-wrap:wrap;gap:6px;">' +
+          '<span style="font-weight:800;font-size:16px;" id="settingsDestPreview">' + esc((s.dest_country || "방문국가") + " · " + (s.dest_city || "도시 미정")) + "</span>" +
+          '<span class="pill accent" id="settingsLangPill">' + esc(langMeta(destLang()).lang_name) + "</span>" +
+        "</div>" +
+        '<div class="quiet" id="settingsDestMeta">통역 탭 이름: ' + esc(langTabName(destLang())) + " · 번역기 대상 언어: " + esc(langMeta(destLang()).lang_name) + "</div>" +
+      "</div>" +
+      '<div class="quiet" style="margin:0;">방문국가·방문도시·언어를 바꾸면 통역 탭 이름과 버튼 언어, 히어로 배너, 현지 검색 링크가 함께 바뀌어요.</div>' +
+    "</section>" +
+
+    '<section class="card" id="fxUnitCard">' +
+      '<h2 class="section-title">환전 단위</h2>' +
+      '<div><label class="label" for="setCurrency">환전 단위</label><select id="setCurrency">' + fxOpts + "</select></div>" +
+      '<div class="grid-2">' +
+        '<div><label class="label" for="setRate">기준 환율 (' + fmtNum(fxUnit()) + esc(fxUnitLabel()) + ' = 원)</label><input type="number" id="setRate" step="0.01" inputmode="decimal" value="' + esc(s.exchange_rate) + '"></div>' +
+        '<div style="display:flex;align-items:flex-end;"><button type="button" class="accent" id="setFxRefreshBtn" style="width:100%;padding:0 8px;font-size:12.5px;">🔄 실시간 환율</button></div>' +
+      "</div>" +
+      '<div class="quiet" id="fxUnitSummary">' + esc(fxRateText()) + " · " + esc(rateSourceText()) + " · 가계부 환산에 바로 적용돼요.</div>" +
+      '<p class="quiet" style="margin:0;">방문국가를 바꾸면 그 나라의 기본 환전 단위가 자동으로 선택돼요. 여기서 다른 통화로 직접 바꾸거나 기준 환율을 고칠 수 있어요.</p>' +
+    "</section>" +
+
+    '<section class="card" id="tripBasicsCard">' +
+      '<h2 class="section-title">여행 기본 설정</h2>' +
+      "<div>" +
+        '<label class="label" for="setTripTitle">여행 목적</label>' +
+        '<input type="text" id="setTripTitle" maxlength="60" value="' + esc(s.trip_title) + '" placeholder="예: 파리 가족여행">' +
+        '<div class="quiet" style="font-size:12px;margin-top:4px;">입력한 여행 목적이 상단 히어로 배너의 큰 제목에 바로 반영돼요. 비워 두면 \'나의 해외여행\'으로 표시돼요.</div>' +
+      "</div>" +
+      '<div class="grid-2">' +
+        '<div><label class="label" for="setStart">출발일</label><input type="date" id="setStart" value="' + esc(s.start_date) + '"></div>' +
+        '<div><label class="label" for="setEnd">귀국일</label><input type="date" id="setEnd" value="' + esc(s.end_date) + '"></div>' +
+      "</div>" +
+      '<div class="grid-2">' +
+        '<div><label class="label" for="setBudget">총 예산 (' + esc(fxSymbol()) + ')</label><input type="number" id="setBudget" inputmode="numeric" min="0" value="' + esc(s.budget_fx || 0) + '"></div>' +
+        '<div><label class="label" for="setBudgetKrw">원화 환산 (참고)</label><input type="text" id="setBudgetKrw" value="≈ ₩' + fmtNum(toKrw(s.budget_fx || 0)) + '" readonly></div>' +
+      "</div>" +
+      '<div class="quiet" style="margin:0;font-size:12px;">변경 사항은 이 기기에 자동으로 저장돼요.</div>' +
+    "</section>" +
+
+    '<section class="card" id="dataCard">' +
+      '<h2 class="section-title">데이터 백업 · 복원 · 초기화</h2>' +
+      '<p class="quiet" style="margin:0;">모든 데이터는 이 기기의 브라우저 저장소(localStorage)에만 저장돼요. 다른 기기로 옮기려면 JSON으로 백업한 뒤 새 기기에서 복원하세요.</p>' +
+      '<div class="wrap-row">' +
+        '<button type="button" class="primary" id="backupBtn">⬇️ JSON 백업 내려받기</button>' +
+        '<label class="link-btn accent" for="restoreFileInput">⬆️ JSON 복원</label>' +
+        '<input type="file" id="restoreFileInput" class="hidden" accept="application/json,.json">' +
+        '<button type="button" class="danger" id="resetBtn">🗑️ 전체 초기화</button>' +
+      "</div>" +
+    "</section>";
+
+  /* ---- destination handlers ---- */
+  document.getElementById("countrySelect")?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    if (v === "__custom__") {
+      document.getElementById("customCountryRow")?.classList.remove("hidden");
+      return;
+    }
+    const p = countryPresetByName(v);
+    if (!p) return;
+    s.dest_country = p.country;
+    s.dest_custom_country = false;
+    s.dest_custom_city = false;
+    if (p.cities.indexOf(s.dest_city) < 0) s.dest_city = p.cities[0] || "";
+    s.dest_lang = p.lang;
+    if (p.currency && p.currency !== s.fx_currency) {
+      const m = currencyMeta(p.currency);
+      s.fx_currency = m.code;
+      s.fx_unit = m.unit;
+      s.exchange_rate = m.default_rate;
+      s.rate_source = "default";
+      s.rate_updated = "";
+    }
+    trTarget = null; trResult = null; trOffline = null;
+    saveState();
+    renderAll();
+    toast("방문국가를 " + p.country + "로 바꿨어요. 통역 탭이 " + langTabName(p.lang) + "로 바뀌었어요.");
+  });
+  document.getElementById("citySelect")?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    if (v === "__custom__") {
+      document.getElementById("customCityRow")?.classList.remove("hidden");
+      return;
+    }
+    s.dest_city = v;
+    s.dest_custom_city = false;
+    saveState();
+    renderAll();
+    toast("방문도시를 " + v + "로 바꿨어요.");
+  });
+  document.getElementById("langSelect")?.addEventListener("change", (e) => {
+    s.dest_lang = e.target.value;
+    trTarget = null; trResult = null; trOffline = null;
+    saveState();
+    renderAll();
+    toast("통역 언어를 " + langMeta(s.dest_lang).lang_name + "로 바꿨어요.");
+  });
+  document.getElementById("applyCustomCountryBtn")?.addEventListener("click", () => {
+    const name = (document.getElementById("customCountryIn")?.value || "").trim();
+    if (!name) return toast("방문국가 이름을 입력해 주세요.");
+    const lang = document.getElementById("customLangSelect")?.value || destLang();
+    s.dest_country = name.slice(0, 20);
+    s.dest_custom_country = true;
+    s.dest_lang = LANGS[lang] ? lang : "en";
+    if (!s.dest_city) s.dest_custom_city = true;
+    trTarget = null; trResult = null; trOffline = null;
+    saveState();
+    renderAll();
+    toast("방문국가를 '" + s.dest_country + "'로 설정했어요.");
+  });
+  document.getElementById("applyCustomCityBtn")?.addEventListener("click", () => {
+    const name = (document.getElementById("customCityIn")?.value || "").trim();
+    if (!name) return toast("방문도시 이름을 입력해 주세요.");
+    s.dest_city = name.slice(0, 24);
+    s.dest_custom_city = true;
+    saveState();
+    renderAll();
+    toast("방문도시를 '" + s.dest_city + "'로 설정했어요.");
+  });
+
+  /* ---- currency handlers ---- */
+  document.getElementById("setCurrency")?.addEventListener("change", (e) => {
+    const m = currencyMeta(e.target.value);
+    s.fx_currency = m.code;
+    s.fx_unit = m.unit;
+    s.exchange_rate = m.default_rate;
+    s.rate_source = "default";
+    s.rate_updated = "";
+    saveState();
+    renderAll();
+    toast("환전 단위를 " + m.name + "(" + fmtNum(m.unit) + m.unit_label + " 기준)로 바꿨어요.");
+  });
+  document.getElementById("setRate")?.addEventListener("change", (e) => {
+    const rate = Number(e.target.value);
+    if (!(rate > 0)) { toast("기준 환율은 0보다 커야 해요."); renderSettings(); return; }
+    s.exchange_rate = rate;
+    s.rate_source = "manual";
+    saveState();
+    renderAll();
+    toast("기준 환율을 " + fxRateText() + "로 저장했어요.");
+  });
+  document.getElementById("setFxRefreshBtn")?.addEventListener("click", (e) => refreshFxRate(e.currentTarget));
+
+  /* ---- trip basics handlers ---- */
+  document.getElementById("setTripTitle")?.addEventListener("input", (e) => {
+    s.trip_title = e.target.value.slice(0, 60);
+    saveState();
+    renderItinerary();
+    document.title = tripTitle() + " · 실시간 통역";
+  });
+  document.getElementById("setTripTitle")?.addEventListener("change", () => {
+    toast("여행 목적을 저장했어요.");
+  });
+  document.getElementById("setStart")?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    s.start_date = parseDate(v) ? v : "";
+    if (s.start_date && s.end_date && s.end_date < s.start_date) s.end_date = s.start_date;
+    saveState();
+    renderAll();
+    toast(s.start_date ? "출발일을 저장했어요." : "출발일을 비웠어요.");
+  });
+  document.getElementById("setEnd")?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    if (!parseDate(v)) { s.end_date = ""; saveState(); renderAll(); toast("귀국일을 비웠어요."); return; }
+    if (s.start_date && v < s.start_date) {
+      s.end_date = s.start_date;
+      saveState(); renderAll();
+      toast("귀국일은 출발일보다 빠를 수 없어서 출발일로 맞췄어요.");
+      return;
+    }
+    s.end_date = v;
+    saveState();
+    renderAll();
+    toast("귀국일을 저장했어요.");
+  });
+  document.getElementById("setBudget")?.addEventListener("input", (e) => {
+    const b = Math.max(0, Number(e.target.value || 0));
+    s.budget_fx = Number.isFinite(b) ? b : 0;
+    const krw = document.getElementById("setBudgetKrw");
+    if (krw) krw.value = "≈ ₩" + fmtNum(toKrw(s.budget_fx));
+    saveState();
+    renderBudget();
+  });
+  document.getElementById("setBudget")?.addEventListener("change", () => {
+    toast("총 예산을 저장했어요.");
+  });
+
+  /* ---- data handlers ---- */
+  document.getElementById("backupBtn")?.addEventListener("click", () => {
+    try {
+      const blob = new Blob([JSON.stringify(STATE, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "my-travel-backup-" + todayStr() + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast("백업 파일을 내려받았어요.");
+    } catch (_) { toast("백업 파일을 만들지 못했어요."); }
+  });
+  document.getElementById("restoreFileInput")?.addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      const text = await f.text();
+      const raw = JSON.parse(text);
+      if (!raw || typeof raw !== "object" || !raw.settings || typeof raw.settings !== "object") throw new Error("bad");
+      STATE = mergeState(raw);
+      selectedDayDate = "";
+      pendingAttach = null;
+      inlineAddOpen = false;
+      budgetRateEditOpen = false;
+      trTarget = null; trResult = null; trOffline = null;
+      saveState();
+      renderAll();
+      toast("백업 데이터를 복원했어요.");
+    } catch (_) {
+      toast("백업 파일을 읽지 못했어요. 이 앱에서 내려받은 JSON 파일인지 확인해 주세요.");
+    }
+    try { e.target.value = ""; } catch (_) {}
+  });
+  document.getElementById("resetBtn")?.addEventListener("click", () => {
+    document.getElementById("confirmResetOverlay")?.classList.add("open");
+  });
+}
+
+/* =========================================================
+   Static overlays & boot
+   ========================================================= */
+function bindStaticEvents() {
+  document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => setTab(btn.dataset.tab)));
+
+  /* FX overlay */
+  document.getElementById("closeFxBtn")?.addEventListener("click", closeFxOverlay);
+  document.getElementById("fxOverlay")?.addEventListener("click", (e) => { if (e.target.id === "fxOverlay") closeFxOverlay(); });
+  document.getElementById("fxRefreshBtn")?.addEventListener("click", (e) => refreshFxRate(e.currentTarget));
+  document.getElementById("fxAmountIn")?.addEventListener("input", (e) => {
+    const v = Number(e.target.value || 0);
+    const k = document.getElementById("fxKrwInput");
+    if (k) k.value = e.target.value === "" ? "" : toKrw(v);
+  });
+  document.getElementById("fxKrwInput")?.addEventListener("input", (e) => {
+    const v = Number(e.target.value || 0);
+    const a = document.getElementById("fxAmountIn");
+    if (a) a.value = e.target.value === "" ? "" : fromKrw(v);
+  });
+
+  /* Big translation display */
+  document.getElementById("bigTrCloseBtn")?.addEventListener("click", closeBigTr);
+  document.getElementById("bigTrFlipBtn")?.addEventListener("click", toggleBigTrFlip);
+  document.getElementById("bigTrSpeakBtn")?.addEventListener("click", () => {
+    if (trResult && trResult.translated) speakTranslated(trResult.translated, trResult.target);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (document.getElementById("bigTrOverlay")?.classList.contains("open")) closeBigTr();
+    if (document.getElementById("fxOverlay")?.classList.contains("open")) closeFxOverlay();
+    document.getElementById("confirmResetOverlay")?.classList.remove("open");
+  });
+  window.addEventListener("resize", () => {
+    if (document.getElementById("bigTrOverlay")?.classList.contains("open")) updateBigTrSize();
+  });
+
+  /* Reset confirm */
+  document.getElementById("confirmResetNo")?.addEventListener("click", () => document.getElementById("confirmResetOverlay")?.classList.remove("open"));
+  document.getElementById("confirmResetClose")?.addEventListener("click", () => document.getElementById("confirmResetOverlay")?.classList.remove("open"));
+  document.getElementById("confirmResetOverlay")?.addEventListener("click", (e) => { if (e.target.id === "confirmResetOverlay") e.target.classList.remove("open"); });
+  document.getElementById("confirmResetYes")?.addEventListener("click", () => {
+    cancelMic();
+    STATE = defaultState();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    selectedDayDate = "";
+    pendingAttach = null;
+    inlineAddOpen = false;
+    expandedIt.clear();
+    budgetRateEditOpen = false;
+    trDir = "ko2"; trTarget = null; trInputText = ""; trResult = null; trOffline = null; trQuickIdx = null;
+    micError = ""; micErrorKind = ""; micNotice = ""; micInterim = "";
+    document.getElementById("confirmResetOverlay")?.classList.remove("open");
+    saveState();
+    renderAll();
+    toast("모든 데이터를 초기화했어요.");
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && currentTab === "itinerary") renderItinerary();
+  });
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  const doReg = () => {
+    navigator.serviceWorker.register("./sw.js").then((reg) => {
+      try { reg.update(); } catch (_) {}
+    }).catch(() => {});
+  };
+  if (document.readyState === "complete") doReg();
+  else window.addEventListener("load", doReg);
+}
+
+function boot() {
+  bindStaticEvents();
+  renderAll();
+  setTab(currentTab);
+  registerServiceWorker();
+}
+boot();
+</script>
+</body>
+</html>
