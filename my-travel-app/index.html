@@ -1112,6 +1112,115 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   .traveler-actions { grid-template-columns: 1fr; }
   .traveler-call-btn { padding: 0 10px; font-size: 12px; }
 }
+/* v3.8: 티켓·바우처 보관함 (IndexedDB 기기 내 전용 · 외부 전송 없음 · AI 자동 분석 미지원) */
+.vault-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.vault-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-align: center;
+  cursor: pointer;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vault-add-btn:active { opacity: .75; }
+@media (max-width: 340px) {
+  .vault-actions { grid-template-columns: 1fr; }
+}
+.vault-limits { margin: 0; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.vault-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vault-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--fill);
+  border-radius: 16px;
+  padding: 10px;
+  min-width: 0;
+}
+.vault-thumb-btn {
+  flex: 0 0 auto;
+  width: 92px;
+  height: 92px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vault-thumb { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vault-pdf-icon { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 30px; line-height: 1; color: var(--danger); font-weight: 800; }
+.vault-pdf-icon small { font-size: 11px; letter-spacing: .04em; }
+.vault-item-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vault-title-in, .vault-cat-in, .vault-memo-in { background: var(--card); min-height: 40px; font-size: 13.5px; }
+.vault-title-in { font-weight: 700; }
+.vault-item-row { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.vault-item-row .vault-cat-in { flex: 0 1 auto; width: auto; max-width: 50%; padding: 0 8px; font-weight: 600; }
+.vault-date { font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.vault-item-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.vault-item-actions button { min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 12.5px; }
+.vault-notice { margin: 0; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.vault-notice-sub { margin: 0; font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 350px) {
+  .vault-item { flex-direction: column; }
+  .vault-thumb-btn { width: 100%; height: 150px; }
+  .vault-item-main { width: 100%; }
+}
+
+/* v3.8: 티켓·바우처 사진 전체 화면 확대 모달 */
+.vault-viewer-overlay { padding: 0; align-items: stretch; justify-content: stretch; background: rgb(0 0 0 / .92); }
+.vault-viewer-sheet {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  background: #0B0C0E;
+  color: #F4F5F7;
+  padding: calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  box-shadow: none;
+}
+.vault-viewer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.vault-viewer-title { font-size: 15px; font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
+.vault-viewer-close {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / .14);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.vault-viewer-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vault-viewer-img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 8px; background: #000; }
+.vault-viewer-meta { font-size: 12.5px; color: #C7CBD3; overflow-wrap: anywhere; min-height: 1em; }
+
 .hidden { display: none !important; }
 </style>
 </head>
@@ -1206,7 +1315,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
       <h2 class="section-title" id="confirmResetTitle">전체 초기화</h2>
       <button type="button" class="icon-btn" id="confirmResetClose" aria-label="닫기">✕</button>
     </div>
-    <p class="quiet" style="margin:0;">일정·준비물·가계부·대화 기록·설정이 모두 지워지고 처음 상태로 돌아가요. 이 기기의 저장 데이터만 지워요.</p>
+    <p class="quiet" style="margin:0;">일정·준비물·가계부·대화 기록·설정·보관함에 저장한 사진·PDF가 모두 지워지고 처음 상태로 돌아가요. 이 기기의 저장 데이터만 지워요.</p>
     <div class="grid-2">
       <button type="button" id="confirmResetNo">취소</button>
       <button type="button" class="btn-danger danger" id="confirmResetYes">초기화</button>
@@ -1243,6 +1352,20 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
       <p>상대방 언어를 마이크로 받아쓰려면 <b>설정 → 일반 → 키보드 → 키보드 → 새 키보드 추가</b>에서 그 나라 언어(예: 日本語)를 추가해 주세요.</p>
       <p class="quiet" style="font-size:13px;">카카오톡 같은 앱 안에서 열었다면 오른쪽 위 <b>⋮</b> → <b>다른 브라우저로 열기</b>로 Safari·Chrome에서 열어 주세요.</p>
     </div>
+  </div>
+</div>
+
+<!-- v3.8: 티켓·바우처 사진 전체 화면 확대 모달 -->
+<div class="overlay vault-viewer-overlay" id="vaultViewerOverlay" role="dialog" aria-modal="true" aria-labelledby="vaultViewerTitle">
+  <div class="vault-viewer-sheet" id="vaultViewerSheet">
+    <div class="vault-viewer-top">
+      <div class="vault-viewer-title" id="vaultViewerTitle">사진 크게 보기</div>
+      <button type="button" class="vault-viewer-close" id="vaultViewerCloseBtn" aria-label="닫기">✕ 닫기</button>
+    </div>
+    <div class="vault-viewer-stage" id="vaultViewerStage">
+      <img class="vault-viewer-img" id="vaultViewerImg" alt="티켓 사진 크게 보기">
+    </div>
+    <div class="vault-viewer-meta" id="vaultViewerMeta"></div>
   </div>
 </div>
 
@@ -3711,6 +3834,7 @@ function renderChecklist() {
   const done = list.filter(c => c.checked).length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
   host.innerHTML =
+    vaultCardHTML() +
     (STATE.drone.enabled ? droneCardHTML() : "") +
     '<section class="card" id="checklistCard">' +
       '<div class="row-between">' +
@@ -3737,6 +3861,7 @@ function renderChecklist() {
     if (e.key === "Enter") { e.preventDefault(); addChk(); }
   });
   if (STATE.drone.enabled) bindDroneCardInputs();
+  bindVaultControls();
 }
 window.toggleChk = function (id) {
   const c = STATE.checklist.find(x => x.id === id);
@@ -3752,6 +3877,377 @@ window.delChk = function (id) {
   renderChecklist();
   renderItinerary();
   toast("준비물 항목을 삭제했어요.");
+};
+
+/* =========================================================
+   v3.8 — 티켓·바우처 보관함 (사진·PDF → IndexedDB 기기 내 전용)
+   ========================================================= */
+const VAULT_DB_NAME = "my_travel_files_db";
+const VAULT_DB_VERSION = 1;
+const VAULT_STORE = "files";
+const VAULT_MAX_BYTES = 10 * 1024 * 1024;   // 파일 1개 최대 10MB
+const VAULT_IMAGE_MAX_SIDE = 1600;          // 이미지 최대 1600px (긴 변 기준)
+const VAULT_IMAGE_JPEG_QUALITY = 0.82;      // JPEG 품질 0.82
+const VAULT_CATEGORIES = ["항공권", "숙소", "교통", "지도·메모", "기타"];
+const VAULT_NOTICE = "모든 사진·PDF는 내 휴대폰 안에만 저장됩니다(외부 전송 없음 · AI 자동 분석 미지원).";
+
+let vaultItems = [];
+let vaultLoaded = false;
+let vaultError = "";
+let vaultDbPromise = null;
+let lastVaultTs = 0;
+
+function vaultNextTs() {
+  const t = Math.max(Date.now(), lastVaultTs + 1);
+  lastVaultTs = t;
+  return t;
+}
+
+/* ---- IndexedDB (my_travel_files_db > files) ---- */
+function vaultOpenDb() {
+  if (vaultDbPromise) return vaultDbPromise;
+  vaultDbPromise = new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) { reject(new Error("no-indexeddb")); return; }
+    let req;
+    try { req = indexedDB.open(VAULT_DB_NAME, VAULT_DB_VERSION); } catch (err) { reject(err); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(VAULT_STORE)) {
+        const store = db.createObjectStore(VAULT_STORE, { keyPath: "id" });
+        store.createIndex("addedTs", "addedTs", { unique: false });
+      }
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => { try { db.close(); } catch (_) {} vaultDbPromise = null; };
+      resolve(db);
+    };
+    req.onerror = () => reject(req.error || new Error("idb-open-error"));
+    req.onblocked = () => reject(new Error("idb-blocked"));
+  }).catch((err) => { vaultDbPromise = null; throw err; });
+  return vaultDbPromise;
+}
+function vaultReqPromise(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("idb-req-error"));
+  });
+}
+async function vaultIdbAll() {
+  const db = await vaultOpenDb();
+  const tx = db.transaction(VAULT_STORE, "readonly");
+  const all = await vaultReqPromise(tx.objectStore(VAULT_STORE).getAll());
+  return (all || []).slice().sort((a, b) => Number(b.addedTs || 0) - Number(a.addedTs || 0));
+}
+async function vaultIdbPut(rec) {
+  const db = await vaultOpenDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(VAULT_STORE, "readwrite");
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error("idb-put-error"));
+    tx.onabort = () => reject(tx.error || new Error("idb-put-abort"));
+    tx.objectStore(VAULT_STORE).put(rec);
+  });
+}
+async function vaultIdbDelete(id) {
+  const db = await vaultOpenDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(VAULT_STORE, "readwrite");
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error("idb-del-error"));
+    tx.onabort = () => reject(tx.error || new Error("idb-del-abort"));
+    tx.objectStore(VAULT_STORE).delete(id);
+  });
+}
+async function vaultIdbClear() {
+  const db = await vaultOpenDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(VAULT_STORE, "readwrite");
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error("idb-clear-error"));
+    tx.onabort = () => reject(tx.error || new Error("idb-clear-abort"));
+    tx.objectStore(VAULT_STORE).clear();
+  });
+}
+async function vaultRefresh() {
+  try {
+    vaultItems = await vaultIdbAll();
+    vaultLoaded = true;
+    vaultError = "";
+  } catch (_) {
+    vaultLoaded = true;
+    vaultError = "이 브라우저에서는 보관함 저장소(IndexedDB)를 사용할 수 없어요.";
+  }
+  vaultRenderList();
+}
+
+/* ---- 준비물·체크 탭 맨 위 카드 ---- */
+function vaultCardHTML() {
+  return (
+    '<section class="card" id="vaultCard" aria-labelledby="vaultTitle">' +
+      '<div class="row-between">' +
+        '<h2 class="section-title" id="vaultTitle">🎫 티켓·바우처 보관함</h2>' +
+        '<span class="pill accent" id="vaultCountPill">' + vaultItems.length + "개</span>" +
+      "</div>" +
+      '<div class="vault-actions" role="group" aria-label="티켓·바우처 추가">' +
+        '<label class="vault-add-btn" id="vaultCameraBtn" for="vaultCameraInput">📷 카메라 촬영</label>' +
+        '<label class="vault-add-btn" id="vaultPhotoBtn" for="vaultPhotoInput">🖼️ 사진 첨부</label>' +
+        '<label class="vault-add-btn" id="vaultPdfBtn" for="vaultPdfInput">📄 PDF 첨부</label>' +
+      "</div>" +
+      '<input type="file" id="vaultCameraInput" class="hidden" accept="image/*" capture="environment" aria-label="카메라로 촬영해 티켓·바우처 추가">' +
+      '<input type="file" id="vaultPhotoInput" class="hidden" accept="image/*" multiple aria-label="사진을 선택해 티켓·바우처 추가">' +
+      '<input type="file" id="vaultPdfInput" class="hidden" accept="application/pdf" aria-label="PDF를 선택해 티켓·바우처 추가">' +
+      '<p class="quiet vault-limits">한 파일 <b>10MB 이하</b> · 사진은 최대 1600px JPEG(품질 0.82)로 자동으로 줄여 저장해요.</p>' +
+      '<div class="vault-list" id="vaultList"></div>' +
+      '<p class="quiet vault-notice" id="vaultNotice">' + VAULT_NOTICE + "</p>" +
+      '<p class="quiet vault-notice-sub" id="vaultBackupNotice">JSON 백업 파일에는 사진·PDF가 포함되지 않으며, 이 휴대폰 안에서만 유지돼요.</p>' +
+    "</section>"
+  );
+}
+
+function bindVaultControls() {
+  ["vaultCameraInput", "vaultPhotoInput", "vaultPdfInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      try { e.target.value = ""; } catch (_) {}
+      if (files.length) await vaultAddFiles(files);
+    });
+  });
+  vaultRenderList();
+}
+
+function vaultItemHTML(rec) {
+  const id = esc(rec.id);
+  const isImg = rec.kind === "image" && !!rec.dataUrl;
+  const label = rec.title || rec.fileName || (isImg ? "사진" : "PDF");
+  const thumb = isImg
+    ? '<img class="vault-thumb" src="' + esc(rec.dataUrl) + '" alt="' + esc(label) + '">'
+    : '<span class="vault-pdf-icon" aria-hidden="true">📄<small>PDF</small></span>';
+  const openFn = isImg ? "vaultOpenImage" : "vaultOpenPdf";
+  const openText = isImg ? "🔍 크게 보기" : "📄 열기";
+  const openAria = isImg ? " 크게 보기" : " 열기";
+  return (
+    '<article class="vault-item" data-vault-id="' + id + '" data-vault-kind="' + esc(rec.kind || "") + '">' +
+      '<button type="button" class="vault-thumb-btn" onclick="' + openFn + "('" + id + "')" + '" aria-label="' + esc(label + openAria) + '">' + thumb + "</button>" +
+      '<div class="vault-item-main">' +
+        '<input type="text" class="vault-title-in" data-vault-field="title" maxlength="80" value="' + esc(rec.title || "") + '" placeholder="제목" aria-label="제목">' +
+        '<div class="vault-item-row">' +
+          '<select class="vault-cat-in" data-vault-field="category" aria-label="분류">' +
+            VAULT_CATEGORIES.map((c) => '<option value="' + c + '"' + (c === rec.category ? " selected" : "") + ">" + c + "</option>").join("") +
+          "</select>" +
+          '<span class="quiet vault-date">' + esc(rec.addedAt || "") + (rec.size ? " · " + fmtFileSize(rec.size) : "") + "</span>" +
+        "</div>" +
+        '<input type="text" class="vault-memo-in" data-vault-field="memo" maxlength="200" value="' + esc(rec.memo || "") + '" placeholder="메모 (선택 · 예: 좌석 12A · 7번 게이트)" aria-label="메모">' +
+        '<div class="vault-item-actions">' +
+          '<button type="button" class="accent" onclick="' + openFn + "('" + id + "')" + '">' + openText + "</button>" +
+          (isImg ? "" : '<button type="button" onclick="vaultDownload(\'' + id + '\')">⬇️ 다운로드</button>') +
+          '<button type="button" class="danger" onclick="vaultDelete(\'' + id + '\')">삭제</button>' +
+        "</div>" +
+      "</div>" +
+    "</article>"
+  );
+}
+
+function bindVaultItemFields(host) {
+  host.querySelectorAll(".vault-item").forEach((card) => {
+    const id = card.getAttribute("data-vault-id");
+    card.querySelectorAll("[data-vault-field]").forEach((el) => {
+      el.addEventListener("change", () => {
+        const rec = vaultItems.find((x) => x.id === id);
+        if (!rec) return;
+        const field = el.getAttribute("data-vault-field");
+        if (field === "title") {
+          const v = String(el.value || "").trim().slice(0, 80) || rec.fileName || "제목 없음";
+          rec.title = v;
+          el.value = v;
+        } else if (field === "category") {
+          rec.category = VAULT_CATEGORIES.indexOf(el.value) >= 0 ? el.value : "기타";
+        } else if (field === "memo") {
+          rec.memo = String(el.value || "").trim().slice(0, 200);
+          el.value = rec.memo;
+        }
+        vaultIdbPut(rec).then(() => toast("보관함 정보를 저장했어요.")).catch(() => toast("보관함 정보를 저장하지 못했어요."));
+      });
+    });
+  });
+}
+
+function vaultRenderList() {
+  const host = document.getElementById("vaultList");
+  const pill = document.getElementById("vaultCountPill");
+  if (pill) pill.textContent = vaultItems.length + "개";
+  if (!host) return;
+  if (vaultError) { host.innerHTML = '<div class="empty" style="padding:14px 8px;">' + esc(vaultError) + "</div>"; return; }
+  if (!vaultLoaded) { host.innerHTML = '<div class="quiet" style="text-align:center;padding:8px 0;">보관함을 불러오는 중…</div>'; return; }
+  if (!vaultItems.length) {
+    host.innerHTML = '<div class="empty vault-empty" style="padding:14px 8px;">아직 저장한 티켓·사진·PDF가 없어요.<br>위 <b>📷 카메라 촬영</b> · <b>🖼️ 사진 첨부</b> · <b>📄 PDF 첨부</b>로 추가해 보세요.</div>';
+    return;
+  }
+  host.innerHTML = vaultItems.map(vaultItemHTML).join("");
+  bindVaultItemFields(host);
+}
+
+/* ---- 파일 읽기 · 자동 리사이즈 · 저장 ---- */
+function readVaultImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+        const scale = Math.min(1, VAULT_IMAGE_MAX_SIDE / Math.max(nw, nh));
+        const w = Math.max(1, Math.round(nw * scale));
+        const h = Math.max(1, Math.round(nh * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", VAULT_IMAGE_JPEG_QUALITY);
+        URL.revokeObjectURL(url);
+        resolve({ dataUrl, width: w, height: h });
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image-decode")); };
+    img.src = url;
+  });
+}
+async function buildVaultImageRecord(file, name) {
+  const out = await readVaultImageFile(file);
+  return {
+    id: uid(), kind: "image", title: name.slice(0, 80) || "사진", category: "기타", memo: "",
+    fileName: name, mime: "image/jpeg", size: Number(file.size) || 0, storedSize: out.dataUrl.length,
+    width: out.width, height: out.height, addedAt: todayStr(), addedTs: vaultNextTs(), dataUrl: out.dataUrl,
+  };
+}
+async function buildVaultPdfRecord(file, name) {
+  const buf = await file.arrayBuffer();
+  return {
+    id: uid(), kind: "pdf", title: name.slice(0, 80) || "PDF", category: "기타", memo: "",
+    fileName: name, mime: "application/pdf", size: Number(file.size) || buf.byteLength, storedSize: buf.byteLength,
+    addedAt: todayStr(), addedTs: vaultNextTs(), buf,
+  };
+}
+async function vaultAddFiles(files) {
+  let added = 0;
+  for (const file of files) {
+    const name = String((file && file.name) || "파일");
+    const type = String((file && file.type) || "").toLowerCase();
+    const isImage = type.indexOf("image/") === 0 || /\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(name);
+    const isPdf = type === "application/pdf" || /\.pdf$/i.test(name);
+    if (!isImage && !isPdf) { toast("사진 또는 PDF 파일만 추가할 수 있어요."); continue; }
+    if (Number(file.size) > VAULT_MAX_BYTES) {
+      toast("10MB가 넘는 파일은 추가할 수 없어요. (" + name + ")");
+      continue;
+    }
+    try {
+      const rec = isImage ? await buildVaultImageRecord(file, name) : await buildVaultPdfRecord(file, name);
+      await vaultIdbPut(rec);
+      vaultItems.unshift(rec);
+      added++;
+    } catch (_) {
+      toast("파일을 읽지 못했어요. (" + name + ")");
+    }
+  }
+  if (added > 0) {
+    vaultLoaded = true;
+    vaultError = "";
+    vaultRenderList();
+    toast(added === 1 ? "티켓·바우처 보관함에 추가했어요." : "보관함에 " + added + "개를 추가했어요.");
+  }
+}
+
+/* ---- 열기 · 다운로드 · 삭제 ---- */
+function vaultFileBlob(rec) {
+  if (rec.kind === "pdf") return new Blob([rec.buf], { type: rec.mime || "application/pdf" });
+  const parts = String(rec.dataUrl || "").split(",");
+  const bin = atob(parts[1] || "");
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: rec.mime || "image/jpeg" });
+}
+function vaultDownloadName(rec) {
+  const base = String(rec.fileName || rec.title || "file").replace(/[\\/:*?"<>|]/g, "_");
+  if (rec.kind === "image" && !/\.jpe?g$/i.test(base)) {
+    return (base.replace(/\.[a-z0-9]{2,5}$/i, "") || "photo") + ".jpg";
+  }
+  return base;
+}
+window.vaultOpenImage = function (id) {
+  const rec = vaultItems.find((x) => x.id === id);
+  if (!rec || !rec.dataUrl) return;
+  const overlay = document.getElementById("vaultViewerOverlay");
+  const img = document.getElementById("vaultViewerImg");
+  const title = document.getElementById("vaultViewerTitle");
+  const meta = document.getElementById("vaultViewerMeta");
+  if (img) { img.src = rec.dataUrl; img.alt = (rec.title || rec.fileName || "사진") + " 크게 보기"; }
+  if (title) title.textContent = rec.title || rec.fileName || "사진";
+  if (meta) {
+    const bits = [rec.category || "기타", rec.addedAt || ""];
+    if (rec.memo) bits.push(rec.memo);
+    if (rec.width && rec.height) bits.push(rec.width + "×" + rec.height);
+    meta.textContent = bits.filter(Boolean).join(" · ");
+  }
+  overlay?.classList.add("open");
+};
+function vaultCloseImage() {
+  document.getElementById("vaultViewerOverlay")?.classList.remove("open");
+}
+window.vaultOpenPdf = function (id) {
+  const rec = vaultItems.find((x) => x.id === id);
+  if (!rec || rec.kind !== "pdf") return;
+  try {
+    const url = URL.createObjectURL(vaultFileBlob(rec));
+    let win = null;
+    try { win = window.open(url, "_blank"); } catch (_) { win = null; }
+    if (!win) {
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+      toast("PDF를 새 탭에서 열었어요. 열리지 않으면 ⬇️ 다운로드를 눌러 주세요.");
+    }
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
+  } catch (_) {
+    toast("PDF를 열지 못했어요. ⬇️ 다운로드를 눌러 저장해 주세요.");
+  }
+};
+window.vaultDownload = function (id) {
+  const rec = vaultItems.find((x) => x.id === id);
+  if (!rec) return;
+  try {
+    const url = URL.createObjectURL(vaultFileBlob(rec));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = vaultDownloadName(rec);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 1500);
+    toast("파일을 내려받았어요.");
+  } catch (_) {
+    toast("파일을 내려받지 못했어요.");
+  }
+};
+window.vaultDelete = async function (id) {
+  const rec = vaultItems.find((x) => x.id === id);
+  if (!rec) return;
+  vaultItems = vaultItems.filter((x) => x.id !== id);
+  try {
+    await vaultIdbDelete(id);
+    vaultRenderList();
+    toast("보관함에서 삭제했어요.");
+  } catch (_) {
+    vaultItems.push(rec);
+    vaultItems.sort((a, b) => Number(b.addedTs || 0) - Number(a.addedTs || 0));
+    vaultRenderList();
+    toast("삭제하지 못했어요. 다시 시도해 주세요.");
+  }
 };
 
 /* =========================================================
@@ -4539,11 +5035,16 @@ function bindStaticEvents() {
   document.getElementById("installOverlay")?.addEventListener("click", (e) => { if (e.target.id === "installOverlay") closeInstallGuide(); });
   document.getElementById("installNowBtn")?.addEventListener("click", triggerDirectInstall);
 
+  /* v3.8: 티켓·바우처 사진 전체 화면 확대 모달 닫기 */
+  document.getElementById("vaultViewerCloseBtn")?.addEventListener("click", vaultCloseImage);
+  document.getElementById("vaultViewerOverlay")?.addEventListener("click", (e) => { if (e.target && (e.target.id === "vaultViewerOverlay" || e.target.id === "vaultViewerStage")) vaultCloseImage(); });
+
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (document.getElementById("bigTrOverlay")?.classList.contains("open")) closeBigTr();
     if (document.getElementById("fxOverlay")?.classList.contains("open")) closeFxOverlay();
     closeInstallGuide();
+    vaultCloseImage();
     document.getElementById("confirmResetOverlay")?.classList.remove("open");
   });
   window.addEventListener("resize", () => {
@@ -4567,6 +5068,9 @@ function bindStaticEvents() {
     micError = ""; micErrorKind = ""; micNotice = ""; micInterim = "";
     document.getElementById("confirmResetOverlay")?.classList.remove("open");
     saveState();
+    vaultItems = [];
+    vaultLoaded = true;
+    vaultIdbClear().catch(() => {}).then(() => vaultRenderList());
     renderAll();
     toast("모든 데이터를 초기화했어요.");
   });
@@ -4593,6 +5097,7 @@ function boot() {
   bindStaticEvents();
   initInstallGuide();
   renderAll();
+  vaultRefresh();
   setTab(currentTab);
   registerServiceWorker();
 }
