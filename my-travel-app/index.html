@@ -531,6 +531,27 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
   .mic-btn.mic-ko.listening, .mic-btn.mic-local.listening { animation: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, .45); }
 }
 .mic-hint { font-size: 12px; color: var(--quiet); margin: 0; }
+.mic-waiting {
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--fill);
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.mic-diag {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--faint);
+  line-height: 1.35;
+  margin: -4px 2px 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .mic-live {
   display: flex;
   align-items: flex-start;
@@ -1867,9 +1888,9 @@ let trOffline = null;
 let trQuickIdx = null;
 let trModalFlip = false;
 
-let micState = "idle";       // idle | listening | translating
+let micState = "idle";       // idle | listening | stopping | translating
 let micMode = null;          // "ko" | "local"
-let micRec = null;           // active SpeechRecognition instance (null once stopped/retired)
+let micRec = null;           // SpeechRecognition instance still receiving (null once result is in hand)
 let micInterim = "";
 let micError = "";
 let micErrorKind = "";       // "" | guide | failure
@@ -1877,10 +1898,15 @@ let micNotice = "";
 let micSession = 0;          // generation token — only the latest session's handlers may touch state/UI
 let micStopFn = null;        // active session's synchronous stop handler (never waits for onend)
 let micSafetyTimer = null;   // 12s max-listening fallback timer (iOS Safari)
-let micAbortTimers = [];     // delayed abort() timers for retired instances
+let micAbortTimers = [];     // 2.5s last-resort abort() fallback timers
+let micOpenRecs = [];        // SpeechRecognition instances whose onend has not arrived yet
+let stoppingSessionId = null; // session allowed to keep receiving late onresult after ■ 멈춤 (up to 1.8s)
+let micWaitingForText = false; // show the small "음성을 글자로 바꾸는 중…" line while stopping
+let micDiag = "대기";         // thin one-line live diagnostic under the mic panel
 let micAutoSpeak = true;
-const MIC_MAX_LISTEN_MS = 12000;   // safety cap: auto-stop + translate mid-text even if onend never fires
-const MIC_ABORT_DELAY_MS = 250;    // stop() followed by abort() fallback on iOS Safari
+const MIC_MAX_LISTEN_MS = 12000;        // safety cap: auto-stop + translate mid-text even if onend never fires
+const MIC_STOP_GRACE_MS = 1800;         // after ■ 멈춤, wait this long for iOS Safari's late final onresult
+const MIC_ABORT_FALLBACK_MS = 2500;     // call abort() only as a last resort when onend never arrives
 try { micAutoSpeak = localStorage.getItem("my_travel_auto_speak") !== "0"; } catch (_) { micAutoSpeak = true; }
 
 function trTargetLang() { return trTarget || destLang(); }
@@ -2006,46 +2032,83 @@ function updateMicLive(text) {
   const el = document.getElementById("micInterimText");
   if (el) el.textContent = text || "버튼을 다시 누르면 멈춰요.";
 }
+function setMicDiag(text) {
+  micDiag = String(text || "대기");
+  const el = document.getElementById("micDiagLine");
+  if (el) el.textContent = micDiag;
+}
 function micClearSafety() {
   if (micSafetyTimer) { clearTimeout(micSafetyTimer); micSafetyTimer = null; }
 }
-/* Retire a SpeechRecognition instance: detach handlers (so late onend/onresult can never
-   touch the UI), then stop() now + abort() after 250ms as the iOS Safari fallback. */
-function micRetireRec(rec, hardAbort) {
+function micDetachRec(rec) {
   if (!rec) return;
-  try { rec.onstart = null; rec.onresult = null; rec.onend = null; rec.onerror = null; } catch (_) {}
-  if (hardAbort) { try { rec.abort(); } catch (_) {} return; }
-  try { rec.stop(); } catch (_) {}
-  const t = setTimeout(() => {
-    micAbortTimers = micAbortTimers.filter(x => x !== t);
+  try {
+    rec.onstart = null; rec.onsoundstart = null; rec.onspeechstart = null;
+    rec.onresult = null; rec.onend = null; rec.onerror = null;
+  } catch (_) {}
+}
+function micRemoveOpenRec(rec) {
+  micOpenRecs = micOpenRecs.filter(x => x !== rec);
+}
+function micClearAbortTimer(t) {
+  if (!t) return;
+  clearTimeout(t);
+  micAbortTimers = micAbortTimers.filter(x => x !== t);
+}
+function micAbortAllOpen() {
+  const recs = micOpenRecs.slice();
+  micOpenRecs = [];
+  micAbortTimers.forEach(t => clearTimeout(t));
+  micAbortTimers = [];
+  recs.forEach(rec => {
+    micDetachRec(rec);
     try { rec.abort(); } catch (_) {}
-  }, MIC_ABORT_DELAY_MS);
-  micAbortTimers.push(t);
+  });
+}
+function micCauseText(code) {
+  const c = String(code || "").trim();
+  if (c === "no-speech") return "원인: no-speech — 말소리가 감지되지 않았어요. 버튼을 다시 누르고 가까이에서 또렷하게 말씀해 주세요.";
+  if (c === "aborted") return "원인: aborted — 인식이 중간에 중단됐어요. 다시 시도해 주세요.";
+  if (c === "audio-capture") return "원인: audio-capture — 마이크가 잡히지 않았어요. 마이크 권한과 다른 앱의 마이크 사용을 확인해 주세요.";
+  if (c === "not-allowed" || c === "service-not-allowed") return "원인: " + c + " — 이 화면에서 마이크 권한이 막혀 있어요. Safari 설정에서 마이크 권한을 허용해 주세요.";
+  if (c === "network") return "원인: network — 음성 인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
+  if (c === "language-not-supported") return "원인: language-not-supported — 이 언어는 음성 인식을 지원하지 않아요. 아래 입력칸을 이용해 주세요.";
+  if (c) return "원인 코드: " + c + ". 다시 시도하거나 아래 입력칸을 이용해 주세요.";
+  return "원인 코드는 아직 오지 않았어요(onerror 없음). 인터넷 연결과 마이크 권한을 확인하고 다시 시도해 주세요.";
+}
+function micNoSpeechMessage(code) {
+  return "음성이 인식되지 않았어요. " + micCauseText(code);
 }
 function stopMic() {
-  // "■ 멈춤": release UI synchronously right now — never wait for onend (iOS Safari).
+  // "■ 멈춤": UI is released synchronously; the stopping session keeps its handlers
+  // alive up to 1.8s so iOS Safari's late final onresult is not lost.
   if (micStopFn) { micStopFn(); return; }
+  if (stoppingSessionId !== null) return;
   micSession++;
   micClearSafety();
   micStopFn = null;
-  const rec = micRec;
+  micAbortAllOpen();
   micRec = null;
-  micRetireRec(rec, false);
+  micWaitingForText = false;
+  stoppingSessionId = null;
   micState = "idle";
   micMode = null;
   micInterim = "";
+  setMicDiag("대기");
   if (document.getElementById("tab-phrases")) renderPhrases();
 }
 function cancelMic() {
   micSession++;
   micClearSafety();
   micStopFn = null;
-  const rec = micRec;
+  micAbortAllOpen();
   micRec = null;
-  micRetireRec(rec, true);
+  stoppingSessionId = null;
+  micWaitingForText = false;
   micState = "idle";
   micMode = null;
   micInterim = "";
+  setMicDiag("대기");
 }
 function addMicTurnFromTranslation(orig, trans, srcLang, dstLang, engine, who) {
   const turn = { who, orig, trans, srcLang, dstLang, engine: engine || "", ts: Date.now() };
@@ -2057,19 +2120,22 @@ function addMicTurnFromTranslation(orig, trans, srcLang, dstLang, engine, who) {
 function startMic(mode) {
   if (micState === "translating") return;
   if (micState === "listening" && micMode === mode) { stopMic(); return; }
-  // A new session always cleans up any previous instance first (abort immediately).
+  // A new start() is the only moment a prior session is invalidated: detach its handlers
+  // and abort its SpeechRecognition instance immediately.
+  const session = ++micSession;
   micClearSafety();
   micStopFn = null;
-  const session = ++micSession;
-  const oldRec = micRec;
+  micAbortAllOpen();
+  stoppingSessionId = null;
+  micWaitingForText = false;
   micRec = null;
-  micRetireRec(oldRec, true);
   micNotice = "";
   micError = "";
   micErrorKind = "";
   micInterim = "";
   micState = "idle";
   micMode = null;
+  setMicDiag("대기");
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec = null;
   if (SR) { try { rec = new SR(); } catch (_) { rec = null; } }
@@ -2087,45 +2153,121 @@ function startMic(mode) {
   rec.interimResults = true;
   rec.maxAlternatives = 1;
   let finalText = "";
-  let done = false;
-  let errored = false;
+  let interimText = "";
+  let done = false;        // session produced its outcome; ignore further text for state changes
+  let errored = false;     // an onerror was handled while listening
+  let stopped = false;     // rec.stop() was called (or naturally ended after a result)
+  let endReceived = false; // rec.onend arrived; never call abort() in that case
+  let gotText = false;     // finishWithText() took a transcript from this session
+  let localErrorCode = "";
+  let graceTimer = null;
+  let abortTimer = null;
 
-  // Synchronous end of this listening session — used by "■ 멈춤", 12s safety timeout,
-  // final-result, and onend. Never waits for the browser to deliver onend.
-  const endSession = (rawText) => {
-    if (done || errored || session !== micSession) return;
-    done = true;
+  const clearGrace = () => {
+    if (graceTimer) { clearTimeout(graceTimer); graceTimer = null; }
+  };
+  const releaseUi = () => {
     micClearSafety();
-    if (micStopFn === stopNow) micStopFn = null;
+    if (micStopFn === stopForSession) micStopFn = null;
+    if (micRec === rec) micRec = null;
+    micWaitingForText = false;
+    if (stoppingSessionId === session) stoppingSessionId = null;
+  };
+  const scheduleAbortFallback = () => {
+    if (abortTimer || endReceived) return;
+    abortTimer = setTimeout(() => {
+      micAbortTimers = micAbortTimers.filter(x => x !== abortTimer);
+      abortTimer = null;
+      if (endReceived) return;
+      micRemoveOpenRec(rec);
+      micDetachRec(rec);
+      try { rec.abort(); } catch (_) {}
+    }, MIC_ABORT_FALLBACK_MS);
+    micAbortTimers.push(abortTimer);
+  };
+
+  const finishWithText = (rawText) => {
+    if (done || errored || session !== micSession) return false;
     const text = String(rawText || "").trim();
-    const recToRetire = micRec || rec;
-    micRec = null;
-    const trSession = ++micSession;      // token bump: this instance's late events are ignored from now on
-    micRetireRec(recToRetire, false);    // stop() now, abort() after 250ms
+    if (!text) return false;
+    done = true;
+    gotText = true;
+    clearGrace();
+    releaseUi();
     micState = "idle";
     micMode = null;
     micInterim = "";
-    if (!text) {
-      micNotice = "음성이 인식되지 않았어요. 버튼을 다시 누르고 또렷하게 말씀해 주세요.";
-      renderPhrases();
-      return;
+    if (!stopped) {
+      stopped = true;
+      try { rec.stop(); } catch (_) {}
+      scheduleAbortFallback();
+    } else if (!abortTimer && !endReceived) {
+      scheduleAbortFallback();
     }
-    translateMicTurn(text, mode, trSession);
+    translateMicTurn(text, mode, session);
+    return true;
   };
-  const stopNow = () => {
-    if (session !== micSession) return;
-    endSession(finalText || micInterim || "");
+
+  const stopForSession = () => {
+    if (session !== micSession || done || errored || stopped) return;
+    stopped = true;
+    micClearSafety();
+    if (micStopFn === stopForSession) micStopFn = null;
+    const existing = (finalText || interimText || "").trim();
+    if (!existing) {
+      // Release the buttons synchronously; show the small waiting line while the late result is awaited.
+      micState = "stopping";
+      micMode = null;
+      micInterim = "";
+      micNotice = "";
+      micError = "";
+      micErrorKind = "";
+      stoppingSessionId = session;
+      micWaitingForText = true;
+      renderPhrases();
+    }
+    try { rec.stop(); } catch (_) {}
+    scheduleAbortFallback();
+    if (existing) { finishWithText(existing); return; }
+    if (done || errored || session !== micSession) return;
+    clearGrace();
+    graceTimer = setTimeout(() => {
+      graceTimer = null;
+      if (session !== micSession || done || errored) return;
+      const late = (finalText || interimText || "").trim();
+      if (late) { finishWithText(late); return; }
+      done = true;
+      releaseUi();
+      micState = "idle";
+      micMode = null;
+      micInterim = "";
+      micError = "";
+      micErrorKind = "";
+      micNotice = micNoSpeechMessage(localErrorCode);
+      renderPhrases();
+    }, MIC_STOP_GRACE_MS);
   };
 
   rec.onstart = () => {
     if (session !== micSession) return;
+    setMicDiag("인식 시작됨");
+    if (done || errored || stopped) return;
     micState = "listening";
     micMode = mode;
     // Do not clear micInterim here: text may already have arrived before onstart.
     renderPhrases();
   };
+  rec.onsoundstart = () => {
+    if (session !== micSession || done || errored) return;
+    setMicDiag("소리 감지됨");
+  };
+  rec.onspeechstart = () => {
+    if (session !== micSession || done || errored) return;
+    setMicDiag("말씀 감지됨");
+  };
   rec.onresult = (ev) => {
     if (session !== micSession) return;
+    if (done || errored) return;
     let interim = "", fin = "";
     try {
       for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
@@ -2136,25 +2278,40 @@ function startMic(mode) {
     } catch (_) {}
     if (fin.trim()) {
       finalText = (finalText + " " + fin.trim()).trim();
+      interimText = finalText;
       micInterim = finalText;
-      updateMicLive(micInterim);
-      endSession(finalText);
+      setMicDiag("글자 수신 " + finalText.length + "자");
+      if (!stopped) updateMicLive(micInterim);
     } else {
-      micInterim = (finalText + " " + interim).trim();
-      updateMicLive(micInterim);
+      interimText = (finalText + " " + interim).trim();
+      micInterim = interimText;
+      if (interimText) setMicDiag("글자 수신 " + interimText.length + "자");
+      if (!stopped) updateMicLive(micInterim);
     }
+    const text = (finalText || interimText || "").trim();
+    if (!text) return;
+    // A final result always translates at once; after ■ 멈춤 any late onresult does too.
+    if (fin.trim() || stopped) finishWithText(text);
   };
   rec.onerror = (ev) => {
     if (session !== micSession) return;
+    const code = (ev && ev.error) || "";
+    if (code) { localErrorCode = code; setMicDiag("오류: " + code); }
+    if (done) return;
+    if (stopped) {
+      // Keep the 1.8s grace alive: a late transcript is still accepted, otherwise the
+      // grace timeout shows a no-speech notice that includes this error code.
+      const text = (finalText || interimText || "").trim();
+      if (text) { finishWithText(text); return; }
+      scheduleAbortFallback();
+      return;
+    }
     errored = true;
     done = true;
     micClearSafety();
-    if (micStopFn === stopNow) micStopFn = null;
-    micSession++;                        // ignore any late events from this instance
-    const recToRetire = micRec || rec;
-    micRec = null;
-    micRetireRec(recToRetire, true);
-    const code = (ev && ev.error) || "";
+    clearGrace();
+    if (micStopFn === stopForSession) micStopFn = null;
+    if (micRec === rec) micRec = null;
     micState = "idle";
     micMode = null;
     micInterim = "";
@@ -2168,19 +2325,40 @@ function startMic(mode) {
     } else if (code !== "aborted") {
       micNotice = "음성 인식을 하지 못했어요. 아래 입력칸에 글자를 입력하거나 다시 시도해 주세요.";
     }
+    // Only fall back to abort() after 2.5s when onend never arrives.
+    scheduleAbortFallback();
     renderPhrases();
   };
   rec.onend = () => {
     if (session !== micSession) return;
-    if (errored) return;
-    if (!done) {
-      const text = (finalText || micInterim || "").trim();
-      endSession(text);
+    endReceived = true;
+    micClearSafety();
+    if (abortTimer) { micClearAbortTimer(abortTimer); abortTimer = null; }
+    micRemoveOpenRec(rec);
+    if (micRec === rec) micRec = null;
+    if (!localErrorCode || gotText) setMicDiag("종료");
+    if (done || errored) return;
+    const text = (finalText || interimText || "").trim();
+    if (stopped) {
+      if (text) finishWithText(text);
+      // No text after ■ 멈춤: let the 1.8s grace timer show the notice at its end.
+      return;
     }
+    if (text) { finishWithText(text); return; }
+    done = true;
+    releaseUi();
+    micState = "idle";
+    micMode = null;
+    micInterim = "";
+    micError = "";
+    micErrorKind = "";
+    micNotice = micNoSpeechMessage(localErrorCode);
+    renderPhrases();
   };
 
   micRec = rec;
-  micStopFn = stopNow;
+  micStopFn = stopForSession;
+  micOpenRecs.push(rec);
   micState = "listening";
   micMode = mode;
   micInterim = "";
@@ -2190,31 +2368,36 @@ function startMic(mode) {
     done = true;
     errored = true;
     micClearSafety();
-    if (micStopFn === stopNow) micStopFn = null;
+    clearGrace();
+    if (micStopFn === stopForSession) micStopFn = null;
     micSession++;
+    micRemoveOpenRec(rec);
+    micDetachRec(rec);
+    try { rec.abort(); } catch (_) {}
     micRec = null;
-    micRetireRec(rec, true);
     micState = "idle";
     micMode = null;
     micInterim = "";
     micError = MIC_RESTRICTED_MSG;
     micErrorKind = "guide";
+    setMicDiag("오류: start-failed");
     renderPhrases();
     return;
   }
-  // iOS Safari safety cap: if onend never arrives, auto-stop and translate mid-text after 12s.
+  // iOS Safari safety cap: if onend never arrives, behave like a stop tap at 12s.
   micClearSafety();
   micSafetyTimer = setTimeout(() => {
     micSafetyTimer = null;
-    if (session !== micSession) return;
-    if (micState !== "listening" || done || errored) return;
-    endSession(finalText || micInterim || "");
+    if (session !== micSession || done || errored || stopped) return;
+    stopForSession();
   }, MIC_MAX_LISTEN_MS);
 }
 async function translateMicTurn(text, mode, session) {
   micState = "translating";
   micMode = mode;
   micInterim = text;
+  micWaitingForText = false;
+  if (stoppingSessionId === session) stoppingSessionId = null;
   micError = "";
   micErrorKind = "";
   micNotice = "";
@@ -2424,6 +2607,8 @@ function micPanelHTML(targetLang, tMeta) {
     guideHtml = '<div class="mic-guide" id="micErrorBox" role="status" aria-live="polite"><div class="mic-guide-title">🎙 이 화면에서는 마이크 버튼을 쓸 수 없어요</div><div class="mic-guide-body">' + esc(MIC_RESTRICTED_MSG) + "</div></div>";
   }
   const noticeHtml = micNotice ? '<div class="mic-notice" id="micNoticeBox" role="status">' + esc(micNotice) + "</div>" : "";
+  const waitingHtml = micWaitingForText ? '<div class="mic-waiting" id="micWaitingBox" role="status" aria-live="polite">🔄 음성을 글자로 바꾸는 중…</div>' : "";
+  const diagHtml = '<div class="mic-diag" id="micDiagLine" role="status" aria-live="polite">' + esc(micDiag || "대기") + "</div>";
   const startGuide = STATE.micTurns.length === 0 ? '<div class="tr-start-guide" id="trStartGuide">위 마이크를 누르거나 아래 빠른 말을 눌러 보세요!</div>' : "";
 
   return (
@@ -2445,7 +2630,7 @@ function micPanelHTML(targetLang, tMeta) {
         "</button>" +
       "</div>" +
       '<p class="mic-hint">파란 버튼(나)은 한국어로 말하면 ' + esc(langName) + "로, 초록 버튼(상대방)은 " + esc(langName) + "로 말하면 한국어로 바꿔 드려요.</p>" +
-      liveHtml + guideHtml + noticeHtml +
+      diagHtml + waitingHtml + liveHtml + guideHtml + noticeHtml +
     "</div>"
   );
 }
