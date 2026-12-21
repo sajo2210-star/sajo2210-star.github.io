@@ -9721,6 +9721,7 @@
         state.settings.studyTotalDays = clampInt($("studyTotalDaysSelect").value, 1, 400, 90);
         ensureStudyState();
         if (state.study.day > state.settings.studyTotalDays) state.study.day = state.settings.studyTotalDays;
+        state.study.section = null; // 총 학습일이 바뀌면 펼친 단원은 현재 Day의 단원으로 다시 맞춘다
         saveState();
         renderHome();
         renderSectionSettings();
