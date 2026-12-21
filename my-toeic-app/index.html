@@ -1487,28 +1487,107 @@
     .test-start-cell input { width: 68px; max-width: 68px; min-height: 40px; padding: 0 6px; text-align: center; font-weight: 700; }
     .section-status { font-size: 12px; font-weight: 700; color: var(--green); line-height: 1.5; margin-top: 8px; overflow-wrap: anywhere; }
     .section-status.fallback { color: var(--quiet); }
+    /* ===== v1.15: 상단 5탭 — '오늘의 공부' 이름이 320~390px에서도 잘리지 않게 ===== */
+    @media (max-width: 400px) {
+      .tabs-bar { gap: 3px; padding-left: 6px; padding-right: 6px; }
+      .tab-btn { font-size: clamp(10px, 3.05vw, 13px); padding: 0 1px; letter-spacing: -0.02em; }
+    }
+    .hero-top { flex-wrap: wrap; row-gap: 4px; }
+    .hero-today { white-space: nowrap; }
+
+    /* ===== v1.15: 오늘의 공부 — 90일 자동 90등분 ===== */
+    .study-day-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .study-day-nav .nav-step-btn { flex: 0 0 auto; }
+    .study-day-now {
+      flex: 1 1 auto; text-align: center; min-width: 0;
+      font-size: 13px; font-weight: 800; color: var(--quiet); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .study-missions { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .study-mission-card {
+      display: flex; flex-direction: column; gap: 10px; min-width: 0;
+      padding: 14px 16px; border-radius: var(--radius-card);
+      background: var(--card); border: 1.5px solid transparent;
+      transition: border-color 140ms ease-out, background 140ms ease-out;
+    }
+    .study-mission-card.done { border-color: var(--green); background: var(--green-bg); }
+    .study-mission-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .study-mission-title { font-size: 14px; font-weight: 800; color: var(--text); min-width: 0; }
+    .study-mission-state { font-size: 11.5px; font-weight: 800; color: var(--quiet); white-space: nowrap; }
+    .study-mission-card.done .study-mission-state { color: var(--green); }
+    .study-mission-desc { font-size: 15px; font-weight: 800; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+    .study-mission-actions { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+    .study-jump-btn { flex: 1 1 auto; min-height: 44px; border-radius: 12px; font-size: 13px; min-width: 0; }
+    .study-check-btn {
+      flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; min-width: 84px; padding: 0 14px;
+      border: 1.5px solid var(--card-line); border-radius: 999px;
+      background: var(--fill); color: var(--text);
+      font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer;
+      transition: transform 120ms ease-out;
+    }
+    .study-check-btn:active { transform: scale(0.97); }
+    .study-check-btn.done { background: var(--green); color: #FFFFFF; border-color: var(--green); }
+    @media (prefers-color-scheme: dark) { .study-check-btn.done { color: #0B1F12; } }
+    .study-plan-card { min-width: 0; }
+    .study-plan-card .section-head > div:first-child { flex: 1 1 150px; min-width: 0; }
+    .study-plan-card .section-head .pill { flex: 0 0 auto; }
+    .study-chip {
+      flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+      min-width: 0; padding: 6px 12px; min-height: 50px; text-align: left; line-height: 1.15;
+    }
+    .study-chip-label { font-size: 13px; font-weight: 800; }
+    .study-chip-meta { font-size: 10.5px; font-weight: 700; opacity: 0.72; }
+    .study-section-plan { margin-top: 10px; border-top: 1px solid var(--card-line); padding-top: 10px; min-width: 0; }
+    .study-section-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-width: 0; }
+    .study-plan-title { font-size: 13px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .study-plan-meta { font-size: 11.5px; font-weight: 800; color: var(--green); white-space: nowrap; flex-shrink: 0; }
+    .study-day-list { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .study-day-row {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 48px;
+      padding: 8px 10px; border: 1.5px solid transparent; border-radius: 12px;
+      background: var(--fill); color: var(--text); text-align: left; cursor: pointer;
+      transition: transform 100ms ease-out;
+    }
+    .study-day-row:active { transform: scale(0.98); }
+    .study-day-row.current { border-color: var(--key); }
+    .study-day-row.done { background: var(--green-bg); }
+    .study-day-num { flex: 0 0 auto; min-width: 48px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+    .study-day-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+    .study-day-line { font-size: 12px; font-weight: 700; line-height: 1.35; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+    .study-day-kind { font-size: 11px; }
+    .study-day-state { color: var(--faint); font-weight: 800; }
+    .study-day-state.on { color: var(--green); }
+    .study-day-arrow { flex: 0 0 auto; color: var(--faint); font-size: 18px; font-weight: 800; line-height: 1; }
+    .home-legacy-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-width: 0; }
+    .home-legacy-foot { font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.4; min-width: 0; flex: 1 1 140px; }
+    .hero-complete-btn.on-card {
+      background: var(--fill); color: var(--text); border: 1.5px solid var(--card-line); box-shadow: none;
+      min-height: 40px; padding: 0 14px; font-size: 12.5px;
+    }
+    .hero-complete-btn.on-card.done { background: var(--green-bg); color: var(--green); border-color: var(--green); }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <!-- 고정 탭 바 (스크롤해도 상단에 고정) -->
     <nav class="tabs-bar" aria-label="학습 메뉴">
-      <button type="button" class="tab-btn active" data-tab="home" aria-current="page">홈</button>
+      <button type="button" class="tab-btn active" data-tab="home" aria-current="page">오늘의 공부</button>
       <button type="button" class="tab-btn" data-tab="review">복습 노트</button>
       <button type="button" class="tab-btn" data-tab="words">오늘 단어</button>
       <button type="button" class="tab-btn" data-tab="book">교재 보기</button>
       <button type="button" class="tab-btn" data-tab="settings">설정</button>
     </nav>
 
-    <!-- ================= TAB 1: 홈 ================= -->
+    <!-- ================= TAB 1: 오늘의 공부 (v1.15) ================= -->
     <main id="tab-home" class="content">
-      <div class="today-hero" id="todayHeroCard" role="button" tabindex="0" aria-label="오늘 학습으로 이동">
+      <div class="today-hero" id="todayHeroCard">
         <span class="hero-eyebrow" id="heroEyebrow">나만의 토익 학습</span>
         <span class="hero-top">
           <span class="hero-today" id="heroTodayLabel"></span>
           <span class="hero-badge" id="heroDayBadge">Day 1 / 90</span>
         </span>
-        <span class="hero-title" id="heroTitle"></span>
+        <span class="hero-title" id="heroTitle">오늘의 공부</span>
         <span class="hero-sub" id="heroSub"></span>
         <span class="hero-progress" aria-hidden="true">
           <span class="hero-track">
@@ -1518,8 +1597,58 @@
         </span>
         <span class="hero-bottom">
           <span class="hero-foot" id="heroFoot"></span>
-          <button type="button" class="hero-complete-btn" id="heroCompleteBtn">오늘 학습 완료</button>
         </span>
+      </div>
+
+      <div class="study-day-nav" id="studyDayNav">
+        <button type="button" class="nav-step-btn" id="studyPrevDayBtn" aria-label="이전 Day">◀ 이전 Day</button>
+        <span class="study-day-now" id="studyDayNow">Day 1 / 90</span>
+        <button type="button" class="nav-step-btn" id="studyNextDayBtn" aria-label="다음 Day">다음 Day ▶</button>
+      </div>
+
+      <div class="study-missions" id="studyMissions">
+        <div class="study-mission-card" id="studyProblemCard">
+          <div class="study-mission-head">
+            <span class="study-mission-title">📖 오늘의 문제</span>
+            <span class="study-mission-state" id="studyProblemState">미완료</span>
+          </div>
+          <div class="study-mission-desc" id="studyProblemDesc"></div>
+          <div class="study-mission-actions">
+            <button type="button" class="ghost-btn study-jump-btn" id="studyOpenBookBtn">교재 열기</button>
+            <button type="button" class="study-check-btn" id="studyProblemDoneBtn" aria-pressed="false">완료</button>
+          </div>
+        </div>
+        <div class="study-mission-card" id="studyWordCard">
+          <div class="study-mission-head">
+            <span class="study-mission-title">🎧 오늘의 단어</span>
+            <span class="study-mission-state" id="studyWordState">미완료</span>
+          </div>
+          <div class="study-mission-desc" id="studyWordDesc"></div>
+          <div class="study-mission-actions">
+            <button type="button" class="ghost-btn study-jump-btn" id="studyOpenWordsBtn">단어 듣기</button>
+            <button type="button" class="study-check-btn" id="studyWordDoneBtn" aria-pressed="false">완료</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card study-plan-card" id="studyPlanCard">
+        <div class="section-head">
+          <div>
+            <div class="section-title">단원 바로가기</div>
+            <div class="section-sub" id="studyPlanSub">단원을 누르면 그 회차의 일일 계획이 펼쳐져요</div>
+          </div>
+          <span class="pill accent" id="studyPlanPill">90일 자동 90등분</span>
+        </div>
+        <div class="test-chips-wrap">
+          <div class="test-chips" id="studySectionChips" role="tablist" aria-label="단원별 학습 계획"></div>
+        </div>
+        <div class="study-section-plan" id="studySectionPlan">
+          <div class="study-section-plan-head">
+            <span class="study-plan-title" id="studySectionPlanTitle"></span>
+            <span class="study-plan-meta" id="studySectionPlanMeta"></span>
+          </div>
+          <div class="study-day-list" id="studySectionDayList"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -1534,16 +1663,23 @@
 
       <div class="card">
         <div class="section-head">
-          <div class="section-title">오늘의 학습 요약</div>
+          <div>
+            <div class="section-title">오늘의 학습 요약</div>
+            <div class="section-sub" id="homeSummarySub"></div>
+          </div>
           <span class="pill blue" id="homeTodayMeta">Day 1 · 10개</span>
         </div>
         <div class="test-chips-wrap" id="homeTestChipsWrap">
-          <div class="test-chips-label"><span>단원별로 학습</span><span>눌러서 그 단원 첫 날부터</span></div>
+          <div class="test-chips-label"><span>단어장 단원별로 보기</span><span>눌러서 그 단원 첫 날부터</span></div>
           <div class="test-chips" id="homeTestChips" role="tablist" aria-label="단원별 학습 선택"></div>
         </div>
         <div class="home-preview-list" id="homeWordPreview"></div>
         <div class="home-actions">
           <button type="button" class="primary-btn" id="homeQuizBtn">퀴즈 바로 시작 ▶</button>
+        </div>
+        <div class="home-legacy-row">
+          <span class="home-legacy-foot" id="homeLegacyFoot"></span>
+          <button type="button" class="hero-complete-btn on-card" id="heroCompleteBtn">오늘 학습 완료</button>
         </div>
       </div>
     </main>
@@ -1833,6 +1969,22 @@
           </div>
         </div>
         <div class="hint-text" id="pdfOffsetHint">－/＋ 버튼으로 조절하거나 -2처럼 직접 입력하세요. (책 쪽수 = PDF 쪽수 + 보정값 · -50 ~ +50)</div>
+      </div>
+
+      <div class="card" id="studyPlanSettingsCard">
+        <div class="section-title">📚 오늘의 공부 · 자동 등분 설정</div>
+        <p class="section-desc">교재·정답지·단어장에서 감지한 단원(<strong>TEST 1~10 · DAY 1~30 · UNIT · 1일차 · 1강</strong> 등)을 <strong>총 학습일</strong>에 맞춰 자동으로 고르게 나눠요. 10개 회차 · 90일이면 회차당 9일, 30개 회차 · 90일이면 회차당 3일이에요. 회차 수가 총 학습일보다 많아도 하루에 여러 단원을 묶어 고르게 배분해요.</p>
+        <div class="field-row">
+          <label class="field-label" for="studyTotalDaysSelect">총 학습일</label>
+          <select id="studyTotalDaysSelect" class="styled-select setting-select" aria-label="오늘의 공부 총 학습일">
+            <option value="30">30일</option>
+            <option value="60">60일</option>
+            <option value="90">90일 (기본)</option>
+            <option value="120">120일</option>
+          </select>
+        </div>
+        <div class="section-status" id="studyPlanSettingsInfo"></div>
+        <div class="hint-text">단원별 시작 쪽(책 쪽수)은 아래 <strong>단원/회차 선택 설정</strong>의 시작 쪽과 쪽수 보정을 그대로 써요.</div>
       </div>
 
       <div class="card" id="sectionSettingsCard">
@@ -2188,6 +2340,8 @@
     const bookReadAnswerNearCache = new Map();
     // v1.13: 범용 단원/회차(sections) 자동 감지 상태
     const SECTION_FALLBACK_COUNT = 10;
+    // v1.15: 오늘의 공부 — 총 학습일 선택지(기본 90일 · 90등분)
+    const STUDY_TOTAL_OPTIONS = [30, 60, 90, 120];
     let bookPdfSections = null;          // { key, source: "outline"|"text"|"none", headers: [{num,type,style,label,startPage}] }
     let bookPdfSectionsLoading = null;
     let wordbookSectionsLoading = null;
@@ -2294,11 +2448,15 @@
           hideMeaning: false,
           // v1.13: 범용 단원/회차(sections) 시작 쪽 저장값(PDF 쪽수) · 표시 이름 방식
           sectionStarts: {},
-          sectionLabelMode: "auto"
+          sectionLabelMode: "auto",
+          // v1.15: 오늘의 공부 총 학습일 (기본 90일 → 90등분)
+          studyTotalDays: 90
         },
         progress: { completed: {} },
         review: { starred: {}, wrong: {}, memo: [] },
-        day: 1
+        day: 1,
+        // v1.15: 오늘의 공부 — 현재 Day(0=오늘 자동) · 펼친 단원 · Day별 문제/단어 완료
+        study: { day: 0, section: null, done: {} }
       };
     }
     function loadState() {
@@ -2327,8 +2485,29 @@
       }
       s.sectionStarts = secStarts;
       s.sectionLabelMode = ["auto", "test", "day", "unit", "chapter", "ilcha", "gang", "gwa", "hoe", "danwon"].indexOf(String(s.sectionLabelMode)) !== -1 ? String(s.sectionLabelMode) : "auto";
+      // v1.15: 오늘의 공부 총 학습일
+      s.studyTotalDays = clampInt(s.studyTotalDays, 1, 400, 90);
       const progress = { completed: (raw.progress && raw.progress.completed && typeof raw.progress.completed === "object") ? raw.progress.completed : {} };
       const rv = raw.review || {};
+      // v1.15: 오늘의 공부 상태 정리 (현재 Day · 펼친 단원 · Day별 문제/단어 완료)
+      const stRaw = (raw.study && typeof raw.study === "object") ? raw.study : {};
+      const studyDone = {};
+      if (stRaw.done && typeof stRaw.done === "object") {
+        Object.keys(stRaw.done).forEach(function (k) {
+          const dn = parseInt(k, 10);
+          if (!(dn >= 1 && dn <= 400)) return;
+          const o = stRaw.done[k];
+          if (!o || typeof o !== "object") return;
+          const p = o.problem === true, w = o.words === true;
+          if (p || w) studyDone[String(dn)] = { problem: p, words: w };
+        });
+      }
+      let studySection = null;
+      if (stRaw.section !== null && stRaw.section !== undefined) {
+        const sn = parseInt(stRaw.section, 10);
+        if (isFinite(sn) && sn >= 0) studySection = sn;
+      }
+      const study = { day: clampInt(stRaw.day, 0, s.studyTotalDays, 0), section: studySection, done: studyDone };
       return {
         settings: s,
         progress: progress,
@@ -2337,7 +2516,8 @@
           wrong: (rv.wrong && typeof rv.wrong === "object") ? rv.wrong : {},
           memo: Array.isArray(rv.memo) ? rv.memo : []
         },
-        day: clampInt(raw.day, 1, s.totalDays, 1)
+        day: clampInt(raw.day, 1, s.totalDays, 1),
+        study: study
       };
     }
     function saveState() {
@@ -2571,24 +2751,10 @@
       const s = state.settings;
       const d = todayDay();
       const dayWords = getDayWords(d);
-      const total = s.totalDays;
-      const completedCount = Object.keys(state.progress.completed || {}).filter(function (k) { return !!state.progress.completed[k]; }).length;
-      const pct = Math.max(0, Math.min(100, total ? Math.round((completedCount / total) * 100) : 0));
-      const doneToday = state.progress.completed[String(d)] === todayISO();
       const streak = calcStreak();
 
-      $("heroEyebrow").textContent = s.appTitle;
-      $("heroTodayLabel").textContent = "오늘 · " + dateLabelKR(todayISO());
-      $("heroDayBadge").textContent = "Day " + d + " / " + total;
-      $("heroTitle").textContent = dayWords.length ? (s.subject + " 오늘의 단어 " + dayWords.length + "개") : (s.subject + " 오늘의 학습");
-      $("heroSub").textContent = "연속 학습 " + streak + "일 · 완료 " + completedCount + "일 / " + total + "일";
-      $("heroFill").style.width = pct + "%";
-      $("heroKnob").style.left = pct <= 0 ? "6px" : pct + "%";
-      $("heroFoot").textContent = doneToday ? "오늘 학습 완료 ✓ 잘하고 있어요!" : "배너를 누르면 오늘 단어로 이동해요";
-      const cbtn = $("heroCompleteBtn");
-      cbtn.classList.toggle("done", doneToday);
-      cbtn.textContent = doneToday ? "✓ 오늘 학습 완료됨" : "오늘 학습 완료";
-      cbtn.setAttribute("aria-pressed", doneToday ? "true" : "false");
+      // v1.15: 오늘의 공부 — 90일 자동 등분 히어로 · 오늘의 미션 카드 · 단원 칩 · 회차 계획
+      renderStudyTab();
 
       // 내 자료 연결 상태
       const items = [
@@ -2606,7 +2772,7 @@
           "</button>";
       }).join("");
 
-      // 오늘의 학습 요약
+      // 오늘의 학습 요약 (단어장 기준 — 기존 홈 기능 유지)
       const todaySec = getWordSections()[findWordSectionIndexForDay(d)] || null;
       $("homeTodayMeta").textContent = (todaySec ? todaySec.label + " · " : "") + "Day " + d + " · " + dayWords.length + "개";
       renderHomeTestChips();
@@ -2618,8 +2784,408 @@
           return '<div class="home-preview-row"><span class="home-preview-word">' + esc(w.word) + '</span><span class="home-preview-meaning">' + esc(w.meaning) + "</span></div>";
         }).join("");
       }
+      // v1.15: 기존 '오늘 학습 완료' 버튼 — 현재 오늘의 공부 Day의 문제·단어 완료를 한 번에 체크
+      const plan = getStudyPlan();
+      const curItem = plan.days[getStudyDay() - 1] || null;
+      const doneToday = !!(curItem && curItem.done);
+      const cbtn = $("heroCompleteBtn");
+      if (cbtn) {
+        cbtn.classList.toggle("done", doneToday);
+        cbtn.textContent = doneToday ? "✓ 오늘 학습 완료됨" : "오늘 학습 완료";
+        cbtn.setAttribute("aria-pressed", doneToday ? "true" : "false");
+      }
+      const sumSub = $("homeSummarySub");
+      if (sumSub) sumSub.textContent = "연속 학습 " + streak + "일 · 완료 " + plan.doneDays + "일 / " + plan.totalDays + "일";
+      const legFoot = $("homeLegacyFoot");
+      if (legFoot) legFoot.textContent = "단어장 기준 Day " + d + " · " + dayWords.length + "개 단어";
       document.title = s.appTitle;
     }
+
+    /* ===== v1.15: 오늘의 공부 — 총 학습일 자동 등분(90일 → 90등분) 학습 프로그램 엔진 =====
+       - 단원(sections: TEST 1~10 · DAY · UNIT · CHAPTER · 1일차 · 1강 …)을 총 학습일(기본 90일)로 자동 등분
+       - 각 Day: 문제 쪽 범위(단원 시작 쪽~끝 쪽을 일수로 등분) + 단어 범위(단원 단어를 일수로 등분)
+       - 완료 체크(문제·단어)는 state.study.done → localStorage(my_toeic_state_v1)에 저장 */
+    // 개수를 parts칸에 고르게 나눔 — 앞쪽부터 +1 (30 ÷ 9 → 4,4,4,3,3,3,3,3,3 / 80 ÷ 9 → 9×8, 8)
+    function splitEvenCounts(total, parts) {
+      const out = [];
+      const t = Math.max(0, parseInt(total, 10) || 0);
+      const p = Math.max(1, parseInt(parts, 10) || 1);
+      const base = Math.floor(t / p), rem = t % p;
+      for (let i = 0; i < p; i++) out.push(base + (i < rem ? 1 : 0));
+      return out;
+    }
+    function getStudyTotalDays() {
+      return clampInt(state && state.settings ? state.settings.studyTotalDays : 90, 1, 400, 90);
+    }
+    // 학습 단원 목록: 단어 범위(getWordSections) + 책 쪽 범위(getBookSections · 시작 쪽 · 쪽수 보정)를 합친다
+    function getStudySections() {
+      const wordSecs = getWordSections();
+      const bookSecs = getBookSections();
+      const totalPdf = getBookTotalPages();
+      const off = Number(state.settings.pdfOffset) || 0;
+      const starts = getBookSectionStartPdfPages(bookSecs);
+      const bookRanges = [];
+      for (let i = 0; i < bookSecs.length; i++) {
+        const s = bookSecs[i];
+        const from = Math.max(1, Number(starts[s.num]) || (1 + i * 30));
+        let to;
+        if (i + 1 < bookSecs.length) {
+          const nx = Number(starts[bookSecs[i + 1].num]) || (from + 30);
+          to = Math.max(from, nx - 1);
+        } else if (totalPdf) {
+          to = Math.max(from, totalPdf);
+        } else if (i > 0) {
+          const pv = Number(starts[bookSecs[i - 1].num]) || (from - 30);
+          to = from + Math.max(1, from - pv) - 1;
+        } else {
+          to = from + 29;
+        }
+        bookRanges.push({ from: from, to: to });
+      }
+      const same = wordSecs.length === bookSecs.length && bookSecs.length > 0;
+      const out = [];
+      for (let i = 0; i < wordSecs.length; i++) {
+        const w = wordSecs[i];
+        let br;
+        if (same) br = bookRanges[i];
+        else if (totalPdf) {
+          const n = Math.max(1, wordSecs.length);
+          const from = Math.min(totalPdf, 1 + Math.floor(i * totalPdf / n));
+          const to = Math.min(totalPdf, Math.max(from, Math.floor((i + 1) * totalPdf / n)));
+          br = { from: from, to: to };
+        } else {
+          const from = 1 + i * 30;
+          br = { from: from, to: from + 29 };
+        }
+        const ws = Math.max(0, Number(w.start) || 0), we = Math.max(ws, Number(w.end) || 0);
+        out.push({
+          idx: i, num: w.num, label: w.label,
+          wordStart: ws, wordEnd: we, wordCount: we - ws,
+          pdfFrom: br.from, pdfTo: br.to,
+          bookFrom: br.from + off, bookTo: br.to + off
+        });
+      }
+      return out;
+    }
+    // 총 학습일을 단원들에 고르게 배분하고 각 Day의 문제 쪽·단어 범위를 계산 (회차 수 > 일수여도 하루에 여러 단원을 묶어 배분)
+    function buildStudyPlan() {
+      const totalDays = getStudyTotalDays();
+      const secs = getStudySections();
+      const off = Number(state.settings.pdfOffset) || 0;
+      const plan = { totalDays: totalDays, sections: [], days: [] };
+      const n = secs.length;
+      for (let i = 0; i < n; i++) {
+        const s = secs[i];
+        plan.sections.push({
+          idx: i, num: s.num, label: s.label,
+          wordStart: s.wordStart, wordEnd: s.wordEnd, wordCount: s.wordCount,
+          pdfFrom: s.pdfFrom, pdfTo: s.pdfTo, bookFrom: s.bookFrom, bookTo: s.bookTo,
+          pageCount: Math.max(0, s.pdfTo - s.pdfFrom + 1),
+          firstDay: 0, lastDay: 0, dayCount: 0, doneDays: 0
+        });
+      }
+      if (!n) return plan;
+      if (n <= totalDays) {
+        const dayCounts = splitEvenCounts(totalDays, n);
+        let dayNo = 0;
+        for (let i = 0; i < n; i++) {
+          const sec = plan.sections[i];
+          const k = dayCounts[i];
+          if (k < 1) continue;
+          sec.firstDay = dayNo + 1; sec.lastDay = dayNo + k; sec.dayCount = k;
+          const wParts = splitEvenCounts(sec.wordCount, k);
+          const pParts = splitEvenCounts(sec.pageCount, k);
+          let wCur = sec.wordStart, pCur = sec.pdfFrom;
+          for (let j = 0; j < k; j++) {
+            dayNo++;
+            const wc = wParts[j], pc = pParts[j];
+            plan.days.push({
+              day: dayNo, secIdx: i, covers: [i],
+              secLabel: sec.label, secLabels: [sec.label], secNum: sec.num,
+              secDayIndex: j + 1, secDayCount: k, secFirstDay: sec.firstDay, secLastDay: sec.lastDay,
+              wordFromIdx: wCur, wordFrom: wc > 0 ? wCur + 1 : 0, wordTo: wc > 0 ? wCur + wc : 0, wordCount: wc,
+              pdfFrom: pc > 0 ? pCur : 0, pdfTo: pc > 0 ? pCur + pc - 1 : 0, pageCount: pc,
+              bookFrom: pc > 0 ? pCur + off : 0, bookTo: pc > 0 ? pCur + pc - 1 + off : 0
+            });
+            wCur += wc; pCur += pc;
+          }
+        }
+      } else {
+        const groupCounts = splitEvenCounts(n, totalDays);
+        let si = 0;
+        for (let d = 0; d < totalDays; d++) {
+          const k = Math.max(1, groupCounts[d]);
+          const group = plan.sections.slice(si, si + k);
+          if (!group.length) break;
+          const dayNo = d + 1;
+          const covers = group.map(function (g) { return g.idx; });
+          group.forEach(function (g) { g.firstDay = dayNo; g.lastDay = dayNo; g.dayCount = 1; });
+          const first = group[0], last = group[group.length - 1];
+          const label = group.length > 1 ? (first.label + " 외 " + (group.length - 1)) : first.label;
+          const wordCount = Math.max(0, last.wordEnd - first.wordStart);
+          plan.days.push({
+            day: dayNo, secIdx: first.idx, covers: covers,
+            secLabel: label, secLabels: group.map(function (g) { return g.label; }), secNum: first.num,
+            secDayIndex: 1, secDayCount: 1, secFirstDay: dayNo, secLastDay: dayNo,
+            wordFromIdx: first.wordStart, wordFrom: wordCount > 0 ? first.wordStart + 1 : 0, wordTo: wordCount > 0 ? last.wordEnd : 0, wordCount: wordCount,
+            pdfFrom: first.pdfFrom, pdfTo: last.pdfTo, pageCount: Math.max(0, last.pdfTo - first.pdfFrom + 1),
+            bookFrom: first.pdfFrom + off, bookTo: last.pdfTo + off
+          });
+          si += k;
+        }
+      }
+      return plan;
+    }
+    // 완료 체크(state.study.done)를 반영한 최종 계획 + 진행률
+    function getStudyPlan() {
+      const plan = buildStudyPlan();
+      const done = (state && state.study && state.study.done && typeof state.study.done === "object") ? state.study.done : {};
+      const secDayMap = plan.sections.map(function () { return []; });
+      let doneDays = 0, problemDoneDays = 0, wordDoneDays = 0, doneItems = 0;
+      for (let i = 0; i < plan.days.length; i++) {
+        const d = plan.days[i];
+        const rec = done[String(d.day)] || {};
+        d.problemDone = rec.problem === true;
+        d.wordsDone = rec.words === true;
+        d.done = d.problemDone && d.wordsDone;
+        if (d.problemDone) { doneItems++; problemDoneDays++; }
+        if (d.wordsDone) { doneItems++; wordDoneDays++; }
+        if (d.done) doneDays++;
+        for (let c = 0; c < d.covers.length; c++) { if (secDayMap[d.covers[c]]) secDayMap[d.covers[c]].push(d); }
+      }
+      plan.sections.forEach(function (sec, i) {
+        const list = secDayMap[i] || [];
+        if (list.length) {
+          sec.firstDay = list[0].day;
+          sec.lastDay = list[list.length - 1].day;
+          sec.dayCount = list.length;
+          sec.doneDays = list.filter(function (x) { return x.done; }).length;
+        }
+      });
+      plan.doneDays = doneDays;
+      plan.problemDoneDays = problemDoneDays;
+      plan.wordDoneDays = wordDoneDays;
+      plan.totalItems = plan.days.length * 2;
+      plan.doneItems = doneItems;
+      plan.pct = plan.totalDays ? Math.round((doneDays / plan.totalDays) * 100) : 0;
+      plan.itemPct = plan.totalItems ? Math.round((doneItems / plan.totalItems) * 100) : 0;
+      return plan;
+    }
+    function getStudyDay() {
+      const total = getStudyTotalDays();
+      const raw = state && state.study ? parseInt(state.study.day, 10) : NaN;
+      let d = (isFinite(raw) && raw >= 1) ? raw : Math.min(todayDay(), total);
+      if (d < 1) d = 1;
+      if (d > total) d = total;
+      return d;
+    }
+    function ensureStudyState() {
+      if (!state.study || typeof state.study !== "object") state.study = { day: 0, section: null, done: {} };
+      if (!state.study.done || typeof state.study.done !== "object") state.study.done = {};
+      if (!state.progress) state.progress = { completed: {} };
+      if (!state.progress.completed || typeof state.progress.completed !== "object") state.progress.completed = {};
+    }
+    function setStudyDay(day, opts) {
+      const o = opts || {};
+      ensureStudyState();
+      const nd = clampInt(day, 1, getStudyTotalDays(), 1);
+      state.study.day = nd;
+      if (o.keepSection !== true) {
+        const item = getStudyPlan().days[nd - 1];
+        if (item) state.study.section = item.secIdx;
+      }
+      if (o.section !== undefined && o.section !== null) state.study.section = o.section;
+      saveState();
+      renderHome();
+    }
+    function setStudyMissionDone(day, kind, value) {
+      ensureStudyState();
+      const nd = clampInt(day, 1, getStudyTotalDays(), 1);
+      const key = String(nd);
+      const cur = state.study.done[key] || { problem: false, words: false };
+      const next = { problem: cur.problem === true, words: cur.words === true };
+      const on = value === undefined ? !next[kind] : !!value;
+      next[kind] = on;
+      if (next.problem || next.words) state.study.done[key] = next; else delete state.study.done[key];
+      // 기존 연속 학습·'오늘 학습 완료' 호환: 문제·단어 둘 다 끝나면 완료 날짜 기록
+      if (next.problem && next.words) state.progress.completed[key] = todayISO();
+      else delete state.progress.completed[key];
+      saveState();
+      return { on: on, both: next.problem && next.words, done: next };
+    }
+    function studyPageRangeText(item) {
+      if (!item || !item.pageCount) return "배정된 쪽 없음";
+      if (item.bookFrom === item.bookTo) return "책 " + item.bookFrom + "쪽";
+      return "책 " + item.bookFrom + "~" + item.bookTo + "쪽";
+    }
+    function studyWordRangeText(item) {
+      if (!item || !item.wordCount) return "배정된 단어 없음";
+      const rng = item.wordCount === 1 ? (item.wordFrom + "번") : (item.wordFrom + "~" + item.wordTo + "번");
+      return rng + " (" + item.wordCount + "단어)";
+    }
+    function renderStudyTab() {
+      const s = state.settings;
+      const plan = getStudyPlan();
+      const total = plan.totalDays;
+      const d = getStudyDay();
+      const item = plan.days[d - 1] || null;
+      ensureStudyState();
+      let activeSec = -1;
+      const savedSec = parseInt(state.study.section, 10);
+      if (isFinite(savedSec) && savedSec >= 0 && savedSec < plan.sections.length) activeSec = savedSec;
+      else if (item) activeSec = item.secIdx;
+
+      const streak = calcStreak();
+      $("heroEyebrow").textContent = s.appTitle;
+      $("heroTodayLabel").textContent = "오늘 · " + dateLabelKR(todayISO());
+      $("heroDayBadge").textContent = item ? ("Day " + d + " / " + total + " · " + item.secLabel) : ("Day " + d + " / " + total);
+      $("heroTitle").textContent = "오늘의 공부";
+      $("heroSub").textContent = "연속 학습 " + streak + "일 · 완료 " + plan.doneDays + "일 / " + total + "일 · " + plan.pct + "%";
+      const fill = $("heroFill"), knob = $("heroKnob");
+      fill.style.width = plan.pct + "%";
+      fill.setAttribute("data-pct", String(plan.pct));
+      fill.setAttribute("data-done-days", String(plan.doneDays));
+      knob.style.left = plan.pct <= 0 ? "6px" : plan.pct + "%";
+      $("heroFoot").textContent = item
+        ? (item.secLabel + " · Day " + item.secFirstDay + (item.secDayCount > 1 ? "~" + item.secLastDay : "") + " 중 " + item.secDayIndex + "일차" + (item.done ? " · 완료 ✓" : ""))
+        : "단원을 찾지 못했어요. 교재·단어장을 올려 주세요.";
+
+      $("studyDayNow").textContent = "Day " + d + " / " + total;
+      $("studyPrevDayBtn").disabled = d <= 1;
+      $("studyNextDayBtn").disabled = d >= total;
+
+      // 오늘의 미션 카드 2개
+      const hasBook = !!pdfRecords.book;
+      $("studyProblemDesc").textContent = item ? (item.secLabel + " · " + studyPageRangeText(item)) : "학습할 단원이 없어요";
+      $("studyWordDesc").textContent = item ? (item.secLabel + " · " + studyWordRangeText(item)) : "학습할 단어가 없어요";
+      const pDone = !!(item && item.problemDone), wDone = !!(item && item.wordsDone);
+      $("studyProblemCard").classList.toggle("done", pDone);
+      $("studyWordCard").classList.toggle("done", wDone);
+      $("studyProblemState").textContent = pDone ? "완료됨 ✓" : "미완료";
+      $("studyWordState").textContent = wDone ? "완료됨 ✓" : "미완료";
+      const pBtn = $("studyProblemDoneBtn"), wBtn = $("studyWordDoneBtn");
+      pBtn.textContent = pDone ? "✓ 완료됨" : "완료";
+      pBtn.classList.toggle("done", pDone);
+      pBtn.setAttribute("aria-pressed", pDone ? "true" : "false");
+      wBtn.textContent = wDone ? "✓ 완료됨" : "완료";
+      wBtn.classList.toggle("done", wDone);
+      wBtn.setAttribute("aria-pressed", wDone ? "true" : "false");
+      const openBook = $("studyOpenBookBtn"), openWords = $("studyOpenWordsBtn");
+      openBook.textContent = hasBook ? "교재 열기" : "교재 올리기";
+      openBook.disabled = hasBook && !(item && item.pageCount > 0);
+      openWords.textContent = "단어 듣기";
+      openWords.disabled = !(item && item.wordCount > 0);
+
+      // 단원 바로가기 칩 (Day 구간 · 완료 진도)
+      $("studyPlanPill").textContent = total + "일 자동 " + total + "등분";
+      $("studyPlanSub").textContent = plan.sections.length
+        ? (plan.sections.length + "개 단원 · 총 " + plan.days.length + "일 과정 — 단원을 누르면 그 회차 계획이 펼쳐져요")
+        : "단원을 찾지 못했어요";
+      const chipBox = $("studySectionChips");
+      chipBox.innerHTML = plan.sections.map(function (sec, i) {
+        const active = i === activeSec;
+        const rangeTxt = "Day " + sec.firstDay + (sec.lastDay > sec.firstDay ? "~" + sec.lastDay : "");
+        const metaTxt = rangeTxt + " · " + sec.doneDays + "/" + sec.dayCount;
+        const aria = sec.label + " · " + rangeTxt + " · " + sec.doneDays + "/" + sec.dayCount + "일 완료";
+        return '<button type="button" class="test-chip study-chip' + (active ? " active" : "") + '" data-study-section="' + i + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" aria-label="' + esc(aria) + '">' +
+          '<span class="study-chip-label">' + esc(sec.label) + '</span>' +
+          '<span class="study-chip-meta">' + esc(metaTxt) + '</span></button>';
+      }).join("");
+      const activeChip = chipBox.querySelector(".test-chip.active");
+      if (activeChip) {
+        const target = activeChip.offsetLeft - (chipBox.clientWidth - activeChip.offsetWidth) / 2;
+        if (isFinite(target)) chipBox.scrollLeft = Math.max(0, target);
+      }
+
+      // 이 회차 계획 미니 리스트
+      const planWrap = $("studySectionPlan");
+      const sec = plan.sections[activeSec];
+      if (!sec) {
+        planWrap.classList.add("hidden");
+        $("studySectionDayList").innerHTML = "";
+      } else {
+        planWrap.classList.remove("hidden");
+        const secRange = "Day " + sec.firstDay + (sec.lastDay > sec.firstDay ? "~" + sec.lastDay : "");
+        $("studySectionPlanTitle").textContent = sec.label + " · " + sec.dayCount + "일 계획";
+        $("studySectionPlanMeta").textContent = secRange + " · " + sec.doneDays + "/" + sec.dayCount + "일 완료";
+        const rows = plan.days.filter(function (it) { return it.covers.indexOf(activeSec) !== -1; });
+        $("studySectionDayList").innerHTML = rows.map(function (it) {
+          const isCur = it.day === d;
+          return '<button type="button" class="study-day-row' + (isCur ? " current" : "") + (it.done ? " done" : "") + '" data-study-day="' + it.day + '" aria-label="Day ' + it.day + ' · ' + esc(studyPageRangeText(it) + " · " + studyWordRangeText(it)) + '">' +
+            '<span class="study-day-num">Day ' + it.day + '</span>' +
+            '<span class="study-day-main">' +
+              '<span class="study-day-line"><span class="study-day-kind">📖</span> ' + esc(studyPageRangeText(it)) + ' <span class="study-day-state' + (it.problemDone ? " on" : "") + '">' + (it.problemDone ? "✓" : "○") + '</span></span>' +
+              '<span class="study-day-line"><span class="study-day-kind">🎧</span> ' + esc(studyWordRangeText(it)) + ' <span class="study-day-state' + (it.wordsDone ? " on" : "") + '">' + (it.wordsDone ? "✓" : "○") + '</span></span>' +
+            '</span>' +
+            '<span class="study-day-arrow" aria-hidden="true">›</span>' +
+          '</button>';
+        }).join("");
+      }
+    }
+    function studyGotoBook() {
+      const plan = getStudyPlan();
+      const d = getStudyDay();
+      const item = plan.days[d - 1];
+      if (!pdfRecords.book) {
+        switchTab("book");
+        toast("교재 PDF를 올리면 오늘의 문제 쪽으로 바로 열려요.", 2800);
+        return;
+      }
+      if (!item || !item.pageCount) { toast("오늘은 배정된 책 쪽이 없어요."); return; }
+      const off = Number(state.settings.pdfOffset) || 0;
+      const total = getBookTotalPages();
+      let pdfPage = item.pdfFrom;
+      if (total) pdfPage = Math.min(Math.max(1, pdfPage), total);
+      stopBookRead({ clear: true });
+      bookState.page = pdfPage;
+      clampBookPage();
+      if (currentTab !== "book") switchTab("book");
+      else { updateBookLabels(); renderPdfPage("book"); }
+      toast(item.secLabel + " · 책 " + (bookState.page + off) + "쪽으로 이동했어요.", 2400);
+    }
+    function studyGotoWords() {
+      const plan = getStudyPlan();
+      const d = getStudyDay();
+      const item = plan.days[d - 1];
+      if (!item || !item.wordCount) { toast("오늘은 배정된 단어가 없어요."); return; }
+      const daily = state.settings.dailyCount || 10;
+      const wDay = clampInt(Math.floor(item.wordFromIdx / daily) + 1, 1, state.settings.totalDays, 1);
+      stopPlayback();
+      state.day = wDay;
+      saveState();
+      resetBannerOnDayChange();
+      if (currentTab !== "words") switchTab("words"); else renderWordsTab();
+      toast(item.secLabel + " · " + studyWordRangeText(item) + " → 오늘 단어 Day " + wDay, 2600);
+    }
+    function onStudySectionChipClick(idx) {
+      const plan = getStudyPlan();
+      const sec = plan.sections[idx];
+      if (!sec) return;
+      const rows = plan.days.filter(function (it) { return it.covers.indexOf(idx) !== -1; });
+      const target = rows.filter(function (it) { return !it.done; })[0] || rows[0];
+      if (target) setStudyDay(target.day, { section: idx });
+      const rangeTxt = "Day " + sec.firstDay + (sec.lastDay > sec.firstDay ? "~" + sec.lastDay : "");
+      toast(sec.label + " · " + rangeTxt + " · Day " + (target ? target.day : sec.firstDay) + "일차로 이동했어요.", 2400);
+    }
+    function onStudyDayRowClick(day) {
+      const nd = clampInt(day, 1, getStudyTotalDays(), 1);
+      setStudyDay(nd, { keepSection: true });
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
+    }
+    function renderStudySettingsInfo() {
+      const el = $("studyPlanSettingsInfo");
+      if (!el) return;
+      const plan = getStudyPlan();
+      const n = plan.sections.length;
+      if (!n) { el.textContent = ""; return; }
+      const counts = plan.sections.map(function (s) { return s.dayCount; });
+      const mn = Math.min.apply(null, counts), mx = Math.max.apply(null, counts);
+      const per = mn === mx ? ("회차당 " + mn + "일") : ("회차당 " + mn + "~" + mx + "일");
+      const head = plan.sections.slice(0, 3).map(function (s) { return s.label; }).join(", ") + (n > 3 ? " … 외 " + (n - 3) + "개" : "");
+      el.textContent = plan.totalDays + "일 → " + n + "개 단원(" + head + ") 자동 " + plan.totalDays + "등분 · " + per + " · 총 " + plan.days.length + "일";
+      el.classList.remove("fallback");
+    }
+
     /* ===== v1.13: 범용 단원/회차 칩 — 홈 · 오늘 단어 공용 ===== */
     function sectionChipHtml(sec, i, active, dataAttr) {
       const aria = sec.label + " · " + (sec.start + 1) + "~" + sec.end + "번 단어";
@@ -5153,6 +5719,7 @@
       updateBookLabels();
       renderBookTestChips();
       renderSectionSettings();
+      try { renderHome(); } catch (e) { /* 무시 */ }
       if ($("answerOverlay").classList.contains("open")) updateAnswerLabels();
       if (o.syncInput) { const el = $("pdfOffsetInput"); if (el) el.value = String(next); }
       markSettingsSaved();
@@ -5932,6 +6499,7 @@
       try { renderWordsTestChips(); } catch (e) { /* 무시 */ }
       try { renderHomeTestChips(); } catch (e) { /* 무시 */ }
       try { renderSectionSettings(); } catch (e) { /* 무시 */ }
+      try { renderHome(); } catch (e) { /* 무시 */ }
     }
     // 교재 PDF 목차(책갈피) 또는 텍스트 레이어 머리글에서 단원 시작 쪽 자동 감지 (스캔 PDF는 텍스트가 없어 빨리 넘어감)
     async function ensureBookSectionsDetected() {
@@ -8467,6 +9035,19 @@
       setIf($("pdfOffsetInput"), String(s.pdfOffset));
       setIf($("totalDaysInput"), String(s.totalDays));
       setIf($("dailyCountInput"), String(s.dailyCount));
+      // v1.15: 총 학습일 선택 (30/60/90/120일 · 저장값이 목록 밖이면 옵션 추가)
+      const studySel = $("studyTotalDaysSelect");
+      if (studySel && document.activeElement !== studySel) {
+        const sv = String(s.studyTotalDays);
+        let hasOpt = false;
+        for (let oi = 0; oi < studySel.options.length; oi++) { if (studySel.options[oi].value === sv) { hasOpt = true; break; } }
+        if (!hasOpt) {
+          const opt = document.createElement("option");
+          opt.value = sv; opt.textContent = sv + "일";
+          studySel.appendChild(opt);
+        }
+        studySel.value = sv;
+      }
       setIf($("startDateInput"), s.startDate);
       if (document.activeElement !== $("appTitleInput")) $("appTitleInput").value = s.appTitle;
       if (document.activeElement !== $("subjectInput")) $("subjectInput").value = s.subject;
@@ -8506,6 +9087,7 @@
         return '<div class="test-start-cell"><label for="sectionStartInput' + i + '" title="' + esc(s.label) + '">' + esc(s.label) + '</label>' +
           '<input type="number" inputmode="numeric" class="num-input" id="sectionStartInput' + i + '" data-section-idx="' + i + '" min="1"' + (total ? ' max="' + (total + off) + '"' : '') + ' value="' + esc(String(bp)) + '" aria-label="' + esc(s.label) + ' 시작 책 쪽수" /></div>';
       }).join("");
+      try { renderStudySettingsInfo(); } catch (e) { /* 무시 */ }
     }
     function saveSectionStartFromInput(idx, bookPageValue) {
       const secs = getBookSections();
@@ -8618,23 +9200,50 @@
         btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
       });
 
-      // 홈
-      const hero = $("todayHeroCard");
-      hero.addEventListener("click", function (e) {
-        if (e.target.closest("#heroCompleteBtn")) return;
-        switchTab("words");
+      // 오늘의 공부 (v1.15) — Day 이동 · 미션 체크 · 교재/단어 점프 · 단원 칩 · 회차 계획
+      $("studyPrevDayBtn").addEventListener("click", function () {
+        if (getStudyDay() <= 1) return;
+        setStudyDay(getStudyDay() - 1);
       });
-      hero.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); switchTab("words"); }
+      $("studyNextDayBtn").addEventListener("click", function () {
+        if (getStudyDay() >= getStudyTotalDays()) return;
+        setStudyDay(getStudyDay() + 1);
       });
-      $("heroCompleteBtn").addEventListener("click", function (e) {
-        e.stopPropagation();
-        const d = todayDay();
+      $("studyOpenBookBtn").addEventListener("click", function () { studyGotoBook(); });
+      $("studyOpenWordsBtn").addEventListener("click", function () { studyGotoWords(); });
+      $("studyProblemDoneBtn").addEventListener("click", function () {
+        const d = getStudyDay();
+        const r = setStudyMissionDone(d, "problem");
+        renderHome();
+        toast(r.on ? ("Day " + d + " · 오늘의 문제 완료!" + (r.both ? " 오늘 미션 모두 끝났어요 🎉" : "")) : ("Day " + d + " · 문제 완료를 풀었어요."), 2400);
+      });
+      $("studyWordDoneBtn").addEventListener("click", function () {
+        const d = getStudyDay();
+        const r = setStudyMissionDone(d, "words");
+        renderHome();
+        toast(r.on ? ("Day " + d + " · 오늘의 단어 완료!" + (r.both ? " 오늘 미션 모두 끝났어요 🎉" : "")) : ("Day " + d + " · 단어 완료를 풀었어요."), 2400);
+      });
+      $("studySectionChips").addEventListener("click", function (e) {
+        const chip = e.target.closest(".study-chip");
+        if (chip) onStudySectionChipClick(Number(chip.dataset.studySection));
+      });
+      $("studySectionDayList").addEventListener("click", function (e) {
+        const row = e.target.closest(".study-day-row");
+        if (row) onStudyDayRowClick(Number(row.dataset.studyDay));
+      });
+      $("heroCompleteBtn").addEventListener("click", function () {
+        const d = getStudyDay();
+        const plan = getStudyPlan();
+        const item = plan.days[d - 1];
+        const both = !!(item && item.done);
+        ensureStudyState();
         const key = String(d);
-        if (state.progress.completed[key] === todayISO()) {
+        if (both) {
+          delete state.study.done[key];
           delete state.progress.completed[key];
           toast("오늘 학습 완료를 풀었어요.");
         } else {
+          state.study.done[key] = { problem: true, words: true };
           state.progress.completed[key] = todayISO();
           toast("오늘 학습 완료! 잘했어요 🎉");
         }
@@ -9107,6 +9716,18 @@
         renderWordsTab();
         markSettingsSaved();
       });
+      // v1.15: 오늘의 공부 총 학습일 (30 / 60 / 90 / 120일)
+      $("studyTotalDaysSelect").addEventListener("change", function () {
+        state.settings.studyTotalDays = clampInt($("studyTotalDaysSelect").value, 1, 400, 90);
+        ensureStudyState();
+        if (state.study.day > state.settings.studyTotalDays) state.study.day = state.settings.studyTotalDays;
+        saveState();
+        renderHome();
+        renderSectionSettings();
+        markSettingsSaved();
+        const plan = getStudyPlan();
+        toast(state.settings.studyTotalDays + "일 과정으로 다시 나눴어요 · " + plan.sections.length + "개 단원 · 회차당 " + (plan.sections[0] ? plan.sections[0].dayCount : 0) + "일", 2600);
+      });
       $("dailyCountInput").addEventListener("change", function () {
         state.settings.dailyCount = clampInt($("dailyCountInput").value, 1, 50, 10);
         $("dailyCountInput").value = String(state.settings.dailyCount);
@@ -9376,6 +9997,17 @@
       gotoBookSection: function (idx) { onBookSectionChipClick(Number(idx)); },
       saveBookSectionStart: function (idx) { onBookSectionChipLongPress(Number(idx)); },
       gotoWordSection: function (idx) { gotoWordSection(Number(idx)); },
+      // v1.15: 오늘의 공부 — 90일 자동 등분 진단 창구
+      getStudySections: function () { return getStudySections(); },
+      getStudyPlan: function () { return getStudyPlan(); },
+      getStudyDay: function () { return getStudyDay(); },
+      getStudyTotalDays: function () { return getStudyTotalDays(); },
+      setStudyDay: function (d, opts) { setStudyDay(d, opts || {}); return getStudyDay(); },
+      toggleStudyMission: function (kind) { const d = getStudyDay(); const r = setStudyMissionDone(d, kind); renderHome(); return r; },
+      studyGotoBook: function () { studyGotoBook(); },
+      studyGotoWords: function () { studyGotoWords(); },
+      onStudySectionChip: function (idx) { onStudySectionChipClick(Number(idx)); },
+      onStudyDayRow: function (day) { onStudyDayRowClick(Number(day)); },
       getWordbookPdfSections: async function () {
         const rec = pdfRecords.wordbook;
         if (!rec || !rec.blob) return null;
