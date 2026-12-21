@@ -1037,7 +1037,9 @@
     .book-toolbar { display: flex; flex-direction: column; gap: 0; }
     .book-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 0; }
     .book-head-main { min-width: 0; flex: 1 1 auto; }
-    .book-head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+    .book-head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex-shrink: 1; min-width: 0; max-width: 100%; }
+    /* v1.13: 정답지 연결 상태 문구가 길어져도 320px 화면 안에서 줄바꿈되게 */
+    .book-head-actions .ghost-btn { max-width: 100%; white-space: normal; line-height: 1.25; }
     .book-name { font-size: 14px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
     .book-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .book-stage-card { padding: 10px; }
@@ -1404,6 +1406,87 @@
     @media (prefers-color-scheme: dark) {
       .toast { background: #F4F5F7; color: #111214; }
     }
+
+    /* ===== v1.13: 피클 내부 앱(IMG_5580) 스타일 연초록 정답 카드 · 정답지 상태 · 범용 단원/회차 칩 ===== */
+    .read-caption-card.has-answer { background: #EEFAF3; border-color: #A7E3C0; }
+    .read-caption-card.has-answer .read-caption-status { color: #0B5E33; }
+    .read-caption-card.has-answer .read-caption-head .pill.blue { background: rgba(11, 94, 51, 0.12); color: #0B5E33; }
+    .read-caption-card.has-answer .read-caption-sentence { font-size: 18px; font-weight: 800; line-height: 1.5; color: #111214; }
+    .read-caption-card.has-answer .read-ans-badge { background: #FFFFFF; border-color: #16803C; color: #0B5E33; }
+    .read-caption-card.has-answer .read-ans-word { color: #0B4F2A; background: #C9EEDA; text-decoration-color: #16803C; }
+    .read-caption-card.has-answer .read-caption-ko { color: #1A3F2B; font-weight: 600; }
+    .read-caption-card.has-answer .read-note-btn { background: #FFFFFF; border-color: #16803C; color: #0B5E33; }
+    .read-caption-card.has-answer .read-caption-stop { border-color: #991B1B; background: #B91C1C; color: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      .read-caption-card.has-answer { background: #132A1E; border-color: #2D7A4F; }
+      .read-caption-card.has-answer .read-caption-status { color: #86EFAC; }
+      .read-caption-card.has-answer .read-caption-head .pill.blue { background: rgba(134, 239, 172, 0.16); color: #86EFAC; }
+      .read-caption-card.has-answer .read-caption-sentence { color: #F4F5F7; }
+      .read-caption-card.has-answer .read-ans-badge { background: rgba(74, 222, 128, 0.18); border-color: #4ADE80; color: #86EFAC; }
+      .read-caption-card.has-answer .read-ans-word { color: #86EFAC; background: rgba(74, 222, 128, 0.24); text-decoration-color: #4ADE80; }
+      .read-caption-card.has-answer .read-caption-ko { color: #C9EED8; }
+      .read-caption-card.has-answer .read-note-btn { background: rgba(74, 222, 128, 0.14); border-color: #4ADE80; color: #86EFAC; }
+      .read-caption-card.has-answer .read-caption-stop { border-color: #FCA5A5; background: #B91C1C; color: #FFFFFF; }
+    }
+    .read-answer-notice {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+      margin-top: 12px; padding: 12px; border-radius: 14px;
+      border: 1px solid #F0C27A; background: #FFF7E6; color: #7A4306;
+      font-size: 12.5px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; min-width: 0;
+    }
+    .read-answer-notice-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 38px; padding: 0 14px; border: none; border-radius: 999px;
+      background: #B45309; color: #FFFFFF; font-size: 12.5px; font-weight: 800;
+      white-space: nowrap; cursor: pointer; touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .read-answer-notice-btn:active { transform: scale(0.97); }
+    @media (prefers-color-scheme: dark) {
+      .read-answer-notice { border-color: #B45309; background: rgba(251, 191, 36, 0.12); color: #FDE68A; }
+      .read-answer-notice-btn { background: #FBBF24; color: #111214; }
+    }
+    .ans-status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #9AA0A8; flex-shrink: 0; }
+    .ans-status-dot.ok { background: #16A34A; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22); }
+    .ans-status-dot.warn { background: #D97706; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22); }
+    .ans-status-dot.loading { background: #2563EB; }
+    .ghost-btn.ans-ok { background: #E7F5EC; color: #0B5E33; border: 1.5px solid #16803C; }
+    .ghost-btn.ans-warn { background: var(--amber-bg); color: var(--amber); border: 1.5px solid #D97706; }
+    .ghost-btn.ans-none { background: var(--fill); color: var(--text); }
+    @media (prefers-color-scheme: dark) {
+      .ghost-btn.ans-ok { background: rgba(74, 222, 128, 0.14); color: #86EFAC; border-color: #4ADE80; }
+      .ghost-btn.ans-warn { border-color: #FBBF24; }
+    }
+    .upload-status.warn { color: var(--amber); font-weight: 700; }
+    .upload-status.ok { color: var(--green); }
+    .test-chips-wrap { margin-top: 10px; min-width: 0; }
+    .test-chips-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 4px; min-width: 0; }
+    .test-chips-label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .test-chips {
+      position: relative; display: flex; align-items: stretch; gap: 8px;
+      overflow-x: auto; overflow-y: hidden; padding: 2px 2px 6px; margin: 0 -2px;
+      -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+      touch-action: pan-x pan-y; scrollbar-width: none;
+    }
+    .test-chips::-webkit-scrollbar { display: none; }
+    .test-chip {
+      flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; min-width: 72px; padding: 0 14px;
+      border: 1.5px solid var(--card-line); border-radius: 12px;
+      background: var(--fill); color: var(--text);
+      font-size: 13px; font-weight: 800; white-space: nowrap; line-height: 1.1;
+      cursor: pointer; touch-action: manipulation;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      transition: transform 100ms ease-out;
+    }
+    .test-chip:active { transform: scale(0.97); }
+    .test-chip.active { background: var(--key); color: var(--on-key); border-color: var(--key); }
+    .test-start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; max-height: 320px; overflow-y: auto; }
+    .test-start-cell { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; background: var(--fill); min-width: 0; }
+    .test-start-cell label { font-size: 12px; font-weight: 800; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .test-start-cell input { width: 68px; max-width: 68px; min-height: 40px; padding: 0 6px; text-align: center; font-weight: 700; }
+    .section-status { font-size: 12px; font-weight: 700; color: var(--green); line-height: 1.5; margin-top: 8px; overflow-wrap: anywhere; }
+    .section-status.fallback { color: var(--quiet); }
   </style>
 </head>
 <body>
@@ -1453,6 +1536,10 @@
         <div class="section-head">
           <div class="section-title">오늘의 학습 요약</div>
           <span class="pill blue" id="homeTodayMeta">Day 1 · 10개</span>
+        </div>
+        <div class="test-chips-wrap" id="homeTestChipsWrap">
+          <div class="test-chips-label"><span>단원별로 학습</span><span>눌러서 그 단원 첫 날부터</span></div>
+          <div class="test-chips" id="homeTestChips" role="tablist" aria-label="단원별 학습 선택"></div>
         </div>
         <div class="home-preview-list" id="homeWordPreview"></div>
         <div class="home-actions">
@@ -1527,6 +1614,10 @@
             <button type="button" class="ghost-btn" id="toggleAllExBtn" aria-pressed="false" title="오늘 단어 카드의 예문을 한꺼번에 펼치거나 접어요">예문 보기</button>
           </div>
         </div>
+        <div class="test-chips-wrap" id="wordsTestChipsWrap">
+          <div class="test-chips-label"><span>단원·회차 순서</span><span id="wordsTestRangeLabel"></span></div>
+          <div class="test-chips" id="wordsTestChips" role="tablist" aria-label="단원·회차별 단어 선택"></div>
+        </div>
         <div class="nav-row">
           <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀ 이전</button>
           <select id="daySelect" class="styled-select nav-select" aria-label="날짜 선택"></select>
@@ -1596,6 +1687,10 @@
           </div>
           <div class="read-caption-sentence" id="bookReadSentence"></div>
           <div class="read-caption-ko hidden" id="bookReadKo" lang="ko" data-ko-state="hidden"></div>
+          <div class="read-answer-notice hidden" id="bookReadAnswerNotice" role="status">
+            <span id="bookReadAnswerNoticeText">정답지 PDF를 올리면 빈칸 정답을 채워 읽어요</span>
+            <button type="button" class="read-answer-notice-btn" id="bookReadAnswerNoticeBtn">정답지 올리기</button>
+          </div>
           <div class="read-caption-foot hidden" id="bookReadFoot">
             <button type="button" class="read-note-btn" id="bookReadNoteBtn">+ 복습 노트</button>
             <span class="read-note-hint" id="bookReadNoteHint">지금 읽는 문장을 복습 노트에 저장해요</span>
@@ -1618,6 +1713,10 @@
               <button type="button" class="ghost-btn hidden" id="bookWordPdfBtn">📝 단어장 PDF</button>
               <button type="button" class="ghost-btn" id="bookAnswerBtn">📗 정답지 열기</button>
             </div>
+          </div>
+          <div class="test-chips-wrap" id="bookTestChipsWrap">
+            <div class="test-chips-label"><span id="bookTestChipsLabel">단원 바로가기</span><span id="bookTestChipHint">길게 누르면 지금 쪽을 시작 쪽으로 저장</span></div>
+            <div class="test-chips" id="bookTestChips" role="tablist" aria-label="단원·회차 바로가기"></div>
           </div>
           <div class="nav-row">
             <button type="button" class="nav-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀ 이전</button>
@@ -1676,8 +1775,9 @@
           <div class="upload-icon">📗</div>
           <div class="upload-main">
             <div class="upload-title">정답지 PDF 올리기</div>
-            <div class="upload-desc">.pdf · 교재 보기 탭에서 즉시 열어 봐요</div>
+            <div class="upload-desc">.pdf · 교재 보기 탭에서 즉시 열어 봐요 · 글자가 들어 있는 정답지 PDF여야 빈칸 정답을 자동으로 채워요(스캔 이미지 PDF는 글자 인식 불가)</div>
             <div class="upload-status none" id="answerFileInfo">아직 올리지 않았어요</div>
+            <div class="upload-status none hidden" id="answerKeyStatusInfo"></div>
           </div>
           <div class="upload-actions">
             <input type="file" id="fileAnswer" class="hidden-file" accept=".pdf,application/pdf" />
@@ -1733,6 +1833,30 @@
           </div>
         </div>
         <div class="hint-text" id="pdfOffsetHint">－/＋ 버튼으로 조절하거나 -2처럼 직접 입력하세요. (책 쪽수 = PDF 쪽수 + 보정값 · -50 ~ +50)</div>
+      </div>
+
+      <div class="card" id="sectionSettingsCard">
+        <div class="section-title">📑 단원/회차 선택 설정</div>
+        <p class="section-desc">교재 보기의 단원 버튼과 오늘 단어의 단원 바는 교재·정답지·단어장 PDF에서 <strong>TEST 1 · DAY 1 · UNIT 1 · CHAPTER 1 · 1일차 · 1강 · 1과 · 1회</strong> 같은 머리글을 자동으로 찾아 만든 목록을 그대로 써요. 아무 패턴도 없으면 <strong>1단원~10단원</strong>으로 나눠요.</p>
+        <div class="field-row">
+          <label class="field-label" for="sectionLabelModeSelect">표시 이름</label>
+          <select id="sectionLabelModeSelect" class="styled-select setting-select" aria-label="단원 표시 이름 방식">
+            <option value="auto">자동 감지 (PDF 머리글 그대로)</option>
+            <option value="test">TEST 1 · TEST 2 …</option>
+            <option value="day">DAY 1 · DAY 2 …</option>
+            <option value="unit">UNIT 1 · UNIT 2 …</option>
+            <option value="chapter">CHAPTER 1 · CHAPTER 2 …</option>
+            <option value="ilcha">1일차 · 2일차 …</option>
+            <option value="gang">1강 · 2강 …</option>
+            <option value="gwa">1과 · 2과 …</option>
+            <option value="hoe">1회 · 2회 …</option>
+            <option value="danwon">1단원 · 2단원 …</option>
+          </select>
+        </div>
+        <div class="section-status" id="sectionDetectedInfo"></div>
+        <div class="test-start-grid" id="sectionStartGrid"></div>
+        <button type="button" class="ghost-btn small" id="sectionStartResetBtn" style="margin-top:10px;">시작 쪽 기본값으로 되돌리기</button>
+        <div class="hint-text">교재 보기에서 원하는 단원 버튼을 <strong>길게 누르면</strong> 지금 보고 있는 쪽이 그 단원의 시작 쪽으로 저장돼요. 시작 쪽은 책 쪽수 기준이에요.</div>
       </div>
 
       <div class="card">
@@ -2047,7 +2171,14 @@
     const ANSWER_KEY_MAX_PAGES = 80;
     let answerKeyState = null;
     let answerKeyLoading = null;
+    // v1.13: 정답지 연결 상태 (none · loading · ok · empty(스캔) · unparsed · error) — 화면 상태 표시·재파싱 판단에 사용
+    let answerKeyStatus = { key: "", state: "none", total: 0, textChars: 0, scanned: false };
     const bookReadAnswerNearCache = new Map();
+    // v1.13: 범용 단원/회차(sections) 자동 감지 상태
+    const SECTION_FALLBACK_COUNT = 10;
+    let bookPdfSections = null;          // { key, source: "outline"|"text"|"none", headers: [{num,type,style,label,startPage}] }
+    let bookPdfSectionsLoading = null;
+    let wordbookSectionsLoading = null;
     let bookReadSeq = 0;
     let bookReadReq = 0;
     let bookReadPrefetch = null;
@@ -2148,7 +2279,10 @@
           startDate: todayISO(),
           includeMeaning: true,
           includeExample: true,
-          hideMeaning: false
+          hideMeaning: false,
+          // v1.13: 범용 단원/회차(sections) 시작 쪽 저장값(PDF 쪽수) · 표시 이름 방식
+          sectionStarts: {},
+          sectionLabelMode: "auto"
         },
         progress: { completed: {} },
         review: { starred: {}, wrong: {}, memo: [] },
@@ -2171,6 +2305,16 @@
       s.hideMeaning = s.hideMeaning === true;
       s.appTitle = String(s.appTitle || DEFAULT_TITLE).slice(0, 40) || DEFAULT_TITLE;
       s.subject = String(s.subject || DEFAULT_SUBJECT).slice(0, 24) || DEFAULT_SUBJECT;
+      // v1.13: 단원/회차 시작 쪽(저장값) · 표시 이름 방식 정리
+      const secStarts = {};
+      if (raw.settings && raw.settings.sectionStarts && typeof raw.settings.sectionStarts === "object") {
+        Object.keys(raw.settings.sectionStarts).forEach(function (k) {
+          const n = parseInt(k, 10), pg = parseInt(raw.settings.sectionStarts[k], 10);
+          if (isFinite(n) && n >= 1 && isFinite(pg) && pg >= 1) secStarts[String(n)] = pg;
+        });
+      }
+      s.sectionStarts = secStarts;
+      s.sectionLabelMode = ["auto", "test", "day", "unit", "chapter", "ilcha", "gang", "gwa", "hoe", "danwon"].indexOf(String(s.sectionLabelMode)) !== -1 ? String(s.sectionLabelMode) : "auto";
       const progress = { completed: (raw.progress && raw.progress.completed && typeof raw.progress.completed === "object") ? raw.progress.completed : {} };
       const rv = raw.review || {};
       return {
@@ -2216,10 +2360,29 @@
       if (raw && Array.isArray(raw.words) && raw.words.length) {
         try {
           const words = sanitizeWords(raw.words);
-          if (words.length) return { name: String(raw.name || "내 단어장"), words: words, uploadedAt: raw.uploadedAt || Date.now() };
+          if (words.length) {
+            // v1.13: 단어장 PDF에서 감지한 단원/회차(단어 범위) 보존
+            const secs = sanitizeWordSections(raw.sections, words.length);
+            const rec = { name: String(raw.name || "내 단어장"), words: words, uploadedAt: raw.uploadedAt || Date.now() };
+            if (secs) rec.sections = secs;
+            return rec;
+          }
         } catch (e) { /* 무시 */ }
       }
       return null;
+    }
+    function sanitizeWordSections(secs, wordCount) {
+      if (!Array.isArray(secs) || !(wordCount > 0)) return null;
+      const out = [];
+      secs.forEach(function (s) {
+        if (!s || typeof s !== "object") return;
+        const num = parseInt(s.num, 10), st = parseInt(s.start, 10), en = parseInt(s.end, 10);
+        if (!(num >= 1) || !(st >= 0) || !(en > st)) return;
+        const start = Math.min(st, wordCount), end = Math.min(en, wordCount);
+        if (end <= start) return;
+        out.push({ num: num, type: String(s.type || "test"), style: s.style === "ko" ? "ko" : "en", label: String(s.label || (num + "번")).slice(0, 30), start: start, end: end, count: end - start });
+      });
+      return out.length >= 2 ? out : null;
     }
     function sanitizeWords(arr) {
       const out = [];
@@ -2432,7 +2595,9 @@
       }).join("");
 
       // 오늘의 학습 요약
-      $("homeTodayMeta").textContent = "Day " + d + " · " + dayWords.length + "개";
+      const todaySec = getWordSections()[findWordSectionIndexForDay(d)] || null;
+      $("homeTodayMeta").textContent = (todaySec ? todaySec.label + " · " : "") + "Day " + d + " · " + dayWords.length + "개";
+      renderHomeTestChips();
       const prev = $("homeWordPreview");
       if (!dayWords.length) {
         prev.innerHTML = '<div class="empty-note">이 날짜에 배정된 단어가 없어요. 단어장을 올리거나 설정에서 목표 일수·하루 단어 수를 조정해 보세요.</div>';
@@ -2442,6 +2607,52 @@
         }).join("");
       }
       document.title = s.appTitle;
+    }
+    /* ===== v1.13: 범용 단원/회차 칩 — 홈 · 오늘 단어 공용 ===== */
+    function sectionChipHtml(sec, i, active, dataAttr) {
+      const aria = sec.label + " · " + (sec.start + 1) + "~" + sec.end + "번 단어";
+      return '<button type="button" class="test-chip' + (active ? " active" : "") + '" ' + dataAttr + '="' + i + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" aria-label="' + esc(aria) + '">' + esc(sec.label) + '</button>';
+    }
+    function renderHomeTestChips() {
+      const box = $("homeTestChips");
+      if (!box) return;
+      const secs = getWordSections();
+      const curIdx = findWordSectionIndexForDay(todayDay());
+      box.innerHTML = secs.map(function (sec, i) { return sectionChipHtml(sec, i, i === curIdx, "data-word-section"); }).join("");
+    }
+    function renderWordsTestChips() {
+      const box = $("wordsTestChips");
+      if (!box) return;
+      const secs = getWordSections();
+      const curIdx = findWordSectionIndexForDay(state.day);
+      box.innerHTML = secs.map(function (sec, i) { return sectionChipHtml(sec, i, i === curIdx, "data-word-section"); }).join("");
+      const rl = $("wordsTestRangeLabel");
+      const cur = secs[curIdx];
+      if (rl) rl.textContent = cur ? (cur.label + " · " + (cur.start + 1) + "~" + cur.end + "번 (" + (cur.end - cur.start) + "개)") : "";
+      const act = box.querySelector(".test-chip.active");
+      if (act) {
+        const target = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2;
+        if (isFinite(target)) box.scrollLeft = Math.max(0, target);
+      }
+    }
+    function wordsDayMetaText(day) {
+      const s = state.settings;
+      const sec = getWordSections()[findWordSectionIndexForDay(day)] || null;
+      return s.subject + (sec ? " " + sec.label : "") + " · Day " + day + " · " + getDayWords(day).length + "개 단어";
+    }
+    function gotoWordSection(idx) {
+      const secs = getWordSections();
+      const sec = secs[idx];
+      if (!sec) return;
+      const daily = state.settings.dailyCount || 10;
+      const day = clampInt(Math.floor(sec.start / daily) + 1, 1, state.settings.totalDays, 1);
+      stopPlayback();
+      state.day = day;
+      saveState();
+      resetBannerOnDayChange();
+      if (currentTab !== "words") switchTab("words");
+      else renderWordsTab();
+      toast(sec.label + " · " + (sec.start + 1) + "~" + sec.end + "번 단어를 시작해요.", 2600);
     }
 
     /* ===== 복습 노트 렌더 ===== */
@@ -2709,8 +2920,11 @@
 
       const dayWords = getDayWords(day);
       const startIdx = (day - 1) * s.dailyCount;
-      $("dayMetaLabel").textContent = s.subject + " Day " + day + " · " + dayWords.length + "개 단어";
-      $("dayMetaSub").textContent = customWords ? ("내 단어장 · 전체 " + words.length + "개") : ("샘플 단어 · 전체 " + words.length + "개");
+      const wordSecs = getWordSections();
+      const curWordSec = wordSecs[findWordSectionIndexForDay(day)] || null;
+      renderWordsTestChips();
+      $("dayMetaLabel").textContent = wordsDayMetaText(day);
+      $("dayMetaSub").textContent = (curWordSec ? (curWordSec.label + " · " + (curWordSec.start + 1) + "~" + curWordSec.end + "번 (" + (curWordSec.end - curWordSec.start) + "개) · ") : "") + (customWords ? ("내 단어장 · 전체 " + words.length + "개") : ("샘플 단어 · 전체 " + words.length + "개"));
 
       $("includeMeaningChk").checked = !!s.includeMeaning;
       $("includeExampleChk").checked = !!s.includeExample;
@@ -4720,13 +4934,23 @@
           pdfDocs[which] = doc;
         } catch (e) { pdfDocs[which] = null; }
         await idbPut("pdfs", rec);
+        const oldRec = pdfRecords[which];
         pdfRecords[which] = rec;
-        if (which === "book") { stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++; bookSentenceIndex = null; bookSentenceIndexLoading = null; } else { answerState.page = 1; answerState.renderToken++; answerSentenceIndex = null; answerSentenceIndexLoading = null; clearAnswerKeyMapCache(); resetBookReadForAnswerChange(); }
+        if (which === "book") {
+          stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++; bookSentenceIndex = null; bookSentenceIndexLoading = null;
+          // v1.13: 다른 교재로 바뀌면 단원 시작 쪽 저장값·감지 캐시를 비운다
+          if (!oldRec || oldRec.name !== rec.name || oldRec.size !== rec.size) {
+            bookPdfSections = null;
+            if (state.settings.sectionStarts) state.settings.sectionStarts = {};
+            saveState();
+          }
+        } else { answerState.page = 1; answerState.renderToken++; answerSentenceIndex = null; answerSentenceIndexLoading = null; clearAnswerKeyMapCache(); resetBookReadForAnswerChange(); }
         renderHome();
         renderSettings();
         updateBookLabels();
         updateAnswerLabels();
         if (currentTab === "book") renderBookTab(true);
+        if (which === "answer") { try { ensureAnswerKeyMap(); } catch (e) { /* 무시 */ } }
         if ($("answerOverlay").classList.contains("open") && which === "answer") { updateAnswerLabels(); renderPdfPage("answer"); }
         toast(which === "book" ? "교재 PDF를 기기에 저장했어요." : "정답지 PDF를 기기에 저장했어요.");
       } catch (e) {
@@ -4742,6 +4966,7 @@
       if (which === "book") {
         stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++;
         bookSentenceIndex = null; bookSentenceIndexLoading = null;
+        bookPdfSections = null;
         try { localStorage.removeItem(BOOK_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
       } else {
         answerState.page = 1; answerState.renderToken++;
@@ -4749,6 +4974,7 @@
         try { localStorage.removeItem(ANSWER_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
         clearAnswerKeyMapCache();
         resetBookReadForAnswerChange();
+        refreshReadAnswerNotice();
       }
       renderHome();
       renderSettings();
@@ -4775,8 +5001,13 @@
       $("bookEmptyAnswerBtn").classList.toggle("hidden", !(pdfRecords.answer && !has));
       $("bookEmptyWordPdfBtn").classList.toggle("hidden", !(pdfRecords.wordbook && !has));
       $("bookWordPdfBtn").classList.toggle("hidden", !pdfRecords.wordbook);
+      updateBookAnswerButton();
+      // v1.13: 정답지가 IndexedDB에 있으면 맵을 보장(비어 있으면 즉시 재파싱) + 단원 시작 쪽 자동 감지
+      if (pdfRecords.answer) { try { ensureAnswerKeyMap(); } catch (e) { /* 무시 */ } }
       if (!has) return;
       $("bookFileName").textContent = pdfRecords.book.name;
+      renderBookTestChips();
+      try { ensureBookSectionsDetected(); } catch (e) { /* 무시 */ }
       updateBookLabels();
       if (doRender !== false) renderPdfPage("book");
     }
@@ -4801,7 +5032,77 @@
       $("bookZoomOut").disabled = bookState.zoom <= 0.5;
       $("bookZoomIn").disabled = bookState.zoom >= 3;
       $("bookOffsetNote").textContent = offset !== 0 ? ("쪽수 보정 " + (offset > 0 ? "+" : "") + offset + " (PDF " + page + " → 책 " + bookPage + ")") : "";
-      $("bookAnswerBtn").textContent = pdfRecords.answer ? "📗 정답지 열기" : "📗 정답지 올리기";
+      updateBookAnswerButton();
+      updateBookTestChipActive();
+    }
+    /* ===== v1.13: 교재 보기 단원/회차 바로가기 칩 (범용 sections) ===== */
+    function renderBookTestChips() {
+      const box = $("bookTestChips");
+      if (!box) return;
+      if (!pdfRecords.book) { box.innerHTML = ""; return; }
+      const secs = getBookSections();
+      const cur = getBookSectionForPage(bookState.page);
+      const starts = getBookSectionStartPdfPages(secs);
+      const off = Number(state.settings.pdfOffset) || 0;
+      box.innerHTML = secs.map(function (s, i) {
+        const active = !!cur && cur.num === s.num;
+        const bp = starts[s.num] ? (starts[s.num] + off) : null;
+        const aria = s.label + (bp ? " · 책 " + bp + "쪽" : "") + "로 이동 (길게 누르면 지금 쪽을 시작 쪽으로 저장)";
+        return '<button type="button" class="test-chip' + (active ? " active" : "") + '" data-book-section="' + i + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" aria-label="' + esc(aria) + '">' + esc(s.label) + '</button>';
+      }).join("");
+      const act = box.querySelector(".test-chip.active");
+      if (act) {
+        const target = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2;
+        if (isFinite(target)) box.scrollLeft = Math.max(0, target);
+      }
+    }
+    function updateBookTestChipActive() {
+      const box = $("bookTestChips");
+      if (!box) return;
+      const secs = getBookSections();
+      const chips = box.querySelectorAll(".test-chip");
+      if (!chips.length || chips.length !== secs.length) { if (pdfRecords.book) renderBookTestChips(); return; }
+      const cur = getBookSectionForPage(bookState.page);
+      for (let i = 0; i < chips.length; i++) {
+        const active = !!cur && secs[i] && cur.num === secs[i].num;
+        chips[i].classList.toggle("active", active);
+        chips[i].setAttribute("aria-selected", active ? "true" : "false");
+      }
+    }
+    function onBookSectionChipClick(idx) {
+      const secs = getBookSections();
+      const s = secs[idx];
+      if (!s || !pdfRecords.book) return;
+      const starts = getBookSectionStartPdfPages(secs);
+      const total = getBookTotalPages();
+      let target = starts[s.num] || 1;
+      if (total) target = Math.min(Math.max(1, target), total);
+      stopBookRead({ clear: true });
+      bookState.page = target;
+      updateBookLabels();
+      renderPdfPage("book");
+      const off = Number(state.settings.pdfOffset) || 0;
+      toast(s.label + " · 책 " + (target + off) + "쪽으로 이동했어요.", 2400);
+    }
+    function onBookSectionChipLongPress(idx) {
+      const secs = getBookSections();
+      const s = secs[idx];
+      if (!s || !pdfRecords.book) return;
+      const page = bookState.page;
+      const starts = getBookSectionStartPdfPages(secs);
+      const prevStart = idx > 0 ? starts[secs[idx - 1].num] : 0;
+      const nextStart = idx + 1 < secs.length ? starts[secs[idx + 1].num] : Infinity;
+      const off = Number(state.settings.pdfOffset) || 0;
+      if (page <= prevStart || page >= nextStart) {
+        toast("지금 쪽(책 " + (page + off) + "쪽)은 " + s.label + " 범위 밖이에요. 이전·다음 단원 시작 쪽 사이에서 지정해 주세요.", 3600);
+        return;
+      }
+      if (!state.settings.sectionStarts || typeof state.settings.sectionStarts !== "object") state.settings.sectionStarts = {};
+      state.settings.sectionStarts[String(s.num)] = page;
+      saveState();
+      renderBookTestChips();
+      renderSectionSettings();
+      toast(s.label + " 시작 쪽을 책 " + (page + off) + "쪽으로 저장했어요.", 2800);
     }
     function updateAnswerLabels() {
       const rec = pdfRecords.answer;
@@ -4838,6 +5139,8 @@
       state.settings.pdfOffset = next;
       if (changed || o.force) saveState();
       updateBookLabels();
+      renderBookTestChips();
+      renderSectionSettings();
       if ($("answerOverlay").classList.contains("open")) updateAnswerLabels();
       if (o.syncInput) { const el = $("pdfOffsetInput"); if (el) el.value = String(next); }
       markSettingsSaved();
@@ -4868,6 +5171,7 @@
           pdfDocs[which] = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
         }
         const doc = pdfDocs[which];
+        if (which === "book") { try { ensureBookSectionsDetected(); } catch (e) { /* 무시 */ } }
         if (Number(rec.pages) !== doc.numPages) {
           rec.pages = doc.numPages;
           try { await idbPut("pdfs", rec); } catch (e) { /* 무시 */ }
@@ -5170,6 +5474,7 @@
     function clearAnswerKeyMapCache() {
       answerKeyState = null;
       answerKeyLoading = null;
+      answerKeyStatus = { key: "", state: "none", total: 0, textChars: 0, scanned: false };
       bookReadAnswerNearCache.clear();
       try { localStorage.removeItem(ANSWER_KEY_CACHE_KEY); } catch (e) { /* 무시 */ }
     }
@@ -5186,6 +5491,10 @@
           hasTests: !!raw.hasTests,
           testNums: Array.isArray(raw.testNums) ? raw.testNums : [],
           total: Number(raw.total) || 0,
+          // v1.13: 정답지에서 감지한 단원/회차 종류·표시 이름
+          sectionType: raw.sectionType || "test",
+          sectionStyle: raw.sectionStyle || "en",
+          sectionLabels: (raw.sectionLabels && typeof raw.sectionLabels === "object") ? raw.sectionLabels : {},
           source: "localStorage",
           savedAt: Number(raw.savedAt) || 0
         };
@@ -5198,9 +5507,106 @@
       try {
         localStorage.setItem(ANSWER_KEY_CACHE_KEY, JSON.stringify({
           key: stateObj.key, map: stateObj.map, hasTests: !!stateObj.hasTests,
-          testNums: stateObj.testNums || [], total: stateObj.total || 0, savedAt: stateObj.savedAt || Date.now()
+          testNums: stateObj.testNums || [], total: stateObj.total || 0,
+          sectionType: stateObj.sectionType || "test", sectionStyle: stateObj.sectionStyle || "en", sectionLabels: stateObj.sectionLabels || {},
+          savedAt: stateObj.savedAt || Date.now()
         }));
       } catch (e) { /* 저장 공간 부족 등은 무시 — 메모리 캐시만 사용 */ }
+    }
+    /* ===== v1.13: 정답지 연결 상태 — 미등록 · 확인 중 · 연결됨 · 스캔(글자 0) · 미인식 · 실패 ===== */
+    function getAnswerKeyStatus() {
+      const rec = pdfRecords.answer;
+      if (!rec || !rec.blob) return { key: "", state: "none", total: 0, textChars: 0, scanned: false };
+      const key = answerKeyRecordKey(rec);
+      if (answerKeyState && answerKeyState.key === key && answerKeyState.total > 0) {
+        return { key: key, state: "ok", total: answerKeyState.total, textChars: (answerKeyStatus && answerKeyStatus.textChars) || 0, scanned: false };
+      }
+      if (answerKeyLoading && answerKeyLoading.key === key) return { key: key, state: "loading", total: 0, textChars: 0, scanned: false };
+      if (answerKeyStatus && answerKeyStatus.key === key && answerKeyStatus.state && answerKeyStatus.state !== "none" && answerKeyStatus.state !== "idle") return answerKeyStatus;
+      return { key: key, state: "idle", total: 0, textChars: 0, scanned: false };
+    }
+    function updateBookAnswerButton() {
+      const btn = $("bookAnswerBtn");
+      const st = getAnswerKeyStatus();
+      let label = "📗 정답지 열기", dot = "none";
+      if (st.state === "none") { dot = "none"; label = "📗 정답지 올리기"; }
+      else if (st.state === "ok") { dot = "ok"; label = "📗 정답지 열기 · 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항)"; }
+      else if (st.state === "loading") { dot = "loading"; label = "📗 정답지 확인 중…"; }
+      else if (st.state === "empty") { dot = "warn"; label = "📗 정답지 열기 · 인식 0문항"; }
+      else if (st.state === "unparsed") { dot = "warn"; label = "📗 정답지 열기 · 연결 안 됨"; }
+      else if (st.state === "error") { dot = "warn"; label = "📗 정답지 열기 · 확인 실패"; }
+      if (btn) {
+        btn.innerHTML = '<span class="ans-status-dot ' + dot + '" aria-hidden="true"></span>' + esc(label);
+        btn.classList.toggle("ans-ok", st.state === "ok");
+        btn.classList.toggle("ans-warn", st.state === "empty" || st.state === "unparsed" || st.state === "error");
+        btn.classList.toggle("ans-none", st.state === "none");
+        btn.setAttribute("data-ans-state", st.state);
+        btn.setAttribute("aria-label", label.replace("📗 ", "") + " (정답지 PDF)");
+      }
+      const emptyBtn = $("bookEmptyAnswerBtn");
+      if (emptyBtn) emptyBtn.textContent = st.state === "ok" ? "📗 정답지 열기 · 연결됨" : "📗 정답지 열기";
+      updateSettingsAnswerStatus();
+    }
+    function updateSettingsAnswerStatus() {
+      const el = $("answerKeyStatusInfo");
+      if (!el) return;
+      const rec = pdfRecords.answer;
+      if (!rec) { el.textContent = ""; el.className = "upload-status none hidden"; return; }
+      const st = getAnswerKeyStatus();
+      el.classList.remove("hidden", "none", "warn", "ok");
+      if (st.state === "ok") { el.textContent = "✓ 정답지 연결됨 · " + Number(st.total).toLocaleString("ko-KR") + "문항 자동 채우기 준비 완료"; el.classList.add("ok"); }
+      else if (st.state === "loading" || st.state === "idle") { el.textContent = "정답지 PDF에서 정답을 확인하는 중…"; el.classList.add("none"); }
+      else if (st.state === "empty") { el.textContent = "⚠ 글자를 읽지 못했어요 (스캔 이미지 PDF) · 글자가 들어 있는 정답지 PDF로 바꿔 주세요"; el.classList.add("warn"); }
+      else if (st.state === "unparsed") { el.textContent = "⚠ 정답 문항을 찾지 못했어요 · 정답지 PDF를 확인하거나 바꿔 주세요"; el.classList.add("warn"); }
+      else if (st.state === "error") { el.textContent = "⚠ 정답지 PDF를 읽지 못했어요 · 다시 시도하거나 바꿔 주세요"; el.classList.add("warn"); }
+      else { el.textContent = "정답지 PDF가 올라가 있어요 · 교재 보기를 열면 연결 상태를 확인해요"; el.classList.add("none"); }
+    }
+    function afterAnswerKeyReady() {
+      updateBookAnswerButton();
+      updateSettingsAnswerStatus();
+      try { afterSectionsChanged(); } catch (e) { /* 무시 */ }
+      if (currentTab === "book" && bookRead.ready && !bookRead.playing && !bookRead.loading && bookRead.page === bookState.page) {
+        const hasMatched = (bookRead.ansMeta || []).some(Boolean);
+        if (!hasMatched) {
+          bookRead.ready = false;
+          prepareBookReadPage(bookState.page);
+        }
+      }
+      refreshReadAnswerNotice();
+    }
+    /* v1.13: 정답지 맵 보장 — IndexedDB에 정답지가 있는데 맵이 비어 있으면(캐시 없음·스캔·이전 실패) 즉시 다시 파싱한다 */
+    function ensureAnswerKeyMap() {
+      const rec = pdfRecords.answer;
+      if (!rec || !rec.blob) {
+        answerKeyStatus = { key: "", state: "none", total: 0, textChars: 0, scanned: false };
+        updateBookAnswerButton();
+        return Promise.resolve(null);
+      }
+      const key = answerKeyRecordKey(rec);
+      if (answerKeyState && answerKeyState.key === key && answerKeyState.total > 0) {
+        if (!answerKeyStatus || answerKeyStatus.key !== key || answerKeyStatus.state !== "ok") answerKeyStatus = { key: key, state: "ok", total: answerKeyState.total, textChars: (answerKeyStatus && answerKeyStatus.textChars) || 0, scanned: false };
+        updateBookAnswerButton();
+        return Promise.resolve(answerKeyState);
+      }
+      if (answerKeyLoading && answerKeyLoading.key === key) {
+        answerKeyStatus = { key: key, state: "loading", total: 0, textChars: 0, scanned: false };
+        updateBookAnswerButton();
+        return answerKeyLoading.promise;
+      }
+      const cached = readStoredAnswerKeyMap(key);
+      if (cached) {
+        answerKeyState = cached;
+        answerKeyStatus = { key: key, state: "ok", total: cached.total, textChars: 0, scanned: false };
+        afterAnswerKeyReady();
+        return Promise.resolve(cached);
+      }
+      answerKeyStatus = { key: key, state: "loading", total: 0, textChars: 0, scanned: false };
+      updateBookAnswerButton();
+      return buildAnswerKeyMap().then(function (res) {
+        if (res && res.total > 0) afterAnswerKeyReady();
+        else { updateBookAnswerButton(); refreshReadAnswerNotice(); }
+        return res;
+      });
     }
     // pdf.js TextContent → 줄 목록 { text, x, y } (y는 PDF 좌표: 위로 갈수록 큼)
     function extractAnswerKeyTextLines(tc) {
@@ -5234,15 +5640,318 @@
       flush();
       return lines;
     }
-    // "TEST 1" · "Test 01" · "기출 TEST 1" · "테스트 1" 같은 회차 머리글
-    function matchAnswerTestHeader(text) {
-      const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
-      if (!t || t.length > 48) return null;
-      let m = t.match(/^(?:(?:기출|실전|모의|정답|해설|답안|답지|ANSWER|ANSWERS|KEY|READING|LISTENING|PRACTICE|ACTUAL|MINI|FULL|TOEIC|RC|LC|VOL\.?\s*\d+)\s*[-–—:·]?\s*){0,4}TEST\s*0*(\d{1,2})(?:\b|$)/i);
-      if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 60) return n; }
-      m = t.match(/^(?:기출\s*|실전\s*|모의\s*)?테스트\s*0*(\d{1,2})(?:\b|$)/);
-      if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 60) return n; }
+    /* ===== v1.13: 범용 단원/회차(sections) 자동 감지 =====
+       - 교재 PDF 목차·텍스트 머리글, 정답지 PDF 회차 머리글, 단어장 PDF 머리글에서 가장 두드러지는
+         큰 단원 패턴을 자동으로 골라 sections 배열로 만든다. (TEST/DAY/UNIT/CHAPTER/PART, 1일차/1강/1과/1회/1단원, 테스트/유닛/챕터)
+       - 아무 패턴도 찾지 못하면 "1단원, 2단원…" 으로 균등 분할 폴백. */
+    const SECTION_LABEL_MODES = ["auto", "test", "day", "unit", "chapter", "part", "ilcha", "gang", "gwa", "hoe", "danwon"];
+    function matchSectionHeader(text) {
+      const raw = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      if (!raw || raw.length > 90) return null;
+      const tailOf = function (m) { return raw.slice(m.index + m[0].length).trim(); };
+      // 1) 한글 접미형: 1일차 · 제3강 · 2과 · 4회(차) · 5단원 · 6장 · 7차시
+      let m = raw.match(/(?:^|[\s\[\(「<·•\-–—:：])(?:제\s*)?0*(\d{1,3})\s*(일차|차시|강|과|회차|회|단원|장)(?=$|[\s\]\)」>.,:：·•\-–—_/]|단어|어휘|문제|정답|해설|복습|학습|TEST|DAY)/i);
+      if (m) {
+        const num = parseInt(m[1], 10);
+        const suf = m[2];
+        const tail = tailOf(m);
+        if (num >= 1 && num <= 999 && tail.length <= 24) {
+          const type = suf === "회차" ? "hoe" : (suf === "회" ? "hoe" : (suf === "일차" ? "ilcha" : (suf === "차시" ? "cha" : (suf === "강" ? "gang" : (suf === "과" ? "gwa" : (suf === "단원" ? "danwon" : "jang"))))));
+          return { type: type, num: num, label: (suf === "회차" ? num + "회" : num + suf), style: "ko", raw: raw };
+        }
+      }
+      // 2) 영문 키워드형: TEST 1 · Test 01 · DAY 1 · UNIT 1 · CHAPTER 1 · Ch. 1 · PART 1 …
+      m = raw.match(/(?:^|[\s\[\(「<·•\-–—:：])(TEST|DAY|UNIT|CHAPTER|CH\.?|PART|LESSON|WEEK|SECTION|STAGE|STEP|ROUND)\s*[-–—:.#]?\s*0*(\d{1,3})(?=$|[\s\]\)」>.,:：·•\-–—_/]|번|회|차|과|강)/i);
+      if (m) {
+        const kwRaw = m[1];
+        const kw = kwRaw.toUpperCase().replace(/\./g, "");
+        const num = parseInt(m[2], 10);
+        const tail = tailOf(m);
+        // 본문 속 소문자 표현("the day 1 event …")은 머리글로 보지 않는다 (DAY · Day · Test 01 는 허용)
+        const isLowerWord = /[A-Za-z]/.test(kwRaw) && kwRaw === kwRaw.toLowerCase();
+        if (!isLowerWord && num >= 1 && num <= 999 && tail.length <= 26) {
+          const typeMap = { TEST: "test", DAY: "day", UNIT: "unit", CHAPTER: "chapter", CH: "chapter", PART: "part", LESSON: "lesson", WEEK: "week", SECTION: "section", STAGE: "stage", STEP: "step", ROUND: "round" };
+          const type = typeMap[kw] || "test";
+          return { type: type, num: num, label: (kw === "CH" ? "CHAPTER " : kw + " ") + num, style: "en", raw: raw };
+        }
+      }
+      // 3) 한글 키워드형: 테스트 1 · 유닛 2 · 챕터 3 · 파트 4
+      m = raw.match(/(?:^|[\s\[\(「<·•\-–—:：])(테스트|유닛|챕터|파트)\s*0*(\d{1,3})(?=$|[\s\]\)」>.,:：·•\-–—_/])/);
+      if (m) {
+        const num = parseInt(m[2], 10);
+        const tail = tailOf(m);
+        const map = { "테스트": ["test", "테스트 "], "유닛": ["unit", "유닛 "], "챕터": ["chapter", "챕터 "], "파트": ["part", "파트 "] };
+        const mm = map[m[1]];
+        if (mm && num >= 1 && num <= 999 && tail.length <= 26) return { type: mm[0], num: num, label: mm[1] + num, style: "ko", raw: raw };
+      }
       return null;
+    }
+    // 여러 머리글 후보 중 가장 많이·고르게 나타난 패턴 하나를 고른다 (PART는 다른 패턴이 없을 때만)
+    function pickSectionType(headers) {
+      const by = {};
+      (headers || []).forEach(function (h) {
+        if (!h || !h.type || !(h.num >= 1)) return;
+        const k = h.type + "|" + (h.style || "en");
+        if (!by[k]) by[k] = { type: h.type, style: h.style || "en", nums: {}, labels: {}, count: 0 };
+        by[k].nums[h.num] = true;
+        by[k].count++;
+        if (!by[k].labels[h.num]) by[k].labels[h.num] = h.label;
+      });
+      let cands = Object.keys(by).map(function (k) { return by[k]; }).filter(function (v) { return Object.keys(v.nums).length >= 2; });
+      if (!cands.length) return null;
+      const nonPart = cands.filter(function (v) { return v.type !== "part"; });
+      if (nonPart.length) cands = nonPart;
+      cands.sort(function (a, b) {
+        const da = Object.keys(a.nums).length, db = Object.keys(b.nums).length;
+        if (db !== da) return db - da;
+        return b.count - a.count;
+      });
+      const w = cands[0];
+      return { type: w.type, style: w.style, nums: Object.keys(w.nums).map(Number).sort(function (a, b) { return a - b; }), count: w.count, labels: w.labels };
+    }
+    function formatSectionLabel(mode, num, autoLabel) {
+      const m = mode || (state && state.settings && state.settings.sectionLabelMode) || "auto";
+      if (m === "auto" || !m) return autoLabel || (num + "번");
+      if (m === "test") return "TEST " + num;
+      if (m === "day") return "DAY " + num;
+      if (m === "unit") return "UNIT " + num;
+      if (m === "chapter") return "CHAPTER " + num;
+      if (m === "part") return "PART " + num;
+      if (m === "ilcha") return num + "일차";
+      if (m === "gang") return num + "강";
+      if (m === "gwa") return num + "과";
+      if (m === "hoe") return num + "회";
+      if (m === "danwon") return num + "단원";
+      return autoLabel || (num + "번");
+    }
+    // "TEST 1" · "Test 01" · "기출 TEST 1" · "테스트 1" · "DAY 1" · "1일차" 같은 머리글의 번호(호환용)
+    function matchAnswerTestHeader(text) {
+      const h = matchSectionHeader(text);
+      return h ? h.num : null;
+    }
+    // v1.13: 교재 PDF의 단원 시작 쪽 계산 — 저장값 > PDF 목차/텍스트 머리글 > 균등 추정
+    function getBookTotalPages() {
+      const rec = pdfRecords.book;
+      const doc = pdfDocs.book;
+      return Number(rec && rec.pages) || (doc && doc.numPages) || 0;
+    }
+    function getBookRecordKey() {
+      const rec = pdfRecords.book;
+      return rec ? (String(rec.name || "") + "|" + String(rec.size || 0) + "|" + String(rec.updatedAt || 0)) : "";
+    }
+    function getDetectedBookSections() {
+      if (answerKeyState && Array.isArray(answerKeyState.testNums) && answerKeyState.testNums.length >= 2) {
+        const labels = answerKeyState.sectionLabels || {};
+        return {
+          source: "answerKey", detected: true,
+          sections: answerKeyState.testNums.map(function (n) {
+            return { num: n, type: answerKeyState.sectionType || "test", style: answerKeyState.sectionStyle || "en", autoLabel: labels[String(n)] || formatSectionLabel("auto", n, null) };
+          })
+        };
+      }
+      if (bookPdfSections && Array.isArray(bookPdfSections.headers) && bookPdfSections.headers.length >= 2) {
+        return {
+          source: "book", detected: true,
+          sections: bookPdfSections.headers.map(function (h) { return { num: h.num, type: h.type, style: h.style, autoLabel: h.label, startPage: h.startPage }; })
+        };
+      }
+      if (customWords && Array.isArray(customWords.sections) && customWords.sections.length >= 2) {
+        return {
+          source: "wordbook", detected: true,
+          sections: customWords.sections.map(function (s) { return { num: s.num, type: s.type, style: s.style, autoLabel: s.label }; })
+        };
+      }
+      return null;
+    }
+    function getBookSections() {
+      const det = getDetectedBookSections();
+      let list = null;
+      if (det) list = det.sections;
+      if (!list || !list.length) {
+        list = [];
+        for (let i = 1; i <= SECTION_FALLBACK_COUNT; i++) list.push({ num: i, type: "danwon", style: "ko", autoLabel: i + "단원" });
+      }
+      return list.map(function (s, i) {
+        return { num: s.num, order: i, type: s.type, style: s.style, autoLabel: s.autoLabel, label: formatSectionLabel(null, s.num, s.autoLabel) };
+      });
+    }
+    function estimateSectionStartPages(total, count) {
+      const out = {};
+      if (!total || !count || count < 1) return out;
+      let len, front;
+      if (count >= 2 && total >= 250) {
+        len = Math.max(1, Math.round((total - 20) / count));
+        front = total - len * count;
+        if (front < 0 || front > 60) { len = Math.max(1, Math.floor(total / count)); front = total - len * count; }
+      } else {
+        len = Math.max(1, Math.floor(total / count));
+        front = total - len * count;
+      }
+      for (let i = 0; i < count; i++) out[i] = Math.min(total, front + 1 + i * len);
+      return out;
+    }
+    function getBookSectionStartPdfPages(sections) {
+      const secs = sections || getBookSections();
+      const total = getBookTotalPages();
+      const saved = (state && state.settings && state.settings.sectionStarts) || {};
+      const det = getDetectedBookSections();
+      const detectedStarts = {};
+      if (det && det.source === "book") det.sections.forEach(function (s) { if (s.startPage) detectedStarts[s.num] = s.startPage; });
+      const est = estimateSectionStartPages(total, secs.length);
+      const out = {};
+      let prev = 0;
+      secs.forEach(function (s, i) {
+        let v = null;
+        const sv = Number(saved[String(s.num)]);
+        if (sv >= 1 && (!total || sv <= total)) v = sv;
+        else if (detectedStarts[s.num]) v = detectedStarts[s.num];
+        else v = total ? est[i] : (1 + i * 30);
+        if (v <= prev) v = prev + 1;
+        if (total && v > total) v = total;
+        out[s.num] = v;
+        prev = v;
+      });
+      return out;
+    }
+    function getBookSectionForPage(pageNo) {
+      const p = Number(pageNo) || bookState.page;
+      const secs = getBookSections();
+      const starts = getBookSectionStartPdfPages(secs);
+      let cur = null;
+      secs.forEach(function (s) { if (starts[s.num] <= p) cur = s; });
+      return cur;
+    }
+    // v1.13: 오늘 단어/홈 단원 바 — 단어장 PDF의 회차 머리글(정확한 단어 범위) → 없으면 감지 단원을 단어 수에 비례 배분
+    function getWordSections() {
+      const words = getActiveWords();
+      const total = words.length || 0;
+      const wb = (customWords && Array.isArray(customWords.sections) && customWords.sections.length >= 2) ? customWords.sections : null;
+      const out = [];
+      if (wb) {
+        wb.forEach(function (s) {
+          const st = Math.max(0, Math.min(total, Number(s.start) || 0));
+          const en = Math.max(st, Math.min(total, Number(s.end) || 0));
+          if (en > st) out.push({ num: s.num, type: s.type, style: s.style, autoLabel: s.label, label: formatSectionLabel(null, s.num, s.label), start: st, end: en });
+        });
+      }
+      if (out.length >= 2) return out;
+      out.length = 0;
+      const det = getDetectedBookSections();
+      let secs = det ? det.sections : [];
+      if (!secs.length) { for (let i = 1; i <= SECTION_FALLBACK_COUNT; i++) secs.push({ num: i, type: "danwon", style: "ko", autoLabel: i + "단원" }); }
+      secs.forEach(function (s, i) {
+        const st = Math.floor(i * total / secs.length);
+        const en = Math.floor((i + 1) * total / secs.length);
+        if (en > st) out.push({ num: s.num, type: s.type, style: s.style, autoLabel: s.autoLabel, label: formatSectionLabel(null, s.num, s.autoLabel), start: st, end: en });
+      });
+      return out;
+    }
+    function findWordSectionIndexForWordIndex(idx) {
+      const secs = getWordSections();
+      const i = Math.max(0, Number(idx) || 0);
+      for (let k = 0; k < secs.length; k++) if (i >= secs[k].start && i < secs[k].end) return k;
+      return secs.length ? secs.length - 1 : -1;
+    }
+    function findWordSectionIndexForDay(day) {
+      const daily = (state && state.settings && state.settings.dailyCount) || 10;
+      return findWordSectionIndexForWordIndex((Math.max(1, Number(day) || 1) - 1) * daily);
+    }
+    // 단원/회차 감지 결과가 바뀌면 칩·단어 바·설정을 다시 그린다
+    function afterSectionsChanged() {
+      try { renderBookTestChips(); } catch (e) { /* 무시 */ }
+      try { renderWordsTestChips(); } catch (e) { /* 무시 */ }
+      try { renderHomeTestChips(); } catch (e) { /* 무시 */ }
+      try { renderSectionSettings(); } catch (e) { /* 무시 */ }
+    }
+    // 교재 PDF 목차(책갈피) 또는 텍스트 레이어 머리글에서 단원 시작 쪽 자동 감지 (스캔 PDF는 텍스트가 없어 빨리 넘어감)
+    async function ensureBookSectionsDetected() {
+      const rec = pdfRecords.book;
+      const doc = pdfDocs.book;
+      if (!rec || !doc) return;
+      const key = getBookRecordKey();
+      if (bookPdfSections && bookPdfSections.key === key) return;
+      if (bookPdfSectionsLoading && bookPdfSectionsLoading.key === key) return bookPdfSectionsLoading.promise;
+      const promise = (async function () {
+        let headers = [];
+        let source = "none";
+        try {
+          let outline = null;
+          try { outline = await doc.getOutline(); } catch (e) { outline = null; }
+          if (outline && outline.length) {
+            const flat = [];
+            const walk = function (items) { (items || []).forEach(function (it) { if (!it) return; flat.push(it); if (it.items) walk(it.items); }); };
+            walk(outline);
+            const found = [];
+            const seen = {};
+            for (let i = 0; i < flat.length; i++) {
+              const h = matchSectionHeader(flat[i].title || "");
+              if (!h) continue;
+              const k = h.type + ":" + h.num;
+              if (seen[k]) continue;
+              seen[k] = true;
+              let page = null;
+              try {
+                let dest = flat[i].dest;
+                if (typeof dest === "string") dest = await doc.getDestination(dest);
+                if (Array.isArray(dest) && dest[0] != null) {
+                  const ref = dest[0];
+                  const idx = (typeof ref === "number") ? ref : await doc.getPageIndex(ref);
+                  if (typeof idx === "number" && idx >= 0) page = idx + 1;
+                }
+              } catch (e) { page = null; }
+              if (page) found.push({ num: h.num, type: h.type, style: h.style, label: h.label, startPage: page });
+            }
+            const chosen = pickSectionType(found);
+            if (chosen) {
+              headers = chosen.nums.map(function (n) {
+                const hit = found.filter(function (f) { return f.type === chosen.type && f.num === n; })[0];
+                return hit ? { num: n, type: chosen.type, style: chosen.style, label: chosen.labels[String(n)] || hit.label, startPage: hit.startPage } : null;
+              }).filter(Boolean);
+              if (headers.length >= 2) source = "outline";
+            }
+          }
+          if (!headers.length) {
+            const total = Number(rec.pages) || doc.numPages || 0;
+            let anyText = false;
+            for (let p = 1; p <= Math.min(6, total); p++) {
+              try { const tc = await (await doc.getPage(p)).getTextContent(); if (tc && tc.items && tc.items.length) { anyText = true; break; } } catch (e) { /* 무시 */ }
+            }
+            if (anyText) {
+              const maxScan = Math.min(total, 80);
+              const found = [];
+              const stats = [];
+              for (let p = 1; p <= maxScan; p++) {
+                try {
+                  const pg = await doc.getPage(p);
+                  const tc = await pg.getTextContent();
+                  if (!tc || !tc.items || !tc.items.length) continue;
+                  const lines = extractAnswerKeyTextLines(tc);
+                  for (let li = 0; li < lines.length && li < 12; li++) {
+                    const h = matchSectionHeader(lines[li].text);
+                    if (h) { found.push({ num: h.num, type: h.type, style: h.style, label: h.label, startPage: p }); stats.push(h); }
+                  }
+                } catch (e) { /* 무시 */ }
+                if (p % 6 === 0) await yieldToUi();
+              }
+              const chosen = pickSectionType(stats);
+              if (chosen) {
+                headers = chosen.nums.map(function (n) {
+                  const hits = found.filter(function (f) { return f.type === chosen.type && f.num === n; });
+                  if (!hits.length) return null;
+                  hits.sort(function (a, b) { return a.startPage - b.startPage; });
+                  return { num: n, type: chosen.type, style: chosen.style, label: chosen.labels[String(n)] || hits[0].label, startPage: hits[0].startPage };
+                }).filter(Boolean);
+                if (headers.length >= 2) source = "text";
+              }
+            }
+          }
+        } catch (e) { headers = []; source = "none"; }
+        bookPdfSections = { key: key, source: source, headers: headers };
+        afterSectionsChanged();
+        refreshReadAnswerNotice();
+      })();
+      bookPdfSectionsLoading = { key: key, promise: promise };
+      try { await promise; } finally { if (bookPdfSectionsLoading && bookPdfSectionsLoading.promise === promise) bookPdfSectionsLoading = null; }
     }
     function cleanAnswerKeyWord(tail) {
       let s = String(tail == null ? "" : tail).replace(/[\t|]+/g, " ").replace(/\s+/g, " ").trim();
@@ -5287,7 +5996,19 @@
       return found;
     }
     function parseAnswerKeyPages(pagesLines) {
+      // v1.13: 1차 — 모든 쪽 머리글에서 가장 두드러지는 단원 패턴( TEST · DAY · UNIT · CHAPTER · 1일차 … )을 고른다
+      const allHeaders = [];
+      for (let pi = 0; pi < pagesLines.length; pi++) {
+        const lines = pagesLines[pi] || [];
+        for (let i = 0; i < lines.length; i++) {
+          const h = matchSectionHeader(lines[i].text);
+          if (h) allHeaders.push(h);
+        }
+      }
+      const chosen = pickSectionType(allHeaders);
+      const chosenType = chosen ? chosen.type : null;
       const map = { default: {}, tests: {} };
+      const sectionLabels = {};
       let total = 0;
       let lastTest = null;
       let hasHeaders = false;
@@ -5295,8 +6016,12 @@
         const lines = pagesLines[pi] || [];
         const headers = [];
         for (let i = 0; i < lines.length; i++) {
-          const n = matchAnswerTestHeader(lines[i].text);
-          if (n != null) headers.push({ n: n, x: lines[i].x, y: lines[i].y, idx: i });
+          const h = matchSectionHeader(lines[i].text);
+          if (!h) continue;
+          if (!chosenType || h.type === chosenType) {
+            headers.push({ n: h.num, label: (chosen && chosen.labels && chosen.labels[String(h.num)]) || h.label, x: lines[i].x, y: lines[i].y, idx: i });
+            if (!sectionLabels[String(h.num)]) sectionLabels[String(h.num)] = (chosen && chosen.labels && chosen.labels[String(h.num)]) || h.label;
+          }
         }
         const headerByIdx = {};
         headers.forEach(function (h) { headerByIdx[h.idx] = h; });
@@ -5304,7 +6029,7 @@
         for (let i = 0; i < lines.length; i++) {
           const ln = lines[i];
           if (headerByIdx[i]) { seqTest = headerByIdx[i].n; lastTest = headerByIdx[i].n; hasHeaders = true; continue; }
-          if (matchAnswerTestHeader(ln.text) != null) continue;
+          if (matchSectionHeader(ln.text) != null) continue;
           const entries = parseAnswerEntriesFromLine(ln.text);
           if (!entries.length) continue;
           let testNum = null;
@@ -5332,16 +6057,24 @@
         }
       }
       const testNums = Object.keys(map.tests).map(function (k) { return Number(k); }).filter(function (n) { return isFinite(n); }).sort(function (a, b) { return a - b; });
-      return { map: map, hasTests: hasHeaders && testNums.length > 0, testNums: testNums, total: total };
+      // v1.13: 회차 번호별 표시 이름 — 목록에 없으면 고른 패턴으로 만든다
+      testNums.forEach(function (n) {
+        if (!sectionLabels[String(n)]) sectionLabels[String(n)] = chosen && chosen.labels && chosen.labels[String(n)] ? chosen.labels[String(n)] : (chosen ? (chosen.style === "ko" ? "" : chosen.type.toUpperCase() + " ") : "TEST ") + n;
+      });
+      return { map: map, hasTests: hasHeaders && testNums.length > 0, testNums: testNums, total: total, sectionType: chosenType || (allHeaders.length ? allHeaders[0].type : null), sectionStyle: chosen ? chosen.style : (allHeaders.length ? allHeaders[0].style : null), sectionLabels: sectionLabels };
     }
     async function buildAnswerKeyMap() {
       const rec = pdfRecords.answer;
-      if (!rec || !rec.blob) return null;
+      if (!rec || !rec.blob) { answerKeyStatus = { key: "", state: "none", total: 0, textChars: 0, scanned: false }; return null; }
       const key = answerKeyRecordKey(rec);
-      if (answerKeyState && answerKeyState.key === key) return answerKeyState;
+      // v1.13: total 0인 빈 맵은 재사용하지 않는다 — 캐시에 없거나 비어 있으면 즉시 다시 파싱
+      if (answerKeyState && answerKeyState.key === key && answerKeyState.total > 0) {
+        if (!answerKeyStatus || answerKeyStatus.key !== key || answerKeyStatus.state !== "ok") answerKeyStatus = { key: key, state: "ok", total: answerKeyState.total, textChars: (answerKeyStatus && answerKeyStatus.textChars) || 0, scanned: false };
+        return answerKeyState;
+      }
       if (answerKeyLoading && answerKeyLoading.key === key) return answerKeyLoading.promise;
       const cached = readStoredAnswerKeyMap(key);
-      if (cached) { answerKeyState = cached; return cached; }
+      if (cached) { answerKeyState = cached; answerKeyStatus = { key: key, state: "ok", total: cached.total, textChars: 0, scanned: false }; return cached; }
       const promise = (async function () {
         try {
           const lib = await ensurePdfJs();
@@ -5352,41 +6085,58 @@
           }
           const numPages = Math.min(doc.numPages || Number(rec.pages) || 0, ANSWER_KEY_MAX_PAGES);
           const pages = [];
+          let textChars = 0;
           for (let p = 1; p <= numPages; p++) {
             try {
               const pg = await doc.getPage(p);
               const tc = await pg.getTextContent();
-              pages.push(extractAnswerKeyTextLines(tc));
+              const lines = extractAnswerKeyTextLines(tc);
+              pages.push(lines);
+              for (let i = 0; i < lines.length; i++) textChars += lines[i].text.replace(/\s+/g, "").length;
             } catch (e) { pages.push([]); }
             if (p % 5 === 0) await yieldToUi();
           }
           const parsed = parseAnswerKeyPages(pages);
-          const out = { key: key, map: parsed.map, hasTests: parsed.hasTests, testNums: parsed.testNums, total: parsed.total, source: "pdf", savedAt: Date.now() };
-          answerKeyState = out;
-          if (out.total > 0) storeAnswerKeyMap(out);
+          const out = { key: key, map: parsed.map, hasTests: parsed.hasTests, testNums: parsed.testNums, total: parsed.total, sectionType: parsed.sectionType || null, sectionStyle: parsed.sectionStyle || null, sectionLabels: parsed.sectionLabels || {}, textChars: textChars, source: "pdf", savedAt: Date.now() };
+          if (out.total > 0) {
+            answerKeyState = out;
+            storeAnswerKeyMap(out);
+            answerKeyStatus = { key: key, state: "ok", total: out.total, textChars: textChars, scanned: false };
+          } else {
+            // v1.13: 빈 맵은 메모리에도 캐시하지 않고, 스캔 PDF(글자 0)와 미인식를 구분해 알려 준다
+            answerKeyState = null;
+            const scanned = textChars < 20;
+            answerKeyStatus = { key: key, state: scanned ? "empty" : "unparsed", total: 0, textChars: textChars, scanned: scanned };
+          }
           return out;
-        } catch (e) { return null; }
+        } catch (e) {
+          answerKeyState = null;
+          answerKeyStatus = { key: key, state: "error", total: 0, textChars: 0, scanned: false };
+          return null;
+        }
       })();
       answerKeyLoading = { key: key, promise: promise };
       try { return await promise; } finally {
         if (answerKeyLoading && answerKeyLoading.promise === promise) answerKeyLoading = null;
       }
     }
-    function findTestNumberInBookLines(lines) {
+    function findTestNumberInBookLines(lines, type) {
       const arr = Array.isArray(lines) ? lines : [];
+      const want = type || null;
       for (let i = 0; i < arr.length; i++) {
         const raw = arr[i];
         const t = String(raw == null ? "" : (typeof raw === "object" ? (raw.text || "") : raw)).replace(/\s+/g, " ").trim();
-        const n = matchAnswerTestHeader(t);
-        if (n != null) return n;
+        const h = matchSectionHeader(t);
+        if (h && (!want || h.type === want)) return h.num;
       }
       return null;
     }
-    async function findTestNumberNearBookPage(pageNo) {
+    async function findTestNumberNearBookPage(pageNo, type) {
       const rec = pdfRecords.book;
       const doc = pdfDocs.book;
       if (!rec || !doc) return null;
-      const cacheKey = answerKeyRecordKey(rec) + "|testnear|" + pageNo;
+      const want = type || "";
+      const cacheKey = answerKeyRecordKey(rec) + "|testnear|" + want + "|" + pageNo;
       if (bookReadAnswerNearCache.has(cacheKey)) return bookReadAnswerNearCache.get(cacheKey);
       const total = Number(rec.pages) || doc.numPages || 0;
       const candidates = [];
@@ -5399,8 +6149,8 @@
           const tc = await pg.getTextContent();
           const lines = extractAnswerKeyTextLines(tc);
           for (let j = 0; j < lines.length && j < 16; j++) {
-            const n = matchAnswerTestHeader(lines[j].text);
-            if (n != null) { found = n; break; }
+            const h = matchSectionHeader(lines[j].text);
+            if (h && (!want || h.type === want)) { found = h.num; break; }
           }
         } catch (e) { /* 무시 */ }
         if (found != null) break;
@@ -5411,14 +6161,18 @@
     }
     async function resolveReadTestContext(keyMap, lines, pageNo) {
       if (!keyMap || !keyMap.hasTests || !keyMap.testNums.length) return { testNum: null, detected: false, fallback: false };
-      let n = findTestNumberInBookLines(lines);
+      const wantType = keyMap.sectionType || "test";
+      let n = findTestNumberInBookLines(lines, wantType);
       let detected = n != null;
       if (n == null) {
-        try { n = await findTestNumberNearBookPage(pageNo); } catch (e) { n = null; }
+        try { n = await findTestNumberNearBookPage(pageNo, wantType); } catch (e) { n = null; }
         if (n != null) detected = true;
       }
-      if (n != null && keyMap.map.tests[String(n)]) return { testNum: n, detected: true, fallback: false };
-      return { testNum: keyMap.testNums[0], detected: detected, fallback: true };
+      if (n != null && keyMap.map.tests[String(n)]) return { testNum: n, detected: true, fallback: false, source: "book" };
+      // v1.13: 교재의 단원 시작 쪽(목차·텍스트 머리글·저장값·균등 추정)으로 현재 쪽의 단원을 계산한다
+      const sec = getBookSectionForPage(pageNo);
+      if (sec && keyMap.map.tests[String(sec.num)]) return { testNum: sec.num, detected: false, fallback: false, source: "sectionStart" };
+      return { testNum: keyMap.testNums[0], detected: detected, fallback: true, source: "fallback" };
     }
     function matchReadQuestionStart(text) {
       const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
@@ -5687,7 +6441,8 @@
       result.meta = built.meta;
       result.lines = linesInOrder;
       result.lang = detectTtsLang(built.sentences.join(" "), base.lang || "en");
-      result.answerInfo = { matched: matched.length, questions: questions.length, testNum: ctx.testNum, testFallback: !!ctx.fallback, hasTests: !!keyMap.hasTests };
+      const secLabel = (ctx.testNum != null) ? ((keyMap.sectionLabels && keyMap.sectionLabels[String(ctx.testNum)]) || formatSectionLabel(null, ctx.testNum, null)) : "";
+      result.answerInfo = { matched: matched.length, questions: questions.length, testNum: ctx.testNum, sectionLabel: secLabel, testFallback: !!ctx.fallback, hasTests: !!keyMap.hasTests, testSource: ctx.source || "" };
       return result;
     }
     function answerBadgeLabel(meta) {
@@ -5727,7 +6482,8 @@
       if (!hint) return;
       let msg = "정답 " + info.matched + "문항 자동 채움";
       if (info.hasTests && info.testNum != null) {
-        msg += " · TEST " + info.testNum + " 기준";
+        const secLabel = formatSectionLabel(null, info.testNum, info.sectionLabel || null);
+        msg += " · " + secLabel + " 기준";
         if (info.testFallback) msg += " (회차 자동 추정)";
       }
       hint.textContent = msg;
@@ -5922,6 +6678,8 @@
       const meta = getBookReadMeta(i);
       const counter = $("bookReadCounter");
       if (counter) counter.textContent = (i + 1) + " / " + sents.length;
+      const cardEl = $("bookReadCard");
+      if (cardEl) cardEl.classList.toggle("has-answer", !!meta);
       const sentEl = $("bookReadSentence");
       if (sentEl) {
         if (meta) {
@@ -5932,8 +6690,11 @@
           sentEl.classList.remove("has-answer");
         }
       }
+      const off = Number(state.settings.pdfOffset) || 0;
+      const bookPageNo = (bookRead.page || bookState.page || 0) + off;
       const st = $("bookReadStatus");
-      if (st) st.textContent = meta ? ("읽는 중 · Q" + meta.qNum) : "읽는 중";
+      if (st) st.textContent = meta ? ("읽는 중 · Q" + meta.qNum + (bookPageNo ? " (책 " + bookPageNo + "쪽)" : "")) : "읽는 중";
+      updateReadAnswerNotice(sents[i] || "", meta);
       const foot = $("bookReadFoot");
       if (foot) foot.classList.toggle("hidden", !sents[i]);
       const noteHint = $("bookReadNoteHint");
@@ -5971,6 +6732,60 @@
       bookReadKoSeq++;
       bookReadAnswerNearCache.clear();
       setBookReadKoView("", "hidden");
+      hideReadAnswerNotice();
+      const cardEl = $("bookReadCard");
+      if (cardEl) cardEl.classList.remove("has-answer");
+    }
+    /* ===== v1.13: 자막 카드 빈칸 안내 + 정답지 한 번에 올리기 =====
+       - 지금 문장(또는 이 쪽)에 빈칸(_, -, …)이 있는데 정답 매칭이 안 됐을 때만 작은 안내를 보인다.
+       - 정답지 미등록 → '정답지 올리기', 스캔(글자 0)·미인식 → '정답지 바꾸기', 연결됐는데 못 찾음 → '정답지 열기'. */
+    function hideReadAnswerNotice() {
+      const box = $("bookReadAnswerNotice");
+      if (box) box.classList.add("hidden");
+    }
+    function sentenceHasReadBlank(sentence) {
+      return !!findReadBlank(String(sentence || ""));
+    }
+    function updateReadAnswerNotice(sentence, meta) {
+      const box = $("bookReadAnswerNotice");
+      const txt = $("bookReadAnswerNoticeText");
+      const btn = $("bookReadAnswerNoticeBtn");
+      if (!box || !txt || !btn) return;
+      if (meta) { box.classList.add("hidden"); return; }
+      let anyBlank = sentenceHasReadBlank(sentence);
+      if (!anyBlank) {
+        const sents = bookRead.sentences || [];
+        for (let k = 0; k < sents.length; k++) {
+          if (!getBookReadMeta(k) && sentenceHasReadBlank(sents[k])) { anyBlank = true; break; }
+        }
+      }
+      if (!anyBlank) { box.classList.add("hidden"); return; }
+      const st = getAnswerKeyStatus();
+      let msg = "", btnLabel = "", showBtn = true;
+      if (st.state === "none") { msg = "정답지 PDF를 올리면 빈칸 정답을 채워 읽어요"; btnLabel = "정답지 올리기"; }
+      else if (st.state === "loading" || st.state === "idle") { msg = "정답지 PDF에서 정답을 확인하는 중이에요…"; btnLabel = ""; showBtn = false; }
+      else if (st.state === "ok") { msg = "이 문항의 정답을 정답지에서 찾지 못했어요 · 교재 보기의 단원 시작 쪽을 확인해 보세요"; btnLabel = "정답지 열기"; }
+      else if (st.state === "empty") { msg = "정답지 PDF에서 글자를 읽지 못했어요 (스캔 PDF) · 글자가 들어 있는 정답지 PDF로 바꿔 주세요"; btnLabel = "정답지 바꾸기"; }
+      else if (st.state === "unparsed") { msg = "정답지 PDF에서 정답 문항을 찾지 못했어요 · 정답지 PDF를 바꿔 주세요"; btnLabel = "정답지 바꾸기"; }
+      else { msg = "정답지 PDF를 확인하지 못했어요 · 정답지 PDF를 다시 올려 주세요"; btnLabel = "정답지 바꾸기"; }
+      txt.textContent = msg;
+      btn.textContent = btnLabel;
+      btn.classList.toggle("hidden", !showBtn);
+      btn.setAttribute("data-ans-state", st.state);
+      box.classList.remove("hidden");
+    }
+    function refreshReadAnswerNotice() {
+      if (!bookRead.ready || !bookRead.sentences || !bookRead.sentences.length) return;
+      const card = $("bookReadCard");
+      if (!card || card.classList.contains("hidden")) return;
+      updateReadAnswerNotice(bookRead.sentences[bookRead.idx] || "", getBookReadMeta(bookRead.idx));
+    }
+    function onReadAnswerNoticeBtnClick() {
+      const btn = $("bookReadAnswerNoticeBtn");
+      if (!btn) return;
+      const st = btn.getAttribute("data-ans-state") || "";
+      if (st === "ok") { openAnswerOverlay(); return; }
+      scrollToUpload("answer");
     }
     function prepareBookReadPage(pageNum) {
       if (!pdfRecords.book) return null;
@@ -6302,6 +7117,9 @@
       if (st) st.textContent = formatOcrProgressText(pct, lb);
       const sentEl = $("bookReadSentence");
       if (sentEl) { sentEl.textContent = "스캔 이미지에서 글자를 읽어 내는 중이에요…"; sentEl.classList.remove("has-answer"); }
+      const cardEl = $("bookReadCard");
+      if (cardEl) cardEl.classList.remove("has-answer");
+      hideReadAnswerNotice();
       const foot = $("bookReadFoot");
       if (foot) foot.classList.add("hidden");
       const list = $("bookReadSentenceList");
@@ -6735,8 +7553,11 @@
       }
       return sanitizeWords(parseDelimitedWords(clean));
     }
-    function applyWordbook(words, name) {
+    function applyWordbook(words, name, sections) {
       const data = { name: name, words: words, uploadedAt: Date.now() };
+      // v1.13: 단어장 PDF에서 감지한 단원/회차 범위를 함께 저장
+      const secs = sanitizeWordSections(sections, words.length);
+      if (secs) data.sections = secs;
       try {
         localStorage.setItem(LS_WORDS, JSON.stringify(data));
       } catch (e) {
@@ -6982,11 +7803,31 @@
         .concat(parseWordPairsFromColumnRows(rightRows, bodyHeight));
     }
     // 쪽 순서 유지 · 같은 (영어 소문자, 한글 뜻) 중복 제거 · 같은 단어의 다른 뜻은 합침
-    function collectWordPairs(pairsList) {
+    // v1.13: 쪽 머리글에서 감지한 단원/회차(pageHeaderList: [{startIndex, headers:[…]}])의 단어 범위도 함께 계산한다
+    function collectWordPairs(pairsList, pageHeaderList, chosen) {
       const out = [];
       const seenPair = new Set();
       const wordIndex = new Map();
-      for (const pr of pairsList || []) {
+      const sectionByRawStart = [];
+      let curSection = null;
+      if (chosen && Array.isArray(pageHeaderList)) {
+        for (let i = 0; i < pageHeaderList.length; i++) {
+          const ph = pageHeaderList[i];
+          let hit = null;
+          for (let h = 0; h < (ph.headers || []).length; h++) {
+            const hh = ph.headers[h];
+            if (hh && hh.type === chosen.type && hh.num != null) { hit = hh; break; }
+          }
+          if (hit && (!curSection || curSection.num !== hit.num)) {
+            curSection = hit;
+            sectionByRawStart.push({ rawStart: Number(ph.startIndex) || 0, num: hit.num, label: (chosen.labels && chosen.labels[String(hit.num)]) || hit.label, type: hit.type, style: hit.style || "en", outStart: null, outEnd: null });
+          }
+        }
+      }
+      let secPtr = -1;
+      for (let ri = 0; ri < (pairsList || []).length; ri++) {
+        while (secPtr + 1 < sectionByRawStart.length && sectionByRawStart[secPtr + 1].rawStart <= ri) secPtr++;
+        const pr = pairsList[ri];
         if (!pr || !pr.word || !pr.meaning) continue;
         const pairKey = pr.word.toLowerCase() + "\u0001" + pr.meaning;
         if (seenPair.has(pairKey)) continue;
@@ -6998,15 +7839,33 @@
         } else {
           wordIndex.set(wk, out.length);
           out.push({ word: pr.word, meaning: pr.meaning, example: "", exampleKo: "" });
+          if (secPtr >= 0) {
+            const sb = sectionByRawStart[secPtr];
+            if (sb.outStart == null) sb.outStart = out.length - 1;
+            sb.outEnd = out.length;
+          }
         }
         if (out.length >= 20000) break;
       }
-      return sanitizeWords(out);
+      const words = sanitizeWords(out);
+      const sections = [];
+      for (let i = 0; i < sectionByRawStart.length; i++) {
+        const sb = sectionByRawStart[i];
+        if (sb.outStart == null) continue;
+        let end = sb.outEnd;
+        for (let j = i + 1; j < sectionByRawStart.length; j++) {
+          if (sectionByRawStart[j].outStart != null) { end = Math.min(end, sectionByRawStart[j].outStart); break; }
+        }
+        end = Math.min(end, words.length);
+        if (end > sb.outStart) sections.push({ num: sb.num, label: sb.label, type: sb.type, style: sb.style, start: sb.outStart, end: end, count: end - sb.outStart });
+      }
+      return { words: words, sections: sections };
     }
     async function scanWordbookPdf(doc) {
       const pageCount = doc.numPages;
       const maxPages = Math.min(pageCount, WORDBOOK_MAX_PAGES);
       const allPairs = [];
+      const pageHeadersAll = [];
       const textChunks = [];
       let pagesWithPairs = 0;
       for (let p = 1; p <= maxPages; p++) {
@@ -7019,6 +7878,14 @@
           if (it && typeof it.str === "string" && it.str.trim()) { textChunks.push(it.str); pageHasText = true; }
         }
         if (!pageHasText) continue;
+        // v1.13: 쪽 머리글에서 단원/회차 패턴 감지 (예: "… RC TEST 01", "DAY 1", "1일차", "제1강")
+        const headLines = extractAnswerKeyTextLines(tc);
+        const phs = [];
+        for (let li = 0; li < headLines.length && li < 10; li++) {
+          const h = matchSectionHeader(headLines[li].text);
+          if (h) phs.push(h);
+        }
+        pageHeadersAll.push({ page: p, startIndex: allPairs.length, headers: phs });
         const pagePairs = extractWordPairsFromPageItems(items, viewport.width, page.view ? page.view[0] : 0);
         if (pagePairs.length) {
           pagesWithPairs++;
@@ -7027,15 +7894,52 @@
       }
       const text = textChunks.join("\n");
       const compactLen = text.replace(/\s+/g, "").length;
+      const allHeaders = [];
+      pageHeadersAll.forEach(function (ph) { ph.headers.forEach(function (h) { allHeaders.push(h); }); });
+      const chosen = pickSectionType(allHeaders);
+      const built = collectWordPairs(allPairs, pageHeadersAll, chosen);
       return {
         pageCount: pageCount,
         scannedPages: maxPages,
         pagesWithPairs: pagesWithPairs,
-        pairs: collectWordPairs(allPairs),
+        pairs: built.words,
+        sections: chosen ? built.sections : [],
+        sectionType: chosen ? chosen.type : null,
+        sectionStyle: chosen ? chosen.style : null,
         brokenCount: countBrokenChars(text),
         compactLen: compactLen,
         isScanned: compactLen < 20
       };
+    }
+    // v1.13: 예전에 추출해 둔 단어장(회차 정보 없음)도 단어장 PDF가 기기에 있으면 머리글을 다시 읽어 회차를 복원한다
+    function ensureWordbookSectionsFromPdf() {
+      if (!customWords || !Array.isArray(customWords.words) || customWords.words.length < 2) return Promise.resolve(false);
+      if (Array.isArray(customWords.sections) && customWords.sections.length >= 2) return Promise.resolve(true);
+      const rec = pdfRecords.wordbook;
+      if (!rec || !rec.blob) return Promise.resolve(false);
+      if (wordbookSectionsLoading) return wordbookSectionsLoading.promise;
+      const promise = (async function () {
+        try {
+          const lib = await ensurePdfJs();
+          let doc = pdfDocs.wordbook;
+          if (!doc) { doc = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise; pdfDocs.wordbook = doc; }
+          const scan = await scanWordbookPdf(doc);
+          if (scan.sections && scan.sections.length >= 2 && scan.pairs.length === customWords.words.length) {
+            const secs = sanitizeWordSections(scan.sections, customWords.words.length);
+            if (secs) {
+              customWords.sections = secs;
+              try { localStorage.setItem(LS_WORDS, JSON.stringify(customWords)); } catch (e) { /* 무시 */ }
+              afterSectionsChanged();
+              try { renderWordsTab(); renderHome(); renderSettings(); } catch (e) { /* 무시 */ }
+              return true;
+            }
+          }
+        } catch (e) { /* 무시 */ }
+        return false;
+      })();
+      wordbookSectionsLoading = { promise: promise };
+      promise.then(function () { wordbookSectionsLoading = null; }, function () { wordbookSectionsLoading = null; });
+      return promise;
     }
     async function handleWordbookPdf(file, buf) {
       const u8 = new Uint8Array(buf);
@@ -7058,7 +7962,7 @@
         const scan = await scanWordbookPdf(doc);
         pendingWordPdf = {
           file: file, buffer: buf, pages: scan.pageCount, doc: doc,
-          pairs: scan.pairs, brokenCount: scan.brokenCount, compactLen: scan.compactLen, isScanned: scan.isScanned,
+          pairs: scan.pairs, sections: scan.sections || [], brokenCount: scan.brokenCount, compactLen: scan.compactLen, isScanned: scan.isScanned,
           scannedPages: scan.scannedPages, pagesWithPairs: scan.pagesWithPairs
         };
         if (scan.isScanned) {
@@ -7087,7 +7991,7 @@
         toast("자동 추출 결과가 부족해 기존 단어장을 그대로 보존했어요.", 3600);
         return;
       }
-      if (applyWordbook(pairs, p.file ? p.file.name : "PDF 단어장")) {
+      if (applyWordbook(pairs, p.file ? p.file.name : "PDF 단어장", p.sections || null)) {
         let saved = false;
         try { saved = await storeWordbookPdf(p); } catch (e) { saved = false; }
         closeWordbookPdfModal();
@@ -7313,6 +8217,61 @@
       const note = $("settingsSavedNote");
       note.textContent = "설정은 바꾸는 즉시 이 기기에 자동 저장돼요.";
       note.classList.remove("ok");
+      // v1.13: 정답지 연결 상태 · 범용 단원/회차 설정
+      updateSettingsAnswerStatus();
+      renderSectionSettings();
+    }
+    /* ===== v1.13: 설정 — 범용 단원/회차(시작 쪽 · 표시 이름) ===== */
+    function renderSectionSettings() {
+      const grid = $("sectionStartGrid");
+      if (!grid) return;
+      const secs = getBookSections();
+      const det = getDetectedBookSections();
+      const sel = $("sectionLabelModeSelect");
+      if (sel && document.activeElement !== sel) sel.value = (state.settings && state.settings.sectionLabelMode) || "auto";
+      const info = $("sectionDetectedInfo");
+      if (info) {
+        if (det) {
+          const srcName = det.source === "answerKey" ? "정답지 PDF" : (det.source === "book" ? "교재 PDF 목차·머리글" : "단어장 PDF");
+          const preview = secs.slice(0, 4).map(function (s) { return s.label; }).join(", ");
+          info.textContent = "자동 감지 · " + srcName + " 기준 — " + preview + (secs.length > 4 ? " … 외 " + (secs.length - 4) + "개" : "") + " (총 " + secs.length + "개)";
+          info.classList.remove("fallback");
+        } else {
+          info.textContent = "머리글 패턴을 찾지 못해 기본 " + secs[0].label + " ~ " + secs[secs.length - 1].label + "으로 나눴어요";
+          info.classList.add("fallback");
+        }
+      }
+      const starts = getBookSectionStartPdfPages(secs);
+      const off = Number(state.settings.pdfOffset) || 0;
+      const total = getBookTotalPages();
+      grid.innerHTML = secs.map(function (s, i) {
+        const bp = starts[s.num] != null ? (starts[s.num] + off) : "";
+        return '<div class="test-start-cell"><label for="sectionStartInput' + i + '" title="' + esc(s.label) + '">' + esc(s.label) + '</label>' +
+          '<input type="number" inputmode="numeric" class="num-input" id="sectionStartInput' + i + '" data-section-idx="' + i + '" min="1"' + (total ? ' max="' + (total + off) + '"' : '') + ' value="' + esc(String(bp)) + '" aria-label="' + esc(s.label) + ' 시작 책 쪽수" /></div>';
+      }).join("");
+    }
+    function saveSectionStartFromInput(idx, bookPageValue) {
+      const secs = getBookSections();
+      const s = secs[idx];
+      if (!s) return false;
+      const off = Number(state.settings.pdfOffset) || 0;
+      const total = getBookTotalPages();
+      const bp = parseInt(bookPageValue, 10);
+      const pdfPage = bp - off;
+      if (!isFinite(bp) || pdfPage < 1 || (total && pdfPage > total)) {
+        toast("시작 쪽은 책 " + (1 + off) + "쪽" + (total ? " ~ " + (total + off) + "쪽" : "") + " 사이로 넣어 주세요.", 3000);
+        renderSectionSettings();
+        return false;
+      }
+      if (!state.settings.sectionStarts || typeof state.settings.sectionStarts !== "object") state.settings.sectionStarts = {};
+      state.settings.sectionStarts[String(s.num)] = pdfPage;
+      saveState();
+      renderSectionSettings();
+      renderBookTestChips();
+      updateBookLabels();
+      toast(s.label + " 시작 쪽을 책 " + bp + "쪽으로 저장했어요.", 2600);
+      markSettingsSaved();
+      return true;
     }
     function markSettingsSaved() {
       const note = $("settingsSavedNote");
@@ -7428,6 +8387,15 @@
       $("materialStatusGrid").addEventListener("click", function (e) {
         const btn = e.target.closest(".material-btn");
         if (btn) scrollToUpload(btn.dataset.upload);
+      });
+      // v1.13: 홈 · 오늘 단어 단원/회차 칩
+      $("homeTestChips").addEventListener("click", function (e) {
+        const chip = e.target.closest(".test-chip");
+        if (chip) gotoWordSection(Number(chip.dataset.wordSection));
+      });
+      $("wordsTestChips").addEventListener("click", function (e) {
+        const chip = e.target.closest(".test-chip");
+        if (chip) gotoWordSection(Number(chip.dataset.wordSection));
       });
       $("homeQuizBtn").addEventListener("click", function () {
         switchTab("review");
@@ -7605,6 +8573,34 @@
         if (pdfRecords.answer) openAnswerOverlay();
         else { toast("정답지 PDF가 아직 없어요. 설정 탭에서 올려 주세요."); scrollToUpload("answer"); }
       });
+      // v1.13: 자막 카드 빈칸 안내 버튼 — 정답지 올리기/바꾸기(설정 탭 이동) 또는 정답지 열기
+      $("bookReadAnswerNoticeBtn").addEventListener("click", function () { onReadAnswerNoticeBtnClick(); });
+      // v1.13: 교재 보기 단원/회차 칩 — 탭: 해당 단원 시작 쪽으로 점프 / 길게(550ms): 지금 쪽을 시작 쪽으로 저장
+      (function bindBookSectionChips() {
+        const box = $("bookTestChips");
+        if (!box) return;
+        let pressTimer = null, longFired = false;
+        const cancel = function () { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+        box.addEventListener("pointerdown", function (e) {
+          const chip = e.target.closest(".test-chip");
+          if (!chip) return;
+          longFired = false;
+          cancel();
+          pressTimer = setTimeout(function () {
+            pressTimer = null;
+            longFired = true;
+            onBookSectionChipLongPress(Number(chip.dataset.bookSection));
+          }, 550);
+        });
+        ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { box.addEventListener(ev, cancel); });
+        box.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+        box.addEventListener("click", function (e) {
+          const chip = e.target.closest(".test-chip");
+          if (!chip) return;
+          if (longFired) { longFired = false; return; }
+          onBookSectionChipClick(Number(chip.dataset.bookSection));
+        });
+      })();
       $("bookPrevBtn").addEventListener("click", function () {
         if (bookState.page <= 1) return;
         stopBookRead({ clear: true });
@@ -7745,6 +8741,34 @@
       });
       $("bookDeleteBtn").addEventListener("click", function () { deletePdf("book"); });
       $("answerDeleteBtn").addEventListener("click", function () { deletePdf("answer"); });
+      // v1.13: 설정 — 단원/회차 표시 이름 · 시작 쪽 입력 · 기본값 되돌리기
+      $("sectionLabelModeSelect").addEventListener("change", function () {
+        const v = String($("sectionLabelModeSelect").value || "auto");
+        state.settings.sectionLabelMode = SECTION_LABEL_MODES.indexOf(v) !== -1 ? v : "auto";
+        saveState();
+        afterSectionsChanged();
+        renderWordsTab();
+        renderHome();
+        updateReadHintForAnswers();
+        renderBookTestChips();
+        renderSectionSettings();
+        markSettingsSaved();
+      });
+      $("sectionStartGrid").addEventListener("change", function (e) {
+        const inp = e.target.closest("input[data-section-idx]");
+        if (inp) saveSectionStartFromInput(Number(inp.dataset.sectionIdx), inp.value);
+      });
+      $("sectionStartResetBtn").addEventListener("click", function () {
+        state.settings.sectionStarts = {};
+        saveState();
+        renderSectionSettings();
+        renderBookTestChips();
+        updateBookLabels();
+        renderWordsTestChips();
+        renderHomeTestChips();
+        toast("단원 시작 쪽을 기본값으로 되돌렸어요.");
+        markSettingsSaved();
+      });
       $("fileWords").addEventListener("change", function (e) {
         const f = e.target.files && e.target.files[0];
         handleWordbookUpload(f);
@@ -7864,7 +8888,7 @@
         state.settings.subject = ($("subjectInput").value || "").trim().slice(0, 24) || DEFAULT_SUBJECT;
         saveState();
         renderHome();
-        $("dayMetaLabel").textContent = state.settings.subject + " Day " + state.day + " · " + getDayWords(state.day).length + "개 단어";
+        $("dayMetaLabel").textContent = wordsDayMetaText(state.day);
         markSettingsSaved();
       });
       $("subjectInput").addEventListener("blur", function () {
@@ -7959,6 +8983,8 @@
       renderBookTab(false);
       if (currentTab === "words") { renderWordsTab(); }
       if (currentTab === "book") renderBookTab(true);
+      // v1.13: 단어장 PDF가 있으면 머리글을 다시 읽어 단원/회차(단어 범위)를 복원한다 (예전 추출 단어장 포함)
+      try { ensureWordbookSectionsFromPdf(); } catch (e) { /* 무시 */ }
       // 서비스 워커 등록 (오프라인 앱 셸)
       if ("serviceWorker" in navigator) {
         try { navigator.serviceWorker.register("./sw.js").catch(function () {}); } catch (e) { /* 무시 */ }
@@ -8045,22 +9071,60 @@
           ansMetaCount: (bookRead.ansMeta || []).filter(Boolean).length,
           footVisible: $("bookReadFoot") ? !$("bookReadFoot").classList.contains("hidden") : false,
           noteBtnText: $("bookReadNoteBtn") ? $("bookReadNoteBtn").textContent : "",
-          noteHint: $("bookReadNoteHint") ? $("bookReadNoteHint").textContent : ""
+          noteHint: $("bookReadNoteHint") ? $("bookReadNoteHint").textContent : "",
+          // v1.13: 연초록 정답 카드 · 정답지 상태 · 빈칸 안내 진단 필드
+          cardHasAnswer: $("bookReadCard") ? $("bookReadCard").classList.contains("has-answer") : false,
+          noticeVisible: $("bookReadAnswerNotice") ? !$("bookReadAnswerNotice").classList.contains("hidden") : false,
+          noticeText: $("bookReadAnswerNoticeText") ? $("bookReadAnswerNoticeText").textContent : "",
+          noticeBtnText: $("bookReadAnswerNoticeBtn") ? $("bookReadAnswerNoticeBtn").textContent : "",
+          noticeBtnVisible: $("bookReadAnswerNoticeBtn") ? !$("bookReadAnswerNoticeBtn").classList.contains("hidden") : false,
+          bookAnswerBtnText: $("bookAnswerBtn") ? $("bookAnswerBtn").textContent : "",
+          answerKeyState: getAnswerKeyStatus().state,
+          answerKeyTotal: getAnswerKeyStatus().total,
+          bookPageLabel: (bookRead.page || bookState.page || 0) + (Number(state.settings.pdfOffset) || 0)
         };
       },
       // v1.11: 정답지 맵·문항 파서·완성 문장 진단 창구
       answerKeyInfo: function () {
-        return answerKeyState ? { key: answerKeyState.key, total: answerKeyState.total, hasTests: answerKeyState.hasTests, testNums: answerKeyState.testNums.slice(), source: answerKeyState.source, map: answerKeyState.map } : null;
+        return answerKeyState ? { key: answerKeyState.key, total: answerKeyState.total, hasTests: answerKeyState.hasTests, testNums: answerKeyState.testNums.slice(), sectionType: answerKeyState.sectionType || null, sectionLabels: answerKeyState.sectionLabels || {}, source: answerKeyState.source, map: answerKeyState.map } : null;
       },
+      answerKeyStatus: function () { return Object.assign({}, getAnswerKeyStatus()); },
+      ensureAnswerKeyMap: function () { return ensureAnswerKeyMap(); },
       buildAnswerKeyMap: function () { return buildAnswerKeyMap(); },
-      clearAnswerKeyMap: function () { clearAnswerKeyMapCache(); return true; },
+      clearAnswerKeyMap: function () { clearAnswerKeyMapCache(); updateBookAnswerButton(); return true; },
       parseAnswerKeyPagesText: function (pages) {
         const linesPages = (pages || []).map(function (pg) { return (pg || []).map(function (t, i) { return { text: String(t), x: 0, y: 1000 - i * 20 }; }); });
         const r = parseAnswerKeyPages(linesPages);
-        return { map: r.map, hasTests: r.hasTests, testNums: r.testNums, total: r.total };
+        return { map: r.map, hasTests: r.hasTests, testNums: r.testNums, total: r.total, sectionType: r.sectionType || null, sectionStyle: r.sectionStyle || null, sectionLabels: r.sectionLabels || {} };
       },
       parseAnswerEntriesFromLine: function (t) { return parseAnswerEntriesFromLine(t); },
       matchAnswerTestHeader: function (t) { return matchAnswerTestHeader(t); },
+      // v1.13: 범용 단원/회차 진단 창구
+      parseSectionHeader: function (t) { return matchSectionHeader(t); },
+      pickSectionType: function (headers) { return pickSectionType(headers); },
+      formatSectionLabel: function (mode, num, autoLabel) { return formatSectionLabel(mode, num, autoLabel); },
+      estimateSectionStarts: function (total, count) { return estimateSectionStartPages(total, count); },
+      getBookSections: function () { return getBookSections().slice(); },
+      getWordSections: function () { return getWordSections().slice(); },
+      bookSectionInfo: function () {
+        const det = getDetectedBookSections();
+        const secs = getBookSections();
+        const cur = getBookSectionForPage(bookState.page);
+        return { source: det ? det.source : "fallback", count: secs.length, labels: secs.map(function (s) { return s.label; }), types: secs.map(function (s) { return s.type; }), starts: getBookSectionStartPdfPages(secs), current: cur ? cur.num : null, totalPages: getBookTotalPages() };
+      },
+      gotoBookSection: function (idx) { onBookSectionChipClick(Number(idx)); },
+      saveBookSectionStart: function (idx) { onBookSectionChipLongPress(Number(idx)); },
+      gotoWordSection: function (idx) { gotoWordSection(Number(idx)); },
+      getWordbookPdfSections: async function () {
+        const rec = pdfRecords.wordbook;
+        if (!rec || !rec.blob) return null;
+        try {
+          const lib = await ensurePdfJs();
+          const doc = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
+          const scan = await scanWordbookPdf(doc);
+          return { pairs: scan.pairs.length, sections: scan.sections, sectionType: scan.sectionType };
+        } catch (e) { return null; }
+      },
       parseBookQuestions: function (lines) { return parseBookQuestionsFromLines(lines); },
       findReadBlank: function (t) { return findReadBlank(t); },
       completeReadSentence: function (stem, blank, word) { return completeReadSentence(stem, blank, word); },
