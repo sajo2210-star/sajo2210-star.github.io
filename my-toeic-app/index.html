@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.18 — 해설지 PDF 문항별 해설 인덱스(정규화 회차 키) + 읽기 카드 '▾ 해설 보기' 펼침 + 해설지 PDF 오버레이 -->
+<!-- my-toeic-app v1.20 — 오늘의 공부 히어로·오늘 단어 현재 단어 카드 상단 고정(sticky) + 교재 보기 이 쪽 읽어주기 툴바 우상단 이동 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.18" />
+  <meta name="app-version" content="1.20" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -1762,6 +1762,90 @@
       #bookReadCard .read-expl-actions { padding: 6px 10px 8px; }
       #bookReadCard .read-expl-open-btn { min-height: 38px; font-size: 12px; }
     }
+
+    /* ===== v1.20: 오늘의 공부 히어로 · 오늘 단어 현재 단어 카드 상단 고정(sticky) ===== */
+    /* .sticky-band — .content 안에서 탭 바 바로 아래(0px 빈틈·0px 겹침)에 붙어 따라오는 불투명 띠.
+       좌우 여백까지 --ground로 덮어 둥근 모서리·틈으로 스크롤 내용이 비쳐 보이지 않게 한다. */
+    .content > .sticky-band {
+      --sticky-band-pad-x: 16px;
+      position: -webkit-sticky;
+      position: sticky;
+      top: var(--sticky-top-offset, 0px);
+      z-index: 26; /* 탭 바(30) 아래, 오버레이·모달(100)·토스트(200) 위 */
+      background: var(--ground);
+      margin: -4px calc(-1 * var(--sticky-band-pad-x)) -12px;
+      padding: 0 var(--sticky-band-pad-x) 12px;
+    }
+    @media (max-width: 359px) {
+      .content > .sticky-band { --sticky-band-pad-x: 12px; }
+    }
+    #todayHeroSticky .today-hero { transition: transform 120ms ease-out, box-shadow 140ms ease-out; }
+    /* 탭 바 아래에 붙어 있는 동안(stuck) 아래쪽 그림자로 경계를 표시 */
+    #todayHeroSticky.is-stuck .today-hero {
+      box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.42), 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+    @media (prefers-color-scheme: dark) {
+      #todayHeroSticky.is-stuck .today-hero {
+        box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.10);
+      }
+    }
+    #wordsNowSticky #nowPlayingBanner {
+      transition: box-shadow 140ms ease-out;
+      max-height: calc(100vh - var(--sticky-top-offset, 0px) - 150px);
+      max-height: calc(100dvh - var(--sticky-top-offset, 0px) - 150px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #wordsNowSticky.is-stuck #nowPlayingBanner {
+      box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.42), 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+    @media (prefers-color-scheme: dark) {
+      #wordsNowSticky.is-stuck #nowPlayingBanner {
+        box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.10);
+      }
+    }
+    @media (max-width: 600px) {
+      /* 휴대폰: 고정된 히어로 배너를 조밀하게 → 아래 스크롤 영역을 넓게 */
+      #todayHeroSticky .today-hero { gap: 4px; padding: 12px 14px 11px; border-radius: 18px; }
+      #todayHeroSticky .hero-eyebrow { font-size: 11px; line-height: 1.25; }
+      #todayHeroSticky .hero-top { row-gap: 2px; }
+      #todayHeroSticky .hero-today { font-size: 12.5px; }
+      #todayHeroSticky .hero-badge { padding: 3px 10px; font-size: 11.5px; }
+      #todayHeroSticky .hero-title { font-size: clamp(18px, 5.4vw, 22px); line-height: 1.15; }
+      #todayHeroSticky .hero-sub { font-size: 12.5px; line-height: 1.35; }
+      #todayHeroSticky .hero-progress { margin-top: 2px; }
+      #todayHeroSticky .hero-bottom { margin-top: 0; }
+      #todayHeroSticky .hero-foot { font-size: 11.5px; line-height: 1.3; }
+      /* 휴대폰: 현재 단어 카드도 조밀하게 + 화면 높이의 34% 안으로 제한(길면 내부 스크롤) */
+      #wordsNowSticky #nowPlayingBanner { padding: 10px 14px; border-radius: 18px; max-height: 34vh; max-height: 34dvh; }
+      #wordsNowSticky .np-head { margin-bottom: 4px; }
+      #wordsNowSticky .np-lines { gap: 2px; }
+      #wordsNowSticky .np-line { padding: 4px 8px; border-radius: 8px; }
+      #wordsNowSticky #npWord { font-size: 17px; line-height: 1.3; }
+      #wordsNowSticky #npMeaning { font-size: 13.5px; line-height: 1.35; }
+      #wordsNowSticky .np-ex-en { font-size: 12.5px; line-height: 1.4; }
+      #wordsNowSticky .np-ex-ko { font-size: 11.5px; line-height: 1.4; margin-top: 1px; }
+      #wordsNowSticky .np-empty { font-size: 12px; line-height: 1.4; }
+    }
+
+    /* ===== v1.20: 교재 보기 툴바 — '▷ 이 쪽 읽어주기'를 쪽수 배지 줄 오른쪽으로 ===== */
+    .book-meta-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin-top: 6px; min-width: 0; }
+    .book-meta-row .book-meta { margin-top: 0; flex: 0 1 auto; }
+    #bookReadBtn {
+      margin-left: auto; flex: 0 0 auto;
+      min-height: 38px; padding: 0 12px; font-size: 13px;
+      /* '▷ 이 쪽 읽어주기' ↔ '■ 정지' 전환 때 폭·위치가 흔들리지 않도록 유휴 문구 폭을 최소 폭으로 고정 */
+      min-width: 122px;
+    }
+    .read-hint-row { margin-top: 4px; min-width: 0; }
+    .read-hint-row .read-hint { display: block; flex: none; }
+    @media (max-width: 359px) {
+      #bookReadBtn { min-height: 36px; padding: 0 9px; font-size: 12px; min-width: 109px; }
+      .book-meta-row { gap: 6px; }
+      .book-meta-row .book-meta { gap: 5px; }
+      .book-meta-row .pill { font-size: 11.5px; padding: 3px 7px; }
+    }
   </style>
 </head>
 <body>
@@ -1777,6 +1861,7 @@
 
     <!-- ================= TAB 1: 오늘의 공부 (v1.15) ================= -->
     <main id="tab-home" class="content">
+      <div class="sticky-band today-hero-sticky" id="todayHeroSticky">
       <div class="today-hero" id="todayHeroCard">
         <span class="hero-eyebrow" id="heroEyebrow">나만의 토익 학습</span>
         <span class="hero-top">
@@ -1794,6 +1879,7 @@
         <span class="hero-bottom">
           <span class="hero-foot" id="heroFoot"></span>
         </span>
+      </div>
       </div>
 
       <div class="study-day-nav" id="studyDayNav">
@@ -1919,6 +2005,7 @@
 
     <!-- ================= TAB 3: 오늘 단어 ================= -->
     <section id="tab-words" class="content hidden">
+      <div class="sticky-band words-now-sticky" id="wordsNowSticky">
       <div class="np-banner idle" id="nowPlayingBanner" aria-live="polite">
         <div class="np-head">
           <span class="np-dot" aria-hidden="true"></span>
@@ -1933,6 +2020,7 @@
             <div class="np-ex-ko" id="npExampleKo"></div>
           </div>
         </div>
+      </div>
       </div>
 
       <div class="card words-control-card">
@@ -2054,9 +2142,15 @@
           <div class="book-head">
             <div class="book-head-main">
               <div class="book-name" id="bookFileName"></div>
-              <div class="book-meta">
-                <span class="pill accent" id="bookPageBadge">책 1쪽</span>
-                <span class="pill" id="bookPdfInfo">PDF 1 / 1</span>
+              <div class="book-meta-row">
+                <div class="book-meta">
+                  <span class="pill accent" id="bookPageBadge">책 1쪽</span>
+                  <span class="pill" id="bookPdfInfo">PDF 1 / 1</span>
+                </div>
+                <button type="button" class="read-aloud-btn" id="bookReadBtn" aria-pressed="false">▷ 이 쪽 읽어주기</button>
+              </div>
+              <div class="read-hint-row">
+                <span class="read-hint" id="bookReadHint">지금 쪽 글을 문장별로 소리 내어 읽어 줘요</span>
               </div>
             </div>
             <div class="book-head-actions">
@@ -2074,10 +2168,6 @@
             <input id="bookPageInput" class="num-input" type="number" inputmode="numeric" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
             <button type="button" class="nav-step-btn" id="bookGoBtn">이동</button>
             <button type="button" class="nav-step-btn" id="bookNextBtn" aria-label="다음 쪽">다음 ▶</button>
-          </div>
-          <div class="read-row">
-            <button type="button" class="read-aloud-btn" id="bookReadBtn" aria-pressed="false">▷ 이 쪽 읽어주기</button>
-            <span class="read-hint" id="bookReadHint">지금 쪽 글을 문장별로 소리 내어 읽어 줘요</span>
           </div>
           <div class="zoom-row">
             <button type="button" class="zoom-btn" id="bookZoomOut" aria-label="축소">－</button>
@@ -2519,7 +2609,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.19";
+    const APP_VERSION = "1.20";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -9451,13 +9541,55 @@
         card.getBoundingClientRect().top <= getStickyTopOffset() + 0.5;
       card.classList.toggle("is-stuck", stuck);
     }
+    /* v1.20: 오늘의 공부 히어로 · 오늘 단어 현재 단어 카드 — 탭 바 아래에 붙었을 때(is-stuck) 그림자 */
+    function updateStickyBandsStuck() {
+      const sy = window.scrollY || window.pageYOffset || 0;
+      const offset = getStickyTopOffset();
+      const pairs = [["todayHeroSticky", "todayHeroCard"], ["wordsNowSticky", "nowPlayingBanner"]];
+      for (let i = 0; i < pairs.length; i++) {
+        const wrap = $(pairs[i][0]);
+        if (!wrap) continue;
+        const card = $(pairs[i][1]);
+        const visible = !!wrap.offsetParent;
+        const stuck = visible && sy > 0 && wrap.getBoundingClientRect().top <= offset + 0.5;
+        wrap.classList.toggle("is-stuck", stuck);
+        if (card) card.classList.toggle("is-stuck", stuck);
+      }
+    }
+    function stickyBandLayout(wrapId, cardId) {
+      const wrap = $(wrapId), card = $(cardId), bar = document.querySelector(".tabs-bar");
+      if (!wrap || !card) return null;
+      const wr = wrap.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      const b = bar ? bar.getBoundingClientRect() : null;
+      const cs = getComputedStyle(wrap);
+      const visible = !!wrap.offsetParent;
+      return {
+        visible: visible,
+        stuck: wrap.classList.contains("is-stuck"),
+        wrapTop: Math.round(wr.top * 10) / 10,
+        wrapBottom: Math.round(wr.bottom * 10) / 10,
+        top: Math.round(cr.top * 10) / 10,
+        bottom: Math.round(cr.bottom * 10) / 10,
+        height: Math.round(cr.height * 10) / 10,
+        barBottom: b ? Math.round(b.bottom * 10) / 10 : null,
+        gap: (b && visible) ? Math.round((cr.top - b.bottom) * 10) / 10 : null,
+        topOffset: getStickyTopOffset(),
+        scrollY: Math.round((window.scrollY || window.pageYOffset || 0) * 10) / 10,
+        position: cs.position,
+        zIndex: cs.zIndex,
+        background: cs.backgroundColor,
+        cardBg: getComputedStyle(card).backgroundColor,
+        viewportH: window.innerHeight
+      };
+    }
     function scheduleReadCardStuckUpdate() {
       if (stickyOffsetRaf) return;
-      stickyOffsetRaf = requestAnimationFrame(function () { stickyOffsetRaf = 0; updateReadCardStuck(); });
+      stickyOffsetRaf = requestAnimationFrame(function () { stickyOffsetRaf = 0; updateReadCardStuck(); updateStickyBandsStuck(); });
     }
     function refreshStickyLayout() {
       updateStickyTopOffset();
       updateReadCardStuck();
+      updateStickyBandsStuck();
     }
     function showReadCard() {
       const card = $("bookReadCard");
@@ -12422,6 +12554,9 @@
       },
       // v1.17: 자막 카드 상단 고정(sticky) 레이아웃 진단 창구
       refreshStickyLayout: function () { refreshStickyLayout(); return true; },
+      // v1.20: 히어로 배너 · 오늘 단어 현재 단어 카드 상단 고정(sticky) 레이아웃 진단 창구
+      heroLayout: function () { return stickyBandLayout("todayHeroSticky", "todayHeroCard"); },
+      wordsNowLayout: function () { return stickyBandLayout("wordsNowSticky", "nowPlayingBanner"); },
       readCardLayout: function () {
         const card = $("bookReadCard");
         const bar = document.querySelector(".tabs-bar");
