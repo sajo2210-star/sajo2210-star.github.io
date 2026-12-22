@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.24 — 교재 보기 읽기 카드: 영어 단어를 탭하면 뜻 조회 카드(#bookWordPopup) — 내 단어장 → 해설지 → localStorage 캐시 → 온라인(Google·MyMemory 번역 + dictionaryapi.dev IPA·품사) 순서, ▷ 발음 듣기·+ 복습 노트·× 닫기 -->
+<!-- my-toeic-app v1.25 — 교재 보기 읽기 카드: 모르는 영어 단어를 탭하면 읽기 즉시 일시정지(상태 배지 '일시정지'·▷ 이어서 읽기) + 뜻 조회 카드(#bookWordPopup) — 단어 발음 ▷도 일시정지를 유지 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.24" />
+  <meta name="app-version" content="1.25" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -2099,6 +2099,61 @@
       .bwp-head { gap: 4px 5px; }
       .bwp-pron, .bwp-ipa { font-size: 11px; }
     }
+
+    /* ===== v1.25: 교재 보기 읽기 카드 — 모르는 단어를 탭하면 즉시 일시정지 + ▷ 이어서 읽기 ===== */
+    /* 헤더 오른쪽: [▷ 이어서 읽기][■ 정지] 묶음 — 좌우가 좁으면 묶음째 다음 줄 오른쪽으로 내려간다 */
+    .read-caption-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: nowrap; }
+    .read-caption-actions .read-caption-stop { margin-left: 0; }
+    .read-caption-resume {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 38px; padding: 0 14px;
+      border: 1.5px solid #16803C; border-radius: 999px;
+      background: #16803C; color: #FFFFFF;
+      font-size: 13px; font-weight: 800; line-height: 1.2; letter-spacing: 0.01em;
+      white-space: nowrap; flex-shrink: 0; cursor: pointer; touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .read-caption-resume:active { transform: scale(0.97); }
+    @media (prefers-color-scheme: dark) {
+      .read-caption-resume { border-color: #4ADE80; background: #22C55E; color: #06210F; }
+    }
+    #bookReadCard.is-paused,
+    #bookReadCard.has-answer.is-paused { border-color: #D97706; }
+    @media (prefers-color-scheme: dark) {
+      #bookReadCard.is-paused,
+      #bookReadCard.has-answer.is-paused { border-color: #F59E0B; }
+    }
+    /* 상태 배지 '일시정지' — 읽는 중(파랑/초록)과 확실히 다른 앰버 알약 */
+    .read-caption-status.is-paused,
+    .read-caption-card.has-answer .read-caption-status.is-paused {
+      display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+      border: 1px solid #D97706; background: #FEF3C7; color: #92400E;
+      font-size: 12px; font-weight: 800; line-height: 1.25;
+    }
+    @media (prefers-color-scheme: dark) {
+      .read-caption-status.is-paused,
+      .read-caption-card.has-answer .read-caption-status.is-paused {
+        border-color: #F59E0B; background: rgba(251, 191, 36, 0.20); color: #FCD34D;
+      }
+    }
+    /* 단어 뜻 팝업 하단: + 복습 노트 왼쪽의 ▷ 이어서 읽기 */
+    .bwp-resume-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 34px; padding: 0 12px; border: 1.5px solid #16803C; border-radius: 999px;
+      background: #16803C; color: #FFFFFF; font-size: 12px; font-weight: 800; line-height: 1.2;
+      white-space: nowrap; cursor: pointer; touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .bwp-resume-btn:active { transform: scale(0.97); }
+    @media (prefers-color-scheme: dark) {
+      .bwp-resume-btn { border-color: #4ADE80; background: #22C55E; color: #06210F; }
+    }
+    @media (max-width: 600px) {
+      #bookReadCard .read-caption-actions { gap: 5px; }
+      .read-caption-resume { min-height: 36px; padding: 0 10px; font-size: 12px; }
+      .read-caption-actions .read-caption-stop { min-height: 36px; min-width: 74px; padding: 0 10px; font-size: 12px; }
+      .bwp-resume-btn { min-height: 32px; font-size: 11.5px; padding: 0 10px; }
+    }
   </style>
 </head>
 <body>
@@ -2376,7 +2431,10 @@
           <div class="read-caption-head">
             <span class="pill blue" id="bookReadCounter">1 / 1</span>
             <span class="read-caption-status" id="bookReadStatus">읽는 중</span>
-            <button type="button" class="read-caption-stop hidden" id="bookReadCardStopBtn" aria-label="읽어주기 정지">■ 정지</button>
+            <span class="read-caption-actions">
+              <button type="button" class="read-caption-resume hidden" id="bookReadResumeBtn" aria-label="이어서 읽기">▷ 이어서 읽기</button>
+              <button type="button" class="read-caption-stop hidden" id="bookReadCardStopBtn" aria-label="읽어주기 정지">■ 정지</button>
+            </span>
           </div>
           <div class="read-caption-sentence" id="bookReadSentence"></div>
           <div class="read-caption-ko hidden" id="bookReadKo" lang="ko" data-ko-state="hidden"></div>
@@ -2398,6 +2456,7 @@
               <span class="bwp-source hidden" id="bookWordPopupSource"></span>
             </div>
             <div class="bwp-foot">
+              <button type="button" class="bwp-resume-btn hidden" id="bookWordPopupResume">▷ 이어서 읽기</button>
               <button type="button" class="bwp-note-btn" id="bookWordPopupNoteBtn">+ 복습 노트</button>
               <button type="button" class="bwp-retry-btn hidden" id="bookWordPopupRetry">↻ 다시 시도</button>
               <span class="bwp-hint" id="bookWordPopupHint"></span>
@@ -2897,7 +2956,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.24";
+    const APP_VERSION = "1.25";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -3014,7 +3073,7 @@
     // v1.5: 교재 보기 '이 쪽 읽어주기' 상태 (자막 카드·문장 목록·공용 <audio> 재사용)
     // v1.7: ocrActive·ocrPct — 스캔 이미지 쪽 OCR(Tesseract.js) 진행 상태
     // v1.11: ansMeta = bookRead.sentences와 같은 길이의 배열 — 정답 매칭 문항이면 { qNum, choice, word, range } 아니면 null
-    const bookRead = { playing: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false, ocrActive: false, ocrPct: null, ocrLabel: "", ocrColumns: 0, ansMeta: [], answerInfo: null };
+    const bookRead = { playing: false, paused: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false, ocrActive: false, ocrPct: null, ocrLabel: "", ocrColumns: 0, ansMeta: [], answerInfo: null };
     // v1.11: 정답지 PDF 문항별 정답 맵 — 메모리 + localStorage 경량 캐시(정답지 교체·삭제 시 초기화)
     const ANSWER_KEY_CACHE_KEY = "my_toeic_answer_key_map_v1";
     const ANSWER_KEY_PARSER_VERSION = 2; // v1.19: 여러 머리글 한 줄·머리글 x좌표(조각별) 파서 — 옛 캐시 자동 무효화
@@ -6286,7 +6345,7 @@
     }
     // v1.11: 정답지 PDF가 바뀌 · 지우면 다음에 읽을 때 정답을 다시 매칭하도록 페이지 준비 상태만 초기화
     function resetBookReadForAnswerChange() {
-      if (bookRead.playing || bookRead.loading) return;
+      if (bookRead.playing || bookRead.loading || bookRead.paused) return;
       bookRead.ready = false;
       bookRead.ansMeta = [];
       bookRead.answerInfo = null;
@@ -6955,9 +7014,9 @@
       try { afterSectionsChanged(); } catch (e) { /* 무시 */ }
       if (currentTab === "book" && bookRead.ready && bookRead.page === bookState.page) {
         const hasMatched = (bookRead.ansMeta || []).some(function (m) { return !!(m && m.choice); });
-        if (!hasMatched && (fromOcr || (!bookRead.playing && !bookRead.loading))) {
-          if (fromOcr && (bookRead.playing || bookRead.loading)) { try { stopBookRead(); } catch (e) { /* 무시 */ } }
-          if (!bookRead.playing && !bookRead.loading) {
+        if (!hasMatched && (fromOcr || (!bookRead.playing && !bookRead.loading && !bookRead.paused))) {
+          if (fromOcr && (bookRead.playing || bookRead.loading || bookRead.paused)) { try { stopBookRead(); } catch (e) { /* 무시 */ } }
+          if (!bookRead.playing && !bookRead.loading && !bookRead.paused) {
             bookRead.ready = false;
             prepareBookReadPage(bookState.page);
           }
@@ -9769,6 +9828,7 @@
     function setBookReadPageData(pageNum, data) {
       const sents = (data && Array.isArray(data.sentences)) ? data.sentences.slice() : [];
       bookRead.sentences = sents;
+      bookRead.paused = false;
       bookRead.ansMeta = (data && Array.isArray(data.meta) && data.meta.length === sents.length) ? data.meta.slice() : sents.map(function () { return null; });
       bookRead.answerInfo = (data && data.answerInfo) ? data.answerInfo : null;
       bookRead.charCount = (data && data.charCount) || 0;
@@ -9800,7 +9860,8 @@
     function updateReadButton() {
       const btn = $("bookReadBtn");
       if (!btn) return;
-      const on = bookRead.playing || bookRead.loading;
+      // v1.25: 일시정지 중에도 머리글 버튼은 빨간 '■ 정지' — 누르면 읽기를 완전히 중단한다
+      const on = bookRead.playing || bookRead.loading || bookRead.paused;
       btn.classList.toggle("playing", on);
       btn.classList.toggle("ocr", !!bookRead.ocrActive);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -9813,16 +9874,70 @@
       }
       updateReadCardStopBtn();
     }
-    // v1.8: 자막 카드 헤더 우측 ■ 정지 버튼 — 재생/OCR 진행 중에만 보이고 읽기 완료·정지 시 숨김
+    // v1.8: 자막 카드 헤더 우측 ■ 정지 버튼 — 재생/OCR/일시정지 중에만 보이고 읽기 완료·정지 시 숨김
     function updateReadCardStopBtn() {
       const b = $("bookReadCardStopBtn");
       if (!b) return;
-      const active = !!(bookRead.playing || bookRead.loading);
+      const active = !!(bookRead.playing || bookRead.loading || bookRead.paused);
       b.classList.toggle("hidden", !active);
     }
     function onBookReadCardStopClick() {
-      if (!(bookRead.playing || bookRead.loading)) return;
+      if (!(bookRead.playing || bookRead.loading || bookRead.paused)) return;
       stopBookRead();
+    }
+    /* ===== v1.25: 교재 보기 읽기 카드 — 모르는 단어를 탭하면 즉시 일시정지 + ▷ 이어서 읽기 =====
+       - 탭한 순간 bookReadSeq를 올려 runBookRead 루프를 무효화하고 재생/예약된 onend·타임아웃을 모두 취소한다.
+       - bookRead.paused = true · idx는 그대로 · 읽기 카드와 팝업은 그대로 둔다.
+       - 상태 배지(#bookReadStatus)는 앰버 알약 '일시정지', 카드와 팝업에 초록 '▷ 이어서 읽기'가 나타난다. */
+    function updateReadPauseUi() {
+      const paused = !!bookRead.paused;
+      const card = $("bookReadCard");
+      if (card) card.classList.toggle("is-paused", paused);
+      const st = $("bookReadStatus");
+      if (st) {
+        st.classList.toggle("is-paused", paused);
+        if (paused) st.textContent = "일시정지";
+        else if (st.textContent === "일시정지") st.textContent = "읽는 중";
+      }
+      const rb = $("bookReadResumeBtn");
+      if (rb) { rb.classList.toggle("hidden", !paused); rb.setAttribute("aria-hidden", paused ? "false" : "true"); }
+      const prb = $("bookWordPopupResume");
+      if (prb) { prb.classList.toggle("hidden", !paused); prb.setAttribute("aria-hidden", paused ? "false" : "true"); }
+      updateReadCardStopBtn();
+    }
+    function cancelActiveReadAudio() {
+      if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
+      try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
+      try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+    }
+    function pauseBookReadForWord() {
+      if (!bookRead.playing || bookRead.loading) return false;
+      if (bookRead.paused) return true;
+      // 세대 토큰을 먼저 올려, 취소 뒤 늦게 도착하는 onend/타임아웃이 다음 문장으로 넘기지 못하게 한다
+      bookReadSeq++;
+      cancelActiveReadAudio();
+      bookRead.playing = false;
+      bookRead.paused = true;
+      updateReadButton();
+      updateReadPauseUi();
+      return true;
+    }
+    function resumeBookReadFromPause() {
+      if (!bookRead.paused) return;
+      if (!bookRead.sentences.length || currentTab !== "book" || bookRead.page !== bookState.page) { stopBookRead(); return; }
+      bookReadSeq++;
+      bookWordState.speakSeq++; // 재생 중이던 단어 발음이 있으면 끊는다
+      bookWordState.speaking = false;
+      bookWordState.resumePending = null;
+      cancelActiveReadAudio();
+      closeBookWordPopup(); // 팝업 닫기 + .read-word.active 강조 해제
+      bookRead.paused = false;
+      bookRead.playing = true;
+      showReadCard();
+      updateReadPauseUi();
+      updateReadCaption(); // 상태 배지 '읽는 중' 복원 · 지금 문장(idx) 그대로
+      updateReadButton();
+      runBookRead(bookReadSeq); // 지금 문장 idx부터 이 쪽 끝까지 이어 읽기
     }
     /* ===== v1.17: 읽기 자막 카드 상단 고정(sticky) — 탭 바 높이 실측 · stuck 그림자 ===== */
     let stickyOffsetRaf = 0;
@@ -9916,7 +10031,7 @@
     function hideReadCard() {
       closeBookWordPopup(); // v1.24: 단어 뜻 팝업도 함께 닫는다
       const card = $("bookReadCard");
-      if (card) { card.classList.add("hidden"); card.classList.remove("is-stuck", "list-open", "expl-open"); }
+      if (card) { card.classList.add("hidden"); card.classList.remove("is-stuck", "list-open", "expl-open", "is-paused"); }
       const wrap = $("bookReadListWrap");
       if (wrap) wrap.open = false;
       resetReadExplState();
@@ -10072,7 +10187,7 @@
       const counter = $("bookReadCounter");
       if (counter) counter.textContent = (i + 1) + " / " + sents.length;
       const cardEl = $("bookReadCard");
-      if (cardEl) cardEl.classList.toggle("has-answer", answered);
+      if (cardEl) { cardEl.classList.toggle("has-answer", answered); cardEl.classList.toggle("is-paused", !!bookRead.paused); }
       const sentEl = $("bookReadSentence");
       if (sentEl) {
         sentEl.innerHTML = buildAnswerSentenceHtml(sents[i] || "", meta);
@@ -10084,7 +10199,10 @@
       const off = Number(state.settings.pdfOffset) || 0;
       const bookPageNo = (bookRead.page || bookState.page || 0) + off;
       const st = $("bookReadStatus");
-      if (st) st.textContent = meta ? ("읽는 중 · Q" + meta.qNum + (bookPageNo ? " (책 " + bookPageNo + "쪽)" : "")) : "읽는 중";
+      if (st) {
+        st.classList.toggle("is-paused", !!bookRead.paused);
+        st.textContent = bookRead.paused ? "일시정지" : (meta ? ("읽는 중 · Q" + meta.qNum + (bookPageNo ? " (책 " + bookPageNo + "쪽)" : "")) : "읽는 중");
+      }
       updateReadAnswerNotice(sents[i] || "", meta);
       const foot = $("bookReadFoot");
       if (foot) foot.classList.toggle("hidden", !sents[i]);
@@ -10106,9 +10224,11 @@
         }
       }
       refreshReadExplUi(); // v1.18: 지금 문항(Q)에 맞는 '▾ 해설 보기' 토글·패널 갱신
+      updateReadPauseUi(); // v1.25: 일시정지 중이면 상태 배지·▷ 이어서 읽기 버튼을 그대로 유지
     }
     function clearBookReadCache() {
       bookRead.ready = false;
+      bookRead.paused = false;
       bookRead.sentences = [];
       bookRead.ansMeta = [];
       bookRead.answerInfo = null;
@@ -10126,7 +10246,7 @@
       setBookReadKoView("", "hidden");
       hideReadAnswerNotice();
       const cardEl = $("bookReadCard");
-      if (cardEl) cardEl.classList.remove("has-answer");
+      if (cardEl) cardEl.classList.remove("has-answer", "is-paused");
     }
     /* ===== v1.13: 자막 카드 빈칸 안내 + 정답지 한 번에 올리기 =====
        - 지금 문장(또는 이 쪽)에 빈칸(_, -, …)이 있는데 정답 매칭이 안 됐을 때만 작은 안내를 보인다.
@@ -10203,7 +10323,7 @@
     }
     function prepareBookReadPage(pageNum) {
       if (!pdfRecords.book) return null;
-      if (bookRead.playing || bookRead.loading) return null;
+      if (bookRead.playing || bookRead.loading || bookRead.paused) return null;
       if (bookRead.ready && bookRead.page === pageNum) {
         return Promise.resolve({ sentences: bookRead.sentences.slice(), meta: (bookRead.ansMeta || []).slice(), charCount: bookRead.charCount, lang: bookRead.lang, answerInfo: bookRead.answerInfo });
       }
@@ -10216,7 +10336,7 @@
       updateReadHintDefault();
       const docRef = pdfDocs.book;
       const p = extractBookPageText(pageNum).then(function (res) {
-        if (bookState.page === pageNum && pdfDocs.book === docRef && !bookRead.playing) {
+        if (bookState.page === pageNum && pdfDocs.book === docRef && !bookRead.playing && !bookRead.paused) {
           setBookReadPageData(pageNum, res);
         }
         return res;
@@ -10901,6 +11021,8 @@
       }
       if (seq !== bookReadSeq) return;
       bookRead.playing = false;
+      bookRead.paused = false;
+      updateReadPauseUi();
       updateReadButton();
       const st = $("bookReadStatus");
       if (st) st.textContent = "읽기 완료";
@@ -10913,10 +11035,12 @@
     function beginBookRead(startIdx) {
       if (!bookRead.sentences.length) return;
       const seq = ++bookReadSeq;
-      if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
-      try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
-      try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      bookWordState.speakSeq++;
+      bookWordState.speaking = false;
+      bookWordState.resumePending = null;
+      cancelActiveReadAudio();
       bookRead.loading = false;
+      bookRead.paused = false;
       bookRead.playing = true;
       bookRead.idx = Math.max(0, Math.min(Number(startIdx) || 0, bookRead.sentences.length - 1));
       readExplOpen = false; // v1.18: 읽기를 시작할 때는 해설 패널을 접어 둔다 (기본 접힘)
@@ -10929,26 +11053,30 @@
     function jumpBookRead(idx) {
       if (!bookRead.sentences.length) return;
       const seq = ++bookReadSeq;
-      if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
-      try { speakerAudio.pause(); } catch (e) { /* 무시 */ }
-      try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      bookWordState.speakSeq++;
+      bookWordState.speaking = false;
+      bookWordState.resumePending = null;
+      cancelActiveReadAudio();
       bookRead.loading = false;
+      bookRead.paused = false;
       bookRead.playing = true;
       bookRead.idx = Math.max(0, Math.min(idx, bookRead.sentences.length - 1));
       showReadCard();
+      updateReadPauseUi();
       updateReadCaption();
       updateReadButton();
       runBookRead(seq);
     }
     function stopBookRead(opts) {
       const o = opts || {};
-      const active = bookRead.playing || bookRead.loading;
+      const active = bookRead.playing || bookRead.loading || bookRead.paused;
       bookReadSeq++;
       bookReadReq++;
       bookReadKoSeq++;
       setBookReadKoView("", "hidden");
       const wasOcr = !!bookRead.ocrActive;
       bookRead.playing = false;
+      bookRead.paused = false;
       bookRead.loading = false;
       bookRead.ocrActive = false;
       bookRead.ocrPct = null;
@@ -10965,6 +11093,7 @@
       bookWordState.speaking = false;
       bookWordState.resumePending = null;
       hideReadCard();
+      updateReadPauseUi();
       updateReadButton();
       if (o.clear) {
         clearBookReadCache();
@@ -10972,7 +11101,7 @@
       }
     }
     async function onBookReadBtnClick() {
-      if (bookRead.playing || bookRead.loading) { stopBookRead(); return; }
+      if (bookRead.playing || bookRead.loading || bookRead.paused) { stopBookRead(); return; }
       if (answerOcrRun && answerOcrRun.active) { toast("스캔 정답지 OCR을 읽는 중이에요 · 끝나거나 정지한 뒤에 다시 눌러 주세요.", 2800); return; }
       if (!pdfRecords.book) { toast("먼저 교재 PDF를 올려 주세요."); return; }
       unlockAudio();
@@ -11490,6 +11619,11 @@
         const act = sentEl.querySelectorAll(".read-word.active");
         for (let k = 0; k < act.length; k++) act[k].classList.remove("active");
       }
+      // v1.25: 일시정지 중 팝업을 닫으면 카드를 맨 위로 — 헤더의 ▷ 이어서 읽기·■ 정지가 바로 보이게
+      if (bookRead.paused) {
+        const card = $("bookReadCard");
+        if (card) { try { card.scrollTop = 0; } catch (e) { /* 무시 */ } }
+      }
     }
     function applyBookWordEntry(entry, seq) {
       if (seq !== wordLookupSeq) return;
@@ -11538,6 +11672,10 @@
       if (!span) return;
       const rawWord = String(span.dataset && span.dataset.word ? span.dataset.word : span.textContent || "").trim();
       if (!rawWord) return;
+      // v1.25: 읽는 중에 모르는 단어를 탭하면 즉시 일시정지 — 다음 문장으로 자동 진행하지 않고 이 문장에 머문다
+      if (bookRead.playing && !bookRead.loading) pauseBookReadForWord();
+      // 이전 단어 발음이 남아 있으면 끊고 새 단어로 넘어간다
+      if (bookWordState.speaking) { bookWordState.speakSeq++; bookWordState.speaking = false; cancelActiveReadAudio(); }
       const wi = parseInt(span.dataset ? span.dataset.wi : "", 10);
       const idx = bookRead.idx;
       const card = $("bookReadCard");
@@ -11550,6 +11688,7 @@
       bookWordState.error = "";
       bookWordState.saved = false;
       applyActiveReadWordHighlight();
+      updateReadPauseUi(); // 팝업의 ▷ 이어서 읽기 버튼을 일시정지 상태와 맞춘다
       const seq = ++wordLookupSeq;
       const candidates = bookWordLemmaCandidates(rawWord);
       // ① 내 단어장 / 기본 단어 (즉시)
@@ -11580,35 +11719,14 @@
       startBookWordOnlineLookup(word, bookWordLemmaCandidates(word), seq);
     }
 
-    /* ----- ▷ 발음 듣기 — 읽던 중이면 지금 문장을 잠시 멈췄다가 단어 발음 뒤 이어서 읽는다 ----- */
-    function resumeBookReadAfterWord() {
-      const pend = bookWordState.resumePending;
-      bookWordState.resumePending = null;
-      if (!pend) return;
-      if (currentTab !== "book" || bookRead.page !== pend.page || !bookRead.sentences.length) return;
-      if (bookRead.loading) return;
-      bookRead.playing = true;
-      const seq = ++bookReadSeq;
-      bookRead.idx = Math.max(0, Math.min(pend.idx, bookRead.sentences.length - 1));
-      showReadCard();
-      updateReadButton();
-      runBookRead(seq);
-    }
+    /* ----- v1.25: ▷ 발음 듣기 — 단어만 한 번 읽고 일시정지 상태를 그대로 유지한다 (이어 읽기·팝업 닫기 없음) ----- */
     function speakBookWord(word) {
       const raw = String(word == null ? "" : word).trim();
       if (!raw) return;
       const token = ++bookWordState.speakSeq;
-      const wasPlaying = !!(bookRead.playing && !bookRead.loading);
-      const resumeIdx = bookRead.idx;
-      const pageNow = bookRead.page;
-      if (wasPlaying) {
-        // 지금 문장의 재생 루프만 잠시 멈춘다 (읽기 카드·팝업·playing 상태는 유지)
-        bookReadSeq++;
-        if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
-        try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
-        try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
-        bookWordState.resumePending = { idx: resumeIdx, page: pageNow };
-      }
+      // 만에 하나 읽는 중에 눌렀다면 이 문장에서 멈춘다 — 단어 발음 뒤 자동으로 이어 읽지 않는다
+      if (bookRead.playing && !bookRead.loading) pauseBookReadForWord();
+      bookWordState.resumePending = null;
       bookWordState.speaking = true;
       unlockAudio();
       (async function () {
@@ -11619,12 +11737,16 @@
         if (!ok && token === bookWordState.speakSeq) await speakWithSynthesis(raw, "en", 0);
         if (token !== bookWordState.speakSeq) return;
         bookWordState.speaking = false;
-        resumeBookReadAfterWord();
       })();
     }
     function onBookWordSpeakClick() {
       if (!bookWordState.word) return;
       speakBookWord(bookWordState.word);
+    }
+    function onBookReadResumeClick() {
+      if (!bookRead.paused) return;
+      unlockAudio();
+      resumeBookReadFromPause();
     }
 
     /* ===== 단어장 파싱 / 업로드 ===== */
@@ -12900,6 +13022,9 @@
       if ($("bookWordPopupSpeak")) $("bookWordPopupSpeak").addEventListener("click", function () { onBookWordSpeakClick(); });
       if ($("bookWordPopupNoteBtn")) $("bookWordPopupNoteBtn").addEventListener("click", function () { onBookWordNoteBtnClick(); });
       if ($("bookWordPopupRetry")) $("bookWordPopupRetry").addEventListener("click", function () { retryBookWordLookup(); });
+      // v1.25: 일시정지 → ▷ 이어서 읽기 (읽기 카드 헤더·단어 뜻 팝업 둘 다 같은 동작)
+      if ($("bookReadResumeBtn")) $("bookReadResumeBtn").addEventListener("click", function () { onBookReadResumeClick(); });
+      if ($("bookWordPopupResume")) $("bookWordPopupResume").addEventListener("click", function () { onBookReadResumeClick(); });
       $("bookReadSentenceList").addEventListener("click", function (e) {
         const btn = e.target.closest(".read-sentence-item");
         if (!btn) return;
@@ -13430,7 +13555,8 @@
       fillExamples: function () { return fillExamplesForCurrentDay(); },
       readState: function () {
         return {
-          playing: bookRead.playing, loading: bookRead.loading, idx: bookRead.idx, total: bookRead.sentences.length,
+          playing: bookRead.playing, paused: !!bookRead.paused, loading: bookRead.loading, idx: bookRead.idx, total: bookRead.sentences.length,
+          seq: bookReadSeq,
           page: bookRead.page, ready: bookRead.ready, charCount: bookRead.charCount, lang: bookRead.lang,
           ocrActive: !!bookRead.ocrActive, ocrPct: bookRead.ocrPct,
           ocrLabel: bookRead.ocrLabel || "", ocrColumns: bookRead.ocrColumns || 0,
@@ -13447,6 +13573,13 @@
           koVisible: $("bookReadKo") ? !$("bookReadKo").classList.contains("hidden") : false,
           stopBtnVisible: $("bookReadCardStopBtn") ? !$("bookReadCardStopBtn").classList.contains("hidden") : false,
           stopBtnText: $("bookReadCardStopBtn") ? $("bookReadCardStopBtn").textContent : "",
+          // v1.25: 일시정지 상태 · ▷ 이어서 읽기 버튼 · 상태 배지 스타일
+          resumeBtnVisible: $("bookReadResumeBtn") ? !$("bookReadResumeBtn").classList.contains("hidden") : false,
+          resumeBtnText: $("bookReadResumeBtn") ? $("bookReadResumeBtn").textContent : "",
+          cardPausedClass: $("bookReadCard") ? $("bookReadCard").classList.contains("is-paused") : false,
+          statusPausedClass: $("bookReadStatus") ? $("bookReadStatus").classList.contains("is-paused") : false,
+          statusColor: $("bookReadStatus") ? getComputedStyle($("bookReadStatus")).color : "",
+          statusBg: $("bookReadStatus") ? getComputedStyle($("bookReadStatus")).backgroundColor : "",
           // v1.11: 정답 매칭 문항 진단 필드
           meta: getBookReadMeta(bookRead.idx) ? Object.assign({}, getBookReadMeta(bookRead.idx)) : null,
           answerBadge: $("bookReadAnswerBadge") ? $("bookReadAnswerBadge").textContent : "",
@@ -13664,6 +13797,9 @@
         return out;
       },
       appVersion: function () { return APP_VERSION; },
+      // v1.25: 일시정지 뒤 늦게 오는 onend 시뮬레이션 — 남아 있는 onended 핸들러가 있으면 호출해 본다
+      fireReadAudioEnded: function () { try { if (typeof speakerAudio.onended === "function") { speakerAudio.onended(); return true; } } catch (e) { /* 무시 */ } return false; },
+      readAudioInfo: function () { return { paused: !!speakerAudio.paused, ended: !!speakerAudio.ended, hasOnEnded: typeof speakerAudio.onended === "function", hasOnError: typeof speakerAudio.onerror === "function", srcTail: String(speakerAudio.src || "").slice(-48) }; },
       // v1.24: 교재 보기 읽기 카드 — 단어 탭 뜻 조회 진단 창구
       bookWordCandidates: function (w) { return bookWordLemmaCandidates(w); },
       bookWordSyncLookup: function (w) {
@@ -13709,6 +13845,9 @@
           cacheCount: Object.keys(wordLookupCacheLoad()).length,
           speaking: !!bookWordState.speaking, speakSeq: bookWordState.speakSeq || 0,
           resumePending: !!bookWordState.resumePending,
+          paused: !!bookRead.paused,
+          resumeBtnVisible: $("bookWordPopupResume") ? !$("bookWordPopupResume").classList.contains("hidden") : null,
+          resumeBtnText: $("bookWordPopupResume") ? $("bookWordPopupResume").textContent : "",
           docW: document.documentElement.scrollWidth, bodyW: document.body.scrollWidth, vw: window.innerWidth
         };
       },
