@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.25" />
+  <meta name="app-version" content="1.26" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -2154,6 +2154,12 @@
       .read-caption-actions .read-caption-stop { min-height: 36px; min-width: 74px; padding: 0 10px; font-size: 12px; }
       .bwp-resume-btn { min-height: 32px; font-size: 11.5px; padding: 0 10px; }
     }
+
+    /* ===== v1.26: 읽는 중(재생·일시정지·준비/OCR)에는 머리글(#bookHeadCard)의 중복 ■ 정지를 숨긴다 =====
+       읽기 카드(#bookReadCard)가 떠 있는 동안 아래 카드 헤더의 ■ 정지 하나만 남기고,
+       머리글의 #bookReadBtn은 숨겨 머리글을 더 슬림하게(쪽 배지 줄이 버튼 높이만큼 낮아짐) 만든다.
+       멈추면(is-reading-active 해제) 곧바로 '▷ 이 쪽 읽어주기'가 다시 보인다. */
+    #bookHeadCard.is-reading-active #bookReadBtn { display: none; }
   </style>
 </head>
 <body>
@@ -2956,7 +2962,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.25";
+    const APP_VERSION = "1.26";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -9861,7 +9867,11 @@
       const btn = $("bookReadBtn");
       if (!btn) return;
       // v1.25: 일시정지 중에도 머리글 버튼은 빨간 '■ 정지' — 누르면 읽기를 완전히 중단한다
+      // v1.26: 읽는 중(재생·일시정지·준비/OCR)에는 읽기 카드(#bookReadCard)가 떠 있으므로
+      //        머리글의 중복 '■ 정지'는 숨긴다(#bookHeadCard.is-reading-active) — 아래 카드 헤더의 ■ 정지 하나만 남는다
       const on = bookRead.playing || bookRead.loading || bookRead.paused;
+      const head = $("bookHeadCard");
+      if (head) head.classList.toggle("is-reading-active", on);
       btn.classList.toggle("playing", on);
       btn.classList.toggle("ocr", !!bookRead.ocrActive);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -9873,6 +9883,8 @@
         btn.textContent = on ? "■ 정지" : "▷ 이 쪽 읽어주기";
       }
       updateReadCardStopBtn();
+      // v1.26: 버튼이 숨거나 나타나며 머리글 높이가 달라지면 --book-head-h를 곧바로 다시 실측한다
+      updateBookHeadHeight();
     }
     // v1.8: 자막 카드 헤더 우측 ■ 정지 버튼 — 재생/OCR/일시정지 중에만 보이고 읽기 완료·정지 시 숨김
     function updateReadCardStopBtn() {
@@ -13564,6 +13576,10 @@
           sentences: bookRead.sentences.slice(),
           cardVisible: $("bookReadCard") ? !$("bookReadCard").classList.contains("hidden") : false,
           btnText: $("bookReadBtn") ? $("bookReadBtn").textContent : "",
+          // v1.26: 읽는 중 머리글 중복 ■ 정지 숨김 상태
+          headReadingActive: $("bookHeadCard") ? $("bookHeadCard").classList.contains("is-reading-active") : false,
+          btnDisplay: $("bookReadBtn") ? getComputedStyle($("bookReadBtn")).display : "",
+          btnVisible: $("bookReadBtn") ? (!!$("bookReadBtn").offsetParent && getComputedStyle($("bookReadBtn")).display !== "none" && $("bookReadBtn").getBoundingClientRect().height > 0) : false,
           counter: $("bookReadCounter") ? $("bookReadCounter").textContent : "",
           sentence: $("bookReadSentence") ? $("bookReadSentence").textContent : "",
           status: $("bookReadStatus") ? $("bookReadStatus").textContent : "",
@@ -13720,6 +13736,15 @@
           cardGap: cardVis ? round(cr.top - hr.bottom) : null,
           cardPosition: ccs.position, cardMaxHeight: ccs.maxHeight, cardScrollHeight: card.scrollHeight, cardClientHeight: card.clientHeight,
           readBtnText: readBtn ? readBtn.textContent : "", readBtnHeight: readBtn ? round(readBtn.getBoundingClientRect().height) : null,
+          // v1.26: 머리글 ■ 정지 숨김 상태 · 화면에 보이는 읽기/정지 버튼 목록(읽는 중에는 카드 ■ 정지 하나만)
+          headReadingActive: head.classList.contains("is-reading-active"),
+          readBtnDisplay: readBtn ? getComputedStyle(readBtn).display : "",
+          readBtnVisible: readBtn ? (!!readBtn.offsetParent && getComputedStyle(readBtn).display !== "none" && readBtn.getBoundingClientRect().height > 0) : false,
+          visibleReadBtns: [["bookReadBtn", readBtn], ["bookReadCardStopBtn", $("bookReadCardStopBtn")]].filter(function (p) {
+            const el = p[1]; if (!el || !el.offsetParent) return false;
+            const ds = getComputedStyle(el); const rr = el.getBoundingClientRect();
+            return ds.display !== "none" && ds.visibility !== "hidden" && rr.width > 0 && rr.height > 0;
+          }).map(function (p) { return p[0]; }),
           bookName: $("bookFileName") ? $("bookFileName").textContent : "",
           pageBadge: $("bookPageBadge") ? $("bookPageBadge").textContent : "", pdfInfo: $("bookPdfInfo") ? $("bookPdfInfo").textContent : "",
           hint: $("bookReadHint") ? $("bookReadHint").textContent : "",
