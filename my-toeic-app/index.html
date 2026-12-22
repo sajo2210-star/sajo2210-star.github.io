@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.23 — 오늘 단어: 재생 컨트롤(뜻 듣기 ~ ▷ 오늘 단어 듣기)도 자막 카드와 함께 고정 띠(#wordsNowSticky)로 상단 고정 + 교재 보기: 상단 머리글(파일명·쪽 배지·▷ 이 쪽 읽어주기·캡션)을 상단 고정, 읽는 중이면 읽기 카드까지 한 고정 띠(#bookTopSticky)로 -->
+<!-- my-toeic-app v1.24 — 교재 보기 읽기 카드: 영어 단어를 탭하면 뜻 조회 카드(#bookWordPopup) — 내 단어장 → 해설지 → localStorage 캐시 → 온라인(Google·MyMemory 번역 + dictionaryapi.dev IPA·품사) 순서, ▷ 발음 듣기·+ 복습 노트·× 닫기 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.23" />
+  <meta name="app-version" content="1.24" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -1948,8 +1948,8 @@
       .book-top-sticky .read-hint-row { margin-top: 3px; }
       .book-top-sticky .read-hint { font-size: 11px; line-height: 1.35; }
       .book-top-sticky .read-caption-card { margin-top: 6px; }
-      .book-toolbar > .book-head-actions { gap: 5px; }
-      .book-toolbar > .book-head-actions .ghost-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
+      .book-head-actions-card .book-head-actions { gap: 5px; }
+      .book-head-actions-card .book-head-actions .ghost-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
     }
     /* v1.22 #todayHeroSticky와 같은 방식: 탭 바 아래에 붙어 있는 동안 띠 아래 끝(::after)에 경계 그림자 */
     .book-top-sticky.is-stuck .book-head-card {
@@ -1970,8 +1970,135 @@
         background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0));
       }
     }
-    /* 정답지·해설지·단어장 PDF 버튼은 머리글 아래 스크롤 카드의 첫 줄로 */
-    .book-toolbar > .book-head-actions { justify-content: flex-start; }
+    /* v1.24: 정답지·해설지·단어장 PDF 버튼 카드 — 교재 쪽 아래 #bookViewer 맨 아래 */
+    .book-head-actions-card { margin-top: 12px; padding: 10px 12px; }
+    .book-head-actions-card .book-head-actions { justify-content: flex-start; gap: 6px; }
+    .book-head-actions-card .book-head-actions .ghost-btn { min-height: 38px; padding: 0 12px; font-size: 12.5px; }
+
+    /* ===== v1.24: 교재 보기 읽기 카드 — 영어 단어를 탭하면 그 자리에서 뜻 조회 ===== */
+    .read-caption-sentence .read-word {
+      display: inline;
+      border-radius: 5px;
+      padding: 1px 2px;
+      margin: -1px -2px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+      transition: background-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .read-caption-sentence .read-word:hover { background: var(--fill); }
+    .read-caption-sentence .read-word:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+    .read-caption-sentence .read-word.active {
+      background: var(--blue-bg);
+      color: var(--blue);
+      box-shadow: inset 0 -2px 0 var(--blue), 0 0 0 1.5px var(--blue);
+    }
+    /* 정답 단어(.read-ans-word)는 초록 밑줄·배경을 그대로 유지하면서 탭 가능 */
+    .read-caption-card.has-answer .read-caption-sentence .read-word.read-ans-word:hover { background: #C9EEDA; }
+    .read-caption-card.has-answer .read-caption-sentence .read-word.read-ans-word.active {
+      background: #B7E8CD;
+      color: #063B1C;
+      box-shadow: inset 0 -3px 0 #16803C, 0 0 0 2px #16803C;
+    }
+    @media (prefers-color-scheme: dark) {
+      .read-caption-sentence .read-word:hover { background: rgba(255, 255, 255, 0.08); }
+      .read-caption-sentence .read-word.active {
+        background: rgba(147, 197, 253, 0.22);
+        color: #DBEAFE;
+        box-shadow: inset 0 -2px 0 #93C5FD, 0 0 0 1.5px #93C5FD;
+      }
+      .read-caption-card.has-answer .read-caption-sentence .read-word.read-ans-word:hover { background: rgba(74, 222, 128, 0.24); }
+      .read-caption-card.has-answer .read-caption-sentence .read-word.read-ans-word.active {
+        background: rgba(74, 222, 128, 0.34);
+        color: #E3FBEB;
+        box-shadow: inset 0 -3px 0 #4ADE80, 0 0 0 2px #4ADE80;
+      }
+    }
+    /* 단어 뜻 조회 팝업 — 문장/번역문 바로 아래, 복습 노트·해설 토글 위 */
+    .book-word-popup {
+      margin-top: 8px;
+      padding: 8px 10px 9px;
+      border: 1.5px solid var(--blue);
+      border-radius: 12px;
+      background: #F5F8FF;
+      color: var(--text);
+      min-width: 0;
+      box-shadow: 0 6px 16px -12px rgba(37, 99, 235, 0.45);
+    }
+    @media (prefers-color-scheme: dark) {
+      .book-word-popup { background: #12203A; border-color: #60A5FA; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.72); }
+    }
+    #bookReadCard.has-answer .book-word-popup { border-color: #16803C; background: #F1FAF5; box-shadow: 0 6px 16px -12px rgba(22, 128, 60, 0.40); }
+    @media (prefers-color-scheme: dark) {
+      #bookReadCard.has-answer .book-word-popup { border-color: #4ADE80; background: #0E2117; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.72); }
+    }
+    .bwp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px; min-width: 0; }
+    .bwp-word { font-size: 15px; font-weight: 900; color: var(--blue); line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
+    .bwp-lemma { font-size: 12px; font-weight: 800; color: var(--quiet); line-height: 1.25; white-space: nowrap; }
+    .bwp-pos {
+      display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px;
+      background: var(--blue-bg); color: var(--blue); font-size: 11px; font-weight: 800; line-height: 1.4; white-space: nowrap;
+    }
+    .bwp-pron { font-size: 12px; font-weight: 700; color: var(--quiet); line-height: 1.25; overflow-wrap: anywhere; }
+    .bwp-ipa { font-size: 11.5px; font-weight: 600; color: var(--faint); line-height: 1.25; overflow-wrap: anywhere; }
+    .bwp-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+    .bwp-icon-btn {
+      flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+      min-width: 34px; min-height: 34px; padding: 0 8px;
+      border: 1.5px solid var(--blue); border-radius: 999px; background: var(--card); color: var(--blue);
+      font-size: 14px; font-weight: 900; line-height: 1;
+      cursor: pointer; touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .bwp-icon-btn:active { transform: scale(0.96); }
+    .bwp-body { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-top: 6px; min-width: 0; }
+    .bwp-meaning { font-size: 14.5px; font-weight: 800; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; min-width: 0; flex: 1 1 auto; }
+    .bwp-meaning.loading { color: var(--quiet); font-weight: 700; }
+    .bwp-meaning.error { color: var(--amber); font-weight: 800; }
+    .bwp-source {
+      font-size: 10.5px; font-weight: 800; color: var(--quiet); padding: 1px 7px;
+      border-radius: 999px; background: var(--fill); white-space: nowrap;
+    }
+    #bookReadCard.has-answer .bwp-meaning { color: #111214; }
+    #bookReadCard.has-answer .bwp-word { color: #0B5E33; }
+    #bookReadCard.has-answer .bwp-pos { background: rgba(11, 94, 51, 0.12); color: #0B5E33; }
+    @media (prefers-color-scheme: dark) {
+      #bookReadCard.has-answer .bwp-meaning { color: #F4F5F7; }
+      #bookReadCard.has-answer .bwp-word { color: #86EFAC; }
+      #bookReadCard.has-answer .bwp-pos { background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+    }
+    .bwp-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 7px; min-width: 0; }
+    .bwp-note-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 34px; padding: 0 12px; border: 1.5px solid #16803C; border-radius: 999px;
+      background: #E7F5EC; color: #0E5F2C; font-size: 12px; font-weight: 800; line-height: 1.2;
+      white-space: nowrap; cursor: pointer; touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .bwp-note-btn:active { transform: scale(0.97); }
+    .bwp-note-btn.saved { background: #16803C; color: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      .bwp-note-btn { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+      .bwp-note-btn.saved { background: #4ADE80; color: #0B1F12; }
+    }
+    .bwp-retry-btn {
+      min-height: 34px; padding: 0 12px; border: 1.5px solid var(--blue); border-radius: 999px;
+      background: var(--card); color: var(--blue); font-size: 12px; font-weight: 800; line-height: 1.2;
+      white-space: nowrap; cursor: pointer; touch-action: manipulation;
+    }
+    .bwp-hint { font-size: 11px; font-weight: 600; color: var(--quiet); line-height: 1.35; min-width: 0; flex: 1 1 90px; }
+    @media (max-width: 600px) {
+      .book-word-popup { margin-top: 6px; padding: 7px 9px 8px; border-radius: 10px; }
+      .bwp-word { font-size: 14px; }
+      .bwp-meaning { font-size: 13.5px; }
+      .bwp-icon-btn { min-width: 32px; min-height: 32px; }
+      .bwp-note-btn, .bwp-retry-btn { min-height: 32px; font-size: 11.5px; padding: 0 10px; }
+    }
+    @media (max-width: 359px) {
+      .bwp-head { gap: 4px 5px; }
+      .bwp-pron, .bwp-ipa { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -2253,6 +2380,29 @@
           </div>
           <div class="read-caption-sentence" id="bookReadSentence"></div>
           <div class="read-caption-ko hidden" id="bookReadKo" lang="ko" data-ko-state="hidden"></div>
+          <!-- v1.24: 읽기 카드에서 탭한 영어 단어의 뜻 조회 카드 (문장·번역문 바로 아래) -->
+          <div class="book-word-popup hidden" id="bookWordPopup" role="region" aria-label="단어 뜻" aria-live="polite">
+            <div class="bwp-head">
+              <span class="bwp-word" id="bookWordPopupWord"></span>
+              <span class="bwp-lemma hidden" id="bookWordPopupLemma"></span>
+              <span class="bwp-pos hidden" id="bookWordPopupPos"></span>
+              <span class="bwp-pron hidden" id="bookWordPopupPron"></span>
+              <span class="bwp-ipa hidden" id="bookWordPopupIpa"></span>
+              <span class="bwp-actions">
+                <button type="button" class="bwp-icon-btn" id="bookWordPopupSpeak" aria-label="단어 발음 듣기" title="발음 듣기">▷</button>
+                <button type="button" class="bwp-icon-btn" id="bookWordPopupClose" aria-label="단어 뜻 닫기" title="닫기">×</button>
+              </span>
+            </div>
+            <div class="bwp-body">
+              <span class="bwp-meaning" id="bookWordPopupMeaning"></span>
+              <span class="bwp-source hidden" id="bookWordPopupSource"></span>
+            </div>
+            <div class="bwp-foot">
+              <button type="button" class="bwp-note-btn" id="bookWordPopupNoteBtn">+ 복습 노트</button>
+              <button type="button" class="bwp-retry-btn hidden" id="bookWordPopupRetry">↻ 다시 시도</button>
+              <span class="bwp-hint" id="bookWordPopupHint"></span>
+            </div>
+          </div>
           <div class="read-answer-notice hidden" id="bookReadAnswerNotice" role="status">
             <span id="bookReadAnswerNoticeText">정답지 PDF를 올리면 빈칸 정답을 채워 읽어요</span>
             <button type="button" class="read-answer-notice-btn" id="bookReadAnswerNoticeBtn">정답지 올리기</button>
@@ -2285,12 +2435,6 @@
         </div>
         </div>
         <div class="card book-toolbar">
-          <!-- v1.23: 정답지·해설지·단어장 PDF 버튼은 머리글 고정 부분에서 빼어 아래 스크롤 카드로 -->
-          <div class="book-head-actions">
-            <button type="button" class="ghost-btn hidden" id="bookWordPdfBtn">📝 단어장 PDF</button>
-            <button type="button" class="ghost-btn hidden" id="bookExplainBtn">📘 해설지 열기</button>
-            <button type="button" class="ghost-btn" id="bookAnswerBtn">📗 정답지 열기</button>
-          </div>
           <div class="test-chips-wrap" id="bookTestChipsWrap">
             <div class="test-chips-label"><span id="bookTestChipsLabel">단원 바로가기</span><span id="bookTestChipHint">길게 누르면 지금 쪽을 시작 쪽으로 저장</span></div>
             <div class="test-chips" id="bookTestChips" role="tablist" aria-label="단원·회차 바로가기"></div>
@@ -2314,6 +2458,14 @@
             <div class="pdf-loading" id="bookLoading">PDF를 불러오는 중…</div>
             <canvas id="bookCanvas"></canvas>
             <div class="pdf-error hidden" id="bookError"></div>
+          </div>
+        </div>
+        <!-- v1.24: 정답지·해설지·단어장 PDF 버튼은 교재 쪽 아래 #bookViewer 맨 아래로 -->
+        <div class="card book-head-actions-card">
+          <div class="book-head-actions">
+            <button type="button" class="ghost-btn hidden" id="bookWordPdfBtn">📝 단어장 PDF</button>
+            <button type="button" class="ghost-btn hidden" id="bookExplainBtn">📘 해설지 열기</button>
+            <button type="button" class="ghost-btn" id="bookAnswerBtn">📗 정답지 열기</button>
           </div>
         </div>
       </div>
@@ -2737,11 +2889,15 @@
     /* ===== 상수 ===== */
     const LS_STATE = "my_toeic_state_v1";
     const LS_WORDS = "my_toeic_words_v1";
+    // v1.24: 교재 보기 읽기 카드 단어 뜻 조회 — localStorage 캐시
+    const WORD_LOOKUP_CACHE_KEY = "my_toeic_word_lookup_cache_v1";
+    const WORD_LOOKUP_CACHE_VERSION = 1;
+    const WORD_LOOKUP_CACHE_MAX = 400;
     const DB_NAME = "my-toeic-app-db";
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.23";
+    const APP_VERSION = "1.24";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -9582,13 +9738,27 @@
       const w = meta.word ? String(meta.word).trim() : "";
       return "정답: (" + meta.choice + ")" + (w ? " " + w : "");
     }
+    // v1.24: 문장 속 모든 영어 단어를 탭 가능한 .read-word 로 감싼다 (문장부호·공백·정답 밑줄 유지)
+    const READ_WORD_TOKEN_RE = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
     function buildAnswerSentenceHtml(text, meta) {
       const badge = (meta && meta.choice) ? ('<span class="read-ans-badge" id="bookReadAnswerBadge">' + esc(answerBadgeLabel(meta)) + "</span> ") : "";
       const s = String(text == null ? "" : text);
-      if (!meta || !meta.choice || !Array.isArray(meta.range)) return badge + esc(s);
-      const a = Math.max(0, Math.min(s.length, Number(meta.range[0]) || 0));
-      const b = Math.max(a, Math.min(s.length, Number(meta.range[1]) || 0));
-      return badge + esc(s.slice(0, a)) + '<span class="read-ans-word">' + esc(s.slice(a, b)) + "</span>" + esc(s.slice(b));
+      const hasRange = !!(meta && meta.choice && Array.isArray(meta.range));
+      const a = hasRange ? Math.max(0, Math.min(s.length, Number(meta.range[0]) || 0)) : 0;
+      const b = hasRange ? Math.max(a, Math.min(s.length, Number(meta.range[1]) || 0)) : 0;
+      let out = "";
+      let last = 0, wi = 0, m;
+      const re = new RegExp(READ_WORD_TOKEN_RE.source, "g");
+      while ((m = re.exec(s)) !== null) {
+        out += esc(s.slice(last, m.index));
+        const raw = m[0];
+        const isAns = hasRange && m.index < b && (m.index + raw.length) > a;
+        out += '<span class="read-word' + (isAns ? " read-ans-word" : "") + '" role="button" tabindex="0" data-word="' + esc(raw) + '" data-wi="' + wi + '">' + esc(raw) + "</span>";
+        wi++;
+        last = m.index + raw.length;
+      }
+      out += esc(s.slice(last));
+      return badge + out;
     }
     function getBookReadMeta(idx) {
       const arr = bookRead.ansMeta;
@@ -9744,6 +9914,7 @@
       refreshStickyLayout();
     }
     function hideReadCard() {
+      closeBookWordPopup(); // v1.24: 단어 뜻 팝업도 함께 닫는다
       const card = $("bookReadCard");
       if (card) { card.classList.add("hidden"); card.classList.remove("is-stuck", "list-open", "expl-open"); }
       const wrap = $("bookReadListWrap");
@@ -9896,19 +10067,19 @@
       const meta = getBookReadMeta(i);
       // v1.18: 정답지가 없어 문항 번호(Q)만 붙은 메타({ qNum, choice: "" })는 초록 정답 카드로 그리지 않는다
       const answered = !!(meta && meta.choice);
+      // v1.24: 다른 문장으로 넘어가면 열려 있던 단어 뜻 팝업을 닫는다
+      if (bookWordState.sentenceIdx !== -1 && bookWordState.sentenceIdx !== i) closeBookWordPopup();
       const counter = $("bookReadCounter");
       if (counter) counter.textContent = (i + 1) + " / " + sents.length;
       const cardEl = $("bookReadCard");
       if (cardEl) cardEl.classList.toggle("has-answer", answered);
       const sentEl = $("bookReadSentence");
       if (sentEl) {
-        if (answered) {
-          sentEl.innerHTML = buildAnswerSentenceHtml(sents[i] || "", meta);
-          sentEl.classList.add("has-answer");
-        } else {
-          sentEl.textContent = sents[i] || "";
-          sentEl.classList.remove("has-answer");
-        }
+        sentEl.innerHTML = buildAnswerSentenceHtml(sents[i] || "", meta);
+        sentEl.classList.toggle("has-answer", answered);
+        applyActiveReadWordHighlight();
+        const popup = $("bookWordPopup");
+        if (popup && !popup.classList.contains("hidden") && bookWordState.sentenceIdx === i) popup.classList.toggle("has-answer", answered);
       }
       const off = Number(state.settings.pdfOffset) || 0;
       const bookPageNo = (bookRead.page || bookState.page || 0) + off;
@@ -10784,11 +10955,15 @@
       bookRead.ocrLabel = "";
       ocrStageState = null;
       if (wasOcr) cancelTesseractWork(); // 글자 인식 중 정지 → 워커 종료
-      if (active) {
+      if (active || bookWordState.speaking) {
         if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
         try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
         try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
       }
+      // v1.24: 단어 발음 재생·이어 읽기 예약도 함께 취소
+      bookWordState.speakSeq++;
+      bookWordState.speaking = false;
+      bookWordState.resumePending = null;
       hideReadCard();
       updateReadButton();
       if (o.clear) {
@@ -10874,6 +11049,582 @@
       const hint = $("bookReadNoteHint");
       if (hint) hint.textContent = "복습 노트에 저장됨 · 복습 노트 탭에서 확인";
       toast("복습 노트에 저장했어요!");
+    }
+
+    /* ===== v1.24: 교재 보기 읽기 카드 — 영어 단어 탭 → 뜻 조회 팝업(#bookWordPopup) =====
+       조회 순서: ① 내 단어장/기본 단어(0ms) → ② 해설지 문항 해설의 용어 풀이 → ③ localStorage 캐시(my_toeic_word_lookup_cache_v1)
+       → ④ 온라인 무료 조회(Google 번역 → MyMemory 폴백 + dictionaryapi.dev IPA·품사). 굴절형은 원형 후보로 되돌려 찾는다. */
+    const WORD_LOOKUP_LOADING_TEXT = "뜻을 찾는 중…";
+    const WORD_LOOKUP_FAIL_TEXT = "뜻을 찾지 못했어요";
+    const WORD_LOOKUP_OFFLINE_TEXT = "오프라인이에요 · 인터넷에 연결되면 뜻을 찾을 수 있어요";
+    const WORD_LOOKUP_DICT_TIMEOUT_MS = 3000;
+    let wordLookupCache = null;
+    let wordLookupSeq = 0;
+    let bookWordVocabMap = null;
+    let bookWordVocabRef = null;
+    const bookWordState = {
+      word: "", wi: -1, sentenceIdx: -1, entry: null,
+      loading: false, error: "", saved: false,
+      speaking: false, speakSeq: 0, resumePending: null
+    };
+
+    /* ----- 굴절형 → 원형 후보 (대문자·소유격·-s/-es/-ed/-ing/-ly/-er/-est·미국/영국 철자) ----- */
+    function bookWordLemmaCandidates(word) {
+      const raw = String(word == null ? "" : word).toLowerCase().replace(/[\u2019]/g, "'").trim();
+      const out = [];
+      const seen = {};
+      const add = function (v) {
+        v = String(v == null ? "" : v).toLowerCase().replace(/[\u2019]/g, "'").replace(/^[^a-z]+|[^a-z]+$/g, "").trim();
+        if (!v || v.length < 2 || v.length > 40) return false;
+        if (seen[v]) return false;
+        seen[v] = true; out.push(v); return true;
+      };
+      add(raw);
+      if (/'s$/.test(raw)) add(raw.slice(0, -2));
+      if (/'$/.test(raw)) add(raw.replace(/'+$/g, ""));
+      // 1~2단계 굴절 복원 (meetings → meeting → meet · attending → attend)
+      let frontier = out.slice();
+      for (let round = 0; round < 2; round++) {
+        const next = [];
+        for (let i = 0; i < frontier.length; i++) {
+          const forms = wordBaseForms(frontier[i]);
+          for (let k = 0; k < forms.length; k++) { if (add(forms[k])) next.push(forms[k]); }
+        }
+        if (!next.length) break;
+        frontier = next;
+      }
+      // -er / -est (larger → large · bigger → big · fastest → fast)
+      const pre = out.slice();
+      for (let i = 0; i < pre.length; i++) {
+        const w = pre[i];
+        if (!/^[a-z]+$/.test(w)) continue;
+        if (w.length > 4 && /ier$/.test(w)) add(w.slice(0, -3) + "y");
+        if (w.length > 5 && /iest$/.test(w)) add(w.slice(0, -4) + "y");
+        if (w.length > 4 && /er$/.test(w)) {
+          const st = w.slice(0, -2); add(st); add(st + "e");
+          if (/([bcdfghjklmnpqrstvwxz])\1$/.test(st)) add(st.slice(0, -1));
+        }
+        if (w.length > 5 && /est$/.test(w)) {
+          const st = w.slice(0, -3); add(st); add(st + "e");
+          if (/([bcdfghjklmnpqrstvwxz])\1$/.test(st)) add(st.slice(0, -1));
+        }
+      }
+      // 미국/영국 철자 치환
+      out.slice().forEach(function (v) { const sw = WORD_SPELLING_SWAP[v]; if (sw) add(sw); });
+      return out.slice(0, 16);
+    }
+
+    /* ----- ① 내 단어장 / 기본 단어 (즉시, 0ms) ----- */
+    function getBookWordVocabMap() {
+      const arr = getActiveWords();
+      if (bookWordVocabMap && bookWordVocabRef === arr) return bookWordVocabMap;
+      const map = new Map();
+      for (let i = 0; i < arr.length; i++) {
+        const w = arr[i];
+        if (!w) continue;
+        const k = wordKey(w.word);
+        if (k && !map.has(k)) map.set(k, w);
+      }
+      bookWordVocabMap = map;
+      bookWordVocabRef = arr;
+      return map;
+    }
+    function lookupWordInVocab(rawWord, candidates) {
+      const map = getBookWordVocabMap();
+      const rawLower = String(rawWord || "").toLowerCase();
+      for (let i = 0; i < (candidates || []).length; i++) {
+        const rec = map.get(candidates[i]);
+        if (!rec || !rec.meaning) continue;
+        const recWord = String(rec.word || "").trim();
+        const lemma = (recWord.toLowerCase() !== rawLower) ? recWord : "";
+        return {
+          word: rawWord, lemma: lemma, meaning: String(rec.meaning), pos: rec.pos || "", pron: rec.pron || "", ipa: "",
+          source: "vocab", sourceLabel: customWords ? "내 단어장" : "기본 단어", ts: Date.now()
+        };
+      }
+      return null;
+    }
+
+    /* ----- ② 해설지 문항 해설의 용어 풀이 (예: "update - 업데이트하다" · "update (업데이트하다)") ----- */
+    function cleanExplainGloss(raw) {
+      return String(raw == null ? "" : raw).replace(/["'\u2018\u2019]/g, "").replace(/\s+/g, " ").trim().replace(/[,./·~]+$/g, "").slice(0, 40);
+    }
+    function extractExplainWordGloss(snippet, word) {
+      const s = String(snippet || "");
+      const w = String(word || "").replace(/[^a-z'-]/gi, "");
+      if (!s || !w) return "";
+      const ew = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      let m = s.match(new RegExp("(?:^|[^A-Za-z])" + ew + "\\s*[\\[(\\(]?\\s*[:：=→·\\-–—‐‑]\\s*[\"'\u2018\u2019]?\\s*([\\uAC00-\\uD7A3][\\uAC00-\\uD7A3\\s,./·~]{0,36})", "i"));
+      if (m) return cleanExplainGloss(m[1]);
+      m = s.match(new RegExp("(?:^|[^A-Za-z])" + ew + "\\s*[\\(\\[]\\s*([\\uAC00-\\uD7A3][^)\\]]{0,36})[\\)\\]]", "i"));
+      if (m) return cleanExplainGloss(m[1]);
+      m = s.match(new RegExp("([\\uAC00-\\uD7A3][\\uAC00-\\uD7A3\\s,./·~]{0,30})\\s*[:：=→·\\-–—‐‑]\\s*" + ew + "(?=$|[^A-Za-z])", "i"));
+      if (m) return cleanExplainGloss(m[1]);
+      return "";
+    }
+    function lookupWordInExplainGlossary(rawWord, candidates) {
+      try {
+        if (!explainIndexState) return null;
+        const meta = getBookReadMeta(bookRead.idx);
+        if (!meta || meta.qNum == null) return null;
+        const found = findExplainEntry(getReadSectionHint(), meta.qNum);
+        const snippet = found && found.entry ? String(found.entry.snippet || "") : "";
+        if (!snippet) return null;
+        const rawLower = String(rawWord || "").toLowerCase();
+        for (let i = 0; i < (candidates || []).length; i++) {
+          const meaning = extractExplainWordGloss(snippet, candidates[i]);
+          if (meaning) {
+            return {
+              word: rawWord, lemma: candidates[i] !== rawLower ? candidates[i] : "", meaning: meaning, pos: "", pron: "", ipa: "",
+              source: "explain", sourceLabel: "해설지", ts: Date.now()
+            };
+          }
+        }
+      } catch (e) { /* 무시 */ }
+      return null;
+    }
+
+    /* ----- ③ localStorage 캐시 (my_toeic_word_lookup_cache_v1, 최근 400개) ----- */
+    function wordLookupCacheLoad() {
+      if (wordLookupCache) return wordLookupCache;
+      wordLookupCache = {};
+      try {
+        const raw = JSON.parse(localStorage.getItem(WORD_LOOKUP_CACHE_KEY) || "null");
+        if (raw && raw.v === WORD_LOOKUP_CACHE_VERSION && raw.entries && typeof raw.entries === "object") wordLookupCache = raw.entries;
+      } catch (e) { wordLookupCache = {}; }
+      return wordLookupCache;
+    }
+    function wordLookupCacheGet(candidates) {
+      const c = wordLookupCacheLoad();
+      for (let i = 0; i < (candidates || []).length; i++) {
+        const e = c[candidates[i]];
+        if (e && e.meaning) return e;
+      }
+      return null;
+    }
+    function wordLookupCachePut(entry, aliasKeys) {
+      if (!entry || !entry.meaning) return;
+      const c = wordLookupCacheLoad();
+      const keys = [String(entry.word || "").toLowerCase()].concat((aliasKeys || []).slice(0, 4));
+      const done = {};
+      let added = false;
+      for (let i = 0; i < keys.length; i++) {
+        const k = String(keys[i] == null ? "" : keys[i]).toLowerCase().trim();
+        if (!k || done[k]) continue;
+        done[k] = true; c[k] = entry; added = true;
+      }
+      if (!added) return;
+      const all = Object.keys(c);
+      if (all.length > WORD_LOOKUP_CACHE_MAX) {
+        all.sort(function (a, b) { return (Number(c[a] && c[a].ts) || 0) - (Number(c[b] && c[b].ts) || 0); });
+        for (let i = 0; i < all.length - WORD_LOOKUP_CACHE_MAX; i++) delete c[all[i]];
+      }
+      try { localStorage.setItem(WORD_LOOKUP_CACHE_KEY, JSON.stringify({ v: WORD_LOOKUP_CACHE_VERSION, entries: c })); } catch (e) { /* 무시 */ }
+    }
+    function clearWordLookupCache() {
+      wordLookupCache = {};
+      try { localStorage.removeItem(WORD_LOOKUP_CACHE_KEY); } catch (e) { /* 무시 */ }
+    }
+
+    /* ----- ④ 온라인 폴백: 뜻은 Google 번역(4초) → MyMemory, IPA·품사는 dictionaryapi.dev ----- */
+    function fetchWordMeaningKo(word) {
+      const q = String(word == null ? "" : word).trim();
+      if (!q) return Promise.resolve("");
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve("");
+      return fetchGoogleBookReadKo(q)
+        .catch(function () { return fetchMyMemoryBookReadKo(q); })
+        .catch(function () { return ""; });
+    }
+    function parseDictionaryApiEntries(data, rawWord, triedWord) {
+      const rawLower = String(rawWord || "").toLowerCase();
+      let ipa = "", posEn = "", lemma = "";
+      for (let i = 0; i < data.length; i++) {
+        const e = data[i];
+        if (!e) continue;
+        if (!lemma && e.word) {
+          const ew = String(e.word).trim();
+          if (ew.toLowerCase() !== rawLower && ew.toLowerCase() === String(triedWord || "").toLowerCase()) lemma = ew;
+        }
+        if (!ipa) {
+          if (typeof e.phonetic === "string" && e.phonetic.trim()) ipa = e.phonetic.trim();
+          else if (Array.isArray(e.phonetics)) {
+            for (let j = 0; j < e.phonetics.length; j++) {
+              const p = e.phonetics[j];
+              if (p && typeof p.text === "string" && p.text.trim()) { ipa = p.text.trim(); break; }
+            }
+          }
+        }
+        if (!posEn && Array.isArray(e.meanings)) {
+          for (let j = 0; j < e.meanings.length; j++) {
+            const m = e.meanings[j];
+            if (m && m.partOfSpeech) { posEn = String(m.partOfSpeech); break; }
+          }
+        }
+        if (ipa && posEn && lemma) break;
+      }
+      if (!lemma && data[0] && data[0].word) {
+        const ew = String(data[0].word).trim();
+        if (ew.toLowerCase() !== rawLower) lemma = ew;
+      }
+      const pos = posEn ? (partOfSpeechToKo(posEn) || posEn) : "";
+      const pron = ipa ? ipaToHangul(ipa) : "";
+      return { ipa: ipa, pron: pron, pos: pos, lemma: lemma, dictWord: (data[0] && data[0].word) || triedWord };
+    }
+    async function fetchWordDictionaryInfo(rawWord, candidates) {
+      const empty = { ipa: "", pron: "", pos: "", lemma: "", dictWord: "" };
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return empty;
+      const tries = [];
+      const seen = {};
+      const push = function (w) {
+        const k = String(w == null ? "" : w).toLowerCase().trim();
+        if (!k || seen[k]) return;
+        seen[k] = true; tries.push(k);
+      };
+      push(rawWord);
+      for (let i = 0; i < (candidates || []).length && tries.length < 5; i++) push(candidates[i]);
+      for (let i = 0; i < tries.length; i++) {
+        try {
+          const data = await fetchJsonWithTimeout(EXAMPLE_API + encodeURIComponent(tries[i]), WORD_LOOKUP_DICT_TIMEOUT_MS);
+          if (Array.isArray(data) && data.length) {
+            const info = parseDictionaryApiEntries(data, rawWord, tries[i]);
+            if (info && (info.ipa || info.pos || info.lemma)) return info;
+          }
+        } catch (e) {
+          // 404/400 같은 '없는 단어'일 때만 다음 원형 후보로 넘어가고, 타임아웃·네트워크 오류면 중단
+          if (e && (e.status === 404 || e.status === 400)) continue;
+          break;
+        }
+      }
+      return empty;
+    }
+
+    /* ----- 팝업 표시 도우미 ----- */
+    function setBookWordField(id, text, show) {
+      const el = $(id);
+      if (!el) return;
+      el.textContent = text || "";
+      el.classList.toggle("hidden", !show || !text);
+    }
+    function getBookWordPronDisplay(entry) {
+      let pronText = "", ipaText = "";
+      const rawPron = String((entry && entry.pron) || "").trim();
+      const rawIpa = String((entry && entry.ipa) || "").trim();
+      if (rawPron) {
+        if (/[\uAC00-\uD7A3]/.test(rawPron)) pronText = formatBookWordPron(rawPron);
+        else {
+          const h = ipaToHangul(rawPron);
+          pronText = h ? "[" + h + "]" : "";
+          if (!rawIpa) ipaText = formatBookWordIpa(rawPron);
+        }
+      }
+      if (!pronText && rawIpa) {
+        const h = ipaToHangul(rawIpa);
+        if (h) pronText = "[" + h + "]";
+      }
+      if (rawIpa) ipaText = formatBookWordIpa(rawIpa);
+      return { pronText: pronText, ipaText: ipaText };
+    }
+    function formatBookWordPron(raw) {
+      const p = String(raw == null ? "" : raw).trim();
+      if (!p) return "";
+      if (/[\uAC00-\uD7A3]/.test(p)) {
+        const t = p.replace(/^[\[\(\/]+|[\]\)\/]+$/g, "").trim();
+        return t ? "[" + t + "]" : "";
+      }
+      const h = ipaToHangul(p);
+      return h ? "[" + h + "]" : "";
+    }
+    function formatBookWordIpa(raw) {
+      const p = String(raw == null ? "" : raw).trim();
+      if (!p) return "";
+      return /^[\/\[]/.test(p) ? p : ("/" + p + "/");
+    }
+    function bookWordPopupApplyCardTone() {
+      const popup = $("bookWordPopup"), card = $("bookReadCard");
+      if (popup && card) popup.classList.toggle("has-answer", card.classList.contains("has-answer"));
+    }
+    function renderBookWordLoading() {
+      const popup = $("bookWordPopup");
+      if (!popup) return;
+      popup.classList.remove("hidden");
+      bookWordPopupApplyCardTone();
+      setBookWordField("bookWordPopupWord", bookWordState.word, true);
+      setBookWordField("bookWordPopupLemma", "", false);
+      setBookWordField("bookWordPopupPos", "", false);
+      setBookWordField("bookWordPopupPron", "", false);
+      setBookWordField("bookWordPopupIpa", "", false);
+      const mean = $("bookWordPopupMeaning");
+      if (mean) { mean.textContent = WORD_LOOKUP_LOADING_TEXT; mean.className = "bwp-meaning loading"; }
+      setBookWordField("bookWordPopupSource", "", false);
+      const nb = $("bookWordPopupNoteBtn"); if (nb) nb.classList.add("hidden");
+      const rb = $("bookWordPopupRetry"); if (rb) rb.classList.add("hidden");
+      const hint = $("bookWordPopupHint"); if (hint) hint.textContent = "온라인에서 뜻을 찾고 있어요";
+    }
+    function renderBookWordError(msg) {
+      const popup = $("bookWordPopup");
+      if (!popup) return;
+      popup.classList.remove("hidden");
+      bookWordPopupApplyCardTone();
+      setBookWordField("bookWordPopupWord", bookWordState.word, true);
+      setBookWordField("bookWordPopupLemma", "", false);
+      setBookWordField("bookWordPopupPos", "", false);
+      setBookWordField("bookWordPopupPron", "", false);
+      setBookWordField("bookWordPopupIpa", "", false);
+      const mean = $("bookWordPopupMeaning");
+      if (mean) { mean.textContent = msg || WORD_LOOKUP_FAIL_TEXT; mean.className = "bwp-meaning error"; }
+      setBookWordField("bookWordPopupSource", "", false);
+      const nb = $("bookWordPopupNoteBtn"); if (nb) nb.classList.add("hidden");
+      const rb = $("bookWordPopupRetry"); if (rb) rb.classList.remove("hidden");
+      const hint = $("bookWordPopupHint"); if (hint) hint.textContent = "다시 시도하거나 다른 단어를 눌러 보세요";
+    }
+    function renderBookWordEntry(entry) {
+      const popup = $("bookWordPopup");
+      if (!popup) return;
+      popup.classList.remove("hidden");
+      bookWordPopupApplyCardTone();
+      const raw = bookWordState.word || entry.word || "";
+      const rawLower = raw.toLowerCase();
+      setBookWordField("bookWordPopupWord", raw, !!raw);
+      const lemma = entry.lemma && String(entry.lemma).toLowerCase() !== rawLower ? String(entry.lemma) : "";
+      setBookWordField("bookWordPopupLemma", lemma ? ("→ " + lemma) : "", !!lemma);
+      setBookWordField("bookWordPopupPos", entry.pos || "", !!entry.pos);
+      const pd = getBookWordPronDisplay(entry);
+      setBookWordField("bookWordPopupPron", pd.pronText, !!pd.pronText);
+      setBookWordField("bookWordPopupIpa", pd.ipaText, !!pd.ipaText);
+      const mean = $("bookWordPopupMeaning");
+      if (mean) { mean.textContent = entry.meaning || ""; mean.className = "bwp-meaning"; }
+      setBookWordField("bookWordPopupSource", entry.sourceLabel || "", !!entry.sourceLabel);
+      const nb = $("bookWordPopupNoteBtn"); if (nb) nb.classList.remove("hidden");
+      const rb = $("bookWordPopupRetry"); if (rb) rb.classList.add("hidden");
+      updateBookWordNoteBtn();
+    }
+
+    /* ----- 복습 노트 저장 (중복 방지 · 저장됨 ✓) ----- */
+    function bookWordNoteIsDuplicate(word) {
+      const key = String(word || "").trim().toLowerCase();
+      if (!key) return false;
+      const memos = (state.review && Array.isArray(state.review.memo)) ? state.review.memo : [];
+      for (let i = 0; i < memos.length; i++) {
+        const m = memos[i];
+        if (!m || m.source !== "bookWord") continue;
+        if (String(m.word || "").trim().toLowerCase() === key) return true;
+      }
+      return false;
+    }
+    function updateBookWordNoteBtn() {
+      const nb = $("bookWordPopupNoteBtn");
+      const dup = bookWordNoteIsDuplicate(bookWordState.word);
+      bookWordState.saved = dup;
+      if (nb) {
+        nb.textContent = dup ? "저장됨 ✓" : "+ 복습 노트";
+        nb.classList.toggle("saved", dup);
+      }
+      const hint = $("bookWordPopupHint");
+      if (hint && bookWordState.entry && !bookWordState.error) hint.textContent = dup ? "복습 노트에 저장됨" : "뜻을 복습 노트에 저장할 수 있어요";
+    }
+    function onBookWordNoteBtnClick() {
+      const entry = bookWordState.entry;
+      const word = bookWordState.word;
+      if (!entry || !entry.meaning || !word) return;
+      if (bookWordNoteIsDuplicate(word)) { toast("이미 복습 노트에 있어요!"); updateBookWordNoteBtn(); return; }
+      const rawLower = word.toLowerCase();
+      const lemma = entry.lemma && String(entry.lemma).toLowerCase() !== rawLower ? String(entry.lemma) : "";
+      const pd = getBookWordPronDisplay(entry);
+      const idx = bookWordState.sentenceIdx >= 0 ? bookWordState.sentenceIdx : bookRead.idx;
+      const sentence = (bookRead.sentences && bookRead.sentences[idx]) || "";
+      const off = Number(state.settings.pdfOffset) || 0;
+      const page = (bookRead.page || bookState.page || 0) + off;
+      const head = word + (lemma ? " → " + lemma : "");
+      const lines = [head + " : " + entry.meaning];
+      const pronLine = [pd.pronText, pd.ipaText].filter(Boolean).join(" ");
+      if (pronLine) lines.push(pronLine);
+      if (sentence) lines.push(sentence);
+      const memo = {
+        id: uid(), text: lines.join("\n").slice(0, 1000), createdAt: Date.now(), source: "bookWord",
+        word: word.slice(0, 80), lemma: lemma.slice(0, 80), meaning: String(entry.meaning).slice(0, 200),
+        pron: pronLine.slice(0, 80), sentence: sentence.slice(0, 400), page: page || 0
+      };
+      if (!state.review || !Array.isArray(state.review.memo)) state.review.memo = [];
+      state.review.memo.push(memo);
+      saveState();
+      try { renderMemoList(); } catch (e) { /* 무시 */ }
+      updateBookWordNoteBtn();
+      toast("복습 노트에 저장했어요!");
+    }
+
+    /* ----- 탭한 단어 표시 · 조회 시작 ----- */
+    function applyActiveReadWordHighlight() {
+      const sentEl = $("bookReadSentence");
+      if (!sentEl) return;
+      const prev = sentEl.querySelectorAll(".read-word.active");
+      for (let k = 0; k < prev.length; k++) prev[k].classList.remove("active");
+      if (bookWordState.sentenceIdx === bookRead.idx && bookWordState.wi != null && bookWordState.wi >= 0) {
+        const el = sentEl.querySelector('.read-word[data-wi="' + bookWordState.wi + '"]');
+        if (el) el.classList.add("active");
+      }
+    }
+    function scrollBookWordPopupIntoCard() {
+      const card = $("bookReadCard"), popup = $("bookWordPopup");
+      if (!card || !popup || popup.classList.contains("hidden")) return;
+      requestAnimationFrame(function () {
+        try {
+          const cr = card.getBoundingClientRect(), pr = popup.getBoundingClientRect();
+          if (pr.bottom > cr.bottom - 6) card.scrollTop += (pr.bottom - cr.bottom + 10);
+          else if (pr.top < cr.top + 4) card.scrollTop -= (cr.top + 4 - pr.top);
+        } catch (e) { /* 무시 */ }
+      });
+    }
+    function closeBookWordPopup() {
+      wordLookupSeq++;
+      bookWordState.word = "";
+      bookWordState.wi = -1;
+      bookWordState.sentenceIdx = -1;
+      bookWordState.entry = null;
+      bookWordState.loading = false;
+      bookWordState.error = "";
+      bookWordState.saved = false;
+      const popup = $("bookWordPopup");
+      if (popup) { popup.classList.add("hidden"); popup.classList.remove("has-answer"); }
+      const sentEl = $("bookReadSentence");
+      if (sentEl) {
+        const act = sentEl.querySelectorAll(".read-word.active");
+        for (let k = 0; k < act.length; k++) act[k].classList.remove("active");
+      }
+    }
+    function applyBookWordEntry(entry, seq) {
+      if (seq !== wordLookupSeq) return;
+      bookWordState.loading = false;
+      bookWordState.error = "";
+      bookWordState.entry = entry;
+      renderBookWordEntry(entry);
+      scrollBookWordPopupIntoCard();
+    }
+    function startBookWordOnlineLookup(rawWord, candidates, seq) {
+      bookWordState.loading = true;
+      bookWordState.error = "";
+      bookWordState.entry = null;
+      renderBookWordLoading();
+      scrollBookWordPopupIntoCard();
+      const rawLower = rawWord.toLowerCase();
+      const koP = fetchWordMeaningKo(rawWord);
+      const dictP = fetchWordDictionaryInfo(rawWord, candidates).catch(function () { return { ipa: "", pron: "", pos: "", lemma: "", dictWord: "" }; });
+      Promise.all([koP, dictP]).then(function (res) {
+        if (seq !== wordLookupSeq) return;
+        const ko = String(res[0] || "").trim();
+        const dict = res[1] || {};
+        bookWordState.loading = false;
+        const offline = (typeof navigator !== "undefined" && navigator.onLine === false);
+        if (!ko || !/[\uAC00-\uD7A3]/.test(ko) || ko.toLowerCase() === rawLower) {
+          bookWordState.error = offline ? WORD_LOOKUP_OFFLINE_TEXT : WORD_LOOKUP_FAIL_TEXT;
+          renderBookWordError(bookWordState.error);
+          scrollBookWordPopupIntoCard();
+          return;
+        }
+        const entry = {
+          word: rawWord, lemma: dict.lemma || "", meaning: ko, pos: dict.pos || "", pron: dict.pron || "", ipa: dict.ipa || "",
+          source: "online", sourceLabel: "온라인 사전", ts: Date.now()
+        };
+        wordLookupCachePut(entry, candidates);
+        applyBookWordEntry(entry, seq);
+      }).catch(function () {
+        if (seq !== wordLookupSeq) return;
+        bookWordState.loading = false;
+        const offline = (typeof navigator !== "undefined" && navigator.onLine === false);
+        bookWordState.error = offline ? WORD_LOOKUP_OFFLINE_TEXT : WORD_LOOKUP_FAIL_TEXT;
+        renderBookWordError(bookWordState.error);
+      });
+    }
+    function onBookReadWordTap(span) {
+      if (!span) return;
+      const rawWord = String(span.dataset && span.dataset.word ? span.dataset.word : span.textContent || "").trim();
+      if (!rawWord) return;
+      const wi = parseInt(span.dataset ? span.dataset.wi : "", 10);
+      const idx = bookRead.idx;
+      const card = $("bookReadCard");
+      if (card) card.classList.remove("hidden");
+      bookWordState.word = rawWord;
+      bookWordState.wi = isFinite(wi) ? wi : -1;
+      bookWordState.sentenceIdx = idx;
+      bookWordState.entry = null;
+      bookWordState.loading = false;
+      bookWordState.error = "";
+      bookWordState.saved = false;
+      applyActiveReadWordHighlight();
+      const seq = ++wordLookupSeq;
+      const candidates = bookWordLemmaCandidates(rawWord);
+      // ① 내 단어장 / 기본 단어 (즉시)
+      let hit = lookupWordInVocab(rawWord, candidates);
+      if (hit) { applyBookWordEntry(hit, seq); scrollBookWordPopupIntoCard(); return; }
+      // ② 해설지 문항 해설의 용어 풀이
+      hit = lookupWordInExplainGlossary(rawWord, candidates);
+      if (hit) { applyBookWordEntry(hit, seq); scrollBookWordPopupIntoCard(); return; }
+      // ③ localStorage 캐시
+      const cached = wordLookupCacheGet(candidates);
+      if (cached) {
+        const entry = Object.assign({}, cached, { word: rawWord, source: "cache", sourceLabel: "저장된 뜻" });
+        if (entry.lemma && String(entry.lemma).toLowerCase() === rawWord.toLowerCase()) entry.lemma = "";
+        applyBookWordEntry(entry, seq);
+        scrollBookWordPopupIntoCard();
+        return;
+      }
+      // ④ 온라인 폴백 (로딩 표시 후 비동기)
+      bookWordState.entry = null;
+      startBookWordOnlineLookup(rawWord, candidates, seq);
+    }
+    function retryBookWordLookup() {
+      const word = bookWordState.word;
+      if (!word) return;
+      const seq = ++wordLookupSeq;
+      bookWordState.entry = null;
+      bookWordState.error = "";
+      startBookWordOnlineLookup(word, bookWordLemmaCandidates(word), seq);
+    }
+
+    /* ----- ▷ 발음 듣기 — 읽던 중이면 지금 문장을 잠시 멈췄다가 단어 발음 뒤 이어서 읽는다 ----- */
+    function resumeBookReadAfterWord() {
+      const pend = bookWordState.resumePending;
+      bookWordState.resumePending = null;
+      if (!pend) return;
+      if (currentTab !== "book" || bookRead.page !== pend.page || !bookRead.sentences.length) return;
+      if (bookRead.loading) return;
+      bookRead.playing = true;
+      const seq = ++bookReadSeq;
+      bookRead.idx = Math.max(0, Math.min(pend.idx, bookRead.sentences.length - 1));
+      showReadCard();
+      updateReadButton();
+      runBookRead(seq);
+    }
+    function speakBookWord(word) {
+      const raw = String(word == null ? "" : word).trim();
+      if (!raw) return;
+      const token = ++bookWordState.speakSeq;
+      const wasPlaying = !!(bookRead.playing && !bookRead.loading);
+      const resumeIdx = bookRead.idx;
+      const pageNow = bookRead.page;
+      if (wasPlaying) {
+        // 지금 문장의 재생 루프만 잠시 멈춘다 (읽기 카드·팝업·playing 상태는 유지)
+        bookReadSeq++;
+        if (currentSpeakCancel) { const c = currentSpeakCancel; currentSpeakCancel = null; c(); }
+        try { speakerAudio.pause(); speakerAudio.onended = null; speakerAudio.onerror = null; } catch (e) { /* 무시 */ }
+        try { if (typeof window.speechSynthesis !== "undefined") window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+        bookWordState.resumePending = { idx: resumeIdx, page: pageNow };
+      }
+      bookWordState.speaking = true;
+      unlockAudio();
+      (async function () {
+        let ok = false;
+        if (typeof navigator === "undefined" || navigator.onLine !== false) {
+          ok = await playAudioSource(gttsUrl(raw, "en"), 0, 6000);
+        }
+        if (!ok && token === bookWordState.speakSeq) await speakWithSynthesis(raw, "en", 0);
+        if (token !== bookWordState.speakSeq) return;
+        bookWordState.speaking = false;
+        resumeBookReadAfterWord();
+      })();
+    }
+    function onBookWordSpeakClick() {
+      if (!bookWordState.word) return;
+      speakBookWord(bookWordState.word);
     }
 
     /* ===== 단어장 파싱 / 업로드 ===== */
@@ -11766,6 +12517,7 @@
       try { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_WORDS); localStorage.removeItem(BOOK_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
       try { localStorage.removeItem(ANSWER_KEY_CACHE_KEY); localStorage.removeItem(ANSWER_INDEX_CACHE_KEY); localStorage.removeItem(ANSWER_OCR_CACHE_KEY); } catch (e) { /* 무시 */ }
       try { localStorage.removeItem(EXPLAIN_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
+      try { clearWordLookupCache(); } catch (e) { /* 무시 */ }
       answerOcrMem = null;
       explainIndexState = null; explainIndexLoading = null;
       explainIndexStatus = { key: "", state: "none", total: 0, textChars: 0, scanned: false, page: 0, totalPages: 0 };
@@ -12128,6 +12880,26 @@
       $("bookReadCardStopBtn").addEventListener("click", function () { onBookReadCardStopClick(); });
       // v1.11: 자막 카드 "+ 복습 노트" — 지금 읽는 문장을 복습 노트(학습 메모)에 저장
       $("bookReadNoteBtn").addEventListener("click", function () { onBookReadNoteBtnClick(); });
+      // v1.24: 읽기 카드 문장의 영어 단어 탭(클릭·Enter·Space) → 뜻 조회 팝업 · 발음·복습 노트·닫기
+      const bookReadSentEl = $("bookReadSentence");
+      if (bookReadSentEl) {
+        bookReadSentEl.addEventListener("click", function (e) {
+          const w = (e.target && e.target.closest) ? e.target.closest(".read-word") : null;
+          if (!w) return;
+          onBookReadWordTap(w);
+        });
+        bookReadSentEl.addEventListener("keydown", function (e) {
+          if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
+          const w = (e.target && e.target.closest) ? e.target.closest(".read-word") : null;
+          if (!w) return;
+          e.preventDefault();
+          onBookReadWordTap(w);
+        });
+      }
+      if ($("bookWordPopupClose")) $("bookWordPopupClose").addEventListener("click", function () { closeBookWordPopup(); });
+      if ($("bookWordPopupSpeak")) $("bookWordPopupSpeak").addEventListener("click", function () { onBookWordSpeakClick(); });
+      if ($("bookWordPopupNoteBtn")) $("bookWordPopupNoteBtn").addEventListener("click", function () { onBookWordNoteBtnClick(); });
+      if ($("bookWordPopupRetry")) $("bookWordPopupRetry").addEventListener("click", function () { retryBookWordLookup(); });
       $("bookReadSentenceList").addEventListener("click", function (e) {
         const btn = e.target.closest(".read-sentence-item");
         if (!btn) return;
@@ -12892,6 +13664,71 @@
         return out;
       },
       appVersion: function () { return APP_VERSION; },
+      // v1.24: 교재 보기 읽기 카드 — 단어 탭 뜻 조회 진단 창구
+      bookWordCandidates: function (w) { return bookWordLemmaCandidates(w); },
+      bookWordSyncLookup: function (w) {
+        const c = bookWordLemmaCandidates(w);
+        return { candidates: c, vocab: lookupWordInVocab(w, c), explain: lookupWordInExplainGlossary(w, c), cache: wordLookupCacheGet(c) };
+      },
+      clearWordLookupCache: function () { clearWordLookupCache(); return true; },
+      readWordLookup: function () {
+        const round = function (v) { return Math.round(v * 10) / 10; };
+        const popup = $("bookWordPopup"), card = $("bookReadCard"), sent = $("bookReadSentence");
+        const pr = popup && !popup.classList.contains("hidden") ? popup.getBoundingClientRect() : null;
+        const cr = card ? card.getBoundingClientRect() : null;
+        const koEl = $("bookReadKo");
+        const activeEl = sent ? sent.querySelector(".read-word.active") : null;
+        return {
+          open: !!(popup && !popup.classList.contains("hidden")),
+          word: bookWordState.word || "", wi: bookWordState.wi, sentenceIdx: bookWordState.sentenceIdx,
+          activeCount: sent ? sent.querySelectorAll(".read-word.active").length : 0,
+          activeWord: activeEl ? activeEl.textContent : "",
+          activeWordClass: activeEl ? activeEl.className : "",
+          tokenCount: sent ? sent.querySelectorAll(".read-word").length : 0,
+          answerWordCount: sent ? sent.querySelectorAll(".read-word.read-ans-word").length : 0,
+          answerWordActive: sent ? sent.querySelectorAll(".read-word.read-ans-word.active").length : 0,
+          answerWordText: sent && sent.querySelector(".read-ans-word") ? sent.querySelector(".read-ans-word").textContent : "",
+          loading: !!bookWordState.loading, error: bookWordState.error || "", saved: !!bookWordState.saved,
+          entry: bookWordState.entry ? JSON.parse(JSON.stringify(bookWordState.entry)) : null,
+          wordText: $("bookWordPopupWord") ? $("bookWordPopupWord").textContent : "",
+          lemmaText: $("bookWordPopupLemma") && !$("bookWordPopupLemma").classList.contains("hidden") ? $("bookWordPopupLemma").textContent : "",
+          posText: $("bookWordPopupPos") && !$("bookWordPopupPos").classList.contains("hidden") ? $("bookWordPopupPos").textContent : "",
+          pronText: $("bookWordPopupPron") && !$("bookWordPopupPron").classList.contains("hidden") ? $("bookWordPopupPron").textContent : "",
+          ipaText: $("bookWordPopupIpa") && !$("bookWordPopupIpa").classList.contains("hidden") ? $("bookWordPopupIpa").textContent : "",
+          meaningText: $("bookWordPopupMeaning") ? $("bookWordPopupMeaning").textContent : "",
+          meaningClass: $("bookWordPopupMeaning") ? $("bookWordPopupMeaning").className : "",
+          sourceText: $("bookWordPopupSource") && !$("bookWordPopupSource").classList.contains("hidden") ? $("bookWordPopupSource").textContent : "",
+          noteBtnText: $("bookWordPopupNoteBtn") ? $("bookWordPopupNoteBtn").textContent : "",
+          noteBtnHidden: $("bookWordPopupNoteBtn") ? $("bookWordPopupNoteBtn").classList.contains("hidden") : null,
+          retryVisible: $("bookWordPopupRetry") ? !$("bookWordPopupRetry").classList.contains("hidden") : null,
+          hintText: $("bookWordPopupHint") ? $("bookWordPopupHint").textContent : "",
+          popupRect: pr ? { top: round(pr.top), bottom: round(pr.bottom), left: round(pr.left), right: round(pr.right), width: round(pr.width), height: round(pr.height) } : null,
+          koRect: (koEl && !koEl.classList.contains("hidden")) ? { top: round(koEl.getBoundingClientRect().top), bottom: round(koEl.getBoundingClientRect().bottom) } : null,
+          cardRect: cr ? { top: round(cr.top), bottom: round(cr.bottom), height: round(cr.height), maxHeight: getComputedStyle(card).maxHeight, clientHeight: card.clientHeight, scrollHeight: card.scrollHeight, scrollTop: card.scrollTop } : null,
+          popupInsideCard: !!(popup && card && card.contains(popup)),
+          cacheCount: Object.keys(wordLookupCacheLoad()).length,
+          speaking: !!bookWordState.speaking, speakSeq: bookWordState.speakSeq || 0,
+          resumePending: !!bookWordState.resumePending,
+          docW: document.documentElement.scrollWidth, bodyW: document.body.scrollWidth, vw: window.innerWidth
+        };
+      },
+      // v1.24: 교재 보기 세로 순서 — 머리글 → (읽기 카드) → 칩 → 이전/다음 → 확대 → 교재 쪽 → 정답지·해설지·단어장 버튼
+      bookViewOrder: function () {
+        const round = function (v) { return Math.round(v * 10) / 10; };
+        const pick = function (sel) {
+          const el = document.querySelector(sel);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { top: round(r.top), bottom: round(r.bottom), height: round(r.height), left: round(r.left), right: round(r.right), hidden: !!el.classList.contains("hidden") || !el.offsetParent, text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80) };
+        };
+        const head = pick("#bookHeadCard"), read = pick("#bookReadCard"), chips = pick("#bookTestChipsWrap"), nav = pick(".book-toolbar .nav-row"), zoom = pick(".book-toolbar .zoom-row"), stage = pick(".book-stage-card"), canvas = pick("#bookCanvas"), actions = pick(".book-head-actions-card"), ansBtn = pick("#bookAnswerBtn");
+        const view = $("bookViewer");
+        const kids = view ? Array.prototype.map.call(view.children, function (el) { return el.id || el.className; }) : [];
+        const inToolbar = !!(ansBtn && document.querySelector(".book-toolbar") && document.querySelector(".book-toolbar").contains($("bookAnswerBtn")));
+        const afterCanvasInView = !!(ansBtn && $("bookCanvas") && (ansBtn.top >= stage.bottom - 0.6));
+        const lastChild = !!(view && view.lastElementChild && view.lastElementChild.classList.contains("book-head-actions-card"));
+        return { head: head, read: read, chips: chips, nav: nav, zoom: zoom, stage: stage, canvas: canvas, actions: actions, ansBtn: ansBtn, viewChildren: kids, actionsInToolbar: inToolbar, actionsAfterCanvas: afterCanvasInView, actionsCardIsLastChild: lastChild, vh: window.innerHeight, scrollY: round(window.scrollY || 0) };
+      },
       // v1.16: 스캔 정답지 OCR 진단 창구
       answerOcrInfo: function () {
         const rec = pdfRecords.answer;
