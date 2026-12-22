@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.25 — 교재 보기 읽기 카드: 모르는 영어 단어를 탭하면 읽기 즉시 일시정지(상태 배지 '일시정지'·▷ 이어서 읽기) + 뜻 조회 카드(#bookWordPopup) — 단어 발음 ▷도 일시정지를 유지 -->
+<!-- my-toeic-app v1.27 — 복습 노트: 맨 위 4지선다 미니 퀴즈 카드를 탭 바 바로 아래 상단 고정(sticky, #reviewQuizSticky) — 휴대폰 조밀 배치·카드 내부 스크롤·stuck 그림자 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.26" />
+  <meta name="app-version" content="1.27" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -1902,6 +1902,67 @@
       #wordsNowSticky .words-controls-top .play-all-btn { padding: 0 11px; font-size: 12px; }
     }
 
+    /* ===== v1.27: 복습 노트 — 맨 위 4지선다 미니 퀴즈 카드를 탭 바 바로 아래 상단 고정(sticky) =====
+       #tab-review 안 얼개: [ #reviewQuizSticky(.sticky-band): #quizCard ] → ★ 별표 단어 → ❌ 퀴즈 오답 → 📝 학습 메모
+       v1.20~1.23 고정 띠(.content > .sticky-band)와 같은 방식 — top: var(--sticky-top-offset), z-index 26, 불투명 --ground,
+       좌우 여백까지 덮어 비침 0, 스크롤하면(.is-stuck) 띠 아래 끝에 그라데이션 그림자(::after). */
+    #reviewQuizSticky #quizCard {
+      transition: box-shadow 140ms ease-out;
+      /* 퀴즈 카드가 아주 길어져도(정답 피드백·다음 문제 버튼) 화면을 다 덮지 않게 — 넘치면 카드 안에서 스크롤 */
+      max-height: calc(100vh - var(--sticky-top-offset, 0px) - 190px);
+      max-height: calc(100dvh - var(--sticky-top-offset, 0px) - 190px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .quiz-progress-row { margin-top: 10px; }
+    #reviewQuizSticky.is-stuck #quizCard {
+      box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
+    }
+    @media (prefers-color-scheme: dark) {
+      #reviewQuizSticky.is-stuck #quizCard {
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10);
+      }
+    }
+    #reviewQuizSticky.is-stuck::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -12px; height: 12px;
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0));
+      pointer-events: none;
+    }
+    @media (prefers-color-scheme: dark) {
+      #reviewQuizSticky.is-stuck::after {
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0));
+      }
+    }
+    @media (max-width: 600px) {
+      /* 휴대폰: 퀴즈 카드를 조밀하게 — 보기 4개가 잘리지 않고 아래 복습 목록이 넉넉히 보이게 */
+      #reviewQuizSticky #quizCard { padding: 12px 14px; border-radius: 18px; }
+      #reviewQuizSticky #quizCard .section-head { align-items: center; }
+      #reviewQuizSticky #quizCard .section-title { font-size: 14px; }
+      #reviewQuizSticky #quizCard > .section-head .pill { padding: 3px 9px; font-size: 11.5px; }
+      #reviewQuizSticky .quiz-progress-row { margin-top: 6px; }
+      #reviewQuizSticky .quiz-progress-row .pill { padding: 3px 9px; font-size: 11.5px; }
+      #reviewQuizSticky .quiz-word { font-size: clamp(21px, 6.2vw, 27px); margin: 6px 0 8px; }
+      #reviewQuizSticky .quiz-options { gap: 6px; }
+      #reviewQuizSticky .quiz-opt { min-height: 44px; padding: 8px 12px; font-size: 13.5px; line-height: 1.35; border-radius: 12px; }
+      #reviewQuizSticky .quiz-feedback { margin-top: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.42; }
+      #reviewQuizSticky #quizCard .primary-btn { min-height: 42px; margin-top: 8px; font-size: 14px; }
+      #reviewQuizSticky .quiz-result { padding: 2px 0 0; }
+      #reviewQuizSticky .quiz-result-score { font-size: 28px; }
+      #reviewQuizSticky .quiz-result-desc { font-size: 12.5px; margin-top: 2px; }
+      #reviewQuizSticky .section-desc { margin-top: 6px; font-size: 12.5px; line-height: 1.45; }
+    }
+    @media (max-width: 359px) {
+      /* 좁은 휴대폰(360·320): 여백·글자를 더 조밀하게 — 그래도 보기 버튼은 44px 터치 높이 유지 */
+      #reviewQuizSticky #quizCard { padding: 10px 12px; }
+      #reviewQuizSticky .quiz-word { font-size: 21px; margin: 4px 0 6px; }
+      #reviewQuizSticky .quiz-options { gap: 5px; }
+      #reviewQuizSticky .quiz-opt { min-height: 44px; padding: 7px 10px; font-size: 13px; }
+    }
+
     /* ===== v1.20: 교재 보기 툴바 — '▷ 이 쪽 읽어주기'를 쪽수 배지 줄 오른쪽으로 ===== */
     .book-meta-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin-top: 6px; min-width: 0; }
     .book-meta-row .book-meta { margin-top: 0; flex: 0 1 auto; }
@@ -2282,12 +2343,15 @@
 
     <!-- ================= TAB 2: 복습 노트 ================= -->
     <section id="tab-review" class="content hidden">
-      <div class="card quiz-card" id="quizCard">
-        <div class="section-head">
-          <span class="section-title">4지선다 미니 퀴즈</span>
-          <span class="pill blue" id="quizScore">0 / 0</span>
+      <!-- v1.27: 4지선다 미니 퀴즈 카드를 탭 바 바로 아래 상단 고정(sticky) 띠로 -->
+      <div class="sticky-band review-quiz-sticky" id="reviewQuizSticky">
+        <div class="card quiz-card" id="quizCard">
+          <div class="section-head">
+            <span class="section-title">4지선다 미니 퀴즈</span>
+            <span class="pill blue" id="quizScore">0 / 0</span>
+          </div>
+          <div id="quizBody"></div>
         </div>
-        <div id="quizBody"></div>
       </div>
 
       <div class="review-list-card">
@@ -2962,7 +3026,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.26";
+    const APP_VERSION = "1.27";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -4089,7 +4153,7 @@
         optsHtml += '<button type="button" class="' + cls + '" data-opt-index="' + i + '"' + (quiz.answered ? " disabled" : "") + ">" + esc(opt) + "</button>";
       }
       body.innerHTML =
-        '<div class="section-head" style="margin-top:10px;"><span class="pill accent">문제 ' + (quiz.idx + 1) + " / " + quiz.queue.length + "</span></div>" +
+        '<div class="section-head quiz-progress-row"><span class="pill accent">문제 ' + (quiz.idx + 1) + " / " + quiz.queue.length + "</span></div>" +
         '<div class="quiz-word">' + esc(w.word) + "</div>" +
         '<div class="quiz-options">' + optsHtml + "</div>" +
         (quiz.answered
@@ -9989,7 +10053,7 @@
     function updateStickyBandsStuck() {
       const sy = window.scrollY || window.pageYOffset || 0;
       const offset = getStickyTopOffset();
-      const pairs = [["todayHeroSticky", "todayHeroCard"], ["wordsNowSticky", "nowPlayingBanner"]];
+      const pairs = [["todayHeroSticky", "todayHeroCard"], ["wordsNowSticky", "nowPlayingBanner"], ["reviewQuizSticky", "quizCard"]];
       for (let i = 0; i < pairs.length; i++) {
         const wrap = $(pairs[i][0]);
         if (!wrap) continue;
@@ -13683,6 +13747,70 @@
           remaining: (b && vis) ? Math.round((window.innerHeight - b.bottom - wr.height) * 10) / 10 : null,
           scrollY: round(window.scrollY || window.pageYOffset || 0),
           docW: document.documentElement.scrollWidth, bodyW: document.body.scrollWidth, vw: window.innerWidth, viewportH: window.innerHeight
+        };
+      },
+      // v1.27: 복습 노트 — 미니 퀴즈 카드 상단 고정 띠(#reviewQuizSticky) 진단 창구
+      reviewQuizLayout: function () {
+        const wrap = $("reviewQuizSticky"), card = $("quizCard"), body = $("quizBody");
+        const bar = document.querySelector(".tabs-bar");
+        if (!wrap || !card || !body) return null;
+        const round = function (v) { return Math.round(v * 10) / 10; };
+        const wr = wrap.getBoundingClientRect(), cr = card.getBoundingClientRect();
+        const b = bar ? bar.getBoundingClientRect() : null;
+        const cs = getComputedStyle(wrap), ccs = getComputedStyle(card), acs = getComputedStyle(wrap, "::after");
+        const vis = !!wrap.offsetParent;
+        const vh = window.innerHeight;
+        const opts = Array.prototype.map.call(body.querySelectorAll(".quiz-opt"), function (el) {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = Math.max(cr.top + 1, Math.min(r.top + Math.min(r.height / 2, 8), cr.bottom - 1));
+          const hitEl = document.elementFromPoint(cx, cy);
+          return {
+            text: (el.textContent || "").trim(),
+            top: round(r.top), bottom: round(r.bottom), left: round(r.left), right: round(r.right),
+            width: round(r.width), height: round(r.height),
+            insideCard: r.top >= cr.top - 0.5 && r.bottom <= cr.bottom + 0.5,
+            hitSelf: !!(hitEl && (hitEl === el || el.contains(hitEl)))
+          };
+        });
+        // 띠 안(카드·카드 아래 띠 padding·좌우 여백)에서 elementFromPoint가 띠 안쪽을 가리키는지 — 뒤 스크롤 내용 비침 없음
+        const bleed = [];
+        const xs = [Math.max(1, round(wr.left + 3)), round(wr.left + wr.width / 2), Math.min(window.innerWidth - 2, round(wr.right - 3))];
+        const ys = [round(wr.top + 3), round(cr.bottom + 6), round(wr.bottom - 4)];
+        ys.forEach(function (y) {
+          xs.forEach(function (x) {
+            const el = document.elementFromPoint(x, y);
+            bleed.push({ x: round(x), y: round(y), ok: !!(el && (el === wrap || wrap.contains(el))), hit: el ? (el.id || el.className || el.tagName) : null });
+          });
+        });
+        const next = wrap.nextElementSibling;
+        const nr = next ? next.getBoundingClientRect() : null;
+        const listCards = document.querySelectorAll("#tab-review .review-list-card");
+        return {
+          visible: vis, stuck: wrap.classList.contains("is-stuck"),
+          wrapTop: round(wr.top), wrapBottom: round(wr.bottom), wrapHeight: round(wr.height), wrapLeft: round(wr.left), wrapRight: round(wr.right), wrapWidth: round(wr.width),
+          barBottom: b ? round(b.bottom) : null, gapFromBar: (b && vis) ? round(wr.top - b.bottom) : null,
+          cardTop: round(cr.top), cardBottom: round(cr.bottom), cardHeight: round(cr.height),
+          cardInsideWrap: wrap.contains(card), cardBg: ccs.backgroundColor, cardShadow: ccs.boxShadow,
+          cardMaxHeight: ccs.maxHeight, cardScrollHeight: card.scrollHeight, cardClientHeight: card.clientHeight, cardOverflowY: ccs.overflowY,
+          position: cs.position, zIndex: cs.zIndex, background: cs.backgroundColor,
+          afterContent: acs.content, afterBg: acs.backgroundImage,
+          opts: opts,
+          bleedOk: bleed.every(function (p) { return p.ok; }), bleed: bleed,
+          belowGap: nr ? round(nr.top - wr.bottom) : null,
+          remaining: (b && vis) ? round(vh - b.bottom - wr.height) : null,
+          nextCardTop: nr ? round(nr.top) : null, nextCardHeight: nr ? round(nr.height) : null,
+          lastListBottom: listCards.length ? round(listCards[listCards.length - 1].getBoundingClientRect().bottom) : null,
+          quiz: {
+            active: quiz.active, finished: quiz.finished, idx: quiz.idx, total: quiz.queue.length,
+            correct: quiz.correct, answered: quiz.answered, selectedIndex: quiz.selectedIndex
+          },
+          scoreText: $("quizScore") ? $("quizScore").textContent : "",
+          progressText: body.querySelector(".quiz-progress-row") ? body.querySelector(".quiz-progress-row").textContent : "",
+          wordText: body.querySelector(".quiz-word") ? body.querySelector(".quiz-word").textContent : "",
+          feedbackText: $("quizFeedback") ? $("quizFeedback").textContent : "",
+          nextBtnText: $("quizNextBtn") ? $("quizNextBtn").textContent : "",
+          scrollY: round(window.scrollY || window.pageYOffset || 0),
+          docW: document.documentElement.scrollWidth, bodyW: document.body.scrollWidth, vw: window.innerWidth, viewportH: vh
         };
       },
       readCardLayout: function () {
