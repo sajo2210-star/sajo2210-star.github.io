@@ -160,12 +160,13 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 
 - 단어장·학습 기록·설정·별표·오답·메모는 이 기기 브라우저의 `localStorage`에만 저장됩니다.
 - 올린 교재 PDF·정답지 PDF·해설지 PDF·MP3는 이 기기 브라우저의 **IndexedDB(`my-toeic-app-db` → `pdfs`, `audio`)** 에만 저장됩니다. 서버로 전송하지 않습니다. 해설지 PDF에서 뽑은 문항별 해설 앞부분 인덱스(쪽수·snippet)도 이 기기의 `localStorage`(`my_toeic_expl_index_v1`, 최근 3개 파일)에만 저장됩니다.
-- 외부 요청은 다음 네 가지뿐입니다.
+- 외부 요청은 다음 다섯 가지뿐입니다.
   - 음성 듣기: `translate.google.com/translate_tts` (Google TTS) — 읽을 단어·뜻·예문 텍스트(그리고 `교재 보기`의 `▷ 이 쪽 읽어주기`에서 읽는 현재 쪽 문장)만 전송(Referer 헤더 없이 요청)
   - PDF 보기 도구: `cdnjs.cloudflare.com`의 `pdf.js` — 정적 스크립트만 내려받음(파일 내용은 전송되지 않음)
   - 스캔 이미지 쪽 글자 인식(사용자가 스캔 쪽에서 `▷ 이 쪽 읽어주기`를 눌렀을 때만)과 **스캔 정답지 OCR(v1.16, 사용자가 `[🔍 스캔 정답지 OCR로 읽기]`를 눌렀을 때만)**: `cdn.jsdelivr.net`의 `tesseract.js@5`(lib·worker), `tesseract.js-core@5.1.1`(WASM), `@tesseract.js-data/eng`(영어 모델) — 정적 라이브러리·모델만 내려받고 **쪽 이미지·PDF 내용은 어디로도 전송되지 않음**(인식은 100% 브라우저 안에서 실행, 결과 캐시는 이 기기의 `localStorage`(`my_toeic_ocr_cache_v3` · `my_toeic_answer_ocr_v1` · `my_toeic_answer_key_map_v1`)에만 저장)
+  - 단어 발음·품사 조회(v1.30, `오늘 단어` 탭을 열 때·단어를 재생할 때 발음 정보가 없는 단어만): `api.dictionaryapi.dev`에 **그 단어 철자(원본·원형 후보)만** 조회해 IPA 발음기호·품사(영어)를 받아 `ipaToHangul()`로 한글 발음을 만들고, 결과는 이 기기의 `localStorage` `my_toeic_word_lookup_cache_v1`(최근 400개, `교재 보기` 단어 뜻 조회와 공유)에만 저장합니다. 사전에 없는 단어는 다음 번에 다시 묻지 않습니다.
   - 예문 자동 채우기(사용자가 `✨ 예문 채우기` 버튼을 눌렀을 때만): **1순위 정답지 PDF·2순위 교재 PDF 검색은 기기 안에서만** 일어나고(외부 전송 없음), PDF에 없는 단어만 `api.dictionaryapi.dev` → `en.wiktionary.org`(REST definition, 실패 시 action=parse) → `freedictionaryapi.com` 순서로 **단어 철자(원본·변형어)만** 조회하며(품사·IPA 발음기호 회수 목적의 `freedictionaryapi.com` 조회 포함), `translate.googleapis.com`으로 찾은 영어 예문 문장만 번역을 요청합니다. 단어장 전체나 교재 내용은 전송되지 않으며, 결과는 이 기기의 `localStorage`에만 저장됩니다.
-- 인터넷이 없어도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다(서비스 워커 오프라인 앱 셸 캐시 `my-toeic-app-v30`). 다만 처음 쓰는 기기에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, 스캔 쪽 OCR은 첫 1회 `Tesseract.js`를 받을 인터넷 연결이 필요하며, Google TTS 대신 브라우저 음성으로 읽습니다. 한국어 번역문은 번역 결과가 캐시된 문장만 오프라인에서도 보입니다.
+- 인터넷이 없어도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다(서비스 워커 오프라인 앱 셸 캐시 `my-toeic-app-v31`). 다만 처음 쓰는 기기에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, 스캔 쪽 OCR은 첫 1회 `Tesseract.js`를 받을 인터넷 연결이 필요하며, Google TTS 대신 브라우저 음성으로 읽습니다. 한국어 번역문은 번역 결과가 캐시된 문장만 오프라인에서도 보입니다.
 - 앱 코드에는 교재·정답지·원어민 MP3·기출 단어 데이터가 전혀 들어 있지 않습니다. 샘플 20단어는 직접 새로 쓴 일반 영어 단어와 짧은 예문입니다.
 
 ## 파일 구성
@@ -174,10 +175,19 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v30`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v31`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
 
-## 버전 기록 (v1.29)
+## 버전 기록 (v1.30)
+
+- **v1.30 (2026-12-23) — 오늘 단어: 한글 발음 `[솔리싯]` + IPA `/səˈlɪsɪt/` + 품사 `동사` 표시 (지금 재생 중 자막 카드 + 단어 카드)**
+  - **지금 재생 중 자막 카드(`#nowPlayingBanner`)**: 머리 단어 줄(`#npWord`)이 `품사 알약 · 한글 발음 · IPA` 한 줄(`flex-wrap`)이 됐습니다. 예: **`solicit` `동사` `[솔리싯]` `/səˈlɪsɪt/`**, 그 아래에 한국어 뜻 `요청하다`, 그 아래에 예문 카드. 좁은 화면(320·390px)에서는 발음 묶음(`#npPronRow`)이 통째로 다음 줄로 내려가 넘침 없이 줄바꿈됩니다. 휴대폰(≤600px)은 단어 17px · 품사 10.5px · 한글 발음 12.5px · IPA 11.5px로 조밀하게 맞췄습니다. 단어 → 뜻 → 예문 재생 단계 클래스(`word-playing`·`ko-playing`·`ex-playing`)와 초록 강조는 그대로이고, 예문 오디오 재생 순서·간격은 건드리지 않았습니다.
+  - **데이터 우선순위(자막·카드 공통)**: ① 단어 필드(`pos`·`pron`·`ipa`) — 예: 단어장의 `pron`이 `/ˈskedʒuːl/`이면 IPA로, `어텐디`이면 한글 발음으로 읽습니다 → ② 공용 조회 캐시 `my_toeic_word_lookup_cache_v1`(v1.24, `교재 보기` 단어 뜻 조회와 공유) → ③ `api.dictionaryapi.dev` 비동기 조회(3초 제한, 원형 후보 `bookWordLemmaCandidates()` 재시도)로 IPA·품사를 받아 `ipaToHangul()`로 한글 발음 자동 생성 → 결과를 같은 캐시에 저장해 새로고침·오프라인에서도 즉시 표시. 단어장에 한글 발음만 있고 IPA가 없으면 IPA만 뒤에 붙습니다. 네트워크 요청은 `오늘 단어` 탭을 열 때 하루 단어(기본 10개) 중 발음이 비어 있는 단어만 한 번씩 순서대로 조회합니다.
+  - **단어 카드 머리(`.word-head`)**: 단어 옆에 작고 차분한 `.word-pron-box`(`.word-pron` `[솔리싯]` · `.word-ipa` `/səˈlɪsɪt/`)와 캐시에서 채운 품사(`.word-pos`)가 붙습니다. 카드 예문 접이식 안의 `word-ex-pron`(v1.10)은 그대로 유지됩니다. 비동기 조회 결과는 카드 DOM에 바로 반영됩니다.
+  - **레이스 가드**: 빠르게 다음 단어로 넘어가도 늦게 도착한 이전 단어의 응답은 `bannerPronKey` 비교로 버리고(자막은 새 단어 유지), 캐시 저장·해당 단어 카드 반영만 합니다. 같은 단어 조회는 `wordPronLookupPending`으로 합칩니다.
+  - **`ipaToHangul()` 보정**: 앞에 자음이 있고 `ə + l + 모음`인 경우 `ㅓ → ㅗ` 규칙을 한 줄 추가해 `/səˈlɪsɪt/` → **`솔리싯`**, `/pəˈliːs/` → `폴리스`, `/səˈluːʃən/` → `솔루션`이 됩니다(기존 `prevent·aim·schedule·qualified·approve` 결과는 그대로).
+  - **검증**: 1280×800 라이트(사용자 PC 스크린샷 조건 — `solicit` 예문 재생 중 자막 카드에 `동사 [솔리싯] /səˈlɪsɪt/` · `요청하다` · `Elegancia Dishware is -------soliciting`), 390×844 다크·라이트, 320×568 다크에서 카드 10개 발음·IPA 표시 · `dictionaryapi.dev` 요청 9개(단어장 필드가 완전한 `schedule` 제외) · 새로고침 뒤 캐시 즉시 표시(추가 요청 0) · 캐시 항목 저장 · 레이스 가드(느린 `solicit` 응답이 새 단어 `applicant` 자막을 덮어쓰지 않음) · `#wordsNowSticky` sticky(탭 바 하단 0px · 비침 0 · 아래 목록 여유 390px 532px · 320px 256px) · 가로 넘침 0 · 콘솔 오류 0을 확인했습니다(회귀: 4탭 sticky · 오늘의 공부 v1.22 · 복습 노트 v1.27 · 교재 보기 v1.29 초슬림 머리글 `▷ 1쪽 읽어주기`).
+  - 서비스 워커 캐시를 `my-toeic-app-v30`에서 `my-toeic-app-v31`으로 올렸습니다.
 
 - **v1.29 (2026-12-23) — 교재 보기 초슬림 머리글: 파일명·안내 문구 감춤 · `[책 XX쪽]` `[PDF XX / 322]` 배지 + `▷ XX쪽 읽어주기` 한 줄 · 툴바 안내 줄 정리**
   - **한 줄 머리글**: `#bookHeadCard`에서 파일명(`#bookFileName`)과 읽기 안내(`#bookReadHint`)를 화면에서 감췄습니다(JS가 계속 갱신하도록 숨은 자리 `#bookHeadAux`에만 유지). 머리글은 왼쪽 **`책 XX쪽`**(초록 알약) + **`PDF XX / 322`** 배지, 오른쪽 **`▷ XX쪽 읽어주기`** 버튼 한 줄뿐입니다. 머리글 높이는 유휴 50~56px(390px 54px · 1280px 56px · 320px 50px), 읽는 중(버튼 숨김) 약 44px로 v1.28(약 100~110px)보다 44~54px 슬림해져 그만큼 교재 쪽이 더 넓게 보입니다. `--book-head-h`도 새 높이를 즉시 실측합니다.

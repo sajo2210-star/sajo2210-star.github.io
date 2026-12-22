@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.29 — 교재 보기 초슬림 머리글: 파일명·읽기 안내 감춤 · [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 한 줄 · 단원 안내·쪽수 보정 안내·문장 저장 안내 감춤 -->
+<!-- my-toeic-app v1.30 — 오늘 단어: 지금 재생 중 자막 카드에 품사 알약 + 한글 발음 [솔리싯] + IPA /səˈlɪsɪt/ (wordsNowSticky) · 단어 카드 머리에도 한글 발음·IPA 표시 · dictionaryapi.dev 비동기 조회 + my_toeic_word_lookup_cache_v1 공유 캐시 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.29" />
+  <meta name="app-version" content="1.30" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -525,7 +525,41 @@
       overflow-wrap: anywhere;
       transition: background 140ms ease-out, box-shadow 140ms ease-out;
     }
-    #npWord { font-size: 19px; font-weight: 800; line-height: 1.35; }
+    /* v1.30: 지금 재생 중 단어 줄 — 단어 옆에 품사 알약 · 한글 발음 · IPA 발음기호를 나란히(좁으면 자연스럽게 줄바꿈) */
+    #npWord {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 8px;
+      row-gap: 2px;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    #npWord .np-word-text { font-size: 19px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+    .np-pron-row {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 6px;
+      row-gap: 2px;
+      min-width: 0;
+    }
+    .np-pos {
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+      color: var(--green);
+      background: var(--green-bg);
+      border-radius: 999px;
+      padding: 1px 7px;
+      align-self: center;
+      white-space: nowrap;
+    }
+    .np-pron { font-size: 14px; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; color: inherit; }
+    .np-ipa { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--quiet); }
+    .np-pron-row[hidden], .np-pron-row [hidden] { display: none !important; }
     #npMeaning { font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--quiet); }
     .np-ex-en { font-size: 14.5px; font-weight: 600; line-height: 1.45; color: var(--quiet); }
     .np-ex-ko { font-size: 13px; font-weight: 500; line-height: 1.45; color: var(--quiet); margin-top: 2px; }
@@ -741,6 +775,31 @@
       margin-left: 2px;
       align-self: baseline;
       min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    /* v1.30: 단어 카드 머리에 작게 붙는 한글 발음 [솔리싯] · IPA /səˈlɪsɪt/ (알고 있을 때만) */
+    .word-pron-box {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 5px;
+      row-gap: 0;
+      min-width: 0;
+      align-self: baseline;
+    }
+    .word-pron {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      color: var(--quiet);
+      overflow-wrap: anywhere;
+    }
+    .word-ipa {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--faint);
       overflow-wrap: anywhere;
     }
     .word-meaning {
@@ -1879,7 +1938,12 @@
       #wordsNowSticky .np-head { margin-bottom: 4px; }
       #wordsNowSticky .np-lines { gap: 2px; }
       #wordsNowSticky .np-line { padding: 4px 8px; border-radius: 8px; }
-      #wordsNowSticky #npWord { font-size: 17px; line-height: 1.3; }
+      #wordsNowSticky #npWord { column-gap: 6px; row-gap: 1px; }
+      #wordsNowSticky #npWord .np-word-text { font-size: 17px; line-height: 1.3; }
+      #wordsNowSticky .np-pron-row { column-gap: 5px; row-gap: 1px; }
+      #wordsNowSticky .np-pos { font-size: 10.5px; padding: 0 6px; }
+      #wordsNowSticky .np-pron { font-size: 12.5px; }
+      #wordsNowSticky .np-ipa { font-size: 11.5px; }
       #wordsNowSticky #npMeaning { font-size: 13.5px; line-height: 1.35; }
       #wordsNowSticky .np-ex-en { font-size: 12.5px; line-height: 1.4; }
       #wordsNowSticky .np-ex-ko { font-size: 11.5px; line-height: 1.4; margin-top: 1px; }
@@ -2418,7 +2482,14 @@
         </div>
         <div class="np-empty" id="npEmpty">▷ 오늘 단어 듣기를 누르면 지금 읽는 줄이 여기에 초록색으로 표시돼요.</div>
         <div class="np-lines hidden" id="npLines">
-          <div class="np-line" id="npWord"></div>
+          <div class="np-line" id="npWord">
+            <span class="np-word-text" id="npWordText"></span>
+            <span class="np-pron-row" id="npPronRow" hidden>
+              <span class="np-pos" id="npPos" hidden></span>
+              <span class="np-pron" id="npPron" hidden></span>
+              <span class="np-ipa" id="npIpa" hidden></span>
+            </span>
+          </div>
           <div class="np-line" id="npMeaning"></div>
           <div class="np-line np-ex-line" id="npExample">
             <div class="np-ex-en" id="npExampleEn"></div>
@@ -3053,7 +3124,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.29";
+    const APP_VERSION = "1.30";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -4384,12 +4455,19 @@
           const posText = String(w.pos == null ? "" : w.pos).trim();
           const pronText = formatPron(w.pron);
           const pointText = String(w.point == null ? "" : w.point).trim();
+          // v1.30: 카드 머리에 품사 · 한글 발음 · IPA (단어 필드 → 공용 조회 캐시 순)
+          const cardPron = getWordPronInfo(w);
+          const headPosText = posText || cardPron.pos;
+          const pronBoxHtml = (cardPron.pron || cardPron.ipa)
+            ? '<span class="word-pron-box">' + (cardPron.pron ? '<span class="word-pron">' + esc(cardPron.pron) + '</span>' : '') + (cardPron.ipa ? '<span class="word-ipa">' + esc(cardPron.ipa) + '</span>' : '') + '</span>'
+            : '';
           return '<article class="word-card" data-word-index="' + i + '">' +
             '<div class="word-card-top">' +
               '<div class="word-head">' +
                 '<span class="word-num">' + (gIdx + 1) + '.</span>' +
                 '<span class="word-en">' + esc(w.word) + '</span>' +
-                (posText ? '<span class="word-pos">' + esc(posText) + '</span>' : '') +
+                (headPosText ? '<span class="word-pos">' + esc(headPosText) + '</span>' : '') +
+                pronBoxHtml +
               '</div>' +
               '<div class="word-actions">' +
                 '<button type="button" class="icon-btn word-play-btn' + (matched ? " has-audio" : "") + '" data-index="' + i + '" aria-label="' + esc(w.word) + ' 듣기" aria-pressed="false" title="이 단어 듣기">' + (matched ? "🎧" : "▶") + '</button>' +
@@ -4421,6 +4499,237 @@
       updateExamplePlayButtons();
       updateFillExamplesBtn();
       renderAudioPlayer();
+      scheduleWordCardPronLookups(dayWords);
+    }
+
+    /* ===== v1.30: 단어 발음 표시 도우미 — 한글 발음 [솔리싯] + IPA /səˈlɪsɪt/ + 품사(동사) =====
+       데이터 우선순위: ① 단어 자체 필드(pos·pron·ipa) → ② 공용 조회 캐시(my_toeic_word_lookup_cache_v1)
+                       → ③ dictionaryapi.dev 비동기 조회(한글 발음은 ipaToHangul()로 생성) → 캐시에 저장 */
+    let bannerPronKey = "";
+    const wordPronLookupPending = {};
+    const wordPronLookupMiss = {};
+    let wordCardPronGen = 0;
+    let wordCardPronQueue = [];
+    let wordCardPronBusy = false;
+
+    function wordPronTextFromFields(src) {
+      const out = { pos: "", pron: "", ipa: "" };
+      if (!src) return out;
+      out.pos = String(src.pos == null ? "" : src.pos).trim();
+      const rawPron = String(src.pron == null ? "" : src.pron).trim();
+      const rawIpa = String(src.ipa == null ? "" : src.ipa).trim();
+      if (rawPron) {
+        if (/[\uAC00-\uD7A3]/.test(rawPron)) {
+          out.pron = formatBookWordPron(rawPron);
+        } else {
+          out.ipa = formatBookWordIpa(rawPron);
+          const h = ipaToHangul(rawPron);
+          if (h) out.pron = "[" + h + "]";
+        }
+      }
+      if (!out.pron && rawIpa) {
+        const h = ipaToHangul(rawIpa);
+        if (h) out.pron = "[" + h + "]";
+      }
+      if (rawIpa) out.ipa = formatBookWordIpa(rawIpa);
+      return out;
+    }
+    function findWordPronCache(candidates) {
+      const c = wordLookupCacheLoad();
+      for (let i = 0; i < (candidates || []).length; i++) {
+        const e = c[candidates[i]];
+        if (e && (e.pron || e.ipa || e.pos)) return e;
+      }
+      return null;
+    }
+    function getWordPronInfo(w) {
+      const own = wordPronTextFromFields(w);
+      const cached = findWordPronCache(bookWordLemmaCandidates(w && w.word));
+      const fromCache = cached ? wordPronTextFromFields(cached) : { pos: "", pron: "", ipa: "" };
+      return { pos: own.pos || fromCache.pos, pron: own.pron || fromCache.pron, ipa: own.ipa || fromCache.ipa };
+    }
+    function mergePronWithDict(base, dict) {
+      const d = dict || {};
+      const b = base || { pos: "", pron: "", ipa: "" };
+      let pron = b.pron || "";
+      let ipa = b.ipa || "";
+      if (!ipa && d.ipa) ipa = formatBookWordIpa(d.ipa);
+      if (!pron && d.pron) pron = wordPronTextFromFields({ pron: d.pron }).pron || "";
+      if (!pron && ipa) {
+        const h = ipaToHangul(ipa);
+        if (h) pron = "[" + h + "]";
+      }
+      return { pos: b.pos || d.pos || "", pron: pron, ipa: ipa };
+    }
+    function saveWordPronToCache(w, dict, candidates) {
+      if (!w || !dict || !(dict.pron || dict.ipa)) return;
+      const word = String(w.word || "").trim();
+      const key = wordKey(word);
+      if (!key) return;
+      const c = wordLookupCacheLoad();
+      const prev = c[key] || null;
+      const meaning = String((prev && prev.meaning) || w.meaning || "").trim();
+      if (!meaning) return; // 캐시 형식: 뜻이 있는 항목만 저장
+      const entry = {
+        word: word,
+        lemma: (prev && prev.lemma) || dict.lemma || "",
+        meaning: meaning,
+        pos: dict.pos || (prev && prev.pos) || "",
+        pron: dict.pron || (prev && prev.pron) || "",
+        ipa: dict.ipa || (prev && prev.ipa) || "",
+        source: "online",
+        sourceLabel: "온라인 사전",
+        ts: Date.now()
+      };
+      const aliases = [];
+      for (let i = 0; i < (candidates || []).length; i++) {
+        const k = candidates[i];
+        if (k && k !== key && !c[k]) aliases.push(k);
+      }
+      wordLookupCachePut(entry, aliases);
+    }
+    function lookupWordPronAsync(w, cb) {
+      const key = wordKey(w && w.word);
+      if (!w || !key || /\s/.test(key) || wordPronLookupMiss[key] || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+        if (cb) cb(null);
+        return;
+      }
+      if (wordPronLookupPending[key]) { wordPronLookupPending[key].push(cb); return; }
+      wordPronLookupPending[key] = [cb];
+      const candidates = bookWordLemmaCandidates(w.word);
+      fetchWordDictionaryInfo(w.word, candidates).then(function (dict) {
+        const cbs = wordPronLookupPending[key] || [];
+        delete wordPronLookupPending[key];
+        if (!dict || !(dict.ipa || dict.pron || dict.pos)) {
+          wordPronLookupMiss[key] = true;
+          for (let i = 0; i < cbs.length; i++) { try { if (cbs[i]) cbs[i](null); } catch (e) { /* 무시 */ } }
+          return;
+        }
+        saveWordPronToCache(w, dict, candidates);
+        const merged = mergePronWithDict(getWordPronInfo(w), dict);
+        for (let i = 0; i < cbs.length; i++) { try { if (cbs[i]) cbs[i](merged); } catch (e) { /* 무시 */ } }
+      }).catch(function () {
+        const cbs = wordPronLookupPending[key] || [];
+        delete wordPronLookupPending[key];
+        wordPronLookupMiss[key] = true;
+        for (let i = 0; i < cbs.length; i++) { try { if (cbs[i]) cbs[i](null); } catch (e) { /* 무시 */ } }
+      });
+    }
+    function renderBannerPron(info) {
+      const row = $("npPronRow"), pos = $("npPos"), pron = $("npPron"), ipa = $("npIpa");
+      if (!row || !pos || !pron || !ipa) return;
+      const posText = (info && info.pos) || "";
+      const pronText = (info && info.pron) || "";
+      const ipaText = (info && info.ipa) || "";
+      row.hidden = !(posText || pronText || ipaText);
+      pos.textContent = posText; pos.hidden = !posText;
+      pron.textContent = pronText; pron.hidden = !pronText;
+      ipa.textContent = ipaText; ipa.hidden = !ipaText;
+    }
+    function clearBannerPron() {
+      bannerPronKey = "";
+      renderBannerPron(null);
+    }
+    function applyBannerPron(w) {
+      const key = wordKey(w && w.word);
+      bannerPronKey = key;
+      if (!w || !key) { renderBannerPron(null); return; }
+      const info = getWordPronInfo(w);
+      renderBannerPron(info);
+      if (info.pron && info.ipa) return;
+      // v1.30: 늦게 도착한 옛 단어 결과는 bannerPronKey 비교로 버린다(단어가 빨리 넘어갈 때)
+      lookupWordPronAsync(w, function (merged) {
+        if (!merged) return;
+        if (bannerPronKey === key) renderBannerPron(merged);
+        refreshWordCardPronForWord(w.word, merged);
+      });
+    }
+    function updateWordCardPronDom(i, info) {
+      const card = document.querySelector('#dayWordsList .word-card[data-word-index="' + i + '"]');
+      if (!card) return;
+      const head = card.querySelector(".word-head");
+      if (!head) return;
+      const infoPos = (info && info.pos) || "";
+      const infoPron = (info && info.pron) || "";
+      const infoIpa = (info && info.ipa) || "";
+      let box = head.querySelector(".word-pron-box");
+      if (!box && (infoPron || infoIpa)) {
+        box = document.createElement("span");
+        box.className = "word-pron-box";
+        head.appendChild(box);
+      }
+      if (infoPos && !head.querySelector(".word-pos")) {
+        const p = document.createElement("span");
+        p.className = "word-pos";
+        p.textContent = infoPos;
+        head.insertBefore(p, box || null);
+      }
+      if (!box) return;
+      if (!infoPron && !infoIpa) { box.remove(); return; }
+      box.textContent = "";
+      if (infoPron) {
+        const s = document.createElement("span");
+        s.className = "word-pron";
+        s.textContent = infoPron;
+        box.appendChild(s);
+      }
+      if (infoIpa) {
+        const s = document.createElement("span");
+        s.className = "word-ipa";
+        s.textContent = infoIpa;
+        box.appendChild(s);
+      }
+    }
+    function refreshWordCardPronForWord(wordStr, info) {
+      const key = wordKey(wordStr);
+      if (!key) return;
+      const list = $("dayWordsList");
+      if (!list) return;
+      const dayWords = getDayWords(state.day);
+      for (let i = 0; i < dayWords.length; i++) {
+        if (wordKey(dayWords[i] && dayWords[i].word) === key) updateWordCardPronDom(i, info);
+      }
+    }
+    function scheduleWordCardPronLookups(dayWords) {
+      wordCardPronGen++;
+      const gen = wordCardPronGen;
+      wordCardPronQueue = [];
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      for (let i = 0; i < (dayWords || []).length; i++) {
+        const w = dayWords[i];
+        if (!w || !w.word) continue;
+        const key = wordKey(w.word);
+        if (/\s/.test(key)) continue;
+        const info = getWordPronInfo(w);
+        if (info.pron && info.ipa) continue;
+        if (wordPronLookupMiss[key]) continue;
+        wordCardPronQueue.push({ gen: gen, index: i, word: w.word });
+      }
+      if (wordCardPronQueue.length && !wordCardPronBusy) runWordCardPronQueue();
+    }
+    async function runWordCardPronQueue() {
+      if (wordCardPronBusy) return;
+      wordCardPronBusy = true;
+      try {
+        while (wordCardPronQueue.length) {
+          const item = wordCardPronQueue.shift();
+          if (item.gen !== wordCardPronGen) continue;
+          const dayWords = getDayWords(state.day);
+          const w = dayWords[item.index];
+          if (!w || wordKey(w.word) !== wordKey(item.word)) continue;
+          const pre = getWordPronInfo(w);
+          if (pre.pron && pre.ipa) continue;
+          await new Promise(function (resolve) {
+            lookupWordPronAsync(w, function (merged) {
+              if (merged && item.gen === wordCardPronGen) updateWordCardPronDom(item.index, merged);
+              resolve();
+            });
+          });
+        }
+      } finally {
+        wordCardPronBusy = false;
+        if (wordCardPronQueue.length) runWordCardPronQueue();
+      }
     }
     function setBannerIdle(reset) {
       const banner = $("nowPlayingBanner");
@@ -4430,6 +4739,7 @@
         $("npEmpty").classList.remove("hidden");
         $("npLines").classList.add("hidden");
         $("npMeta").textContent = "지금 재생 중";
+        clearBannerPron();
       }
     }
     function showBannerStep(word, step) {
@@ -4437,7 +4747,8 @@
       banner.classList.remove("idle", "word-playing", "ko-playing", "ex-playing", "meaning-playing", "example-playing");
       $("npEmpty").classList.add("hidden");
       $("npLines").classList.remove("hidden");
-      $("npWord").textContent = word.word || "";
+      $("npWordText").textContent = word.word || "";
+      applyBannerPron(word);
       $("npMeaning").textContent = word.meaning || "";
       $("npMeaning").classList.toggle("hidden", !word.meaning);
       $("npExampleEn").textContent = word.example || "";
@@ -5104,6 +5415,8 @@
       if (vTok.key === "ɑ" && tokens[i + 1] && tokens[i + 1].type === "C" && tokens[i + 1].key === "l" && vj[0] === "ㅏ") vj[0] = "ㅗ";
       // 단어 끝 -le/-ble의 슈와(ə) → ㅡ (table 테이블, available 어베일러블)
       if (vTok.key === "ə" && tokens[i + 1] && tokens[i + 1].type === "C" && tokens[i + 1].key === "l" && !(tokens[i + 2] && tokens[i + 2].type === "V") && vj[0] === "ㅓ") vj[0] = "ㅡ";
+      // v1.30: 앞에 자음이 있고 ə + l + 모음일 때 → ㅗ (solicit 솔리싯 · police 폴리스 · solution 솔루션 · revolution 레볼루션)
+      if (onset && vTok.key === "ə" && tokens[i + 1] && tokens[i + 1].type === "C" && tokens[i + 1].key === "l" && tokens[i + 2] && tokens[i + 2].type === "V" && vj[0] === "ㅓ") vj[0] = "ㅗ";
       let initial = "ㅇ";
       if (onset) {
         if (onset.glide === "kw") { initial = onset.lead || "ㅋ"; vj = ipaApplyGlide(vj, "kw"); }
@@ -12818,6 +13131,7 @@
       $("npEmpty").classList.remove("hidden");
       $("npLines").classList.add("hidden");
       $("npMeta").textContent = "지금 재생 중";
+      clearBannerPron();
     }
     function renderAll() {
       renderHome();
@@ -13674,6 +13988,8 @@
       getWordLookupVariants: function (word) { return getWordLookupVariants(word); },
       wordBaseForms: function (token) { return wordBaseForms(token); },
       ipaToHangul: function (ipa) { return ipaToHangul(ipa); },
+      // v1.30: 단어 발음·품사 표시 정보(단어 필드 → 공용 조회 캐시)
+      pronInfo: function (w) { return getWordPronInfo(w || {}); },
       partOfSpeechToKo: function (pos) { return partOfSpeechToKo(pos); },
       exampleMentionsWord: function (text, word) { return exampleMentionsWord(text, word); },
       stripExampleHtml: function (raw) { return stripExampleHtml(raw); },
