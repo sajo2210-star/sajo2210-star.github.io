@@ -166,7 +166,7 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
   - 스캔 이미지 쪽 글자 인식(사용자가 스캔 쪽에서 `▷ 이 쪽 읽어주기`를 눌렀을 때만)과 **스캔 정답지 OCR(v1.16, 사용자가 `[🔍 스캔 정답지 OCR로 읽기]`를 눌렀을 때만)**: `cdn.jsdelivr.net`의 `tesseract.js@5`(lib·worker), `tesseract.js-core@5.1.1`(WASM), `@tesseract.js-data/eng`(영어 모델) — 정적 라이브러리·모델만 내려받고 **쪽 이미지·PDF 내용은 어디로도 전송되지 않음**(인식은 100% 브라우저 안에서 실행, 결과 캐시는 이 기기의 `localStorage`(`my_toeic_ocr_cache_v3` · `my_toeic_answer_ocr_v1` · `my_toeic_answer_key_map_v1`)에만 저장)
   - 단어 발음·품사 조회(v1.30, `오늘 단어` 탭을 열 때·단어를 재생할 때 발음 정보가 없는 단어만): `api.dictionaryapi.dev`에 **그 단어 철자(원본·원형 후보)만** 조회해 IPA 발음기호·품사(영어)를 받아 `ipaToHangul()`로 한글 발음을 만들고, 결과는 이 기기의 `localStorage` `my_toeic_word_lookup_cache_v1`(최근 400개, `교재 보기` 단어 뜻 조회와 공유)에만 저장합니다. 사전에 없는 단어는 다음 번에 다시 묻지 않습니다.
   - 예문 자동 채우기(사용자가 `✨ 예문 채우기` 버튼을 눌렀을 때만): **1순위 정답지 PDF·2순위 교재 PDF 검색은 기기 안에서만** 일어나고(외부 전송 없음), PDF에 없는 단어만 `api.dictionaryapi.dev` → `en.wiktionary.org`(REST definition, 실패 시 action=parse) → `freedictionaryapi.com` 순서로 **단어 철자(원본·변형어)만** 조회하며(품사·IPA 발음기호 회수 목적의 `freedictionaryapi.com` 조회 포함), `translate.googleapis.com`으로 찾은 영어 예문 문장만 번역을 요청합니다. 단어장 전체나 교재 내용은 전송되지 않으며, 결과는 이 기기의 `localStorage`에만 저장됩니다.
-- 인터넷이 없어도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다(서비스 워커 오프라인 앱 셸 캐시 `my-toeic-app-v31`). 다만 처음 쓰는 기기에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, 스캔 쪽 OCR은 첫 1회 `Tesseract.js`를 받을 인터넷 연결이 필요하며, Google TTS 대신 브라우저 음성으로 읽습니다. 한국어 번역문은 번역 결과가 캐시된 문장만 오프라인에서도 보입니다.
+- 인터넷이 없어도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다(서비스 워커 오프라인 앱 셸 캐시 `my-toeic-app-v32`). 다만 처음 쓰는 기기에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, 스캔 쪽 OCR은 첫 1회 `Tesseract.js`를 받을 인터넷 연결이 필요하며, Google TTS 대신 브라우저 음성으로 읽습니다. 한국어 번역문은 번역 결과가 캐시된 문장만 오프라인에서도 보입니다.
 - 앱 코드에는 교재·정답지·원어민 MP3·기출 단어 데이터가 전혀 들어 있지 않습니다. 샘플 20단어는 직접 새로 쓴 일반 영어 단어와 짧은 예문입니다.
 
 ## 파일 구성
@@ -175,10 +175,18 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v31`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v32`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
 
-## 버전 기록 (v1.30)
+## 버전 기록 (v1.31)
+
+- **v1.31 (2026-12-23) — 교재 보기: OCR이 뭉갠 빈칸(`continuously- new ways` 등)까지 범용으로 찾아 정답 단어를 빈칸 자리에 정확히 배치**
+  - **문제(IMG_5604, 책 21쪽 / PDF 24, Q109)**: OCR이 점선 빈칸 `-------`를 앞 단어에 붙은 한 글자 대시 `continuously-`로 읽어, 기존 빈칸 정규식(`-----`·`___`·`...`)이 빈칸을 못 찾았습니다. 그래서 `정답: (A) seeks` 배지만 뜨고 정답 단어는 문장 빈칸에 들어가지 않아 `Dynart, Inc., continuously- new ways …`로 표시·낭독됐습니다.
+  - **범용 빈칸 판별(`findReadBlank`, v1.31)**: 표준 빈칸 `_____`·`-------`(하이픈·–—―−─━－ 등 모든 대시 2개 이상)·`...`/`…`/`. . .`·`•••`·`( )`·`[ ]`·`□`·`＿`·`－`·`~`에 더해, OCR이 한 글자로 뭉갠 **단독 대시 ` - `·` — `·` _ `·` ~ `**, **단어 끝에 붙은 꼬리 대시(`continuously- new ways`·`role- obtaining`)**, **다음 단어에 붙은 머리 대시(`will -begin`)**, **띄어 쓴 대시(`- - -`)**, **대시 뒤 마침표(`--.`)**까지 빈칸으로 인식합니다. 진짜 하이픈 합성어(`well-known`·`full-scale`·`e-mail`·`on-site`·`two-week`·`non-refundable`·`self-paced`·`check-in`·`10-20`처럼 대시 뒤 공백이 없는 것)와 문장 첫 불릿(`- The …`)은 빈칸으로 보지 않으며, 줄바꿈으로 잘린 합성어(`well- known` 등)를 위한 최소 접두어 제외 목록도 뒀습니다.
+  - **OCR 정리(`cleanOcrLine`)**: 단독 `-`·`—`·`_`·`~`·`□`·`＿`·`－` 빈칸 토큰을 보존하고, 띄어 쓴 `- - -`/`. . .`/`• •`는 한 토큰(`---`/`...`/`••`)으로 모읍니다. 단어 끝에 붙은 빈칸 꼬리 대시(`continuously-`)는 줄 끝에서 지워지지 않고, 다음 줄이 소문자나 빈칸 토큰으로 시작하면 그대로 이어 붙습니다.
+  - **정답 배치·안내**: 빈칸을 찾으면 `completeReadSentence()`가 그 자리에 정답 단어(`seeks`)를 넣고 초록 밑줄(`.read-ans-word`)을 그 단어에만 칠합니다(빈칸 뒤 ` ,`처럼 띄어 쓴 문장부호도 붙임 처리). TTS·번역·문장 저장에도 `continuously-` 없이 완성 문장 `Dynart, Inc., continuously seeks new ways to reduce its use of plastics.`가 그대로 쓰입니다. 정답 단어가 이미 문장에 있으면 그 단어에 밑줄만 치고, 빈칸도 없고 정답 단어도 없으면 추측으로 끼워 넣지 않고 읽기 카드에 작은 안내(`빈칸 위치를 찾지 못해 정답 단어를 문장에 넣지 못했어요`, `.read-ans-missing`)만 보여 줍니다. 빈칸 정답 밑줄 단어를 탭하면 v1.24/v1.25처럼 즉시 일시정지 + 단어 뜻 팝업이 열립니다.
+  - **검증**: 390×844 다크·라이트, 320×568 다크, 1280×800 라이트에서 IMG_5604 재현 OCR(`continuously- new ways`, `automatically - the`, `can ------- locate`, `to — water`, `the _ of`, `role- obtaining`, `- - -`, 머리 대시 `-begin`, 합성어 `well-known`·`full-scale`·`e-mail`·`two-week`·`self-paced`·`non-refundable`·`on-site`)로 Q109~Q120 12문항 **100% 정확한 빈칸 자리에 초록 밑줄 정답 단어** 배치(합성어 피해 0) · TTS에 `continuously-` 없음 · `seeks` 탭 → 일시정지·단어 팝업 · 빈칸없는 문항 안내 표시 · 단위 POS 37개/NEG 12개 통과 · 가로 넘침 0 · 콘솔 오류 0을 확인했습니다(회귀: 교재 보기 v1.29 초슬림 머리글 · 오늘 단어 v1.30 발음 · 복습 노트 v1.27 · 오늘의 공부 v1.22).
+  - 서비스 워커 캐시를 `my-toeic-app-v31`에서 `my-toeic-app-v32`로 올렸습니다.
 
 - **v1.30 (2026-12-23) — 오늘 단어: 한글 발음 `[솔리싯]` + IPA `/səˈlɪsɪt/` + 품사 `동사` 표시 (지금 재생 중 자막 카드 + 단어 카드)**
   - **지금 재생 중 자막 카드(`#nowPlayingBanner`)**: 머리 단어 줄(`#npWord`)이 `품사 알약 · 한글 발음 · IPA` 한 줄(`flex-wrap`)이 됐습니다. 예: **`solicit` `동사` `[솔리싯]` `/səˈlɪsɪt/`**, 그 아래에 한국어 뜻 `요청하다`, 그 아래에 예문 카드. 좁은 화면(320·390px)에서는 발음 묶음(`#npPronRow`)이 통째로 다음 줄로 내려가 넘침 없이 줄바꿈됩니다. 휴대폰(≤600px)은 단어 17px · 품사 10.5px · 한글 발음 12.5px · IPA 11.5px로 조밀하게 맞췄습니다. 단어 → 뜻 → 예문 재생 단계 클래스(`word-playing`·`ko-playing`·`ex-playing`)와 초록 강조는 그대로이고, 예문 오디오 재생 순서·간격은 건드리지 않았습니다.

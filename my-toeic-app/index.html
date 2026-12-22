@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.30" />
+  <meta name="app-version" content="1.31" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -1222,6 +1222,8 @@
       color: #0E5F2C; font-weight: 900; background: #E7F5EC; border-radius: 4px; padding: 0 2px;
       text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 4px; text-decoration-color: #16803C;
     }
+    /* v1.31: 빈칸을 찾지 못해 정답 단어를 넣지 못했을 때의 작은 안내 */
+    .read-ans-missing { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 600; line-height: 1.45; color: var(--quiet); }
     @media (prefers-color-scheme: dark) {
       .read-ans-badge { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
       .read-ans-word { color: #86EFAC; background: rgba(74, 222, 128, 0.14); text-decoration-color: #4ADE80; }
@@ -3124,7 +3126,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.30";
+    const APP_VERSION = "1.31";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -9966,22 +9968,72 @@
       if (keys.length < 2 || firstIndex < 0) return null;
       return { choices: choices, firstIndex: firstIndex };
     }
+    /* ===== v1.31: OCR이 뭉갠 빈칸까지 범용으로 찾는 빈칸 판별 =====
+       - 표준 표기: _____ / ------- / ... / … / ••• / ( ) / [ ] / □ / ＿ / － / ~
+       - OCR 뭉갬: " - "·" — "·" _ " 같은 단독 대시·밑줄, 단어 끝에 붙은 꼬리 대시
+         (continuously- new ways), 다음 단어에 붙은 머리 대시(-new ways),
+         띄어 쓴 대시(- - -)·점(. . .), 대시 뒤에 붙은 마침표(--.) 등.
+       - 진짜 하이픈 합성어(well-known, e-mail, two-week …처럼 대시 뒤에 공백이 없는 것)는 건드리지 않는다. */
+    const RB_DASH_CLS = "[-‐‑‒–—―−─━－]";
+    const READ_BLANK_STRONG_RE = [
+      /[_＿]{2,}/,
+      /＿+/,
+      /\.(?:\s*\.){2,}/,
+      /…|⋯/,
+      /[•·∙●○◦▪▫]{2,}/,
+      /(?:[•·∙]\s*){2,}/,
+      /\u25A1/,
+      /[（(]\s*[)）]/,
+      /\[\s*\]/,
+      /~{2,}/,
+      new RegExp("(?:" + RB_DASH_CLS + "\\s*){1,}" + RB_DASH_CLS + "\\.(?=\\s+[a-z])"),
+      new RegExp("(?:" + RB_DASH_CLS + "\\s*){1,}" + RB_DASH_CLS)
+    ];
+    const READ_BLANK_STANDALONE_RE = /([A-Za-z0-9,;:%"”’)\]])\s+([-‐‑‒–—―−─━－_＿~])\s+(?=[A-Za-z0-9"“'(\[])/;
+    const READ_BLANK_TRAIL_RE = new RegExp("([A-Za-z]{2,})(" + RB_DASH_CLS + ")\\s+(?=[a-z])", "g");
+    const READ_BLANK_LEAD_RE = /([A-Za-z0-9,;:%"”’)\]])\s+([-‐‑‒–—―−─━－])(?=[a-z])/;
+    // 줄바꿈으로 잘린 진짜 합성어(well- known, two- week …)를 빈칸으로 오인하지 않기 위한 최소 접두어 목록
+    const READ_BLANK_ATTACHED_STOP = { well: 1, self: 1, non: 1, full: 1, two: 1, three: 1, four: 1, five: 1, ten: 1, twenty: 1, thirty: 1, forty: 1, fifty: 1, check: 1, multi: 1, semi: 1, anti: 1, cross: 1, half: 1, all: 1 };
     function findReadBlank(text) {
       const s = String(text == null ? "" : text);
-      const pats = [/_{2,}/, /[-–—―−]{2,}/, /\.{3,}/, /…/, /\(\s{2,}\)/, /\[\s{2,}\]/];
+      if (!s.trim()) return null;
       let best = null;
-      for (let i = 0; i < pats.length; i++) {
-        const m = pats[i].exec(s);
-        if (m && (!best || m.index < best.index)) best = { index: m.index, length: m[0].length, text: m[0] };
-      }
-      if (!best) {
-        const m = /(^|\s)([—–―−-])(?=\s|$)/.exec(s);
-        if (m) {
-          const idx = m.index + m[1].length;
-          best = { index: idx, length: 1, text: m[2] };
+      const consider = function (idx, len) {
+        if (idx == null || idx < 0 || !len) return;
+        if (!best || idx < best.index || (idx === best.index && len > best.length)) {
+          best = { index: idx, length: len, text: s.slice(idx, idx + len) };
         }
+      };
+      for (let i = 0; i < READ_BLANK_STRONG_RE.length; i++) {
+        const m = READ_BLANK_STRONG_RE[i].exec(s);
+        if (m) consider(m.index, m[0].length);
       }
+      if (best) return best;
+      // --- 약한 신호: 표준 빈칸 토큰이 하나도 없을 때만 OCR이 대시 하나로 뭉갠 빈칸을 찾는다 ---
+      let m = READ_BLANK_STANDALONE_RE.exec(s);
+      if (m) consider(m.index + m[0].indexOf(m[2], m[1].length), m[2].length);
+      READ_BLANK_TRAIL_RE.lastIndex = 0;
+      while ((m = READ_BLANK_TRAIL_RE.exec(s)) !== null) {
+        if (READ_BLANK_ATTACHED_STOP[String(m[1]).toLowerCase()]) { READ_BLANK_TRAIL_RE.lastIndex = m.index + m[1].length; continue; }
+        consider(m.index + m[1].length, m[2].length);
+        break;
+      }
+      m = READ_BLANK_LEAD_RE.exec(s);
+      if (m) consider(m.index + m[0].lastIndexOf(m[2]), m[2].length);
       return best;
+    }
+    // v1.31: 문장 안에 이미 들어 있는 정답 단어의 위치 찾기(빈칸이 없고 단어가 이미 있을 때 밑줄만 표시)
+    function findWordRangeInText(text, word) {
+      const s = String(text == null ? "" : text);
+      const w = String(word == null ? "" : word).replace(/\s+/g, " ").trim();
+      if (!s || !w) return null;
+      const m = new RegExp("(^|[^A-Za-z])(" + escapeRegExpText(w) + ")(?![A-Za-z])", "i").exec(s);
+      if (!m) return null;
+      const start = m.index + m[1].length;
+      return [start, start + m[2].length];
+    }
+    function textHasWord(text, word) {
+      return !!findWordRangeInText(text, word);
     }
     function completeReadSentence(stem, blank, word) {
       const s = String(stem == null ? "" : stem);
@@ -9991,6 +10043,7 @@
       let post = s.slice(blank.index + blank.length).replace(/\s+/g, " ");
       if (pre && !/\s$/.test(pre) && !/[(\["'“‘]$/.test(pre)) pre += " ";
       if (post && !/^\s/.test(post) && !/^[,.;:!?)\]}”’]/.test(post)) post = " " + post;
+      post = post.replace(/^\s+(?=[,.;:!?)\]}”’])/, ""); // 빈칸 뒤 " ,"·" ." 처럼 띄어 쓴 문장부호를 붙인다
       const lead = (pre.match(/^\s*/) || [""])[0].length;
       const full = (pre + w + post).replace(/\s+/g, " ");
       const textOut = full.trim();
@@ -10057,13 +10110,13 @@
           let mm = null;
           if (item.meta && !metaPlaced) {
             if (item.meta.range && pos >= 0 && item.meta.range[0] >= pos && item.meta.range[1] <= pos + p.length) {
-              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: [item.meta.range[0] - pos, item.meta.range[1] - pos], sectionKey: item.meta.sectionKey || "" };
+              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: [item.meta.range[0] - pos, item.meta.range[1] - pos], blankMissing: !!item.meta.blankMissing, sectionKey: item.meta.sectionKey || "" };
               metaPlaced = true;
             } else if (!item.meta.range) {
-              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: null, sectionKey: item.meta.sectionKey || "" };
+              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: null, blankMissing: !!item.meta.blankMissing, sectionKey: item.meta.sectionKey || "" };
               metaPlaced = true;
             } else if (j === parts.length - 1) {
-              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: null, sectionKey: item.meta.sectionKey || "" };
+              mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: null, blankMissing: !!item.meta.blankMissing, sectionKey: item.meta.sectionKey || "" };
               metaPlaced = true;
             }
           }
@@ -10183,12 +10236,23 @@
           if (!word && q.choices && q.choices[choice]) word = String(q.choices[choice]).trim();
           let completed = q.stem;
           let range = null;
-          if (word && q.blank) {
-            const c = completeReadSentence(q.stem, q.blank, word);
-            completed = c.text;
-            range = c.range;
+          let blankMissing = false;
+          if (word) {
+            if (q.blank) {
+              const c = completeReadSentence(q.stem, q.blank, word);
+              completed = c.text;
+              range = c.range;
+              // v1.31: 빈칸은 찾았는데 완성 문장에서 정답 단어 위치를 못 잡은 경우
+              if (!range) blankMissing = !textHasWord(completed, word);
+            } else if (textHasWord(q.stem, word)) {
+              // v1.31: 빈칸은 없지만 문장에 정답 단어가 이미 있으면 그 단어에 밑줄만 표시
+              range = findWordRangeInText(q.stem, word);
+            } else {
+              // v1.31: 빈칸을 찾지 못했고 문장에 정답도 없음 → 추측으로 끼워 넣지 않고 안내만 남긴다
+              blankMissing = true;
+            }
           }
-          matched.push({ qNum: q.qNum, lineStart: q.lineStart, lineEnd: q.lineEnd, completed: completed, meta: { qNum: q.qNum, choice: choice, word: word || "", range: range, sectionKey: sectionKey } });
+          matched.push({ qNum: q.qNum, lineStart: q.lineStart, lineEnd: q.lineEnd, completed: completed, meta: { qNum: q.qNum, choice: choice, word: word || "", range: range, blankMissing: blankMissing, sectionKey: sectionKey } });
         }
         if (matched.length) {
           const built = buildReadSentencesWithAnswerMeta(linesInOrder, matched);
@@ -10230,7 +10294,9 @@
         last = m.index + raw.length;
       }
       out += esc(s.slice(last));
-      return badge + out;
+      // v1.31: 빈칸을 찾지 못해 정답 단어를 문장에 넣지 못한 경우 — 조용히 빠뜨리지 않고 작은 안내를 붙인다
+      const missNote = (meta && meta.choice && meta.blankMissing) ? ('<span class="read-ans-missing" id="bookReadAnsMissing">빈칸 위치를 찾지 못해 정답 단어를 문장에 넣지 못했어요</span>') : "";
+      return badge + out + missNote;
     }
     function getBookReadMeta(idx) {
       const arr = bookRead.ansMeta;
@@ -10849,21 +10915,27 @@
     }
     // OCR 잡음 정리 — 세로 막대(|)·물결(~)·밑줄(_) 등 단독 특수기호 제거
     // v1.11: OCR이 문제지 빈칸을 "____"·"----"·"—"·"......" 로 읽어도 정답 빈칸으로 쓸 수 있게 빈칸 토큰은 보존한다
+    // v1.31: OCR이 빈칸을 한 글자 대시(- / – / — / _ / ~ / □ / ＿ / －)로 읽은 경우와 띄어 쓴 "- - -"·". . ."도 빈칸 토큰으로 보존
     function isOcrBlankToken(tok) {
-      return /^(?:[_\-—–―−]{2,}|[—–―−]|\.{3,}|…)$/.test(String(tok == null ? "" : tok));
+      const s = String(tok == null ? "" : tok);
+      return /^(?:[_\-‐‑‒–—―−─━－＿]{2,}|[\-‐‑‒–—―−─━－＿~□]|\.{3,}|…|⋯|[•·∙●○◦▪▫]{2,}|[（(]\s*[)）]|\[\s*\])$/.test(s);
     }
     // v1.12: 빈칸 뒤에 쉼표·마침표가 붙어 OCR된 경우("-------," "_____.")도 빈칸 토큰으로 보존
     function isOcrBlankTokenWithPunct(tok) {
       const s = String(tok == null ? "" : tok);
       if (isOcrBlankToken(s)) return true;
-      return /^(?:[_\-—–―−]{2,}|[—–―−]|\.{3,}|…)[,.;:]+$/.test(s);
+      return /^(?:[_\-‐‑‒–—―−─━－＿]{2,}|[\-‐‑‒–—―−─━－＿~□]|\.{3,}|…)[,.;:]+$/.test(s);
     }
     function cleanOcrLine(line) {
       let t = String(line == null ? "" : line).replace(/\u00A0/g, " ");
       t = t.replace(/[|¦]/g, " ");
-      t = t.replace(/[~`^]+/g, " ");
+      t = t.replace(/[`^]+/g, " ");
       t = t.replace(/\s+/g, " ").trim();
       if (!t) return "";
+      t = t.replace(/([^\s])~/g, "$1 ").replace(/~([^\s])/g, " $1").replace(/\s+/g, " ").trim(); // 단어에 붙은 물결 잡음만 제거(단독 ~ 빈칸은 보존)
+      t = t.replace(/(?:[-‐‑‒–—―−─━－]\s+){1,}[-‐‑‒–—―−─━－]/g, function (m) { return m.replace(/\s+/g, ""); });
+      t = t.replace(/\.(?:\s+\.){2,}/g, function (m) { return m.replace(/\s+/g, ""); });
+      t = t.replace(/(?:[•·∙●○◦▪▫]\s*){2,}/g, function (m) { return m.replace(/\s+/g, ""); });
       const toks = t.split(" ").filter(function (tok) {
         if (isOcrBlankTokenWithPunct(tok)) return true;
         if (/^[^\w\uAC00-\uD7A3]+$/.test(tok)) return false; // 글자·숫자 없는 기호 토큰 제거
@@ -10872,7 +10944,12 @@
       t = toks.join(" ").trim();
       if (!t) return "";
       if (!isOcrBlankTokenWithPunct(t.split(" ")[0])) t = t.replace(/^[^\w\uAC00-\uD7A3"'(\[]+/, "");
-      if (!isOcrBlankTokenWithPunct(t.split(" ").pop())) t = t.replace(/[^\w\uAC00-\uD7A3"').,!?%:;\]]+$/, "");
+      if (!isOcrBlankTokenWithPunct(t.split(" ").pop())) {
+        // v1.31: 단어 끝에 붙어 OCR된 빈칸 꼬리 대시(continuously-)는 지우지 않는다(줄바꿈 합성어에도 안전)
+        const tailDash = /[A-Za-z][\-‐‑‒–—―−─━－]$/.test(t) ? t.slice(-1) : "";
+        t = t.replace(/[^\w\uAC00-\uD7A3"').,!?%:;\]]+$/, "");
+        if (tailDash) t += tailDash;
+      }
       t = t.trim();
       return t;
     }
@@ -10887,7 +10964,8 @@
         if (!line) { if (pending) { rawLines.push(pending); pending = ""; } continue; }
         if (pending) {
           // 줄바꿈으로 이어진 한 문장: 앞 줄이 문장부호로 끝나지 않고 다음 줄이 소문자로 시작하거나 빈칸 표시로 시작하면 이어 붙임(v1.11)
-          if (!/[.!?:;"')\]]$/.test(pending) && (/^[a-z]/.test(line) || /^(?:[_\-—–―−]{2,}|[—–―−]|\.{3,}|…)(?:\s|$)/.test(line))) { pending = pending + " " + line; continue; }
+          // v1.31: 다음 줄이 한 글자 대시/밑줄/물결/□ 빈칸으로 시작해도 이어 붙인다
+          if (!/[.!?:;"')\]]$/.test(pending) && (/^[a-z]/.test(line) || /^(?:[_\-‐‑‒–—―−─━－＿]{2,}|[_\-‐‑‒–—―−─━－＿~□]|\.{3,}|…)(?:\s|$)/.test(line))) { pending = pending + " " + line; continue; }
           rawLines.push(pending); pending = "";
         }
         pending = line;
