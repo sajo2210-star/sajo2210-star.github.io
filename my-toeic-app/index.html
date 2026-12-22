@@ -2519,7 +2519,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.18";
+    const APP_VERSION = "1.19";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -2639,6 +2639,7 @@
     const bookRead = { playing: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false, ocrActive: false, ocrPct: null, ocrLabel: "", ocrColumns: 0, ansMeta: [], answerInfo: null };
     // v1.11: 정답지 PDF 문항별 정답 맵 — 메모리 + localStorage 경량 캐시(정답지 교체·삭제 시 초기화)
     const ANSWER_KEY_CACHE_KEY = "my_toeic_answer_key_map_v1";
+    const ANSWER_KEY_PARSER_VERSION = 2; // v1.19: 여러 머리글 한 줄·머리글 x좌표(조각별) 파서 — 옛 캐시 자동 무효화
     const ANSWER_KEY_MAX_PAGES = 80;
     let answerKeyState = null;
     let answerKeyLoading = null;
@@ -6473,7 +6474,9 @@
     function readStoredAnswerKeyMap(key) {
       try {
         const raw = JSON.parse(localStorage.getItem(ANSWER_KEY_CACHE_KEY) || "null");
+        // v1.19: 옛 파서(v1)가 저장한 맵(머리글 여러 개가 한 줄에 있을 때 회차를 잘못 배분)은 버리고 새로 파싱한다
         if (!raw || raw.key !== key || !raw.map || typeof raw.map !== "object") return null;
+        if (Number(raw.parserVersion) !== ANSWER_KEY_PARSER_VERSION) return null;
         const out = {
           key: key,
           map: {
@@ -6502,7 +6505,7 @@
           key: stateObj.key, map: stateObj.map, hasTests: !!stateObj.hasTests,
           testNums: stateObj.testNums || [], total: stateObj.total || 0,
           sectionType: stateObj.sectionType || "test", sectionStyle: stateObj.sectionStyle || "en", sectionLabels: stateObj.sectionLabels || {},
-          source: stateObj.source || "pdf", ocr: !!stateObj.ocr,
+          source: stateObj.source || "pdf", ocr: !!stateObj.ocr, parserVersion: ANSWER_KEY_PARSER_VERSION,
           savedAt: stateObj.savedAt || Date.now()
         }));
       } catch (e) { /* 저장 공간 부족 등은 무시 — 메모리 캐시만 사용 */ }
@@ -6618,37 +6621,73 @@
         return res;
       });
     }
-    // pdf.js TextContent → 줄 목록 { text, x, y } (y는 PDF 좌표: 위로 갈수록 큼)
+    // pdf.js TextContent → 줄 목록 { text, x, y, segs } (y는 PDF 좌표: 위로 갈수록 큼)
+    // v1.19: 조각(segs)마다 자기 x·width를 남긴다 — 한 줄에 머리글이 둘이나(예: TEST 9 … TEST 10) 워터마크가 섞여도
+    //        머리글이 놓인 실제 x 좌표를 구할 수 있게 한다.
     function extractAnswerKeyTextLines(tc) {
       const items = (tc && Array.isArray(tc.items)) ? tc.items : [];
       const lines = [];
       let cur = null;
       const flush = function () {
         if (!cur) return;
-        const t = cur.text.replace(/\s+/g, " ").trim();
-        if (t) lines.push({ text: t, x: cur.x, y: cur.y });
+        let t = cur.text.replace(/\s+/g, " ")
+        const mLead = t.match(/^\s+/);
+        const lead = mLead ? mLead[0].length : 0;
+        t = t.trim();
+        if (t) {
+          const segs = [];
+          for (let si = 0; si < cur.segs.length; si++) {
+            const g = cur.segs[si];
+            const s = g.s - lead, e = g.e - lead;
+            if (e > 0 && s < t.length) segs.push({ s: Math.max(0, s), e: Math.min(t.length, e), x: g.x, w: g.w });
+          }
+          lines.push({ text: t, x: cur.x, y: cur.y, segs: segs });
+        }
         cur = null;
       };
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         if (!it || typeof it.str !== "string") continue;
         const raw = it.str;
-        let x = null, y = null;
+        let x = null, y = null, iw = 0;
         if (Array.isArray(it.transform) && it.transform.length >= 6) {
           const xx = Number(it.transform[4]), yy = Number(it.transform[5]);
           if (isFinite(xx)) x = xx;
           if (isFinite(yy)) y = yy;
         }
+        if (isFinite(Number(it.width))) iw = Number(it.width);
         if (!raw.trim()) { if (it.hasEOL) flush(); continue; }
         if (cur && y !== null && cur.y !== null && Math.abs(y - cur.y) > 3) flush();
-        if (!cur) cur = { text: "", x: (x === null ? 0 : x), y: (y === null ? 0 : y) };
+        if (!cur) cur = { text: "", x: (x === null ? 0 : x), y: (y === null ? 0 : y), segs: [] };
         const str = raw.replace(/\s+/g, " ");
         const needSpace = cur.text && !/\s$/.test(cur.text) && !/^\s/.test(str) && !/^[,.;:!?)\]}%]/.test(str) && !/[([\{\u201C\u2018]$/.test(cur.text);
-        cur.text += (needSpace ? " " : "") + str;
+        const prefix = needSpace ? " " : "";
+        const segStart = cur.text.length + prefix.length;
+        cur.text += prefix + str;
+        cur.segs.push({ s: segStart, e: cur.text.length, x: (x === null ? cur.x : x), w: iw });
         if (it.hasEOL) flush();
       }
       flush();
       return lines;
+    }
+    // v1.19: 줄 안의 문자 위치(인덱스)에 해당하는 x 좌표 — 조각(segs)이 있으면 그 조각의 x + 비율×폭, 없으면 줄 x
+    function lineXAt(line, idx) {
+      if (!line) return 0;
+      const segs = line.segs;
+      if (!Array.isArray(segs) || !segs.length) return Number(line.x) || 0;
+      for (let i = 0; i < segs.length; i++) {
+        const g = segs[i];
+        if (idx >= g.s && idx < g.e) {
+          const f = (idx - g.s) / Math.max(1, g.e - g.s);
+          return g.x + (Number(g.w) || 0) * f;
+        }
+      }
+      let best = segs[0], bestD = Infinity;
+      for (let i = 0; i < segs.length; i++) {
+        const d = Math.min(Math.abs(idx - segs[i].s), Math.abs(idx - segs[i].e));
+        if (d < bestD) { bestD = d; best = segs[i]; }
+      }
+      return Number(best.x) || 0;
     }
     /* ===== v1.13: 범용 단원/회차(sections) 자동 감지 =====
        - 교재 PDF 목차·텍스트 머리글, 정답지 PDF 회차 머리글, 단어장 PDF 머리글에서 가장 두드러지는
@@ -6695,6 +6734,33 @@
         if (mm && num >= 1 && num <= 999 && tail.length <= 26) return { type: mm[0], num: num, label: mm[1] + num, style: "ko", raw: raw };
       }
       return null;
+    }
+    // v1.19: 한 줄에 머리글이 여러 개(예: "TEST 9 71 * TEST 10") 있거나 워터마크가 섞여 있을 때를 위해
+    //        줄 안의 모든 영문 머리글(TEST·DAY·UNIT·CHAPTER·PART…)을 찾고, 각각의 x 좌표를 줄 조각(segs)으로 계산한다.
+    function findSectionHeaderHits(line) {
+      const src = (line && typeof line === "object") ? line : { text: line, x: 0, y: 0 };
+      const raw = String(src.text == null ? "" : src.text).trim();
+      const out = [];
+      if (!raw || raw.length > 90) return out;
+      const re = /(?:^|[\s\[\(「<·•\-–—:：])(TEST|DAY|UNIT|CHAPTER|CH\.?|PART|LESSON|WEEK|SECTION|STAGE|STEP|ROUND)\s*[-–—:.#]?\s*0*(\d{1,3})(?=$|[\s\]\)」>.,:：·•\-–—_/]|번|회|차|과|강)/gi;
+      let m;
+      while ((m = re.exec(raw)) !== null) {
+        const kwRaw = m[1];
+        const kw = kwRaw.toUpperCase().replace(/\./g, "");
+        const num = parseInt(m[2], 10);
+        const tail = raw.slice(m.index + m[0].length).trim();
+        const isLowerWord = /[A-Za-z]/.test(kwRaw) && kwRaw === kwRaw.toLowerCase();
+        if (isLowerWord || !(num >= 1 && num <= 999) || tail.length > 26) continue;
+        const typeMap = { TEST: "test", DAY: "day", UNIT: "unit", CHAPTER: "chapter", CH: "chapter", PART: "part", LESSON: "lesson", WEEK: "week", SECTION: "section", STAGE: "stage", STEP: "step", ROUND: "round" };
+        const type = typeMap[kw] || "test";
+        const kwStart = m.index + Math.max(0, m[0].toLowerCase().indexOf(kwRaw.toLowerCase()));
+        out.push({ type: type, num: num, label: (kw === "CH" ? "CHAPTER " : kw + " ") + num, style: "en", index: kwStart, x: lineXAt(src, kwStart), y: Number(src.y) || 0 });
+      }
+      if (!out.length) {
+        const h = matchSectionHeader(raw);
+        if (h) out.push({ type: h.type, num: h.num, label: h.label, style: h.style, index: 0, x: Number(src.x) || 0, y: Number(src.y) || 0 });
+      }
+      return out;
     }
     // 여러 머리글 후보 중 가장 많이·고르게 나타난 패턴 하나를 고른다 (PART는 다른 패턴이 없을 때만)
     function pickSectionType(headers) {
@@ -6807,15 +6873,20 @@
       const saved = (state && state.settings && state.settings.sectionStarts) || {};
       const det = getDetectedBookSections();
       const detectedStarts = {};
-      if (det && det.source === "book") det.sections.forEach(function (s) { if (s.startPage) detectedStarts[s.num] = s.startPage; });
+      // v1.19: 단원 목록이 정답지에서 왔더라도(answerKey) 교재에서 찾은 실제 시작 쪽(bookPdfSections.headers)을 우선 사용한다.
+      if (bookPdfSections && Array.isArray(bookPdfSections.headers)) {
+        bookPdfSections.headers.forEach(function (h) { if (h && h.startPage) detectedStarts[sectionFamily(h.type) + ":" + h.num] = h.startPage; });
+      }
+      if (det && det.source === "book") det.sections.forEach(function (s) { if (s.startPage) detectedStarts[sectionFamily(s.type) + ":" + s.num] = s.startPage; });
       const est = estimateSectionStartPages(total, secs.length);
       const out = {};
       let prev = 0;
       secs.forEach(function (s, i) {
         let v = null;
         const sv = Number(saved[String(s.num)]);
+        const dk = sectionFamily(s.type) + ":" + s.num;
         if (sv >= 1 && (!total || sv <= total)) v = sv;
-        else if (detectedStarts[s.num]) v = detectedStarts[s.num];
+        else if (detectedStarts[dk]) v = detectedStarts[dk];
         else v = total ? est[i] : (1 + i * 30);
         if (v <= prev) v = prev + 1;
         if (total && v > total) v = total;
@@ -6929,29 +7000,57 @@
               try { const tc = await (await doc.getPage(p)).getTextContent(); if (tc && tc.items && tc.items.length) { anyText = true; break; } } catch (e) { /* 무시 */ }
             }
             if (anyText) {
-              const maxScan = Math.min(total, 80);
-              const found = [];
-              const stats = [];
+              // v1.19: 80쪽 제한·첫 12줄만 보던 것을 전 쪽 스캔으로 바꿔 실제 단원 시작 쪽을 찾는다.
+              //   - 쪽마다 머리글 히트(여러 개 가능)와 '문제 내용' 신호(문항 번호 `101.`·보기 `(A)` 등)를 모은다.
+              //   - 표지·간지의 머리글은 '문맥'만 바꾸고, 실제 문제 내용이 있는 첫 쪽을 그 단원의 시작 쪽으로 잡는다.
+              //   - 한 쪽에만 나오는 잡음(본문 속 'Test 393:'·잘못 읽힌 간지 'TEST 90')은 두 쪽 이상에 나타난 번호만 유지해 거른다.
+              const maxScan = Math.min(total, 1200);
+              const pageInfo = [];
+              const allHits = [];
               for (let p = 1; p <= maxScan; p++) {
+                let lines = [];
                 try {
                   const pg = await doc.getPage(p);
                   const tc = await pg.getTextContent();
-                  if (!tc || !tc.items || !tc.items.length) continue;
-                  const lines = extractAnswerKeyTextLines(tc);
-                  for (let li = 0; li < lines.length && li < 12; li++) {
-                    const h = matchSectionHeader(lines[li].text);
-                    if (h) { found.push({ num: h.num, type: h.type, style: h.style, label: h.label, startPage: p }); stats.push(h); }
-                  }
-                } catch (e) { /* 무시 */ }
-                if (p % 6 === 0) await yieldToUi();
+                  if (tc && tc.items && tc.items.length) lines = extractAnswerKeyTextLines(tc);
+                } catch (e) { lines = []; }
+                const hits = [];
+                let qSignal = 0;
+                for (let li = 0; li < lines.length; li++) {
+                  const hs = findSectionHeaderHits(lines[li]);
+                  for (let k = 0; k < hs.length; k++) { hits.push(hs[k]); allHits.push(hs[k]); }
+                  const lt = lines[li].text;
+                  if (/^\d{1,3}\s*[.)]\s+\S/.test(lt) && /[A-Za-z]/.test(lt)) qSignal += 2;
+                  else if (/^\(\s*A\s*\)\s+\S/.test(lt)) qSignal += 1;
+                }
+                pageInfo.push({ page: p, hits: hits, hasQ: lines.length >= 4 && qSignal >= 2 });
+                if (p % 8 === 0) await yieldToUi();
               }
-              const chosen = pickSectionType(stats);
+              const chosen = pickSectionType(allHits);
               if (chosen) {
-                headers = chosen.nums.map(function (n) {
-                  const hits = found.filter(function (f) { return sectionTypeMatches(f.type, chosen.type) && f.num === n; });
-                  if (!hits.length) return null;
-                  hits.sort(function (a, b) { return a.startPage - b.startPage; });
-                  return { num: n, type: chosen.type, style: chosen.style, label: chosen.labels[String(n)] || hits[0].label, startPage: hits[0].startPage };
+                const hitPageCount = {};
+                pageInfo.forEach(function (pi) {
+                  const seen = {};
+                  pi.hits.forEach(function (h) { if (sectionTypeMatches(h.type, chosen.type)) seen[h.num] = true; });
+                  Object.keys(seen).forEach(function (n) { hitPageCount[n] = (hitPageCount[n] || 0) + 1; });
+                });
+                let nums = chosen.nums.filter(function (n) { return (hitPageCount[n] || 0) >= 2; });
+                if (nums.length < 2) nums = chosen.nums;
+                const numSet = {};
+                nums.forEach(function (n) { numSet[n] = true; });
+                const starts = {};
+                let curNum = null;
+                for (let pi = 0; pi < pageInfo.length; pi++) {
+                  const info = pageInfo[pi];
+                  for (let k = 0; k < info.hits.length; k++) {
+                    const h = info.hits[k];
+                    if (sectionTypeMatches(h.type, chosen.type) && numSet[h.num]) curNum = h.num;
+                  }
+                  if (info.hasQ && curNum != null && !starts[curNum]) starts[curNum] = info.page;
+                }
+                headers = nums.map(function (n) {
+                  if (!starts[n]) return null;
+                  return { num: n, type: chosen.type, style: chosen.style, label: chosen.labels[String(n)] || ((chosen.style === "ko" ? "" : chosen.type.toUpperCase() + " ") + n), startPage: starts[n] };
                 }).filter(Boolean);
                 if (headers.length >= 2) source = "text";
               }
@@ -7009,12 +7108,13 @@
     }
     function parseAnswerKeyPages(pagesLines) {
       // v1.13: 1차 — 모든 쪽 머리글에서 가장 두드러지는 단원 패턴( TEST · DAY · UNIT · CHAPTER · 1일차 … )을 고른다
+      // v1.19: 한 줄에 머리글이 둘 이상 있는 경우(예: "TEST 9 71 * TEST 10")를 놓치지 않도록 모든 머리글 히트를 모은다.
       const allHeaders = [];
       for (let pi = 0; pi < pagesLines.length; pi++) {
         const lines = pagesLines[pi] || [];
         for (let i = 0; i < lines.length; i++) {
-          const h = matchSectionHeader(lines[i].text);
-          if (h) allHeaders.push(h);
+          const hs = findSectionHeaderHits(lines[i]);
+          for (let k = 0; k < hs.length; k++) allHeaders.push(hs[k]);
         }
       }
       const chosen = pickSectionType(allHeaders);
@@ -7028,20 +7128,22 @@
         const lines = pagesLines[pi] || [];
         const headers = [];
         for (let i = 0; i < lines.length; i++) {
-          const h = matchSectionHeader(lines[i].text);
-          if (!h) continue;
-          if (!chosenType || sectionTypeMatches(h.type, chosenType)) {
-            headers.push({ n: h.num, label: (chosen && chosen.labels && chosen.labels[String(h.num)]) || h.label, x: lines[i].x, y: lines[i].y, idx: i });
+          const hs = findSectionHeaderHits(lines[i]);
+          for (let k = 0; k < hs.length; k++) {
+            const h = hs[k];
+            if (chosenType && !sectionTypeMatches(h.type, chosenType)) continue;
+            // v1.19: 줄 x가 아니라 그 머리글이 놓인 조각의 x를 쓴다(워터마크·다른 열 머리글과 섞이지 않게).
+            headers.push({ n: h.num, label: (chosen && chosen.labels && chosen.labels[String(h.num)]) || h.label, x: h.x, y: lines[i].y, idx: i });
             if (!sectionLabels[String(h.num)]) sectionLabels[String(h.num)] = (chosen && chosen.labels && chosen.labels[String(h.num)]) || h.label;
           }
         }
         const headerByIdx = {};
-        headers.forEach(function (h) { headerByIdx[h.idx] = h; });
+        headers.forEach(function (h) { (headerByIdx[h.idx] || (headerByIdx[h.idx] = [])).push(h); });
         let seqTest = lastTest;
         for (let i = 0; i < lines.length; i++) {
           const ln = lines[i];
-          if (headerByIdx[i]) { seqTest = headerByIdx[i].n; lastTest = headerByIdx[i].n; hasHeaders = true; continue; }
-          if (matchSectionHeader(ln.text) != null) continue;
+          if (headerByIdx[i]) { const hs = headerByIdx[i]; seqTest = hs[hs.length - 1].n; lastTest = seqTest; hasHeaders = true; continue; }
+          if (findSectionHeaderHits(ln).length) continue;
           const entries = parseAnswerEntriesFromLine(ln.text);
           if (!entries.length) continue;
           let testNum = null;
@@ -7146,8 +7248,8 @@
          파일명+용량+쪽수 키로 localStorage(my_toeic_expl_index_v1)에 경량 캐시한다(최근 3개 파일).
        - 텍스트가 없는 스캔 PDF는 '스캔 PDF (텍스트 없음)'로 표시하고 원본 열기만 지원한다.
        - 정답지 PDF가 없어도(교재+해설지만 올려도) 교재에서 문항 번호(Q)를 감지해 '▾ 해설 보기'를 그대로 쓸 수 있다. */
-    const EXPLAIN_INDEX_CACHE_KEY = "my_toeic_expl_index_v1";
-    const EXPLAIN_INDEX_VERSION = 1;
+    const EXPLAIN_INDEX_CACHE_KEY = "my_toeic_expl_index_v2";
+    const EXPLAIN_INDEX_VERSION = 2; // v1.19: 2단 읽기 순서·문항 머리글 파서 개선 — 옛 v1 캐시는 자동 무시·재인덱싱
     const EXPLAIN_MAX_PAGES = 300;
     const EXPLAIN_SNIPPET_MAX = 360;
     const EXPLAIN_CACHE_MAX_FILES = 3;
@@ -7266,20 +7368,98 @@
       }
       return h;
     }
-    function parseExplainPages(pagesLines) {
+    // v1.19: 해설지 쪽 읽기 순서 — 폭 정보(segs)가 있으면 2단을 감지해 왼쪽 단(위→아래) → 오른쪽 단(위→아래) 순서로,
+    //        폭 정보가 없으면(기존 단위 테스트 등) y 내림차순으로 정렬한다.
+    function orderExplainPageLines(lines, pageWidth) {
+      const arr = Array.isArray(lines) ? lines.slice() : [];
+      if (arr.length < 2) return arr;
+      const hasWidth = arr.some(function (l) { return l && ((Array.isArray(l.segs) && l.segs.length) || (Number(l.w) || 0) > 0); });
+      const byY = function (a, b) {
+        const d = (Number(b && b.y) || 0) - (Number(a && a.y) || 0);
+        if (d !== 0) return d;
+        return (Number(a && a.x) || 0) - (Number(b && b.x) || 0);
+      };
+      if (!hasWidth) { arr.sort(byY); return arr; }
+      const pw = Number(pageWidth) || 595;
+      const mid = pw * 0.5;
+      const left = [], right = [];
+      arr.forEach(function (l) { if ((Number(l && l.x) || 0) < mid) left.push(l); else right.push(l); });
+      if (left.length >= 2 && right.length >= 2) { left.sort(byY); right.sort(byY); return left.concat(right); }
+      arr.sort(byY);
+      return arr;
+    }
+    // v1.19: 해설지 문항 머리글 — "101 전치사 어휘" · "▶ 동영상 강의 114 동사 어휘" · "135-138 편지" 같은 줄
+    //        맨 앞 장식(▶·•·동영상 강의 …)을 떼고 번호와 라벨을 읽는다. 정답 요약표("101 (B) 102 (A) …")는 문항 머리글이 아니다.
+    function explainStripDecoration(text) {
+      let s = String(text == null ? "" : text).trim();
+      for (let k = 0; k < 6; k++) {
+        const n = s.replace(/^(?:[▶▷►•·・\-\*]\s*|동영상\s*강의\s*|해설\s*동영상\s*강의\s*)+/, "");
+        if (n === s) break;
+        s = n;
+      }
+      return s;
+    }
+    function matchExplainHeading(text) {
+      const t = String(text == null ? "" : text).trim();
+      if (!t) return null;
+      const pairs = t.match(/\d{1,3}\s*\(\s*[A-Da-d]\s*\)/g);
+      if (pairs && pairs.length >= 2) return null; // 정답 요약표 줄
+      if (/^\d{1,3}\s*[(\[]\s*[A-Da-d]\s*[)\]]/.test(t)) return null;
+      const s = explainStripDecoration(t);
+      let m = s.match(/^(\d{1,3})\s*[-~–]\s*(\d{1,3})\s+(\S.*)$/);
+      if (m) {
+        const a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+        if (a >= 1 && b > a && b <= 999 && b - a <= 20) return { kind: "range", from: a, to: b, rest: m[3] };
+        return null;
+      }
+      m = s.match(/^(\d{1,3})\s+(\S.*)$/);
+      if (m) {
+        const q = parseInt(m[1], 10);
+        if (q >= 1 && q <= 999) return { kind: "q", qNum: q, rest: m[2] };
+      }
+      const old = matchExplainQuestionStart(t);
+      if (old) return { kind: "q", qNum: old.qNum, rest: old.rest };
+      return null;
+    }
+    // 한 글자 차이(OCR 번호 오인: 131↔181 등)인지
+    function explainOneEditApart(a, b) {
+      a = String(a); b = String(b);
+      if (a === b) return true;
+      if (Math.abs(a.length - b.length) > 1) return false;
+      let i = 0, j = 0, diff = 0;
+      while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) { i++; j++; continue; }
+        if (++diff > 1) return false;
+        if (a.length > b.length) i++;
+        else if (a.length < b.length) j++;
+        else { i++; j++; }
+      }
+      if (i < a.length || j < b.length) diff++;
+      return diff <= 1;
+    }
+    function parseExplainPages(pagesLines, pageDims) {
       const pages = Array.isArray(pagesLines) ? pagesLines : [];
+      const dims = Array.isArray(pageDims) ? pageDims : [];
       const textOf = function (ln) {
         return String(ln && typeof ln === "object" ? (ln.text != null ? ln.text : "") : (ln == null ? "" : ln)).replace(/\s+/g, " ").trim();
       };
-      const allHeaders = [];
+      const pageW = function (pi) { return Number(dims[pi] && dims[pi].w) || 595; };
+      const pageH = function (pi) { return Number(dims[pi] && dims[pi].h) || 842; };
+      // 1) 쪽별 읽기 순서(2단 좌→우)로 펼친 줄 목록
+      const flat = [];
       for (let pi = 0; pi < pages.length; pi++) {
-        const lines = pages[pi] || [];
-        for (let i = 0; i < lines.length; i++) {
-          const t = textOf(lines[i]);
-          if (!t) continue;
-          const h = explainHeaderLine(t);
-          if (h) allHeaders.push(h);
-        }
+        const ordered = orderExplainPageLines(pages[pi] || [], pageW(pi));
+        for (let j = 0; j < ordered.length; j++) flat.push({ page: pi + 1, pi: pi, line: ordered[j], text: textOf(ordered[j]) });
+      }
+      // 2) 회차 머리글 후보 — 쪽 맨 아래 꼬리말 영역(y < 쪽높이×0.10)의 "TEST 1 3" 같은 줄은 머리글로 보지 않는다
+      const allHeaders = [];
+      for (let i = 0; i < flat.length; i++) {
+        const t = flat[i].text;
+        if (!t) continue;
+        const h = explainHeaderLine(t);
+        if (!h) continue;
+        if ((Number(flat[i].line && flat[i].line.y) || 0) < pageH(flat[i].pi) * 0.10) continue;
+        allHeaders.push(h);
       }
       const chosen = pickSectionType(allHeaders);
       const chosenType = chosen ? chosen.type : (allHeaders.length ? allHeaders[0].type : null);
@@ -7287,65 +7467,124 @@
       const def = {};
       const sectionLabels = {};
       const sectionStarts = {};
-      const lastQ = {};
       let total = 0;
-      let current = null;
-      let currentSection = null; // 정규화 회차 키 (예: "test:1")
-      const flush = function () {
-        if (!current) return;
-        let text = "";
-        for (let i = 0; i < current.lines.length; i++) {
-          if (!current.lines[i]) continue;
-          text += (text ? " " : "") + current.lines[i];
-        }
-        text = text.trim();
-        const qk = String(current.qNum);
-        const bucket = current.section ? (sections[current.section] || (sections[current.section] = {})) : def;
-        if (text && !bucket[qk]) {
-          let snip = text;
-          if (snip.length > EXPLAIN_SNIPPET_MAX) snip = snip.slice(0, EXPLAIN_SNIPPET_MAX - 1).trim() + "…";
-          bucket[qk] = { page: current.page, snippet: snip };
-          total++;
-        }
-        current = null;
+      // 3) 회차 청크로 나눈 뒤, 청크마다 문항 번호 순서(101→102→…)대로 문항 머리글을 찾는다
+      const chosenNums = {};
+      if (chosen) chosen.nums.forEach(function (n) { chosenNums[String(n)] = true; });
+      const isSectionHeaderAt = function (it) {
+        const h = explainHeaderLine(it.text);
+        if (!h) return null;
+        if (chosen) {
+          if (!sectionTypeMatches(h.type, chosen.type)) return null;
+          // 고른 회차 패턴의 번호 집합에 없는 번호(본문 속 '테스트 477'·'Test 488' 같은 다른 표기)는 머리글이 아니다
+          if (!chosenNums[String(h.num)]) return null;
+        } else if (chosenType && !sectionTypeMatches(h.type, chosenType)) return null;
+        if ((Number(it.line && it.line.y) || 0) < pageH(it.pi) * 0.10) return null;
+        return h;
       };
-      for (let pi = 0; pi < pages.length; pi++) {
-        const lines = pages[pi] || [];
-        const pageNo = pi + 1;
-        for (let i = 0; i < lines.length; i++) {
-          const raw = textOf(lines[i]);
-          if (!raw) continue;
-          const q = matchExplainQuestionStart(raw);
-          if (q) {
-            const secKey = currentSection == null ? "__default__" : currentSection;
-            const prev = lastQ[secKey];
-            if (prev == null || q.qNum > prev) {
-              flush();
-              lastQ[secKey] = q.qNum;
-              current = { section: currentSection, qNum: q.qNum, page: pageNo, lines: q.rest ? [q.rest] : [] };
-              continue;
-            }
-          }
-          const h = explainHeaderLine(raw);
-          if (h && (!chosenType || sectionTypeMatches(h.type, chosenType))) {
-            const key = canonicalSectionKeyFromHeader(h);
-            if (!key) continue;
-            if (currentSection !== key) {
-              flush();
-              currentSection = key;
-            }
-            if (!sectionLabels[key]) sectionLabels[key] = h.label || key;
-            if (!sectionStarts[key]) sectionStarts[key] = pageNo;
-            continue;
-          }
-          if (h) continue; // 다른 종류 머리글(PART 등)은 해설 본문에서 제외
-          if (current) {
-            if (/^\d{1,4}$/.test(raw)) continue; // 쪽번호 같은 숫자-only 줄은 건너뜀
-            if (current.lines.length < 80) current.lines.push(raw);
-          }
+      const chunks = [];
+      let curKey = null, curChunk = null;
+      for (let i = 0; i < flat.length; i++) {
+        const it = flat[i];
+        const h = isSectionHeaderAt(it);
+        if (h) {
+          const key = canonicalSectionKeyFromHeader(h);
+          if (!key) continue;
+          if (key === curKey) continue; // 같은 회차 머리글이 다시 나와도 이어간다
+          curKey = key;
+          curChunk = { key: key, label: h.label || key, page: it.page, lines: [] };
+          chunks.push(curChunk);
+          if (!sectionLabels[key]) sectionLabels[key] = curChunk.label;
+          if (!sectionStarts[key]) sectionStarts[key] = it.page;
+          continue;
+        }
+        if (curChunk) curChunk.lines.push(it);
+        else {
+          // 첫 회차 머리글 전의 앞부분(표지·목차 등)은 default 버킷으로
+          if (!chunks.length || chunks[0].key !== "") { curChunk = { key: "", label: "", page: it.page, lines: [] }; chunks.push(curChunk); curKey = ""; }
+          curChunk.lines.push(it);
         }
       }
-      flush();
+      for (let ci = 0; ci < chunks.length; ci++) {
+        const chunk = chunks[ci];
+        const lines = chunk.lines;
+        // 회차 맨 앞 정답 요약표(101 (B) 102 (A) …)에서 문항 번호 범위(보통 101~200)를 읽는다
+        let lo = null, hi = null;
+        for (let i = 0; i < Math.min(lines.length, 200); i++) {
+          const tt = lines[i].text;
+          const pairs = tt.match(/\d{1,3}\s*\(\s*[A-Da-d]\s*\)/g);
+          if (pairs && pairs.length >= 2) {
+            const re = /(\d{1,3})\s*\(\s*[A-Da-d]\s*\)/g;
+            let mm;
+            while ((mm = re.exec(tt)) !== null) {
+              const n = parseInt(mm[1], 10);
+              if (!isFinite(n)) continue;
+              if (lo == null || n < lo) lo = n;
+              if (hi == null || n > hi) hi = n;
+            }
+          }
+        }
+        let expected = lo;
+        let cur = null;
+        const flush = function () {
+          if (!cur) return;
+          let txt = "";
+          for (let i = 0; i < cur.lines.length; i++) { if (!cur.lines[i]) continue; txt += (txt ? " " : "") + cur.lines[i]; }
+          txt = txt.trim();
+          const bucket = chunk.key ? (sections[chunk.key] || (sections[chunk.key] = {})) : def;
+          const qk = String(cur.qNum);
+          if (txt && !bucket[qk]) {
+            let snip = txt;
+            if (snip.length > EXPLAIN_SNIPPET_MAX) snip = snip.slice(0, EXPLAIN_SNIPPET_MAX - 1).trim() + "…";
+            bucket[qk] = { page: cur.page, snippet: snip };
+            total++;
+          }
+          cur = null;
+        };
+        const MAXLEN = 34, LOOKAHEAD = 10;
+        for (let i = 0; i < lines.length; i++) {
+          const it = lines[i];
+          const t = it.text;
+          if (!t) continue;
+          const cand = matchExplainHeading(t);
+          if (cand && cand.kind === "range") { flush(); continue; }
+          if (cand && cand.kind === "q") {
+            const q = cand.qNum, rest = cand.rest;
+            const inRange = (lo == null) || (q >= lo && q <= hi);
+            if (rest.length <= MAXLEN && inRange) {
+              let ok = false, fixed = null;
+              if (expected == null) ok = true;
+              else if (q === expected) ok = true;
+              else if (explainOneEditApart(String(q), String(expected))) { ok = true; fixed = expected; }
+              if (ok) {
+                let foundKw = false;
+                for (let j = i + 1; j <= i + LOOKAHEAD && j < lines.length; j++) {
+                  const tt = lines[j].text;
+                  if (/^(해설|번역)/.test(tt)) { foundKw = true; break; }
+                  const cc = matchExplainHeading(tt);
+                  if (cc && (cc.kind === "range" || (cc.kind === "q" && cc.rest.length <= MAXLEN))) break;
+                }
+                if (foundKw || expected == null) {
+                  flush();
+                  const qq = (fixed != null) ? fixed : q;
+                  expected = qq + 1;
+                  cur = { qNum: qq, page: it.page, lines: rest ? [rest] : [] };
+                  continue;
+                }
+              }
+            }
+          }
+          if (explainHeaderLine(t)) continue; // 다른 종류 머리글(PART 등)은 해설 본문에서 제외
+          if (cur) {
+            if (/^\d{1,4}$/.test(t)) continue; // 쪽번호 같은 숫자-only 줄은 건너뜀
+            if (/^[\s|｜()\[\]{}<>~_\-.,·•]+$/.test(t)) continue; // 기호 잡음
+            if (t === "TEST") continue;
+            if (/^[▶▷►•·・\-\s]*(?:동영상\s*강의|해설\s*동영상\s*강의)[▶▷►•·・\-\s]*$/.test(t)) continue;
+            if (cur.lines.length < 80) cur.lines.push(t);
+          }
+        }
+        flush();
+      }
       return {
         sections: sections, default: def, total: total, sectionLabels: sectionLabels, sectionStarts: sectionStarts,
         sectionType: chosenType || null, sectionStyle: chosen ? chosen.style : (allHeaders.length ? allHeaders[0].style : null)
@@ -7440,6 +7679,7 @@
         updateExplainStatus();
         updateBookExplainButton();
         const pagesLines = [];
+        const pageDims = [];
         let textChars = 0;
         for (let p = 1; p <= numPages; p++) {
           try {
@@ -7447,8 +7687,11 @@
             const tc = await pg.getTextContent();
             const lines = extractAnswerKeyTextLines(tc);
             pagesLines.push(lines);
+            let vw = 595, vh = 842;
+            try { const vp = pg.getViewport({ scale: 1 }); if (vp) { vw = Number(vp.width) || 595; vh = Number(vp.height) || 842; } } catch (e) { /* 기본값 */ }
+            pageDims.push({ w: vw, h: vh });
             for (let i = 0; i < lines.length; i++) textChars += lines[i].text.replace(/\s+/g, "").length;
-          } catch (e) { pagesLines.push([]); }
+          } catch (e) { pagesLines.push([]); pageDims.push({ w: 595, h: 842 }); }
           if (p % 2 === 0 || p === numPages) {
             explainIndexStatus = { key: fileKey, state: "loading", total: 0, textChars: textChars, scanned: false, page: p, totalPages: numPages };
             updateExplainStatus();
@@ -7457,7 +7700,7 @@
             await yieldToUi();
           }
         }
-        const parsed = parseExplainPages(pagesLines);
+        const parsed = parseExplainPages(pagesLines, pageDims);
         const scanned = textChars < Math.max(20, numPages * 6);
         const out = {
           key: fileKey, v: EXPLAIN_INDEX_VERSION, name: rec.name, size: rec.size, pages: totalPages,
@@ -7802,23 +8045,33 @@
           if (k) return k;
         } catch (e) { /* 무시 */ }
       }
+      // v1.19: PART 5·PART 6·PART 7 같은 하위 파트 머리글은 회차(PART는 다른 패턴이 없을 때만)로 쓰지 않는다 —
+      //        먼저 비-PART 머리글을 찾고, 없으면 교재에서 감지한 단원 시작 쪽 기준의 회차를 쓴다.
+      let partHit = null;
       for (let i = 0; i < (linesInOrder || []).length; i++) {
         const raw = linesInOrder[i];
         const t = (raw && typeof raw === "object") ? String(raw.text || "") : String(raw == null ? "" : raw);
-        const h = matchSectionHeader(t.replace(/\s+/g, " ").trim());
-        if (h) return canonicalSectionKeyFromHeader(h);
+        const hs = findSectionHeaderHits({ text: t.replace(/\s+/g, " ").trim(), x: 0, y: 0 });
+        for (let k = 0; k < hs.length; k++) {
+          const h = hs[k];
+          if (sectionFamily(h.type) !== "part") return canonicalSectionKeyFromHeader(h);
+          if (!partHit) partHit = h;
+        }
       }
       try {
-        const near = await findSectionHeaderNearBookPage(pageNo);
-        if (near) return canonicalSectionKeyFromHeader(near);
-      } catch (e) { /* 무시 */ }
-      try {
+        try { await ensureBookSectionsDetected(); } catch (e) { /* 무시 */ }
         const det = getDetectedBookSections();
         if (det) {
           const sec = getBookSectionForPage(pageNo);
           if (sec && sec.num != null) return canonicalSectionKeyFromTypeNum(sec.type || null, sec.num);
         }
       } catch (e) { /* 무시 */ }
+      try {
+        const near = await findSectionHeaderNearBookPage(pageNo);
+        if (near && sectionFamily(near.type) !== "part") return canonicalSectionKeyFromHeader(near);
+        if (near && !partHit) partHit = near;
+      } catch (e) { /* 무시 */ }
+      if (partHit) return canonicalSectionKeyFromHeader(partHit);
       return "";
     }
     function attachQuestionOnlyMeta(result, questions, sectionKey) {
@@ -12040,6 +12293,8 @@
       for (let li = 0; li < OCR_CACHE_LEGACY_KEYS.length; li++) {
         try { localStorage.removeItem(OCR_CACHE_LEGACY_KEYS[li]); } catch (e) { /* 무시 */ }
       }
+      // v1.19: 옛 해설 인덱스 캐시(v1) 삭제 — 2단 읽기 순서·문항 머리글 파서가 바뀌어 새 키(v2)로 다시 인덱싱한다
+      try { localStorage.removeItem("my_toeic_expl_index_v1"); } catch (e) { /* 무시 */ }
       const savedTab = (function () { try { return sessionStorage.getItem("my_toeic_tab"); } catch (e) { return null; } })();
       bindEvents();
       applyTitleToDom();
