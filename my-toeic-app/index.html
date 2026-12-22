@@ -1,7 +1,9 @@
 <!DOCTYPE html>
+<!-- my-toeic-app v1.16 — 스캔 정답지 PDF 자동 OCR (Tesseract.js 지연 로드 · 페이지 범위 · 진행/정지 · OCR 인덱스 캐시) -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+  <meta name="app-version" content="1.16" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -1459,6 +1461,74 @@
     }
     .upload-status.warn { color: var(--amber); font-weight: 700; }
     .upload-status.ok { color: var(--green); }
+    /* ===== v1.16: 스캔 정답지 PDF 자동 OCR 패널·오버레이 배지 ===== */
+    .ans-ocr-panel {
+      margin-top: 8px; padding: 12px; border-radius: 14px;
+      border: 1.5px solid #F0C27A; background: #FFF7E6; color: #5C3405;
+      display: flex; flex-direction: column; gap: 8px; min-width: 0;
+      font-size: 12.5px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere;
+    }
+    .ans-ocr-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+    .ans-ocr-badge { font-size: 12.5px; font-weight: 800; }
+    .ans-ocr-pages { font-size: 11.5px; font-weight: 700; color: var(--quiet); }
+    .ans-ocr-desc { font-size: 12px; line-height: 1.5; font-weight: 600; }
+    .ans-ocr-range { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .ans-ocr-range-label { font-size: 12px; font-weight: 800; }
+    .ans-ocr-num {
+      width: 64px; min-width: 0; flex: 0 0 auto; text-align: center; padding: 0 4px;
+      min-height: 40px; border-radius: 10px; border: 1.5px solid var(--ring);
+      background: var(--card); color: var(--text); font-weight: 800;
+    }
+    .ans-ocr-tilde { font-weight: 800; }
+    .ans-ocr-range-total { font-size: 11.5px; font-weight: 700; color: var(--quiet); }
+    .ans-ocr-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    .ans-ocr-start-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 16px; border: none; border-radius: 999px;
+      background: #B45309; color: #FFFFFF; font-size: 13px; font-weight: 800;
+      line-height: 1.25; cursor: pointer; touch-action: manipulation;
+      max-width: 100%; white-space: normal; text-align: center;
+      transition: transform 120ms ease-out;
+    }
+    .ans-ocr-start-btn:active { transform: scale(0.97); }
+    .ans-ocr-start-btn[disabled] { opacity: 0.55; cursor: default; }
+    .ans-ocr-stop-btn { min-width: 84px; }
+    .ans-ocr-progress { font-size: 12.5px; font-weight: 800; line-height: 1.45; color: var(--text); }
+    .ans-ocr-progress:empty { display: none; }
+    .ans-ocr-progress-sub { font-size: 11.5px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
+    .ans-ocr-progress-sub:empty { display: none; }
+    .ans-ocr-result { font-size: 12px; font-weight: 700; line-height: 1.45; }
+    .ans-ocr-result:empty { display: none; }
+    .ans-ocr-panel.running { border-color: #2563EB; background: var(--blue-bg); color: var(--text); }
+    .ans-ocr-panel.done { border-color: #A7E3C0; background: #EEFAF3; color: #0B4F2A; }
+    .ans-ocr-panel.done .ans-ocr-pages, .ans-ocr-panel.done .ans-ocr-range-total, .ans-ocr-panel.done .ans-ocr-progress-sub { color: #1A6A45; }
+    .read-answer-notice-btn.stop { background: #B91C1C; color: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      .ans-ocr-panel { border-color: #B45309; background: rgba(251, 191, 36, 0.10); color: #FDE68A; }
+      .ans-ocr-panel.running { border-color: #93C5FD; background: rgba(147, 197, 253, 0.12); color: var(--text); }
+      .ans-ocr-panel.done { border-color: #2D7A4F; background: #132A1E; color: #86EFAC; }
+      .ans-ocr-panel.done .ans-ocr-pages, .ans-ocr-panel.done .ans-ocr-range-total, .ans-ocr-panel.done .ans-ocr-progress-sub { color: #A7E3C0; }
+      .ans-ocr-start-btn { background: #FBBF24; color: #111214; }
+      .read-answer-notice-btn.stop { background: #B91C1C; color: #FFFFFF; }
+    }
+    .ans-ocr-overlay-strip {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      margin-top: 8px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid #F0C27A;
+      background: #FFF7E6; color: #5C3405; font-size: 12px; font-weight: 700; line-height: 1.4; min-width: 0;
+    }
+    .ans-ocr-overlay-text { min-width: 0; overflow-wrap: anywhere; flex: 1 1 140px; }
+    .ans-ocr-overlay-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; padding: 0 12px; border: none; border-radius: 999px;
+      background: #B45309; color: #FFFFFF; font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; touch-action: manipulation;
+    }
+    .ans-ocr-overlay-btn.stop { background: #B91C1C; color: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      .ans-ocr-overlay-strip { border-color: #B45309; background: rgba(251, 191, 36, 0.10); color: #FDE68A; }
+      .ans-ocr-overlay-btn { background: #FBBF24; color: #111214; }
+      .ans-ocr-overlay-btn.stop { background: #B91C1C; color: #FFFFFF; }
+    }
     .test-chips-wrap { margin-top: 10px; min-width: 0; }
     .test-chips-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 4px; min-width: 0; }
     .test-chips-label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1911,7 +1981,7 @@
           <div class="upload-icon">📗</div>
           <div class="upload-main">
             <div class="upload-title">정답지 PDF 올리기</div>
-            <div class="upload-desc">.pdf · 교재 보기 탭에서 즉시 열어 봐요 · 글자가 들어 있는 정답지 PDF여야 빈칸 정답을 자동으로 채워요(스캔 이미지 PDF는 글자 인식 불가)</div>
+            <div class="upload-desc">.pdf · 교재 보기 탭에서 즉시 열어 봐요 · 글자가 들어 있는 정답지 PDF는 바로 연결되고, 스캔 이미지 PDF는 자동 OCR로 읽어요</div>
             <div class="upload-status none" id="answerFileInfo">아직 올리지 않았어요</div>
             <div class="upload-status none hidden" id="answerKeyStatusInfo"></div>
           </div>
@@ -1920,6 +1990,28 @@
             <label class="upload-btn" for="fileAnswer" id="answerUploadLabel">올리기</label>
             <button type="button" class="ghost-btn danger small hidden" id="answerDeleteBtn">삭제</button>
           </div>
+        </div>
+        <!-- v1.16: 스캔 정답지 PDF 자동 OCR -->
+        <div class="ans-ocr-panel hidden" id="answerOcrPanel" role="region" aria-label="스캔 정답지 자동 OCR">
+          <div class="ans-ocr-head">
+            <span class="ans-ocr-badge" id="answerOcrBadge">🔍 스캔 정답지 자동 OCR</span>
+            <span class="ans-ocr-pages" id="answerOcrPagesInfo"></span>
+          </div>
+          <div class="ans-ocr-desc" id="answerOcrDesc"></div>
+          <div class="ans-ocr-range" id="answerOcrRangeRow">
+            <label class="ans-ocr-range-label" for="answerOcrStart">쪽 범위</label>
+            <input type="number" id="answerOcrStart" class="num-input ans-ocr-num" inputmode="numeric" min="1" step="1" value="1" aria-label="OCR 시작 쪽" />
+            <span class="ans-ocr-tilde" aria-hidden="true">~</span>
+            <input type="number" id="answerOcrEnd" class="num-input ans-ocr-num" inputmode="numeric" min="1" step="1" value="1" aria-label="OCR 끝 쪽" />
+            <span class="ans-ocr-range-total" id="answerOcrRangeTotal"></span>
+          </div>
+          <div class="ans-ocr-actions">
+            <button type="button" class="ans-ocr-start-btn" id="answerOcrStartBtn">🔍 스캔 정답지 OCR로 읽기</button>
+            <button type="button" class="read-caption-stop ans-ocr-stop-btn hidden" id="answerOcrStopBtn">■ 정지</button>
+          </div>
+          <div class="ans-ocr-progress" id="answerOcrProgress" role="status" aria-live="polite"></div>
+          <div class="ans-ocr-progress-sub" id="answerOcrProgressSub"></div>
+          <div class="ans-ocr-result" id="answerOcrResult"></div>
         </div>
 
         <!-- 3. 단어장 -->
@@ -2079,6 +2171,10 @@
             </div>
           </div>
         </div>
+        <div class="ans-ocr-overlay-strip hidden" id="answerOverlayOcrStrip" role="status">
+          <span class="ans-ocr-overlay-text" id="answerOverlayOcrText"></span>
+          <button type="button" class="ans-ocr-overlay-btn" id="answerOverlayOcrBtn">🔍 OCR로 읽기</button>
+        </div>
         <div class="nav-row">
           <button type="button" class="nav-step-btn" id="answerPrevBtn" aria-label="이전 쪽">◀ 이전</button>
           <input id="answerPageInput" class="num-input" type="number" inputmode="numeric" aria-label="정답지 책 쪽수" placeholder="책 쪽수" />
@@ -2221,6 +2317,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
+    const APP_VERSION = "1.16";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -2238,6 +2335,14 @@
     const OCR_CACHE_VERSION = 3;
     const OCR_CACHE_MAX_PAGES = 30;
     const OCR_MAX_TEXT_CHARS = 8000;
+    // v1.16: 스캔 정답지 PDF 자동 OCR — 정답 인덱스 캐시(파일명+용량+쪽수 키) · 쪽 범위 · 진행/정지
+    const ANSWER_OCR_CACHE_KEY = "my_toeic_answer_ocr_v1";
+    const ANSWER_OCR_CACHE_VERSION = 1;
+    const ANSWER_OCR_SMALL_PAGES = 12;     // 이하: 한 번 누르면 전체 쪽을 바로 OCR
+    const ANSWER_OCR_BATCH_PAGES = 20;     // 큰 스캔 PDF 기본 배치
+    const ANSWER_OCR_MAX_PAGES = 250;      // 한 번에 읽을 수 있는 최대 쪽수
+    const ANSWER_OCR_RENDER_SCALE = 4.4;   // 정답 표 글자를 읽기 위한 고해상도(약 315dpi)
+    const ANSWER_OCR_MAX_WIDTH = 2800;
     // v1.12: 2단 스캔 쪽 자동 감지 — 가운데(44%~56%) 흰 세로 여백(gutter) + 좌(8%~42%)·우(58%~92%) 모두 잉크
     const OCR_COL_CENTER_MIN = 0.44;
     const OCR_COL_CENTER_MAX = 0.56;
@@ -2337,6 +2442,12 @@
     let answerKeyLoading = null;
     // v1.13: 정답지 연결 상태 (none · loading · ok · empty(스캔) · unparsed · error) — 화면 상태 표시·재파싱 판단에 사용
     let answerKeyStatus = { key: "", state: "none", total: 0, textChars: 0, scanned: false };
+    // v1.16: 스캔 정답지 OCR — localStorage 캐시 메모리 · 실행 상태 · 범위 입력 편집 여부
+    let answerOcrMem = null;
+    let answerOcrRun = null;
+    let answerOcrRunId = 0;
+    let answerOcrRangeTouched = false;
+    let answerOcrProgressRender = { sig: "", ts: 0 };
     const bookReadAnswerNearCache = new Map();
     // v1.13: 범용 단원/회차(sections) 자동 감지 상태
     const SECTION_FALLBACK_COUNT = 10;
@@ -5701,6 +5812,7 @@
       $("answerNextBtn").disabled = total ? page >= total : false;
       $("answerZoomOut").disabled = answerState.zoom <= 0.5;
       $("answerZoomIn").disabled = answerState.zoom >= 3;
+      try { updateAnswerOcrPanel(); } catch (e) { /* 무시 */ }
     }
     /* ===== v1.5: 책 인쇄 쪽수 보정 (−50 ~ +50) ===== */
     function clampPdfOffset(v) {
@@ -6132,7 +6244,8 @@
           sectionType: raw.sectionType || "test",
           sectionStyle: raw.sectionStyle || "en",
           sectionLabels: (raw.sectionLabels && typeof raw.sectionLabels === "object") ? raw.sectionLabels : {},
-          source: "localStorage",
+          source: raw.source || "localStorage",
+          ocr: raw.ocr === true || raw.source === "ocr",
           savedAt: Number(raw.savedAt) || 0
         };
         if (!out.total) return null;
@@ -6146,6 +6259,7 @@
           key: stateObj.key, map: stateObj.map, hasTests: !!stateObj.hasTests,
           testNums: stateObj.testNums || [], total: stateObj.total || 0,
           sectionType: stateObj.sectionType || "test", sectionStyle: stateObj.sectionStyle || "en", sectionLabels: stateObj.sectionLabels || {},
+          source: stateObj.source || "pdf", ocr: !!stateObj.ocr,
           savedAt: stateObj.savedAt || Date.now()
         }));
       } catch (e) { /* 저장 공간 부족 등은 무시 — 메모리 캐시만 사용 */ }
@@ -6153,23 +6267,24 @@
     /* ===== v1.13: 정답지 연결 상태 — 미등록 · 확인 중 · 연결됨 · 스캔(글자 0) · 미인식 · 실패 ===== */
     function getAnswerKeyStatus() {
       const rec = pdfRecords.answer;
-      if (!rec || !rec.blob) return { key: "", state: "none", total: 0, textChars: 0, scanned: false };
+      const ocrRunning = !!(answerOcrRun && answerOcrRun.active && rec && answerOcrRun.recKey === answerKeyRecordKey(rec));
+      if (!rec || !rec.blob) return { key: "", state: "none", total: 0, textChars: 0, scanned: false, ocr: false, ocrRunning: false };
       const key = answerKeyRecordKey(rec);
       if (answerKeyState && answerKeyState.key === key && answerKeyState.total > 0) {
-        return { key: key, state: "ok", total: answerKeyState.total, textChars: (answerKeyStatus && answerKeyStatus.textChars) || 0, scanned: false };
+        return { key: key, state: "ok", total: answerKeyState.total, textChars: (answerKeyStatus && answerKeyStatus.textChars) || 0, scanned: false, ocr: !!answerKeyState.ocr, ocrRunning: ocrRunning };
       }
-      if (answerKeyLoading && answerKeyLoading.key === key) return { key: key, state: "loading", total: 0, textChars: 0, scanned: false };
-      if (answerKeyStatus && answerKeyStatus.key === key && answerKeyStatus.state && answerKeyStatus.state !== "none" && answerKeyStatus.state !== "idle") return answerKeyStatus;
-      return { key: key, state: "idle", total: 0, textChars: 0, scanned: false };
+      if (answerKeyLoading && answerKeyLoading.key === key) return { key: key, state: "loading", total: 0, textChars: 0, scanned: false, ocr: false, ocrRunning: ocrRunning };
+      if (answerKeyStatus && answerKeyStatus.key === key && answerKeyStatus.state && answerKeyStatus.state !== "none" && answerKeyStatus.state !== "idle") return Object.assign({ ocr: false, ocrRunning: ocrRunning }, answerKeyStatus, { ocrRunning: ocrRunning });
+      return { key: key, state: "idle", total: 0, textChars: 0, scanned: false, ocr: false, ocrRunning: ocrRunning };
     }
     function updateBookAnswerButton() {
       const btn = $("bookAnswerBtn");
       const st = getAnswerKeyStatus();
       let label = "📗 정답지 열기", dot = "none";
       if (st.state === "none") { dot = "none"; label = "📗 정답지 올리기"; }
-      else if (st.state === "ok") { dot = "ok"; label = "📗 정답지 열기 · 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항)"; }
+      else if (st.state === "ok") { dot = "ok"; label = "📗 정답지 열기 · 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항" + (st.ocr ? " · OCR" : "") + ")"; }
       else if (st.state === "loading") { dot = "loading"; label = "📗 정답지 확인 중…"; }
-      else if (st.state === "empty") { dot = "warn"; label = "📗 정답지 열기 · 인식 0문항"; }
+      else if (st.state === "empty") { dot = "warn"; label = st.ocrRunning ? "📗 스캔 정답지 OCR 읽는 중…" : "📗 정답지 열기 · 스캔 PDF · OCR 필요"; }
       else if (st.state === "unparsed") { dot = "warn"; label = "📗 정답지 열기 · 연결 안 됨"; }
       else if (st.state === "error") { dot = "warn"; label = "📗 정답지 열기 · 확인 실패"; }
       if (btn) {
@@ -6188,25 +6303,40 @@
       const el = $("answerKeyStatusInfo");
       if (!el) return;
       const rec = pdfRecords.answer;
-      if (!rec) { el.textContent = ""; el.className = "upload-status none hidden"; return; }
+      if (!rec) { el.textContent = ""; el.className = "upload-status none hidden"; try { updateAnswerOcrPanel(); } catch (e) { /* 무시 */ } return; }
       const st = getAnswerKeyStatus();
       el.classList.remove("hidden", "none", "warn", "ok");
-      if (st.state === "ok") { el.textContent = "✓ 정답지 연결됨 · " + Number(st.total).toLocaleString("ko-KR") + "문항 자동 채우기 준비 완료"; el.classList.add("ok"); }
+      if (st.state === "ok") {
+        if (st.ocr) el.textContent = "✓ 정답지 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항 · OCR) · 자동 채우기 준비 완료";
+        else el.textContent = "✓ 정답지 연결됨 · " + Number(st.total).toLocaleString("ko-KR") + "문항 자동 채우기 준비 완료";
+        el.classList.add("ok");
+      }
       else if (st.state === "loading" || st.state === "idle") { el.textContent = "정답지 PDF에서 정답을 확인하는 중…"; el.classList.add("none"); }
-      else if (st.state === "empty") { el.textContent = "⚠ 글자를 읽지 못했어요 (스캔 이미지 PDF) · 글자가 들어 있는 정답지 PDF로 바꿔 주세요"; el.classList.add("warn"); }
-      else if (st.state === "unparsed") { el.textContent = "⚠ 정답 문항을 찾지 못했어요 · 정답지 PDF를 확인하거나 바꿔 주세요"; el.classList.add("warn"); }
+      else if (st.state === "empty") {
+        if (st.ocrRunning) { el.textContent = "⏳ 스캔 이미지 정답지 OCR로 읽는 중…"; el.classList.add("none"); }
+        else { el.textContent = "⚠ 스캔 이미지 PDF로 보여요 (글자 0) · 아래 [🔍 스캔 정답지 OCR로 읽기]로 정답을 자동으로 읽을 수 있어요"; el.classList.add("warn"); }
+      }
+      else if (st.state === "unparsed") {
+        if (st.ocrRunning) { el.textContent = "⏳ 스캔 이미지 정답지 OCR로 다시 읽는 중…"; el.classList.add("none"); }
+        else { el.textContent = "⚠ 글자는 있지만 정답 문항을 찾지 못했어요 · 아래 [🔍 스캔 정답지 OCR로 읽기]로 다시 읽어 볼 수 있어요"; el.classList.add("warn"); }
+      }
       else if (st.state === "error") { el.textContent = "⚠ 정답지 PDF를 읽지 못했어요 · 다시 시도하거나 바꿔 주세요"; el.classList.add("warn"); }
       else { el.textContent = "정답지 PDF가 올라가 있어요 · 교재 보기를 열면 연결 상태를 확인해요"; el.classList.add("none"); }
+      try { updateAnswerOcrPanel(); } catch (e) { /* 무시 */ }
     }
-    function afterAnswerKeyReady() {
+    function afterAnswerKeyReady(opts) {
+      const fromOcr = !!(opts && opts.fromOcr);
       updateBookAnswerButton();
       updateSettingsAnswerStatus();
       try { afterSectionsChanged(); } catch (e) { /* 무시 */ }
-      if (currentTab === "book" && bookRead.ready && !bookRead.playing && !bookRead.loading && bookRead.page === bookState.page) {
+      if (currentTab === "book" && bookRead.ready && bookRead.page === bookState.page) {
         const hasMatched = (bookRead.ansMeta || []).some(Boolean);
-        if (!hasMatched) {
-          bookRead.ready = false;
-          prepareBookReadPage(bookState.page);
+        if (!hasMatched && (fromOcr || (!bookRead.playing && !bookRead.loading))) {
+          if (fromOcr && (bookRead.playing || bookRead.loading)) { try { stopBookRead(); } catch (e) { /* 무시 */ } }
+          if (!bookRead.playing && !bookRead.loading) {
+            bookRead.ready = false;
+            prepareBookReadPage(bookState.page);
+          }
         }
       }
       refreshReadAnswerNotice();
@@ -6221,7 +6351,7 @@
       }
       const key = answerKeyRecordKey(rec);
       if (answerKeyState && answerKeyState.key === key && answerKeyState.total > 0) {
-        if (!answerKeyStatus || answerKeyStatus.key !== key || answerKeyStatus.state !== "ok") answerKeyStatus = { key: key, state: "ok", total: answerKeyState.total, textChars: (answerKeyStatus && answerKeyStatus.textChars) || 0, scanned: false };
+        if (!answerKeyStatus || answerKeyStatus.key !== key || answerKeyStatus.state !== "ok") answerKeyStatus = { key: key, state: "ok", total: answerKeyState.total, textChars: (answerKeyStatus && answerKeyStatus.textChars) || 0, scanned: false, ocr: !!answerKeyState.ocr };
         updateBookAnswerButton();
         return Promise.resolve(answerKeyState);
       }
@@ -6233,7 +6363,7 @@
       const cached = readStoredAnswerKeyMap(key);
       if (cached) {
         answerKeyState = cached;
-        answerKeyStatus = { key: key, state: "ok", total: cached.total, textChars: 0, scanned: false };
+        answerKeyStatus = { key: key, state: "ok", total: cached.total, textChars: 0, scanned: !!cached.ocr, ocr: !!cached.ocr };
         afterAnswerKeyReady();
         return Promise.resolve(cached);
       }
@@ -6739,12 +6869,18 @@
           if (out.total > 0) {
             answerKeyState = out;
             storeAnswerKeyMap(out);
-            answerKeyStatus = { key: key, state: "ok", total: out.total, textChars: textChars, scanned: false };
+            answerKeyStatus = { key: key, state: "ok", total: out.total, textChars: textChars, scanned: false, ocr: false };
           } else {
+            // v1.16: 스캔으로 이미 OCR해 둔 정답 인덱스가 있으면 그대로 연결한다
+            const ocrEntry = answerOcrEntryGet(rec);
+            if (ocrEntry && ocrEntry.total > 0) {
+              applyAnswerOcrEntryToState(ocrEntry);
+              return answerKeyState;
+            }
             // v1.13: 빈 맵은 메모리에도 캐시하지 않고, 스캔 PDF(글자 0)와 미인식를 구분해 알려 준다
             answerKeyState = null;
-            const scanned = textChars < 20;
-            answerKeyStatus = { key: key, state: scanned ? "empty" : "unparsed", total: 0, textChars: textChars, scanned: scanned };
+            const scanned = textChars < Math.max(20, numPages * 6);
+            answerKeyStatus = { key: key, state: scanned ? "empty" : "unparsed", total: 0, textChars: textChars, scanned: scanned, ocr: false };
           }
           return out;
         } catch (e) {
@@ -6758,6 +6894,895 @@
         if (answerKeyLoading && answerKeyLoading.promise === promise) answerKeyLoading = null;
       }
     }
+    /* ===== v1.16: 스캔 정답지 PDF 자동 OCR =====
+       - 텍스트 레이어가 없는 스캔 이미지 정답지 PDF는 pdf.js getTextContent()가 0글자 → OCR로 정답 표를 읽는다.
+       - 한 쪽을 가장자리 흰 빈 띠로 상자(박스) 조각으로 나눠 조각마다 고해상도(약 315dpi)로 OCR한 뒤
+         "TEST 1" 머리글과 번호·보기(A~D)를 읽고 OCR 오인(1O1→101, l02→102, Test I→Test 1, ©→C …)과
+         번호 순서(101→102→…)를 이용해 흔들린 번호를 보정한다.
+       - 결과는 파일명+용량+쪽수 키로 localStorage(my_toeic_answer_ocr_v1)에 저장해 새로고침해도 다시 읽지 않는다.
+       - 한 번에 20쪽 배치(12쪽 이하는 전체) · 진행률/정지 · 중간 정지해도 읽은 쪽까지 저장·이어 읽기 병합. */
+    const ANSWER_OCR_DIGIT_MAP = { O: "0", o: "0", Q: "0", l: "1", I: "1", i: "1", "|": "1", "!": "1", S: "5", s: "5", Z: "2", z: "2", M: "1" };
+    const ANSWER_OCR_SECTION_TYPES = { TEST: "test", DAY: "day", UNIT: "unit", CHAPTER: "chapter", CH: "chapter", PART: "part", LESSON: "lesson", WEEK: "week", SECTION: "section", STAGE: "stage", STEP: "step", ROUND: "round" };
+
+    function answerOcrFileKey(rec) {
+      if (!rec) return "";
+      return String(rec.name || "") + "|" + String(rec.size || 0) + "|" + String(rec.pages || 0);
+    }
+    function answerOcrCacheLoad() {
+      if (answerOcrMem) return answerOcrMem;
+      answerOcrMem = {};
+      try {
+        const raw = JSON.parse(localStorage.getItem(ANSWER_OCR_CACHE_KEY) || "null");
+        if (raw && typeof raw === "object" && raw.v === ANSWER_OCR_CACHE_VERSION && raw.files && typeof raw.files === "object") {
+          Object.keys(raw.files).forEach(function (k) {
+            const it = raw.files[k];
+            if (!it || typeof it !== "object" || !it.map || typeof it.map !== "object") return;
+            it.map.default = (it.map.default && typeof it.map.default === "object") ? it.map.default : {};
+            it.map.tests = (it.map.tests && typeof it.map.tests === "object") ? it.map.tests : {};
+            it.pagesDone = Array.isArray(it.pagesDone) ? it.pagesDone.map(Number).filter(function (n) { return n >= 1; }) : [];
+            it.pageCarry = (it.pageCarry && typeof it.pageCarry === "object") ? it.pageCarry : {};
+            it.sectionLabels = (it.sectionLabels && typeof it.sectionLabels === "object") ? it.sectionLabels : {};
+            it.testNums = Array.isArray(it.testNums) ? it.testNums.map(Number).filter(function (n) { return n >= 1; }) : [];
+            answerOcrMem[k] = it;
+          });
+        }
+      } catch (e) { /* 손상된 캐시는 무시 */ }
+      return answerOcrMem;
+    }
+    function answerOcrCacheSave() {
+      const files = answerOcrMem || {};
+      try {
+        localStorage.setItem(ANSWER_OCR_CACHE_KEY, JSON.stringify({ v: ANSWER_OCR_CACHE_VERSION, files: files }));
+        return true;
+      } catch (e) {
+        const keys = Object.keys(files).sort(function (a, b) { return (Number(files[a].ts) || 0) - (Number(files[b].ts) || 0); });
+        for (let i = 0; i < keys.length && keys.length > 1; i++) delete files[keys[i]];
+        try { localStorage.setItem(ANSWER_OCR_CACHE_KEY, JSON.stringify({ v: ANSWER_OCR_CACHE_VERSION, files: files })); return true; } catch (e2) { return false; }
+      }
+    }
+    function answerOcrEntryGet(rec) {
+      const k = answerOcrFileKey(rec);
+      if (!k) return null;
+      const c = answerOcrCacheLoad();
+      const it = c[k];
+      if (!it || !it.map) return null;
+      return it;
+    }
+    function answerOcrEntryPut(entry) {
+      if (!entry || !entry.key) return;
+      const c = answerOcrCacheLoad();
+      c[entry.key] = entry;
+      const keys = Object.keys(c);
+      if (keys.length > 3) {
+        keys.sort(function (a, b) { return (Number(c[a].ts) || 0) - (Number(c[b].ts) || 0); });
+        for (let i = 0; i < keys.length - 3; i++) delete c[keys[i]];
+      }
+      answerOcrCacheSave();
+    }
+    function createEmptyAnswerOcrEntry(rec) {
+      return {
+        v: ANSWER_OCR_CACHE_VERSION, key: answerOcrFileKey(rec), name: rec.name || "", size: rec.size || 0,
+        pages: Number(rec.pages) || 0, map: { default: {}, tests: {} }, total: 0, hasTests: false, testNums: [],
+        sectionType: null, sectionStyle: null, sectionLabels: {}, pagesDone: [], pageCarry: {}, ts: Date.now()
+      };
+    }
+    function countAnswerOcrMapTotal(map) {
+      let total = 0;
+      if (!map) return 0;
+      total += Object.keys(map.default || {}).length;
+      const tests = map.tests || {};
+      Object.keys(tests).forEach(function (t) { total += Object.keys(tests[t] || {}).length; });
+      return total;
+    }
+    function answerOcrPagesLabel(pages) {
+      const arr = (pages || []).slice().sort(function (a, b) { return a - b; });
+      if (!arr.length) return "";
+      const parts = [];
+      let s = arr[0], p = arr[0];
+      for (let i = 1; i < arr.length; i++) {
+        if (arr[i] === p + 1) { p = arr[i]; continue; }
+        parts.push(s === p ? String(s) : (s + "~" + p));
+        s = p = arr[i];
+      }
+      parts.push(s === p ? String(s) : (s + "~" + p));
+      return parts.join(", ") + "쪽";
+    }
+    function answerOcrSuggestRange(totalPages, pagesDone) {
+      const total = Math.max(1, Number(totalPages) || 1);
+      const done = Array.isArray(pagesDone) ? pagesDone.map(Number) : [];
+      const batch = total <= ANSWER_OCR_SMALL_PAGES ? total : Math.min(ANSWER_OCR_BATCH_PAGES, total);
+      const doneSet = {};
+      done.forEach(function (p) { doneSet[p] = true; });
+      let start = 1, found = false;
+      for (let p = 1; p <= total; p++) {
+        if (!doneSet[p]) { start = p; found = true; break; }
+      }
+      if (!found) start = 1; // 전부 읽었으면 1쪽부터 다시
+      let end = Math.min(total, start + batch - 1);
+      if (end < start) end = start;
+      return { start: start, end: end };
+    }
+    function countAnswerOcrRemaining(totalPages, pagesDone) {
+      const total = Math.max(0, Number(totalPages) || 0);
+      const doneSet = {};
+      (pagesDone || []).forEach(function (p) { doneSet[Number(p)] = true; });
+      let n = 0;
+      for (let p = 1; p <= total; p++) { if (!doneSet[p]) n++; }
+      return n;
+    }
+    function getAnswerPdfTotalPages() {
+      const rec = pdfRecords.answer;
+      if (!rec) return 0;
+      return Number(rec.pages) || (pdfDocs.answer && pdfDocs.answer.numPages) || 0;
+    }
+
+    /* ----- OCR 머리글·번호·보기 정규화 ----- */
+    function ocrRomanToNumber(tok) {
+      const s = String(tok || "").toUpperCase().replace(/L/g, "I").replace(/\|/g, "I").replace(/!/g, "I");
+      if (!/^[IVX]+$/.test(s)) return null;
+      const map = { I: 1, V: 5, X: 10 };
+      let total = 0, prev = 0;
+      for (let i = s.length - 1; i >= 0; i--) {
+        const v = map[s[i]];
+        if (!v) return null;
+        if (v < prev) total -= v; else { total += v; prev = v; }
+      }
+      return (total >= 1 && total <= 50) ? total : null;
+    }
+    function mapOcrDigits(tok) {
+      const s = String(tok == null ? "" : tok);
+      let out = "";
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (/[0-9]/.test(ch)) out += ch;
+        else if (ANSWER_OCR_DIGIT_MAP[ch] != null) out += ANSWER_OCR_DIGIT_MAP[ch];
+        else return null;
+      }
+      return out;
+    }
+    function normalizeOcrHeaderNumberToken(tok) {
+      const t = String(tok == null ? "" : tok).trim().replace(/^[^0-9A-Za-z]+|[^0-9A-Za-z]+$/g, "");
+      if (!t) return null;
+      if (/[0-9]/.test(t)) {
+        const d = mapOcrDigits(t);
+        if (d && /^\d+$/.test(d)) { const n = parseInt(d, 10); return (n >= 1 && n <= 999) ? n : null; }
+      }
+      const rn = ocrRomanToNumber(t);
+      if (rn != null) return rn;
+      return null;
+    }
+    function normalizeAnswerOcrHeaderText(text) {
+      let s = String(text == null ? "" : text).replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
+      if (!s) return "";
+      // 한글 "기출"이 앞에 붙어 OCR된 접두 글자(예: NETEST1 · JETEST3) → TEST N
+      s = s.replace(/\b[A-Z]{1,4}TEST\s*(\d{1,3})\b/g, "TEST $1");
+      // TEST 9가 TESTO/TESTQ로 읽힌 경우 → TEST 9
+      s = s.replace(/\bTES[T1]?\s*[OQ]\b/g, "TEST 9");
+      // TEST/TES1/T3ST/1EST/TESI 같은 OCR 오인 보정
+      s = s.replace(/\b(T[E3]S[T1!Iil]|TES[T1Iil]|1EST|IEST)\b/gi, "TEST");
+      // 키워드 뒤 로마숫자·OCR 숫자 토큰 보정: TEST I → TEST 1, TEST 1O → TEST 10
+      s = s.replace(/\b(TEST|DAY|UNIT|CHAPTER|PART|LESSON|WEEK|SECTION|STAGE|STEP|ROUND)\s*[-–—:.#]?\s*([0-9OoQlI|!SZzM]{1,3}|[IVX]{1,4})\b/gi, function (m, kw, tok) {
+        const n = normalizeOcrHeaderNumberToken(tok);
+        return n != null ? (String(kw).toUpperCase() + " " + n) : m;
+      });
+      return s;
+    }
+    function matchOcrAnswerHeaders(lineText) {
+      const raw = String(lineText == null ? "" : lineText).replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
+      if (!raw) return [];
+      const norm = normalizeAnswerOcrHeaderText(raw);
+      const out = [];
+      const re = /\b(TEST|DAY|UNIT|CHAPTER|CH\.?|PART|LESSON|WEEK|SECTION|STAGE|STEP|ROUND)\s*[-–—:.#]?\s*(\d{1,3})\b/gi;
+      let m;
+      while ((m = re.exec(norm)) !== null) {
+        const kw = String(m[1]).toUpperCase().replace(/\./g, "");
+        const type = ANSWER_OCR_SECTION_TYPES[kw] || "test";
+        const num = parseInt(m[2], 10);
+        if (num >= 1 && num <= 999) out.push({ type: type, num: num, style: "en", label: (kw === "CH" ? "CHAPTER " : kw + " ") + num, raw: raw });
+      }
+      if (!out.length) {
+        const h = matchSectionHeader(norm) || matchSectionHeader(raw);
+        if (h) out.push(h);
+      }
+      return out;
+    }
+    function normalizeOcrAnswerChoiceToken(tok) {
+      let s = String(tok == null ? "" : tok).trim();
+      if (!s) return null;
+      const hadBracket = /[\(\[]/.test(s);
+      s = s.replace(/^[\(\[\{<]+/, "").replace(/[\)\]\}>.,;:]+$/, "").trim();
+      if (!s) return null;
+      if (/^©$/.test(s)) return "C";
+      if (/^[A-Da-d]$/.test(s)) return s.toUpperCase();
+      if (hadBracket && /^8$/.test(s)) return "B"; // (8) → (B) 오인
+      if (hadBracket && /^0$/.test(s)) return "D"; // (0) → (D) 오인
+      return null;
+    }
+    function normalizeOcrAnswerNumberToken(tok) {
+      let s = String(tok == null ? "" : tok).trim();
+      if (!s) return null;
+      s = s.replace(/^[\(\[\{]+/, "").replace(/[\)\]\}\.,;:]+$/, "");
+      if (!s || s.length > 4) return null;
+      if (!/^[0-9OoQlIi|!SZzM]+$/.test(s)) return null;
+      const d = mapOcrDigits(s);
+      if (!d || !/^\d+$/.test(d)) return null;
+      return parseInt(d, 10);
+    }
+    function parseOcrAnswerComboToken(tok) {
+      let s = String(tok == null ? "" : tok).trim();
+      if (!s) return null;
+      s = s.replace(/[,;:]+$/, "");
+      // 한 토큰 안에 번호 + 보기가 붙은 형태: 101(B) · 101B · 16D) · 1O1(A) · 101[©]
+      const re = /^([0-9OoQlIi|!SZzM]{1,4})\s*[.)\]]?\s*[\(\[]?\s*([A-Da-d©]|[8])\s*[\)\]]?\.?$/;
+      const m = s.match(re);
+      if (!m) return null;
+      const q = normalizeOcrAnswerNumberToken(m[1]);
+      if (q == null) return null;
+      let choice = null;
+      if (m[2] === "8") choice = /[\(\[]/.test(s) ? "B" : null; // 괄호 없는 8은 숫자로 본다
+      else choice = normalizeOcrAnswerChoiceToken(m[2]);
+      if (!choice) return null;
+      return { q: q, choice: choice };
+    }
+    function parseOcrAnswerLineEntries(text) {
+      const out = [];
+      let s = String(text == null ? "" : text).replace(/\u00A0/g, " ").replace(/[|¦]/g, " ");
+      // OCR이 "101(B)102(A)" 처럼 붙여 읽은 경우를 위해 ')' 뒤 다음 번호 앞에 공백을 넣는다
+      s = s.replace(/([\)\]])\s*(?=[0-9OoQlIiM]{1,4}\s*[\(\[A-Da-d©])/g, "$1 ");
+      const toks = s.split(/\s+/).filter(function (t) { return !!t; });
+      let pending = null;
+      for (let i = 0; i < toks.length; i++) {
+        const tok = toks[i].replace(/^[,;:.]+|[,;:.]+$/g, "");
+        if (!tok) continue;
+        const combo = parseOcrAnswerComboToken(tok);
+        if (combo) { out.push(combo); pending = null; continue; }
+        if (pending) {
+          const choice = normalizeOcrAnswerChoiceToken(tok);
+          if (choice) { out.push({ q: pending.q, choice: choice }); pending = null; continue; }
+        }
+        const num = normalizeOcrAnswerNumberToken(tok);
+        if (num != null) { pending = { q: num }; continue; }
+        if (pending) pending = null;
+      }
+      return out;
+    }
+    function ocrLevenshtein(a, b) {
+      a = String(a); b = String(b);
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = [];
+      for (let i = 0; i <= m; i++) dp[i] = [i];
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+      }
+      return dp[m][n];
+    }
+    function repairOcrAnswerSequence(entries) {
+      let expected = null, prevTest;
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        if (e.testNum !== prevTest) { expected = null; prevTest = e.testNum; }
+        let q = Number(e.q);
+        const es = expected != null ? String(expected) : "";
+        const qs = String(q);
+        if (expected != null) {
+          if (q === expected) { expected++; }
+          else if (!(q >= 1 && q <= 999)) {
+            // 자릿수가 붙거나(1111) 깨진 번호 → 기대 번호와 한 글자 차이면 보정
+            if (ocrLevenshtein(qs, es) <= 1) { e.q = expected; e.repaired = true; expected++; }
+            else e.q = null;
+          } else if (q < expected) {
+            const suffix = es.length > qs.length && es.slice(-qs.length) === qs;
+            if (suffix || (ocrLevenshtein(qs, es) <= 1 && Math.abs(qs.length - es.length) <= 1)) { e.q = expected; e.repaired = true; expected++; }
+            else { expected = q + 1; }
+          } else {
+            // q > expected: OCR이 문항을 건너뛰었을 수 있으므로 실제 번호로 받아들인다
+            expected = q + 1;
+          }
+        } else {
+          if (q >= 1 && q <= 999) expected = q + 1;
+          else e.q = null;
+        }
+      }
+      return entries.filter(function (e) { return e && e.q != null && e.q >= 1 && e.q <= 999 && e.choice; });
+    }
+    function parseAnswerOcrPiece(lines, carryTest) {
+      const arr = Array.isArray(lines) ? lines.slice() : [];
+      arr.sort(function (a, b) {
+        const ay = Number(a && a.y0) || 0, by = Number(b && b.y0) || 0;
+        if (Math.abs(ay - by) > 6) return ay - by;
+        return (Number(a && a.x0) || 0) - (Number(b && b.x0) || 0);
+      });
+      const entries = [];
+      const headers = [];
+      const labels = {};
+      let currentTest = (carryTest != null && Number(carryTest) >= 1) ? Number(carryTest) : null;
+      let sectionType = null, sectionStyle = null;
+      for (let i = 0; i < arr.length; i++) {
+        const lineText = String((arr[i] && arr[i].text) || "").replace(/\s+/g, " ").trim();
+        if (!lineText) continue;
+        const hs = matchOcrAnswerHeaders(lineText);
+        if (hs.length) {
+          for (let h = 0; h < hs.length; h++) {
+            const hh = hs[h];
+            headers.push(hh);
+            labels[String(hh.num)] = hh.label;
+            if (!sectionType) sectionType = hh.type;
+            if (!sectionStyle) sectionStyle = hh.style || "en";
+          }
+          currentTest = hs[hs.length - 1].num;
+          continue;
+        }
+        const found = parseOcrAnswerLineEntries(lineText);
+        for (let k = 0; k < found.length; k++) {
+          entries.push({ q: found[k].q, choice: found[k].choice, testNum: currentTest });
+        }
+      }
+      const fixed = repairOcrAnswerSequence(entries);
+      return { entries: fixed, headers: headers, labels: labels, sectionType: sectionType, sectionStyle: sectionStyle, carryAfter: currentTest };
+    }
+    function extractAnswerOcrLines(result) {
+      const out = [];
+      const data = (result && result.data) ? result.data : null;
+      if (!data) return out;
+      const blocks = Array.isArray(data.blocks) ? data.blocks : null;
+      if (blocks) {
+        for (let bi = 0; bi < blocks.length; bi++) {
+          const b = blocks[bi];
+          const paras = (b && Array.isArray(b.paragraphs)) ? b.paragraphs : [];
+          for (let pi = 0; pi < paras.length; pi++) {
+            const ls = (paras[pi] && Array.isArray(paras[pi].lines)) ? paras[pi].lines : [];
+            for (let li = 0; li < ls.length; li++) {
+              const l = ls[li];
+              if (!l) continue;
+              const t = String(l.text == null ? "" : l.text).replace(/\s+/g, " ").trim();
+              if (!t) continue;
+              const bb = l.bbox || {};
+              out.push({ text: t, x0: Number(bb.x0) || 0, y0: Number(bb.y0) || 0, x1: Number(bb.x1) || 0, y1: Number(bb.y1) || 0 });
+            }
+          }
+        }
+      }
+      if (!out.length && typeof data.text === "string") {
+        const rows = data.text.split(/\r?\n/);
+        for (let i = 0; i < rows.length; i++) {
+          const t = rows[i].replace(/\s+/g, " ").trim();
+          if (t) out.push({ text: t, x0: 0, y0: i * 20, x1: 0, y1: i * 20 + 18 });
+        }
+      }
+      return out;
+    }
+
+    /* ----- 정답지 쪽 캔버스 → 상자(박스) 조각 분할 · OCR 실행 ----- */
+    function freeOcrCanvas(c) {
+      if (!c) return;
+      try { c.width = 0; c.height = 0; } catch (e) { /* 무시 */ }
+    }
+    function cropOcrCanvas(src, x0, y0, w, h) {
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, w); c.height = Math.max(1, h);
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(src, x0, y0, w, h, 0, 0, w, h);
+      return c;
+    }
+    function splitAnswerOcrPage(canvas) {
+      const W = (canvas && canvas.width) || 0, H = (canvas && canvas.height) || 0;
+      const full = [{ x0: 0, y0: 0, w: W, h: H, full: true }];
+      if (!W || !H) return full;
+      try {
+        const sw = Math.max(8, Math.round(W / 4)), sh = Math.max(8, Math.round(H / 4));
+        const small = document.createElement("canvas"); small.width = sw; small.height = sh;
+        const sctx = small.getContext("2d", { willReadFrequently: true });
+        sctx.fillStyle = "#ffffff"; sctx.fillRect(0, 0, sw, sh);
+        sctx.drawImage(canvas, 0, 0, sw, sh);
+        const data = sctx.getImageData(0, 0, sw, sh).data;
+        const rows = new Uint32Array(sh), cols = new Uint32Array(sw);
+        const T = 170;
+        let totalInk = 0;
+        for (let y = 0; y < sh; y++) {
+          const ro = y * sw * 4;
+          for (let x = 0; x < sw; x++) {
+            const p = ro + x * 4;
+            const v = (data[p] * 299 + data[p + 1] * 587 + data[p + 2] * 114) / 1000;
+            if (v < T) { rows[y]++; cols[x]++; totalInk++; }
+          }
+        }
+        if (totalInk < sw * sh * 0.002) return full; // 거의 빈 쪽은 한 번만
+        const findGap = function (isBlank, from, to, minLen) {
+          let best = null, s = -1;
+          for (let i = from; i < to; i++) {
+            if (isBlank(i)) { if (s < 0) s = i; }
+            else if (s >= 0) { if (i - s >= minLen && (!best || (i - s) > (best.e - best.s))) best = { s: s, e: i }; s = -1; }
+          }
+          if (s >= 0 && to - s >= minLen && (!best || (to - s) > (best.e - best.s))) best = { s: s, e: to };
+          return best;
+        };
+        const blankRow = function (y) { return rows[y] <= Math.max(0, Math.round(sw * 0.002)); };
+        const yGap = findGap(blankRow, Math.floor(sh * 0.20), Math.floor(sh * 0.80), Math.max(3, Math.round(sh * 0.012)));
+        const slices = [];
+        if (yGap) {
+          const cy = Math.max(1, Math.min(H - 1, Math.round(((yGap.s + yGap.e) / 2) * (H / sh))));
+          slices.push([0, cy]);
+          slices.push([cy, H]);
+        } else slices.push([0, H]);
+        const xMinLen = Math.max(4, Math.round(sw * 0.045)); // 상자 사이 넓은 여백만(표 안의 열 간격과 구분)
+        const pieces = [];
+        for (let si = 0; si < slices.length; si++) {
+          const y0 = slices[si][0], y1 = slices[si][1];
+          const sy0 = Math.max(0, Math.floor(y0 * sh / H)), sy1 = Math.min(sh, Math.ceil(y1 * sh / H));
+          let sliceInk = 0;
+          for (let yy = sy0; yy < sy1; yy++) sliceInk += rows[yy];
+          // 거의 빈 가로 조각(여백만 있는 영역)은 OCR하지 않는다
+          if (sliceInk < Math.max(8, (sw * Math.max(1, sy1 - sy0)) * 0.0015)) continue;
+          const colSlice = new Uint32Array(sw);
+          for (let y = sy0; y < sy1; y++) {
+            const ro = y * sw * 4;
+            for (let x = 0; x < sw; x++) {
+              const p = ro + x * 4;
+              const v = (data[p] * 299 + data[p + 1] * 587 + data[p + 2] * 114) / 1000;
+              if (v < T) colSlice[x]++;
+            }
+          }
+          const nrows = Math.max(1, sy1 - sy0);
+          const blankCol = function (x) { return colSlice[x] <= Math.max(0, Math.round(nrows * 0.004)); };
+          const xGap = findGap(blankCol, Math.floor(sw * 0.30), Math.floor(sw * 0.70), xMinLen);
+          let splitX = -1;
+          if (xGap) {
+            const cxSmall = Math.round((xGap.s + xGap.e) / 2);
+            let inkL = 0, inkR = 0;
+            for (let x = 0; x < sw; x++) { if (x < cxSmall) inkL += colSlice[x]; else inkR += colSlice[x]; }
+            const minSideInk = Math.max(8, nrows * sw * 0.0008);
+            if (inkL >= minSideInk && inkR >= minSideInk) splitX = Math.max(1, Math.min(W - 1, Math.round(cxSmall * (W / sw))));
+          }
+          if (splitX > 0) {
+            pieces.push({ x0: 0, y0: y0, w: splitX, h: y1 - y0 });
+            pieces.push({ x0: splitX, y0: y0, w: W - splitX, h: y1 - y0 });
+          } else {
+            pieces.push({ x0: 0, y0: y0, w: W, h: y1 - y0 });
+          }
+        }
+        if (pieces.length === 1) {
+          const pp = pieces[0];
+          if (pp.x0 === 0 && pp.y0 === 0 && pp.w === W && pp.h === H) return full;
+        }
+        const good = pieces.filter(function (pp) { return pp.w >= 24 && pp.h >= 24; });
+        return good.length ? good : full;
+      } catch (e) { return full; }
+    }
+
+    /* ----- OCR 결과 병합 · 상태 반영 ----- */
+    function mergeAnswerOcrPageIntoEntry(entry, pageNum, pageRes) {
+      if (!entry || !pageRes) return;
+      const tests = entry.map.tests, def = entry.map.default;
+      const entries = pageRes.entries || [];
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        if (!e || !e.choice || !(e.q >= 1 && e.q <= 999)) continue;
+        const qk = String(e.q);
+        let bucket;
+        if (e.testNum != null && e.testNum >= 1) {
+          if (!tests[e.testNum]) tests[e.testNum] = {};
+          bucket = tests[e.testNum];
+        } else bucket = def;
+        bucket[qk] = { choice: e.choice };
+      }
+      if (pageRes.labels) Object.keys(pageRes.labels).forEach(function (k) { if (!entry.sectionLabels[k]) entry.sectionLabels[k] = pageRes.labels[k]; });
+      if (!entry.sectionType && pageRes.sectionType) entry.sectionType = pageRes.sectionType;
+      if (!entry.sectionStyle && pageRes.sectionStyle) entry.sectionStyle = pageRes.sectionStyle;
+      entry.testNums = Object.keys(entry.map.tests).filter(function (k) { return Object.keys(entry.map.tests[k]).length > 0; }).map(Number).sort(function (a, b) { return a - b; });
+      entry.total = countAnswerOcrMapTotal(entry.map);
+      entry.hasTests = entry.testNums.length > 0;
+      if (entry.hasTests) {
+        const tp = String(entry.sectionType || "test").toUpperCase();
+        entry.testNums.forEach(function (n) {
+          if (!entry.sectionLabels[String(n)]) entry.sectionLabels[String(n)] = tp + " " + n;
+        });
+        if (!entry.sectionType) entry.sectionType = "test";
+        if (!entry.sectionStyle) entry.sectionStyle = "en";
+      }
+    }
+    function applyAnswerOcrEntryToState(entry) {
+      const rec = pdfRecords.answer;
+      if (!rec || !entry || !(entry.total > 0)) return false;
+      const recKey = answerKeyRecordKey(rec);
+      const stateObj = {
+        key: recKey, map: entry.map, hasTests: !!entry.hasTests, testNums: (entry.testNums || []).slice(),
+        total: entry.total, sectionType: entry.sectionType || "test", sectionStyle: entry.sectionStyle || "en",
+        sectionLabels: entry.sectionLabels || {}, source: "ocr", ocr: true, savedAt: Date.now()
+      };
+      answerKeyState = stateObj;
+      storeAnswerKeyMap(stateObj);
+      answerKeyStatus = { key: recKey, state: "ok", total: entry.total, textChars: 0, scanned: true, ocr: true };
+      return true;
+    }
+
+    /* ----- 진행률·패널·버튼 상태 ----- */
+    function isAnswerOcrUiVisible(st) {
+      if (!pdfRecords.answer || !pdfRecords.answer.blob) return false;
+      if (answerOcrRun && answerOcrRun.active && answerOcrRun.recKey === answerKeyRecordKey(pdfRecords.answer)) return true;
+      if (st.state === "empty" || st.state === "unparsed") return true;
+      if (st.state === "ok" && st.ocr) return true;
+      return false;
+    }
+    function computeAnswerOcrPct(run) {
+      if (!run || !run.pagesInRun) return 0;
+      const pieceCount = Math.max(1, run.pieceCount || 1);
+      const pieceFrac = Math.max(0, Math.min(1, ((run.pieceIdx || 0) + (Number(run.pieceFrac) || 0)) / pieceCount));
+      const frac = (run.pagesFinished + pieceFrac) / run.pagesInRun;
+      return Math.max(0, Math.min(100, Math.floor(frac * 100)));
+    }
+    function formatAnswerOcrShortProgress() {
+      const run = answerOcrRun;
+      if (!run || !run.active) return "";
+      const pct = computeAnswerOcrPct(run);
+      return ((run.pageIdx || 0) + 1) + " / " + run.pagesInRun + "쪽 " + pct + "% · 인식된 정답 " + Number(run.recognized || 0).toLocaleString("ko-KR") + "문항";
+    }
+    function updateAnswerOcrProgressUi(force) {
+      const run = answerOcrRun;
+      if (!run || !run.active) return;
+      const pct = computeAnswerOcrPct(run);
+      const sig = run.runId + "|" + run.page + "|" + pct + "|" + run.recognized + "|" + run.pieceIdx + "/" + run.pieceCount;
+      if (!force && answerOcrProgressRender && answerOcrProgressRender.sig === sig) return;
+      answerOcrProgressRender = { sig: sig, ts: Date.now() };
+      const progEl = $("answerOcrProgress"), subEl = $("answerOcrProgressSub"), resEl = $("answerOcrResult");
+      if (progEl) progEl.textContent = ((run.pageIdx || 0) + 1) + " / " + run.pagesInRun + "쪽 읽는 중… " + pct + "% · 인식된 정답 " + Number(run.recognized || 0).toLocaleString("ko-KR") + "문항";
+      if (subEl) subEl.textContent = "PDF " + run.page + "쪽 · 이번 범위 " + run.start + "~" + run.end + "쪽 (전체 " + run.totalPages + "쪽)" + ((run.pieceCount > 1) ? (" · " + ((run.pieceIdx || 0) + 1) + "/" + run.pieceCount + " 영역") : "");
+      if (resEl) resEl.textContent = "";
+      const ov = $("answerOverlay");
+      const overlayText = $("answerOverlayOcrText");
+      if (overlayText && ov && ov.classList.contains("open")) overlayText.textContent = "스캔 정답지 OCR로 읽는 중… " + formatAnswerOcrShortProgress();
+      const notice = $("bookReadAnswerNotice");
+      if (notice && !notice.classList.contains("hidden")) {
+        const nb = $("bookReadAnswerNoticeText"), btn = $("bookReadAnswerNoticeBtn");
+        if (nb) nb.textContent = "스캔 정답지 OCR로 읽는 중… " + ((run.pageIdx || 0) + 1) + " / " + run.pagesInRun + "쪽 " + pct + "% · 인식된 정답 " + Number(run.recognized || 0).toLocaleString("ko-KR") + "문항";
+        if (btn && !btn.classList.contains("hidden")) btn.textContent = "■ 정지";
+      }
+    }
+    function updateAnswerOcrResultText() {
+      const rec = pdfRecords.answer;
+      if (!rec) return;
+      const resEl = $("answerOcrResult"), progEl = $("answerOcrProgress"), subEl = $("answerOcrProgressSub");
+      if (progEl) progEl.textContent = "";
+      if (subEl) subEl.textContent = "";
+      if (!resEl) return;
+      const st = getAnswerKeyStatus();
+      const entry = answerOcrEntryGet(rec);
+      const pagesDone = entry ? (entry.pagesDone || []) : [];
+      const totalPages = getAnswerPdfTotalPages();
+      if (st.state === "ok" && st.ocr) {
+        const remain = countAnswerOcrRemaining(totalPages, pagesDone);
+        let txt = "✓ 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항 · OCR)";
+        if (pagesDone.length) txt += " · 읽은 쪽 " + answerOcrPagesLabel(pagesDone);
+        if (remain > 0) txt += " · 안 읽은 쪽 " + remain + "쪽";
+        resEl.textContent = txt;
+      } else if (pagesDone.length) {
+        resEl.textContent = "읽은 쪽 " + answerOcrPagesLabel(pagesDone) + "에서 정답을 찾지 못했어요 · 다른 범위로 다시 시도해 보세요.";
+      } else {
+        resEl.textContent = "";
+      }
+    }
+    function updateAnswerOcrPanel() {
+      const panel = $("answerOcrPanel");
+      const strip = $("answerOverlayOcrStrip");
+      const rec = pdfRecords.answer;
+      const st = (rec && rec.blob) ? getAnswerKeyStatus() : { state: "none", total: 0, ocr: false };
+      const running = !!(answerOcrRun && answerOcrRun.active && rec && answerOcrRun.recKey === answerKeyRecordKey(rec));
+      const visible = !!(rec && rec.blob) && isAnswerOcrUiVisible(st);
+      if (panel) {
+        panel.classList.toggle("hidden", !visible);
+        panel.classList.toggle("running", visible && running);
+        panel.classList.toggle("done", visible && !running && st.state === "ok" && !!st.ocr);
+      }
+      if (strip) strip.classList.toggle("hidden", !(visible && (running || st.state === "empty" || st.state === "unparsed")));
+      if (!visible) return;
+      const totalPages = getAnswerPdfTotalPages();
+      const entry = rec ? answerOcrEntryGet(rec) : null;
+      const pagesDone = entry ? (entry.pagesDone || []).slice() : [];
+      const totalAnswers = (entry && entry.total) || (st.state === "ok" ? st.total : 0) || 0;
+      const suggestion = answerOcrSuggestRange(totalPages, pagesDone);
+      const inS = $("answerOcrStart"), inE = $("answerOcrEnd");
+      if (inS && inE) {
+        if (!running && !answerOcrRangeTouched) {
+          if (document.activeElement !== inS) inS.value = String(suggestion.start);
+          if (document.activeElement !== inE) inE.value = String(suggestion.end);
+        }
+        inS.min = "1"; inS.max = String(Math.max(1, totalPages)); inE.min = "1"; inE.max = String(Math.max(1, totalPages));
+        inS.disabled = running; inE.disabled = running;
+      }
+      const rangeTotal = $("answerOcrRangeTotal");
+      if (rangeTotal) rangeTotal.textContent = totalPages ? ("/ " + totalPages + "쪽") : "";
+      const pagesInfo = $("answerOcrPagesInfo");
+      if (pagesInfo) pagesInfo.textContent = totalPages ? ("정답지 " + totalPages + "쪽" + (pagesDone.length ? (" · OCR 완료 " + pagesDone.length + "쪽") : "")) : "";
+      const badge = $("answerOcrBadge");
+      if (badge) badge.textContent = running ? "🔍 스캔 정답지 OCR 읽는 중" : ((st.state === "ok" && st.ocr) ? "🔍 스캔 정답지 OCR 완료" : "🔍 스캔 정답지 자동 OCR");
+      const desc = $("answerOcrDesc");
+      if (desc) {
+        if (running) desc.textContent = "OCR로 정답 표를 읽는 중이에요 · 정지해도 지금까지 읽은 쪽은 저장돼요.";
+        else if (st.state === "ok" && st.ocr) desc.textContent = "OCR로 읽은 정답 " + Number(totalAnswers).toLocaleString("ko-KR") + "문항이 연결돼 있어요. 안 읽은 쪽이 있으면 이어서 읽어 더 합칠 수 있어요.";
+        else if (st.state === "unparsed") desc.textContent = "글자는 있지만 정답 문항을 찾지 못했어요. OCR로 다시 읽어 보면 정답을 찾을 수 있어요.";
+        else desc.textContent = (totalPages && totalPages <= ANSWER_OCR_SMALL_PAGES)
+          ? ("스캔 이미지 PDF로 보여요 — 글자가 없어 바로 읽을 수 없어요. 한 번만 누르면 전체 " + totalPages + "쪽을 OCR로 읽어 정답을 자동으로 연결해요.")
+          : ("스캔 이미지 PDF로 보여요 — 글자가 없어 바로 읽을 수 없어요. 한 번에 " + ANSWER_OCR_BATCH_PAGES + "쪽씩 범위를 골라 OCR로 읽을 수 있어요(쪽이 많으면 나눠 읽고 합쳐요).");
+      }
+      const startBtn = $("answerOcrStartBtn");
+      if (startBtn) {
+        let label = "🔍 스캔 정답지 OCR로 읽기";
+        if (!running) {
+          const sv = parseInt(inS && inS.value, 10);
+          const ev = parseInt(inE && inE.value, 10);
+          const s = isFinite(sv) ? sv : suggestion.start;
+          const e = isFinite(ev) ? ev : suggestion.end;
+          const remain = countAnswerOcrRemaining(totalPages, pagesDone);
+          if (!pagesDone.length) {
+            if (s === 1 && e === totalPages && totalPages > 0 && totalPages <= ANSWER_OCR_SMALL_PAGES) label = "🔍 스캔 정답지 OCR로 읽기 (전체 " + totalPages + "쪽)";
+            else label = "🔍 " + s + "~" + e + "쪽 OCR로 읽기";
+          } else if (remain === 0 && s === suggestion.start && e === suggestion.end) {
+            label = "🔍 선택한 " + s + "~" + e + "쪽 다시 OCR로 읽기";
+          } else if (s === suggestion.start && e === suggestion.end) {
+            label = "🔍 이어서 OCR로 읽기 (" + s + "~" + e + "쪽)";
+          } else {
+            label = "🔍 선택한 " + s + "~" + e + "쪽 OCR로 읽기";
+          }
+        }
+        startBtn.textContent = label;
+        startBtn.classList.toggle("hidden", running);
+        startBtn.disabled = running;
+      }
+      const stopBtn = $("answerOcrStopBtn");
+      if (stopBtn) stopBtn.classList.toggle("hidden", !running);
+      const overlayText = $("answerOverlayOcrText"), overlayBtn = $("answerOverlayOcrBtn");
+      if (overlayText && overlayBtn) {
+        if (running) {
+          overlayText.textContent = "스캔 정답지 OCR로 읽는 중… " + formatAnswerOcrShortProgress();
+          overlayBtn.textContent = "■ 정지";
+          overlayBtn.classList.add("stop");
+        } else if (st.state === "empty") {
+          overlayText.textContent = "이 정답지는 스캔 이미지 PDF예요 · OCR로 정답을 자동으로 읽을 수 있어요";
+          overlayBtn.textContent = "🔍 OCR로 읽기";
+          overlayBtn.classList.remove("stop");
+        } else {
+          overlayText.textContent = "글자는 있지만 정답 문항을 찾지 못했어요 · OCR로 다시 읽어 볼 수 있어요";
+          overlayBtn.textContent = "🔍 OCR로 읽기";
+          overlayBtn.classList.remove("stop");
+        }
+        overlayBtn.disabled = false;
+      }
+      if (!running) updateAnswerOcrResultText();
+      else updateAnswerOcrProgressUi(true);
+    }
+
+    /* ----- OCR 실행 · 정지 ----- */
+    function onAnswerOcrTesseractLog(m) {
+      const run = answerOcrRun;
+      if (!run || !run.active || !m) return;
+      if (m.status === "recognizing text") {
+        run.pieceFrac = Math.max(0, Math.min(1, Number(m.progress) || 0));
+        run.pieceActive = true;
+        updateAnswerOcrProgressUi();
+      }
+    }
+    function isAnswerOcrRunActive(runId) {
+      return !!(answerOcrRun && answerOcrRun.active && answerOcrRun.runId === runId);
+    }
+    function detachOcrWorkerForCancel() {
+      const w = cachedTesseractWorker;
+      cachedTesseractWorker = null;
+      tesseractWorkerPromise = null;
+      ocrWorkerGen++;
+      return w;
+    }
+    function stopAnswerKeyOcr(opts) {
+      if (!answerOcrRun || !answerOcrRun.active) return false;
+      const run = answerOcrRun;
+      answerOcrRunId++;
+      run.active = false;
+      ocrProgressSink = null;
+      ocrStageState = null;
+      // 인식 중인 워커를 바로 terminate하면 tesseract.js 내부에서 오류가 나므로,
+      // 캐시에서 떼어내 새 실행은 새 워커를 쓰게 하고 지금 워커는 실행 루프가 빠져나올 때 정리한다.
+      detachOcrWorkerForCancel();
+      answerOcrRun = null;
+      answerOcrProgressRender = { sig: "", ts: 0 };
+      answerOcrRangeTouched = false;
+      const rec = pdfRecords.answer;
+      const entry = rec ? answerOcrEntryGet(rec) : null;
+      const total = entry ? entry.total : 0;
+      const doneCount = entry ? (entry.pagesDone || []).length : 0;
+      if (rec && entry && total > 0) {
+        applyAnswerOcrEntryToState(entry);
+        try { afterAnswerKeyReady({ fromOcr: true }); } catch (e) { /* 무시 */ }
+      } else {
+        try { updateBookAnswerButton(); } catch (e) { /* 무시 */ }
+      }
+      try { updateAnswerOcrPanel(); } catch (e) { /* 무시 */ }
+      try { refreshReadAnswerNotice(); } catch (e) { /* 무시 */ }
+      const o = opts || {};
+      if (!o.silent) toast(total > 0 ? ("스캔 정답지 OCR 정지 · 이미 읽은 " + doneCount + "쪽 " + Number(total).toLocaleString("ko-KR") + "문항은 저장돼 있어요") : "스캔 정답지 OCR을 정지했어요", 3600);
+      return true;
+    }
+    async function startAnswerKeyOcr(startOpt, endOpt) {
+      const rec = pdfRecords.answer;
+      if (!rec || !rec.blob) { toast("정답지 PDF가 아직 없어요. 설정 탭에서 올려 주세요."); return null; }
+      if (answerOcrRun && answerOcrRun.active) return null;
+      const st = getAnswerKeyStatus();
+      if (st.state === "ok" && !st.ocr) { toast("이 정답지는 글자로 바로 연결돼 있어요 · OCR이 필요하지 않아요."); return null; }
+      const totalPages = getAnswerPdfTotalPages();
+      if (!totalPages) { toast("정답지 PDF 쪽수를 확인하지 못했어요."); return null; }
+      const entry = answerOcrEntryGet(rec) || createEmptyAnswerOcrEntry(rec);
+      entry.name = rec.name || entry.name; entry.size = rec.size || entry.size; entry.pages = totalPages || entry.pages;
+      const suggestion = answerOcrSuggestRange(totalPages, entry.pagesDone || []);
+      const inS = $("answerOcrStart"), inE = $("answerOcrEnd");
+      let s = parseInt(startOpt, 10);
+      let e = parseInt(endOpt, 10);
+      if (!isFinite(s)) s = parseInt(inS && inS.value, 10);
+      if (!isFinite(e)) e = parseInt(inE && inE.value, 10);
+      if (!isFinite(s)) s = suggestion.start;
+      if (!isFinite(e)) e = suggestion.end;
+      s = Math.min(totalPages, Math.max(1, s));
+      e = Math.min(totalPages, Math.max(s, e));
+      if (e - s + 1 > ANSWER_OCR_MAX_PAGES) { toast("한 번에 " + ANSWER_OCR_MAX_PAGES + "쪽까지 읽을 수 있어요 · 범위를 나눠 주세요.", 3600); return null; }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        toast("스캔 정답지 글자 인식을 위해 첫 1회는 인터넷 연결이 필요해요.", 4200);
+        return null;
+      }
+      // 교재 쪽 OCR이 같은 Tesseract 워커를 쓰는 중이면 정리한다(낭독 TTS는 그대로 두어 안내 문구·진행률이 보이게)
+      if (bookRead.loading && bookRead.ocrActive) { try { stopBookRead(); } catch (e) { /* 무시 */ } }
+      const recKey = answerKeyRecordKey(rec), fileKey = answerOcrFileKey(rec);
+      const runId = ++answerOcrRunId;
+      let carry = null;
+      for (let i = 0; i < (entry.pagesDone || []).length; i++) {
+        const p = Number(entry.pagesDone[i]);
+        if (p < s && entry.pageCarry[String(p)] != null) carry = Number(entry.pageCarry[String(p)]);
+      }
+      answerOcrRun = {
+        active: true, runId: runId, recKey: recKey, fileKey: fileKey, start: s, end: e,
+        page: s, pageIdx: 0, pagesInRun: e - s + 1, pagesFinished: 0,
+        pieceIdx: 0, pieceCount: 1, pieceFrac: 0, pieceActive: false,
+        recognized: entry.total || 0, totalPages: totalPages, entry: entry, carry: carry,
+        startedAt: Date.now()
+      };
+      answerOcrProgressRender = { sig: "", ts: 0 };
+      answerOcrRangeTouched = false;
+      ocrProgressSink = onAnswerOcrTesseractLog;
+      try { updateBookAnswerButton(); } catch (e) { /* 무시 */ }
+      try { updateAnswerOcrPanel(); } catch (e) { /* 무시 */ }
+      updateAnswerOcrProgressUi(true);
+      try { refreshReadAnswerNotice(); } catch (e) { /* 무시 */ }
+      let ocrWorkerRef = null;
+      const retireCancelledWorker = function () {
+        const w = ocrWorkerRef;
+        if (w && cachedTesseractWorker !== w) { try { w.terminate(); } catch (e3) { /* 무시 */ } }
+      };
+      try {
+        const worker = await ensureOcrWorker();
+        ocrWorkerRef = worker;
+        if (!isAnswerOcrRunActive(runId)) { retireCancelledWorker(); return null; }
+        for (let p = s; p <= e; p++) {
+          if (!isAnswerOcrRunActive(runId)) break;
+          answerOcrRun.page = p; answerOcrRun.pageIdx = p - s;
+          answerOcrRun.pieceIdx = 0; answerOcrRun.pieceCount = 1; answerOcrRun.pieceFrac = 0; answerOcrRun.pieceActive = false;
+          updateAnswerOcrProgressUi(true);
+          let canvas = null;
+          const pageRes = { entries: [], headers: [], labels: {}, sectionType: null, sectionStyle: null };
+          let pieces = [];
+          let completedPieces = 0;
+          try {
+            canvas = await renderPdfPageForOcr("answer", p, { scale: ANSWER_OCR_RENDER_SCALE, maxWidth: ANSWER_OCR_MAX_WIDTH });
+          } catch (e) { canvas = null; }
+          if (!isAnswerOcrRunActive(runId)) { freeOcrCanvas(canvas); break; }
+          if (canvas) {
+            pieces = splitAnswerOcrPage(canvas);
+            answerOcrRun.pieceCount = pieces.length;
+            updateAnswerOcrProgressUi(true);
+            for (let pi = 0; pi < pieces.length; pi++) {
+              if (!isAnswerOcrRunActive(runId)) break;
+              const pc = pieces[pi];
+              answerOcrRun.pieceIdx = pi; answerOcrRun.pieceFrac = 0; answerOcrRun.pieceActive = false;
+              updateAnswerOcrProgressUi(true);
+              const useFull = pc.x0 === 0 && pc.y0 === 0 && pc.w === canvas.width && pc.h === canvas.height;
+              let pieceCanvas = canvas;
+              try { if (!useFull) pieceCanvas = cropOcrCanvas(canvas, pc.x0, pc.y0, pc.w, pc.h); } catch (e) { pieceCanvas = null; }
+              if (!pieceCanvas) continue;
+              let result = null;
+              try {
+                result = await worker.recognize(pieceCanvas, {}, { blocks: true, text: true });
+              } catch (err) {
+                if (!useFull) freeOcrCanvas(pieceCanvas);
+                if (!isAnswerOcrRunActive(runId)) break;
+                throw err;
+              }
+              if (!useFull) freeOcrCanvas(pieceCanvas);
+              if (!isAnswerOcrRunActive(runId)) break;
+              const ocrLines = extractAnswerOcrLines(result);
+              const parsed = parseAnswerOcrPiece(ocrLines, answerOcrRun.carry);
+              for (let k = 0; k < parsed.entries.length; k++) pageRes.entries.push(parsed.entries[k]);
+              if (parsed.headers.length) {
+                for (let k = 0; k < parsed.headers.length; k++) pageRes.headers.push(parsed.headers[k]);
+                Object.keys(parsed.labels).forEach(function (k) { pageRes.labels[k] = parsed.labels[k]; });
+                if (!pageRes.sectionType && parsed.sectionType) pageRes.sectionType = parsed.sectionType;
+                if (!pageRes.sectionStyle && parsed.sectionStyle) pageRes.sectionStyle = parsed.sectionStyle;
+              }
+              if (parsed.carryAfter != null) answerOcrRun.carry = parsed.carryAfter;
+              completedPieces++;
+              answerOcrRun.pieceFrac = 1;
+              updateAnswerOcrProgressUi();
+            }
+          }
+          const hadCanvas = !!canvas;
+          freeOcrCanvas(canvas);
+          const wasActive = isAnswerOcrRunActive(runId);
+          const pageFullyRead = hadCanvas && pieces.length > 0 && completedPieces === pieces.length;
+          if (completedPieces > 0) {
+            mergeAnswerOcrPageIntoEntry(entry, p, pageRes);
+            if (pageFullyRead) {
+              if (entry.pagesDone.indexOf(p) === -1) entry.pagesDone.push(p);
+              entry.pagesDone.sort(function (a, b) { return a - b; });
+              if (answerOcrRun) entry.pageCarry[String(p)] = (answerOcrRun.carry != null ? answerOcrRun.carry : null);
+            }
+            entry.ts = Date.now();
+            answerOcrEntryPut(entry);
+            if (entry.total > 0) applyAnswerOcrEntryToState(entry);
+            if (answerOcrRun) answerOcrRun.recognized = entry.total || 0;
+          }
+          if (!wasActive) break;
+          answerOcrRun.pagesFinished++;
+          try { updateBookAnswerButton(); } catch (e2) { /* 무시 */ }
+          try { refreshReadAnswerNotice(); } catch (e2) { /* 무시 */ }
+          updateAnswerOcrProgressUi(true);
+        }
+        if (!isAnswerOcrRunActive(runId)) { retireCancelledWorker(); return null; } // 정지됨 — stopAnswerKeyOcr가 저장·UI 정리
+        answerOcrRun.active = false;
+        answerOcrRun = null;
+        ocrProgressSink = null;
+        ocrStageState = null;
+        answerOcrProgressRender = { sig: "", ts: 0 };
+        answerOcrRangeTouched = false;
+        const total = entry.total || 0;
+        if (total > 0) {
+          applyAnswerOcrEntryToState(entry);
+          try { afterAnswerKeyReady({ fromOcr: true }); } catch (e2) { /* 무시 */ }
+        } else {
+          try { updateBookAnswerButton(); } catch (e2) { /* 무시 */ }
+        }
+        try { updateAnswerOcrPanel(); } catch (e2) { /* 무시 */ }
+        try { refreshReadAnswerNotice(); } catch (e2) { /* 무시 */ }
+        if (total > 0) toast("스캔 정답지 OCR 완료 · " + Number(total).toLocaleString("ko-KR") + "문항 연결" + (entry.pagesDone.length ? (" (" + answerOcrPagesLabel(entry.pagesDone) + ")") : ""), 4200);
+        else toast("스캔 정답지 OCR로 정답을 찾지 못했어요 · 범위를 바꿔 다시 시도해 주세요.", 4200);
+        return { total: total, pagesDone: entry.pagesDone.slice() };
+      } catch (e) {
+        if (answerOcrRun && answerOcrRun.runId === runId) {
+          answerOcrRun.active = false;
+          answerOcrRunId++;
+          answerOcrRun = null;
+          ocrProgressSink = null;
+          ocrStageState = null;
+          cancelTesseractWork();
+          answerOcrProgressRender = { sig: "", ts: 0 };
+          answerOcrRangeTouched = false;
+          try { updateBookAnswerButton(); } catch (e2) { /* 무시 */ }
+          try { updateAnswerOcrPanel(); } catch (e2) { /* 무시 */ }
+          try { refreshReadAnswerNotice(); } catch (e2) { /* 무시 */ }
+          toast("스캔 정답지 OCR에 실패했어요 · 인터넷 연결을 확인하고 다시 시도해 주세요.", 4200);
+        }
+        return null;
+      }
+    }
+    function onAnswerOverlayOcrBtnClick() {
+      if (answerOcrRun && answerOcrRun.active) { stopAnswerKeyOcr(); return; }
+      const rec = pdfRecords.answer;
+      const totalPages = getAnswerPdfTotalPages();
+      if (!rec || !totalPages) return;
+      if (totalPages <= ANSWER_OCR_SMALL_PAGES) { startAnswerKeyOcr(1, totalPages); return; }
+      closeAnswerOverlay();
+      scrollToUpload("answer");
+      setTimeout(function () { try { const inp = $("answerOcrStart"); if (inp) inp.focus(); } catch (e) { /* 무시 */ } }, 500);
+    }
+
     function findTestNumberInBookLines(lines, type) {
       const arr = Array.isArray(lines) ? lines : [];
       const want = type || null;
@@ -7399,17 +8424,25 @@
       }
       if (!anyBlank) { box.classList.add("hidden"); return; }
       const st = getAnswerKeyStatus();
-      let msg = "", btnLabel = "", showBtn = true;
+      const running = !!(answerOcrRun && answerOcrRun.active && answerOcrRun.recKey === st.key);
+      let msg = "", btnLabel = "", showBtn = true, stateAttr = st.state, stopStyle = false;
       if (st.state === "none") { msg = "정답지 PDF를 올리면 빈칸 정답을 채워 읽어요"; btnLabel = "정답지 올리기"; }
+      else if (running) {
+        const run = answerOcrRun;
+        const pct = computeAnswerOcrPct(run);
+        msg = "스캔 정답지 OCR로 읽는 중… " + ((run.pageIdx || 0) + 1) + " / " + run.pagesInRun + "쪽 " + pct + "% · 인식된 정답 " + Number(run.recognized || 0).toLocaleString("ko-KR") + "문항";
+        btnLabel = "■ 정지"; showBtn = true; stateAttr = "ocr-running"; stopStyle = true;
+      }
       else if (st.state === "loading" || st.state === "idle") { msg = "정답지 PDF에서 정답을 확인하는 중이에요…"; btnLabel = ""; showBtn = false; }
-      else if (st.state === "ok") { msg = "이 문항의 정답을 정답지에서 찾지 못했어요 · 교재 보기의 단원 시작 쪽을 확인해 보세요"; btnLabel = "정답지 열기"; }
-      else if (st.state === "empty") { msg = "정답지 PDF에서 글자를 읽지 못했어요 (스캔 PDF) · 글자가 들어 있는 정답지 PDF로 바꿔 주세요"; btnLabel = "정답지 바꾸기"; }
+      else if (st.state === "ok") { msg = (st.ocr && !st.ocrMatched) ? "이 문항의 정답을 OCR 정답지에서 찾지 못했어요 · OCR 범위를 넓혀 보세요" : "이 문항의 정답을 정답지에서 찾지 못했어요 · 교재 보기의 단원 시작 쪽을 확인해 보세요"; btnLabel = "정답지 열기"; }
+      else if (st.state === "empty") { msg = "스캔 이미지 정답지 PDF예요 · OCR로 정답을 읽으면 빈칸을 채워요"; btnLabel = "🔍 OCR로 읽기"; }
       else if (st.state === "unparsed") { msg = "정답지 PDF에서 정답 문항을 찾지 못했어요 · 정답지 PDF를 바꿔 주세요"; btnLabel = "정답지 바꾸기"; }
       else { msg = "정답지 PDF를 확인하지 못했어요 · 정답지 PDF를 다시 올려 주세요"; btnLabel = "정답지 바꾸기"; }
       txt.textContent = msg;
       btn.textContent = btnLabel;
       btn.classList.toggle("hidden", !showBtn);
-      btn.setAttribute("data-ans-state", st.state);
+      btn.classList.toggle("stop", !!stopStyle);
+      btn.setAttribute("data-ans-state", stateAttr);
       box.classList.remove("hidden");
     }
     function refreshReadAnswerNotice() {
@@ -7423,6 +8456,19 @@
       if (!btn) return;
       const st = btn.getAttribute("data-ans-state") || "";
       if (st === "ok") { openAnswerOverlay(); return; }
+      if (st === "ocr-running") { stopAnswerKeyOcr(); return; }
+      // v1.16: 작은 스캔 정답지(≤ 12쪽)는 이 버튼 한 번으로 전체 쪽 OCR을 바로 시작한다
+      if (st === "empty") {
+        const rec = pdfRecords.answer;
+        const totalPages = getAnswerPdfTotalPages();
+        if (rec && rec.blob && totalPages > 0 && totalPages <= ANSWER_OCR_SMALL_PAGES && !(answerOcrRun && answerOcrRun.active)) {
+          startAnswerKeyOcr(1, totalPages);
+          return;
+        }
+        scrollToUpload("answer");
+        setTimeout(function () { try { const inp = $("answerOcrStart"); if (inp) inp.focus(); } catch (e) { /* 무시 */ } }, 500);
+        return;
+      }
       scrollToUpload("answer");
     }
     function prepareBookReadPage(pageNum) {
@@ -7642,14 +8688,18 @@
         throw e;
       }
     }
-    async function renderBookPageForOcr(pageNum) {
-      const rec = pdfRecords.book;
+    // v1.16: 교재 쪽 OCR(renderBookPageForOcr)과 스캔 정답지 OCR이 함께 쓰는 범용 PDF 쪽 → 캔버스 렌더러
+    async function renderPdfPageForOcr(which, pageNum, opts) {
+      const rec = pdfRecords[which];
       if (!rec) return null;
       const lib = await ensurePdfJs();
-      if (!pdfDocs.book) pdfDocs.book = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
-      const page = await pdfDocs.book.getPage(pageNum);
+      if (!pdfDocs[which]) pdfDocs[which] = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise;
+      const page = await pdfDocs[which].getPage(pageNum);
       const base = page.getViewport({ scale: 1 });
-      const scale = Math.min(OCR_RENDER_SCALE, OCR_MAX_WIDTH / Math.max(1, base.width));
+      const o = opts || {};
+      const maxScale = Number(o.scale) || OCR_RENDER_SCALE;
+      const maxW = Number(o.maxWidth) || OCR_MAX_WIDTH;
+      const scale = Math.min(maxScale, maxW / Math.max(1, base.width));
       const viewport = page.getViewport({ scale: scale });
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.floor(viewport.width));
@@ -7660,6 +8710,9 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: ctx, viewport: viewport }).promise;
       return canvas;
+    }
+    async function renderBookPageForOcr(pageNum) {
+      return renderPdfPageForOcr("book", pageNum, { scale: OCR_RENDER_SCALE, maxWidth: OCR_MAX_WIDTH });
     }
     // ===== v1.12: 2단 스캔 문제지 자동 감지(analyzeTwoColumnCanvas) + 좌/우 캔버스 분할(splitCanvasIfTwoColumn) =====
     // 쪽을 그린 캔버스의 픽셀 밝기를 분석해 가운데(쪽 너비 44%~56%)에 글자 잉크가 없는 세로 여백(gutter)이
@@ -8185,6 +9238,7 @@
     }
     async function onBookReadBtnClick() {
       if (bookRead.playing || bookRead.loading) { stopBookRead(); return; }
+      if (answerOcrRun && answerOcrRun.active) { toast("스캔 정답지 OCR을 읽는 중이에요 · 끝나거나 정지한 뒤에 다시 눌러 주세요.", 2800); return; }
       if (!pdfRecords.book) { toast("먼저 교재 PDF를 올려 주세요."); return; }
       unlockAudio();
       stopPlayback();
@@ -9147,7 +10201,10 @@
       stopGlobalAudio();
       stopBookRead({ clear: true });
       try { speakerAudio.pause(); speakerAudio.removeAttribute("src"); } catch (e) { /* 무시 */ }
+      try { stopAnswerKeyOcr({ silent: true }); } catch (e) { /* 무시 */ }
       try { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_WORDS); localStorage.removeItem(BOOK_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
+      try { localStorage.removeItem(ANSWER_KEY_CACHE_KEY); localStorage.removeItem(ANSWER_INDEX_CACHE_KEY); localStorage.removeItem(ANSWER_OCR_CACHE_KEY); } catch (e) { /* 무시 */ }
+      answerOcrMem = null;
       try { sessionStorage.removeItem("my_toeic_tab"); } catch (e) { /* 무시 */ }
       try { await idbClear("pdfs"); } catch (e) { /* 무시 */ }
       try { await idbClear("audio"); } catch (e) { /* 무시 */ }
@@ -9607,6 +10664,35 @@
       });
       $("bookDeleteBtn").addEventListener("click", function () { deletePdf("book"); });
       $("answerDeleteBtn").addEventListener("click", function () { deletePdf("answer"); });
+      // v1.16: 스캔 정답지 OCR — 쪽 범위 입력 · 시작 · 정지 · 정답지 오버레이 버튼
+      ["answerOcrStart", "answerOcrEnd"].forEach(function (id) {
+        const inp = $(id);
+        if (!inp) return;
+        inp.addEventListener("input", function () {
+          answerOcrRangeTouched = true;
+          try { updateAnswerOcrPanel(); } catch (e) { /* 무시 */ }
+        });
+        inp.addEventListener("change", function () {
+          const totalPages = getAnswerPdfTotalPages();
+          const inS = $("answerOcrStart"), inE = $("answerOcrEnd");
+          let s = parseInt(inS && inS.value, 10);
+          let e = parseInt(inE && inE.value, 10);
+          if (!isFinite(s)) s = 1;
+          if (!isFinite(e)) e = s;
+          s = Math.max(1, Math.min(totalPages || 1, s));
+          e = Math.max(s, Math.min(totalPages || s, e));
+          if (inS) inS.value = String(s);
+          if (inE) inE.value = String(e);
+          answerOcrRangeTouched = true;
+          try { updateAnswerOcrPanel(); } catch (e2) { /* 무시 */ }
+        });
+      });
+      if ($("answerOcrStartBtn")) $("answerOcrStartBtn").addEventListener("click", function () {
+        const inS = $("answerOcrStart"), inE = $("answerOcrEnd");
+        startAnswerKeyOcr(parseInt(inS && inS.value, 10), parseInt(inE && inE.value, 10));
+      });
+      if ($("answerOcrStopBtn")) $("answerOcrStopBtn").addEventListener("click", function () { stopAnswerKeyOcr(); });
+      if ($("answerOverlayOcrBtn")) $("answerOverlayOcrBtn").addEventListener("click", onAnswerOverlayOcrBtnClick);
       // v1.13: 설정 — 단원/회차 표시 이름 · 시작 쪽 입력 · 기본값 되돌리기
       $("sectionLabelModeSelect").addEventListener("change", function () {
         const v = String($("sectionLabelModeSelect").value || "auto");
@@ -9972,6 +11058,57 @@
         return answerKeyState ? { key: answerKeyState.key, total: answerKeyState.total, hasTests: answerKeyState.hasTests, testNums: answerKeyState.testNums.slice(), sectionType: answerKeyState.sectionType || null, sectionLabels: answerKeyState.sectionLabels || {}, source: answerKeyState.source, map: answerKeyState.map } : null;
       },
       answerKeyStatus: function () { return Object.assign({}, getAnswerKeyStatus()); },
+      appVersion: function () { return APP_VERSION; },
+      // v1.16: 스캔 정답지 OCR 진단 창구
+      answerOcrInfo: function () {
+        const rec = pdfRecords.answer;
+        const entry = rec ? answerOcrEntryGet(rec) : null;
+        const run = answerOcrRun;
+        return {
+          running: !!(run && run.active),
+          run: (run && run.active) ? { runId: run.runId, start: run.start, end: run.end, page: run.page, pageIdx: run.pageIdx, pagesInRun: run.pagesInRun, pagesFinished: run.pagesFinished, pieceIdx: run.pieceIdx, pieceCount: run.pieceCount, pct: computeAnswerOcrPct(run), recognized: run.recognized } : null,
+          fileKey: rec ? answerOcrFileKey(rec) : "",
+          cacheKeys: Object.keys(answerOcrCacheLoad()).slice(),
+          entry: entry ? { key: entry.key, name: entry.name, size: entry.size, pages: entry.pages, total: entry.total, hasTests: !!entry.hasTests, testNums: (entry.testNums || []).slice(), sectionType: entry.sectionType || null, sectionLabels: Object.assign({}, entry.sectionLabels || {}), pagesDone: (entry.pagesDone || []).slice(), pageCarry: Object.assign({}, entry.pageCarry || {}), ts: entry.ts || 0, map: entry.map } : null
+        };
+      },
+      answerOcrCacheClear: function () { answerOcrMem = {}; try { localStorage.removeItem(ANSWER_OCR_CACHE_KEY); } catch (e) { /* 무시 */ } return true; },
+      startAnswerKeyOcr: function (s, e) { return startAnswerKeyOcr(s, e); },
+      stopAnswerKeyOcr: function () { return stopAnswerKeyOcr(); },
+      parseAnswerOcrEntries: function (text) { return parseOcrAnswerLineEntries(text); },
+      parseAnswerOcrHeader: function (text) { return { norm: normalizeAnswerOcrHeaderText(text), headers: matchOcrAnswerHeaders(text) }; },
+      normalizeAnswerOcrHeaderText: function (text) { return normalizeAnswerOcrHeaderText(text); },
+      parseAnswerOcrPieceText: function (lines, carry) { return parseAnswerOcrPiece((lines || []).map(function (t, i) { return { text: String(t), x0: 0, y0: i * 20, x1: 100, y1: i * 20 + 16 }; }), carry == null ? null : Number(carry)); },
+      splitAnswerOcrPage: function (canvas) { return splitAnswerOcrPage(canvas); },
+      answerOcrDebugPage: async function (pageNum) {
+        const canvas = await renderPdfPageForOcr("answer", pageNum, { scale: ANSWER_OCR_RENDER_SCALE, maxWidth: ANSWER_OCR_MAX_WIDTH });
+        const pieces = splitAnswerOcrPage(canvas);
+        const out = { W: canvas.width, H: canvas.height, pieces: pieces.map(function (p) { return { x0: p.x0, y0: p.y0, w: p.w, h: p.h }; }), results: [] };
+        try {
+          const worker = await ensureOcrWorker();
+          let carry = null;
+          for (let i = 0; i < pieces.length; i++) {
+            const pc = pieces[i];
+            const full = pc.x0 === 0 && pc.y0 === 0 && pc.w === canvas.width && pc.h === canvas.height;
+            const c = full ? canvas : cropOcrCanvas(canvas, pc.x0, pc.y0, pc.w, pc.h);
+            const res = await worker.recognize(c, {}, { blocks: true, text: true });
+            if (!full) freeOcrCanvas(c);
+            const lines = extractAnswerOcrLines(res);
+            const parsed = parseAnswerOcrPiece(lines, carry);
+            if (parsed.carryAfter != null) carry = parsed.carryAfter;
+            out.results.push({ piece: i, lineCount: lines.length, firstLines: lines.slice(0, 5).map(function (l) { return l.text; }), headers: parsed.headers, entries: parsed.entries.length, firstEntries: parsed.entries.slice(0, 3), carryAfter: parsed.carryAfter });
+          }
+        } finally { freeOcrCanvas(canvas); }
+        return out;
+      },
+      answerOcrUi: function () {
+        const ids = ["answerOcrPanel", "answerOcrBadge", "answerOcrDesc", "answerOcrStart", "answerOcrEnd", "answerOcrRangeTotal", "answerOcrStartBtn", "answerOcrStopBtn", "answerOcrProgress", "answerOcrProgressSub", "answerOcrResult", "answerOcrPagesInfo"];
+        const out = {};
+        ids.forEach(function (id) { const el = $(id); out[id] = el ? { hidden: el.classList.contains("hidden"), disabled: !!el.disabled, text: (el.textContent || "").replace(/\s+/g, " ").trim(), value: (el.value != null ? String(el.value) : "") } : null; });
+        const ov = $("answerOverlayOcrStrip");
+        out.overlayStrip = ov ? { hidden: ov.classList.contains("hidden"), text: ($("answerOverlayOcrText") || {}).textContent || "", btn: ($("answerOverlayOcrBtn") || {}).textContent || "", btnStop: $("answerOverlayOcrBtn") ? $("answerOverlayOcrBtn").classList.contains("stop") : false } : null;
+        return out;
+      },
       ensureAnswerKeyMap: function () { return ensureAnswerKeyMap(); },
       buildAnswerKeyMap: function () { return buildAnswerKeyMap(); },
       clearAnswerKeyMap: function () { clearAnswerKeyMapCache(); updateBookAnswerButton(); return true; },
