@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.31" />
+  <meta name="app-version" content="1.32" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -3126,7 +3126,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.31";
+    const APP_VERSION = "1.32";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -7231,39 +7231,152 @@
       for (let i = 0; i < rightItems.length; i++) out.push(rightItems[i].it);
       return { items: out, twoColumn: true, mixed: false };
     }
+    /* ===== v1.32: OCR이 빈칸 대시(-------)를 통째로 지워 버린 자리를 좌표로 되살린다 =====
+       - pdf.js 텍스트 조각은 transform[4](x)·width·height를 갖는다. 같은 줄에서 이웃한 두 단어 조각 사이의
+         빈틈이 그 줄의 보통 단어 사이(중앙값)보다 뚜렷하게 넓으면 그 자리에 빈칸 토큰(-------)을 되살린다.
+       - 문항 번호 뒤 탭(110. → The), 숫자만 있는 토큰(149-150 → refer), 문장부호·괄호 뒤, 하이픈으로 끝난
+         합성어 조각 뒤는 제외한다. 글자 높이·줄 중앙값으로 기준을 잡아 정렬(justified)된 줄의 넓은 띄어쓰기를
+         빈칸으로 오인하지 않는다. */
+    // v1.32: 좌표로 되살린 빈칸 자리는 눈에 보이지 않는 내부 표시(센티널)로 끼워 두고,
+    //        정답이 채워진 문항 문장에서만 진짜 빈칸(findReadBlank)으로 쓰인다.
+    //        정답이 없는 일반 문장(지문·표·머리글)에서는 readStripGapSentinels 로 지워져 화면·TTS에 남지 않는다.
+    const READ_GAP_SENTINEL = "\uE000BLANK\uE001";
+    const READ_GAP_SENTINEL_RE = /\uE000BLANK\uE001/;
+    function readStripGapSentinels(s) {
+      return String(s == null ? "" : s).replace(/\s*\uE000BLANK\uE001\s*/g, " ").replace(/\s+/g, " ").trim();
+    }
+    function readGapItemBox(it) {
+      if (!it || !Array.isArray(it.transform) || it.transform.length < 6) return null;
+      const x = Number(it.transform[4]);
+      if (!isFinite(x)) return null;
+      const w = Number(it.width);
+      const hh = Number(it.height);
+      const h = (isFinite(hh) && hh > 0) ? hh : Math.abs(Number(it.transform[3]) || Number(it.transform[0]) || 0);
+      const ww = (isFinite(w) && w > 0) ? w : 0;
+      return { x: x, x2: x + ww, h: h > 0 ? h : 0 };
+    }
+    function readGapPrevTokenOk(s) {
+      const t = String(s == null ? "" : s).trim();
+      if (!/[A-Za-z]/.test(t)) return false; // 숫자만(문항 번호 110.·쪽수·149-150 같은 범위)은 제외
+      if (!/[A-Za-z0-9]$/.test(t)) return false; // 쉼표·괄호·마침표로 끝난 조각 뒤는 제외
+      if (/[-‐‑‒–—―−]$/.test(t)) return false; // 하이픈으로 끝난 합성어 조각은 제외
+      return true;
+    }
+    function readGapNextTokenOk(s) {
+      const t = String(s == null ? "" : s).trim();
+      return /^["“'‘]?[A-Za-z]/.test(t); // 다음 조각은 (따옴표 뒤) 글자로 시작해야 한다
+    }
+    function readGapMedian(arr) {
+      if (!arr || !arr.length) return 0;
+      const a = arr.slice().sort(function (x, y) { return x - y; });
+      const n = a.length;
+      return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2;
+    }
+    // v1.32: 한 조각(str) 안에 단어 사이 3칸 이상 띄어쓰기가 남은 경우 → 빈칸 토큰 (automatically    the → automatically ------- the)
+    function readRestoreInternalGapBlanks(s) {
+      return String(s == null ? "" : s).replace(/([A-Za-z0-9])([ \t\u00A0]{3,})(?=[A-Za-z0-9"“'(])/g, function (m, a) {
+        return a + " " + READ_GAP_SENTINEL + " ";
+      });
+    }
     function buildReadableSentencesFromTextContent(tc) {
       const items = (tc && Array.isArray(tc.items)) ? tc.items : [];
       const rawTextAll = items.map(function (it) { return (it && typeof it.str === "string") ? it.str : ""; }).join(" ");
       const charCount = rawTextAll.replace(/\s+/g, "").length;
       const orderRes = orderTextItemsTwoColumn(items);
       const scanItems = orderRes.items;
-      const rawLines = [];
-      let cur = "";
+      // 1) 조각들을 줄 단위로 묶는다 (좌표 포함)
+      //    OCR 텍스트층이 같은 시각 줄 가운데에서 hasEOL을 잘못 넣은 경우(같은 y에서 오른쪽으로 이어지는 조각)는
+      //    줄을 끊지 않고 이어 붙인다 → 그 사이의 넓은 빈틈(빈칸이 지워진 자리)도 그대로 잴 수 있다.
+      const readLines = [];
+      let cur = [];
       let prevY = null;
-      const flush = function () {
-        const t = cur.replace(/\s+/g, " ").trim();
-        if (t) rawLines.push(t);
-        cur = "";
-      };
+      let pendingEol = false;
+      const flushLine = function () { if (cur.length) { readLines.push(cur); cur = []; } prevY = null; };
       for (let k = 0; k < scanItems.length; k++) {
         const it = scanItems[k];
         if (!it || typeof it.str !== "string") continue;
         const raw = it.str;
-        if (!raw.trim()) { if (it.hasEOL) flush(); continue; }
+        if (!raw.trim()) { if (it.hasEOL) pendingEol = true; continue; }
         let y = null;
         if (Array.isArray(it.transform) && it.transform.length >= 6) {
           const yy = Number(it.transform[5]);
           if (isFinite(yy)) y = yy;
         }
-        if (y !== null && prevY !== null && Math.abs(y - prevY) > 3) flush();
+        const box = readGapItemBox(it);
+        const prevLast = cur.length ? cur[cur.length - 1] : null;
+        const sameVisualLine = !!(prevLast && prevLast.box && box && y !== null && prevLast.y !== null &&
+          Math.abs(y - prevLast.y) <= 3 && box.x >= prevLast.box.x2 - 1 && /[A-Za-z0-9]/.test(prevLast.str));
+        if (pendingEol) {
+          if (!sameVisualLine) flushLine();
+          pendingEol = false;
+        }
+        if (y !== null && prevY !== null && Math.abs(y - prevY) > 3) flushLine();
         if (y !== null) prevY = y;
-        const str = raw.replace(/\s+/g, " ");
-        const needSpace = cur && !/\s$/.test(cur) && !/^\s/.test(str) &&
-          !/^[,.;:!?)\]”’%]/.test(str) && !/[([\u201C\u2018]$/.test(cur) && !/-$/.test(cur);
-        cur += (needSpace ? " " : "") + str;
-        if (it.hasEOL) flush();
+        cur.push({ str: raw, box: box, y: y });
+        if (it.hasEOL) pendingEol = true;
       }
-      flush();
+      flushLine();
+      // 2) 줄마다 단어 사이 빈틈 후보를 모으고, 글자 높이별 중앙값(쪽 전체)을 구한다
+      const allGapValsByBucket = {};
+      const lineGapInfos = [];
+      for (let li = 0; li < readLines.length; li++) {
+        const line = readLines[li];
+        const gaps = [];
+        let prev = null;
+        for (let i = 0; i < line.length; i++) {
+          const p = line[i];
+          if (prev && prev.box && p.box) {
+            const gap = p.box.x - prev.box.x2;
+            const h = Math.max(prev.box.h || 0, p.box.h || 0, 1);
+            if (isFinite(gap) && gap >= -2 && readGapPrevTokenOk(prev.str) && readGapNextTokenOk(p.str)) {
+              gaps.push({ at: i, gap: gap, h: h });
+              const bk = String(Math.round(h * 2) / 2);
+              if (!allGapValsByBucket[bk]) allGapValsByBucket[bk] = [];
+              allGapValsByBucket[bk].push(gap);
+            }
+          }
+          prev = p;
+        }
+        lineGapInfos.push(gaps);
+      }
+      const bucketMedian = {};
+      Object.keys(allGapValsByBucket).forEach(function (bk) { bucketMedian[bk] = readGapMedian(allGapValsByBucket[bk]); });
+      // 3) 기준보다 뚜렷하게 넓은 빈틈 자리에 빈칸 토큰을 넣어 줄 글을 다시 만든다
+      const rawLines = [];
+      for (let li = 0; li < readLines.length; li++) {
+        const line = readLines[li];
+        const gaps = lineGapInfos[li];
+        const blankBefore = {};
+        if (gaps.length >= 2) {
+          const lineMed = readGapMedian(gaps.map(function (g) { return g.gap; }));
+          for (let gi = 0; gi < gaps.length; gi++) {
+            const g = gaps[gi];
+            // 단어 사이가 2곳뿐인 줄은 줄 중앙값을 믿기 어려워 쪽 전체 같은 글자높이 중앙값을 쓴다
+            const base = (gaps.length >= 3) ? lineMed : (bucketMedian[String(Math.round(g.h * 2) / 2)] || lineMed);
+            const thr = Math.max(base * 1.35, g.h * 0.45, 4.2);
+            if (g.gap > thr) blankBefore[g.at] = true;
+          }
+        }
+        let text = "";
+        for (let i = 0; i < line.length; i++) {
+          if (blankBefore[i]) {
+            if (text && !/\s$/.test(text)) text += " ";
+            text += READ_GAP_SENTINEL + " ";
+          }
+          const str = readRestoreInternalGapBlanks(line[i].str).replace(/\s+/g, " ");
+          // v1.32: 하이픈으로 끝난 조각(continuously-) 뒤에 같은 줄에서 넓게 띄워진 다음 조각이 오면 띄어 쓴다
+          //        → v1.31의 꼬리 대시 빈칸 판별(continuously- new ways → continuously seeks new ways)로 이어진다
+          const prevBox = i > 0 ? line[i - 1].box : null;
+          const curBox = line[i].box;
+          const gapPx = (prevBox && curBox) ? (curBox.x - prevBox.x2) : 0;
+          const hyphenWideGap = /-$/.test(text) && gapPx > Math.max(((curBox && curBox.h) || 8) * 0.45, 2.5);
+          const needSpace = text && !/\s$/.test(text) && !/^\s/.test(str) &&
+            !/^[,.;:!?)\]”’%]/.test(str) && !/[([\u201C\u2018]$/.test(text) && (!/-$/.test(text) || hyphenWideGap);
+          text += (needSpace ? " " : "") + str;
+        }
+        const t = text.replace(/\s+/g, " ").trim();
+        if (t) rawLines.push(t);
+      }
       const fin = finalizeReadableSentences(rawLines, charCount);
       fin.textTwoColumn = !!orderRes.twoColumn;
       fin.textMixedColumn = !!orderRes.mixed;
@@ -7286,7 +7399,8 @@
       for (let i = 0; i < cleaned.length; i++) {
         const parts = splitReadableSentences(cleaned[i]);
         for (let j = 0; j < parts.length; j++) {
-          const t = parts[j].replace(/\s+/g, " ").trim();
+          // v1.32: 기본 문장 목록에서는 좌표로 되살린 빈칸 자리 표시를 지운다(문항 완성 문장은 attachBookReadAnswers에서 따로 만든다)
+          const t = readStripGapSentinels(parts[j].replace(/\s+/g, " ").trim());
           if (!t) continue;
           const alnum = (t.match(/[A-Za-z0-9\uAC00-\uD7A3]/g) || []).length;
           if (alnum < 2) continue;
@@ -10009,6 +10123,9 @@
         if (m) consider(m.index, m[0].length);
       }
       if (best) return best;
+      // v1.32: 좌표로 되살린 빈칸 자리(센티널) — 실제 빈칸 표기가 하나도 없을 때만 쓴다
+      const sm = READ_GAP_SENTINEL_RE.exec(s);
+      if (sm) return { index: sm.index, length: sm[0].length, text: sm[0], synthetic: true };
       // --- 약한 신호: 표준 빈칸 토큰이 하나도 없을 때만 OCR이 대시 하나로 뭉갠 빈칸을 찾는다 ---
       let m = READ_BLANK_STANDALONE_RE.exec(s);
       if (m) consider(m.index + m[0].indexOf(m[2], m[1].length), m[2].length);
@@ -10120,6 +10237,19 @@
               metaPlaced = true;
             }
           }
+          // v1.32: 좌표로 되살렸다가 정답으로 채워지지 않은 빈칸 자리 표시(센티널)는 지운다(지문·표·머리글에 남지 않게)
+          if (READ_GAP_SENTINEL_RE.test(p)) {
+            const pClean = readStripGapSentinels(p);
+            if (pClean) {
+              if (mm && Array.isArray(mm.range) && mm.word) {
+                const k = pClean.indexOf(mm.word);
+                mm.range = k >= 0 ? [k, k + mm.word.length] : null;
+              }
+              sentences.push(pClean);
+              meta.push(mm);
+            }
+            continue;
+          }
           sentences.push(p);
           meta.push(mm);
         }
@@ -10182,7 +10312,8 @@
       const pushSentenceParts = function (txt) {
         const parts = splitReadableSentences(txt);
         for (let j = 0; j < parts.length; j++) {
-          const t = parts[j].replace(/\s+/g, " ").trim();
+          // v1.32: 정답지가 없을 때의 기본 문장 목록에서는 좌표로 되살린 빈칸 자리 표시를 지운다
+          const t = readStripGapSentinels(parts[j].replace(/\s+/g, " ").trim());
           if (!t) continue;
           if ((t.match(/[A-Za-z0-9\uAC00-\uD7A3]/g) || []).length < 2) continue;
           plainSentences.push(t);
@@ -10200,6 +10331,89 @@
         lang: detectTtsLang(plainSentences.join(" "), base.lang || "en"),
         exam: { questions: ordered.length, order: ordered.map(function (q) { return q.qNum; }) }
       };
+    }
+    /* ===== v1.32 [2단계]: 빈칸 표시가 사라진 문항을 해설지 문맥으로 맞춘다 =====
+       - 빈칸 토큰이 없고 문장에 정답 단어도 없을 때(blankMissing), 해설 본문의 영어 인용이나
+         "빈칸 앞의 role, 뒤의 동명사 obtaining" 같은 설명에서 빈칸 양옆 단어를 찾는다.
+       - 그 앞뒤 단어가 문제 문장에서 실제로 바로 이웃해 있을 때만 그 사이에 정답 단어를 넣는다(추측 삽입 금지). */
+    function readTokenSpans(text) {
+      const s = String(text == null ? "" : text);
+      const out = [];
+      const re = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
+      let m;
+      while ((m = re.exec(s)) !== null) out.push({ word: m[0], start: m.index, end: m.index + m[0].length });
+      return out;
+    }
+    function readFindInsertIndexByExplainContext(sentence, word, snippet) {
+      const s = String(sentence == null ? "" : sentence);
+      const w = String(word == null ? "" : word).trim();
+      const ex = String(snippet == null ? "" : snippet);
+      if (!s || !w || !ex) return null;
+      const toks = readTokenSpans(s);
+      if (toks.length < 2) return null;
+      const wl = w.toLowerCase();
+      const exToks = readTokenSpans(ex);
+      for (let i = 0; i < exToks.length; i++) {
+        if (exToks[i].word.toLowerCase() !== wl) continue;
+        const prevs = [];
+        const nexts = [];
+        for (let k = i - 1; k >= 0 && prevs.length < 2; k--) {
+          const between = ex.slice(exToks[k].end, exToks[k + 1].start);
+          if (/[.!?:;\uAC00-\uD7A3]/.test(between) || between.length > 3) break;
+          if (/\(\s*[A-Da-d]\s*$/.test(ex.slice(Math.max(0, exToks[k].start - 2), exToks[k].end))) break; // '(A) word' 선택지 표기는 문맥이 아니다
+          prevs.push(exToks[k].word.toLowerCase());
+        }
+        for (let k = i + 1; k < exToks.length && nexts.length < 2; k++) {
+          const between = ex.slice(exToks[k - 1].end, exToks[k].start);
+          if (/[.!?:;\uAC00-\uD7A3]/.test(between) || between.length > 3) break;
+          nexts.push(exToks[k].word.toLowerCase());
+        }
+        if (!prevs.length && !nexts.length) continue;
+        const cands = [];
+        for (let t = 0; t < toks.length - 1; t++) {
+          let ok = true;
+          if (prevs.length) {
+            if (toks[t].word.toLowerCase() !== prevs[0]) ok = false;
+            if (ok && prevs.length > 1 && (t < 1 || toks[t - 1].word.toLowerCase() !== prevs[1])) ok = false;
+          }
+          if (nexts.length) {
+            if (toks[t + 1].word.toLowerCase() !== nexts[0]) ok = false;
+            if (ok && nexts.length > 1 && (t + 2 >= toks.length || toks[t + 2].word.toLowerCase() !== nexts[1])) ok = false;
+          }
+          if (ok) cands.push(t);
+        }
+        if (cands.length === 1) return cands[0];
+      }
+      return null;
+    }
+    function readFindInsertIndexByExplainWords(sentence, snippet) {
+      const s = String(sentence == null ? "" : sentence);
+      const ex = String(snippet == null ? "" : snippet);
+      if (!s || !ex) return null;
+      const kBlank = ex.indexOf("빈칸");
+      if (kBlank < 0) return null;
+      // 해설지 OCR 텍스트는 한글 사이에 공백이 섞여("빈칸 앞 의 role, 뒤 의 동명사 obtaining") 들어오므로 \s*를 허용한다
+      const win = ex.slice(kBlank, kBlank + 80);
+      const mPrev = win.match(/앞\s*(?:의|에\s*있는|에\s*오는|에|은|이)?\s*[^A-Za-z]{0,14}?([A-Za-z][A-Za-z'’-]{1,})/);
+      const mNext = win.match(/뒤\s*(?:의|에\s*있는|에\s*오는|에|는|가)?\s*[^A-Za-z]{0,14}?([A-Za-z][A-Za-z'’-]{1,})/);
+      if (!mPrev || !mNext) return null;
+      const pw = mPrev[1].toLowerCase();
+      const nw = mNext[1].toLowerCase();
+      const toks = readTokenSpans(s);
+      const cands = [];
+      for (let t = 0; t < toks.length - 1; t++) {
+        if (toks[t].word.toLowerCase() === pw && toks[t + 1].word.toLowerCase() === nw) cands.push(t);
+      }
+      return cands.length === 1 ? cands[0] : null;
+    }
+    function readCompleteByTokenGap(sentence, toks, t, word) {
+      if (!toks || t < 0 || t + 1 >= toks.length) return null;
+      const s = String(sentence == null ? "" : sentence);
+      const prevEnd = toks[t].end;
+      const nextStart = toks[t + 1].start;
+      if (!/^\s+$/.test(s.slice(prevEnd, nextStart))) return null; // 두 단어 사이에 문장부호 등이 끼어 있으면 넣지 않는다
+      const c = completeReadSentence(s, { index: prevEnd, length: nextStart - prevEnd }, word);
+      return (c && Array.isArray(c.range)) ? c : null;
     }
     async function attachBookReadAnswers(baseRes, pageNo) {
       const base = baseRes || {};
@@ -10224,6 +10438,7 @@
         const testBucket = (ctx.testNum != null && tests[String(ctx.testNum)]) ? tests[String(ctx.testNum)] : null;
         const defBucket = (keyMap.map.default && typeof keyMap.map.default === "object") ? keyMap.map.default : {};
         const matched = [];
+        const matchedStems = [];
         for (let i = 0; i < questions.length; i++) {
           const q = questions[i];
           const qk = String(q.qNum);
@@ -10252,7 +10467,30 @@
               blankMissing = true;
             }
           }
+          matchedStems.push(q.stem);
           matched.push({ qNum: q.qNum, lineStart: q.lineStart, lineEnd: q.lineEnd, completed: completed, meta: { qNum: q.qNum, choice: choice, word: word || "", range: range, blankMissing: blankMissing, sectionKey: sectionKey } });
+        }
+        // v1.32 [2단계]: 빈칸 표시가 사라져 정답 단어를 못 넣은 문항 — 해설지 문맥(영어 인용·빈칸 앞뒤 단어 설명)으로 자리를 찾는다
+        const l2Needed = [];
+        for (let i = 0; i < matched.length; i++) {
+          if (matched[i].meta && matched[i].meta.blankMissing && matched[i].meta.word) l2Needed.push(i);
+        }
+        if (l2Needed.length && pdfRecords.explain && pdfRecords.explain.blob) {
+          try { await ensureExplainIndex(); } catch (e) { /* 무시 */ }
+          for (let k = 0; k < l2Needed.length; k++) {
+            const mi = l2Needed[k];
+            const mm = matched[mi];
+            const stem = matchedStems[mi];
+            let found = null;
+            try { found = findExplainEntry(mm.meta.sectionKey || sectionKey, mm.meta.qNum); } catch (e2) { found = null; }
+            const snippet = (found && found.entry && found.entry.snippet) ? String(found.entry.snippet) : "";
+            if (!snippet) continue;
+            let tIdx = readFindInsertIndexByExplainContext(stem, mm.meta.word, snippet);
+            if (tIdx == null) tIdx = readFindInsertIndexByExplainWords(stem, snippet);
+            if (tIdx == null) continue;
+            const c = readCompleteByTokenGap(stem, readTokenSpans(stem), tIdx, mm.meta.word);
+            if (c && c.range) { mm.completed = c.text; mm.meta.range = c.range; mm.meta.blankMissing = false; }
+          }
         }
         if (matched.length) {
           const built = buildReadSentencesWithAnswerMeta(linesInOrder, matched);
@@ -10918,6 +11156,7 @@
     // v1.31: OCR이 빈칸을 한 글자 대시(- / – / — / _ / ~ / □ / ＿ / －)로 읽은 경우와 띄어 쓴 "- - -"·". . ."도 빈칸 토큰으로 보존
     function isOcrBlankToken(tok) {
       const s = String(tok == null ? "" : tok);
+      if (s === READ_GAP_SENTINEL) return true; // v1.32: 좌표로 되살린 빈칸 자리 표시
       return /^(?:[_\-‐‑‒–—―−─━－＿]{2,}|[\-‐‑‒–—―−─━－＿~□]|\.{3,}|…|⋯|[•·∙●○◦▪▫]{2,}|[（(]\s*[)）]|\[\s*\])$/.test(s);
     }
     // v1.12: 빈칸 뒤에 쉼표·마침표가 붙어 OCR된 경우("-------," "_____.")도 빈칸 토큰으로 보존
@@ -10928,6 +11167,8 @@
     }
     function cleanOcrLine(line) {
       let t = String(line == null ? "" : line).replace(/\u00A0/g, " ");
+      // v1.32: OCR이 빈칸 대시를 지우고 단어 사이를 3칸 이상 띄워 남긴 자리(automatically    the)를 빈칸 토큰으로 되살린다
+      t = readRestoreInternalGapBlanks(t);
       t = t.replace(/[|¦]/g, " ");
       t = t.replace(/[`^]+/g, " ");
       t = t.replace(/\s+/g, " ").trim();
@@ -10972,6 +11213,64 @@
       }
       if (pending) rawLines.push(pending);
       return finalizeReadableSentences(rawLines, charCount);
+    }
+    /* v1.32: Tesseract.js 결과의 단어 상자(bbox) 사이 빈틈이 넓으면 그 자리에 빈칸 토큰(-------)을 되살린다.
+       - data.blocks(블록→문단→줄→단어)가 있으면 줄마다 단어 사이 간격을 재서, 그 줄의 보통 간격·글자높이보다
+         확실히 넓은 자리에만 빈칸 토큰을 끼워 줄 글을 다시 만든다. blocks가 없거나 너무 적게 나오면 data.text 그대로. */
+    function ocrResultTextWithGaps(res) {
+      const data = (res && res.data) ? res.data : null;
+      if (!data) return "";
+      const plain = (typeof data.text === "string") ? data.text : "";
+      const blocks = Array.isArray(data.blocks) ? data.blocks : null;
+      if (!blocks || !blocks.length) return plain;
+      const lines = [];
+      const collect = function (node) {
+        if (!node) return;
+        if (Array.isArray(node.lines)) { for (let i = 0; i < node.lines.length; i++) lines.push(node.lines[i]); }
+        if (Array.isArray(node.paragraphs)) { for (let i = 0; i < node.paragraphs.length; i++) collect(node.paragraphs[i]); }
+      };
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        if (b && Array.isArray(b.paragraphs)) { for (let j = 0; j < b.paragraphs.length; j++) collect(b.paragraphs[j]); }
+        else collect(b);
+      }
+      if (!lines.length) return plain;
+      const outLines = [];
+      let rebuiltChars = 0;
+      for (let li = 0; li < lines.length; li++) {
+        const ln = lines[li];
+        const words = (ln && Array.isArray(ln.words) ? ln.words : []).filter(function (w) {
+          return w && typeof w.text === "string" && w.text.trim() && w.bbox;
+        });
+        if (!words.length) continue;
+        words.sort(function (a, b) { return (Number(a.bbox.x0) || 0) - (Number(b.bbox.x0) || 0); });
+        const lh = Math.max(1, (Number(ln.bbox && ln.bbox.y1) || 0) - (Number(ln.bbox && ln.bbox.y0) || 0));
+        const gaps = [];
+        for (let i = 1; i < words.length; i++) {
+          const gap = (Number(words[i].bbox.x0) || 0) - (Number(words[i - 1].bbox.x1) || 0);
+          const h = Math.max(lh, (Number(words[i].bbox.y1) || 0) - (Number(words[i].bbox.y0) || 0), 1);
+          if (isFinite(gap) && gap >= 0 && readGapPrevTokenOk(words[i - 1].text) && readGapNextTokenOk(words[i].text)) gaps.push({ at: i, gap: gap, h: h });
+        }
+        const lineMed = readGapMedian(gaps.map(function (g) { return g.gap; }));
+        const blankBefore = {};
+        for (let gi = 0; gi < gaps.length; gi++) {
+          const g = gaps[gi];
+          const base = (gaps.length >= 3) ? lineMed : 0;
+          const thr = Math.max(base ? base * 1.6 : 0, g.h * 0.9, 8);
+          if (g.gap > thr) blankBefore[g.at] = true;
+        }
+        let lineText = "";
+        for (let i = 0; i < words.length; i++) {
+          if (blankBefore[i]) lineText += " " + READ_GAP_SENTINEL;
+          lineText += " " + String(words[i].text).trim();
+        }
+        lineText = lineText.replace(/\s+/g, " ").trim();
+        if (lineText) { outLines.push(lineText); rebuiltChars += lineText.replace(/\s+/g, "").length; }
+      }
+      if (!outLines.length) return plain;
+      const plainChars = plain.replace(/\s+/g, "").length;
+      if (plainChars > 0 && rebuiltChars < plainChars * 0.6) return plain;
+      return outLines.join("\n");
     }
     function cancelTesseractWork() {
       ocrProgressSink = null;
@@ -11422,36 +11721,36 @@
         bookRead.ocrColumns = detectedCols;
         if (layout.twoColumn) {
           setOcrStage({ label: "왼쪽 단", base: 0, span: 50 });
-          const leftRes = await worker.recognize(layout.leftCanvas);
+          const leftRes = await worker.recognize(layout.leftCanvas, {}, { blocks: true, text: true });
           if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
-          const leftText = (leftRes && leftRes.data && typeof leftRes.data.text === "string") ? leftRes.data.text : "";
+          const leftText = ocrResultTextWithGaps(leftRes);
           setOcrStage({ label: "오른쪽 단", base: 50, span: 50 });
-          const rightRes = await worker.recognize(layout.rightCanvas);
+          const rightRes = await worker.recognize(layout.rightCanvas, {}, { blocks: true, text: true });
           if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
-          const rightText = (rightRes && rightRes.data && typeof rightRes.data.text === "string") ? rightRes.data.text : "";
+          const rightText = ocrResultTextWithGaps(rightRes);
           rawText = (leftText.trim() + "\n" + rightText.trim()).trim();
           applyOcrProgress(100, "오른쪽 단");
         } else if (layout.mixed) {
           // v1.14: 상단 1단 → 하단 왼쪽 단 → 하단 오른쪽 단
           setOcrStage({ label: "상단", base: 0, span: 34 });
-          const topRes = await worker.recognize(layout.topCanvas);
+          const topRes = await worker.recognize(layout.topCanvas, {}, { blocks: true, text: true });
           if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
-          const topText = (topRes && topRes.data && typeof topRes.data.text === "string") ? topRes.data.text : "";
+          const topText = ocrResultTextWithGaps(topRes);
           setOcrStage({ label: "하단 왼쪽 단", base: 34, span: 33 });
-          const leftRes = await worker.recognize(layout.leftCanvas);
+          const leftRes = await worker.recognize(layout.leftCanvas, {}, { blocks: true, text: true });
           if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
-          const leftText = (leftRes && leftRes.data && typeof leftRes.data.text === "string") ? leftRes.data.text : "";
+          const leftText = ocrResultTextWithGaps(leftRes);
           setOcrStage({ label: "하단 오른쪽 단", base: 67, span: 33 });
-          const rightRes = await worker.recognize(layout.rightCanvas);
+          const rightRes = await worker.recognize(layout.rightCanvas, {}, { blocks: true, text: true });
           if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
-          const rightText = (rightRes && rightRes.data && typeof rightRes.data.text === "string") ? rightRes.data.text : "";
+          const rightText = ocrResultTextWithGaps(rightRes);
           rawText = (topText.trim() + "\n" + leftText.trim() + "\n" + rightText.trim()).trim();
           applyOcrProgress(100, "하단 오른쪽 단");
         } else {
           setOcrStage(null);
-          const result = await worker.recognize(canvas);
+          const result = await worker.recognize(canvas, {}, { blocks: true, text: true });
           if (reqToken !== bookReadReq || !bookRead.ocrActive) return;
-          rawText = (result && result.data && typeof result.data.text === "string") ? result.data.text : "";
+          rawText = ocrResultTextWithGaps(result);
         }
       } catch (e) {
         if (reqToken !== bookReadReq) return;
@@ -14611,6 +14910,12 @@
       buildReadableSentences: function (tc) { return buildReadableSentencesFromTextContent(tc); },
       orderTextItemsTwoColumn: function (items) { const r = orderTextItemsTwoColumn(items); return { twoColumn: !!r.twoColumn, mixed: !!r.mixed, count: r.items.length, items: r.items }; },
       buildReadableSentencesFromOcrText: function (t) { return buildReadableSentencesFromOcrText(t); },
+      ocrTextWithGaps: function (res) { return ocrResultTextWithGaps(res); },
+      layer2FindIndex: function (sentence, word, snippet) {
+        let t = readFindInsertIndexByExplainContext(sentence, word, snippet);
+        if (t == null) t = readFindInsertIndexByExplainWords(sentence, snippet);
+        return t;
+      },
       prepareOcrExamBase: function (built) { return prepareOcrExamBase(built); },
       prepareOcrExamFromText: function (t) { return prepareOcrExamBase(buildReadableSentencesFromOcrText(t)); },
       sortQuestionLinesByNumber: function (lines) { return sortQuestionLinesByNumber(lines); },
