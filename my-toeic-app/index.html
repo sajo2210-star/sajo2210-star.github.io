@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.28 — 교재 보기 읽기 카드 중복 정리: 단어 팝업의 '▷ 이어서 읽기' 제거(헤더 하나만·헤더 sticky) · 팝업 '+ 단어 저장' / 카드 '+ 문장 저장' 라벨 구분 -->
+<!-- my-toeic-app v1.29 — 교재 보기 초슬림 머리글: 파일명·읽기 안내 감춤 · [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 한 줄 · 단원 안내·쪽수 보정 안내·문장 저장 안내 감춤 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.28" />
+  <meta name="app-version" content="1.29" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -1963,25 +1963,26 @@
       #reviewQuizSticky .quiz-opt { min-height: 44px; padding: 7px 10px; font-size: 13px; }
     }
 
-    /* ===== v1.20: 교재 보기 툴바 — '▷ 이 쪽 읽어주기'를 쪽수 배지 줄 오른쪽으로 ===== */
-    .book-meta-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin-top: 6px; min-width: 0; }
-    .book-meta-row .book-meta { margin-top: 0; flex: 0 1 auto; }
+    /* ===== v1.20: 교재 보기 툴바 — '▷ XX쪽 읽어주기'를 쪽수 배지 줄 오른쪽으로 =====
+       v1.29: 머리글은 [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 버튼 한 줄뿐(한 줄 고정) */
+    .book-meta-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 6px 8px; margin-top: 0; min-width: 0; }
+    .book-meta-row .book-meta { margin-top: 0; flex: 0 1 auto; min-width: 0; }
     #bookReadBtn {
       margin-left: auto; flex: 0 0 auto;
       min-height: 38px; padding: 0 12px; font-size: 13px;
-      /* '▷ 이 쪽 읽어주기' ↔ '■ 정지' 전환 때 폭·위치가 흔들리지 않도록 유휴 문구 폭을 최소 폭으로 고정 */
-      min-width: 122px;
+      /* v1.29: 문구가 '▷ 20쪽 읽어주기'처럼 쪽수에 따라 바뀌므로 고정 최소 폭을 두지 않고 글자 폭에 맞춘다 */
+      min-width: 0; white-space: nowrap;
     }
     .read-hint-row { margin-top: 4px; min-width: 0; }
     .read-hint-row .read-hint { display: block; flex: none; }
     @media (max-width: 359px) {
-      #bookReadBtn { min-height: 36px; padding: 0 9px; font-size: 12px; min-width: 109px; }
-      .book-meta-row { gap: 6px; }
-      .book-meta-row .book-meta { gap: 5px; }
-      .book-meta-row .pill { font-size: 11.5px; padding: 3px 7px; }
+      #bookReadBtn { min-height: 34px; padding: 0 8px; font-size: 12px; min-width: 0; }
+      .book-meta-row { gap: 4px; }
+      .book-meta-row .book-meta { gap: 4px; }
+      .book-meta-row .pill { font-size: 11px; padding: 3px 6px; }
     }
 
-    /* ===== v1.23: 교재 보기 — 상단 머리글(파일명 · 쪽 배지 · ▷ 이 쪽 읽어주기 · 캡션)을 탭 바 바로 아래 상단 고정 =====
+    /* ===== v1.23: 교재 보기 — 상단 머리글(파일명 · 쪽 배지 · ▷ XX쪽 읽어주기 · 캡션)을 탭 바 바로 아래 상단 고정 =====
        #bookViewer 안 얼개: [ #bookTopSticky: #bookHeadCard + (읽는 중일 때만) #bookReadCard ] → .book-toolbar(스크롤) → .book-stage-card(교재 쪽)
        띠는 불투명 --ground로 좌우 여백까지 덮고, .book-toolbar·교재 쪽이 그 밑으로 스크롤된다. */
     .book-top-sticky {
@@ -1997,17 +1998,15 @@
     @media (max-width: 359px) {
       .book-top-sticky { --book-sticky-pad-x: 12px; }
     }
-    .book-head-card { padding: 13px 16px; }
+    /* v1.29: 머리글 한 줄 초슬림 — 위아래 여백 9px(휴대폰 8px) → 유휴 약 56px · 읽는 중 약 40px */
+    .book-head-card { padding: 9px 12px 9px 16px; }
     /* 고정 띠 안의 읽기 카드: 머리글 바로 아래 6px, 띠 아래 여백은 띠 padding이 거터 역할 */
     .book-top-sticky .read-caption-card { margin-top: 6px; margin-bottom: 0; }
     @media (max-width: 600px) {
       /* 휴대폰: 고정 머리글을 조밀하게 → 아래 도구·교재 쪽이 넓게 보이게 */
-      .book-head-card { padding: 10px 14px 11px; border-radius: 18px; }
-      .book-top-sticky .book-name { font-size: 13.5px; line-height: 1.35; }
-      .book-top-sticky .book-meta-row { margin-top: 5px; gap: 5px 6px; }
+      .book-head-card { padding: 8px 10px 8px 12px; border-radius: 18px; }
+      .book-top-sticky .book-meta-row { margin-top: 0; gap: 5px 6px; }
       .book-top-sticky .book-meta-row .pill { font-size: 11.5px; padding: 3px 8px; }
-      .book-top-sticky .read-hint-row { margin-top: 3px; }
-      .book-top-sticky .read-hint { font-size: 11px; line-height: 1.35; }
       .book-top-sticky .read-caption-card { margin-top: 6px; }
       .book-head-actions-card .book-head-actions { gap: 5px; }
       .book-head-actions-card .book-head-actions .ghost-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
@@ -2207,7 +2206,7 @@
     /* ===== v1.26: 읽는 중(재생·일시정지·준비/OCR)에는 머리글(#bookHeadCard)의 중복 ■ 정지를 숨긴다 =====
        읽기 카드(#bookReadCard)가 떠 있는 동안 아래 카드 헤더의 ■ 정지 하나만 남기고,
        머리글의 #bookReadBtn은 숨겨 머리글을 더 슬림하게(쪽 배지 줄이 버튼 높이만큼 낮아짐) 만든다.
-       멈추면(is-reading-active 해제) 곧바로 '▷ 이 쪽 읽어주기'가 다시 보인다. */
+       멈추면(is-reading-active 해제) 곧바로 '▷ XX쪽 읽어주기'가 다시 보인다. */
     #bookHeadCard.is-reading-active #bookReadBtn { display: none; }
 
     /* ===== v1.28: 읽기 카드 중복 정리 — 단어 팝업의 '▷ 이어서 읽기' 제거(헤더 하나만) · 저장 버튼 라벨 구분 =====
@@ -2238,6 +2237,17 @@
       .read-note-btn.saved,
       .read-caption-card.has-answer .read-note-btn.saved { background: #4ADE80; border-color: #4ADE80; color: #0B1F12; }
     }
+
+    /* ===== v1.29: 교재 보기 초슬림 머리글 · 툴바 정리 =====
+       - 머리글(#bookHeadCard): [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 한 줄뿐.
+         파일명(#bookFileName)·읽기 안내(#bookReadHint)은 #bookHeadAux(숨김)에만 두고 JS가 계속 갱신한다.
+       - 툴바: '단원 바로가기' 안내 줄 · '쪽수 보정' 안내 문구 · '+ 문장 저장' 옆 안내 문구를 화면에 내지 않는다.
+         (쪽수 보정 기능 자체는 설정 탭에 그대로 남아 있다) */
+    #bookTestChipsWrap { margin-top: 0; }
+    #bookOffsetNote { display: none !important; }
+    #bookReadNoteHint { display: none !important; }
+    /* 읽는 중(버튼 숨김)에는 배지 줄만 남는다 — 카드 높이 약 44px로 위상대칭 여백을 조금늘려 균형을 맞춘다 */
+    #bookHeadCard.is-reading-active { padding-top: 12px; padding-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -2496,21 +2506,18 @@
       </div>
 
       <div id="bookViewer" class="hidden">
-        <!-- v1.23: 교재 보기 상단 머리글(파일명 · 책/PDF 쪽 배지 · ▷ 이 쪽 읽어주기 · 캡션)을 탭 바 바로 아래 상단 고정.
+        <!-- v1.29: 교재 보기 머리글은 한 줄 초슬림 — [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 버튼뿐.
+             파일명(#bookFileName)·읽기 안내(#bookReadHint)은 화면에 내지 않고 아래 숨은 자리(#bookHeadAux)에만 둔다(JS가 계속 갱신).
              읽는 중이면 #bookReadCard가 같은 고정 띠 안에서 그 바로 아래에 함께 붙는다. -->
         <div class="book-top-sticky" id="bookTopSticky">
         <div class="card book-head-card" id="bookHeadCard">
           <div class="book-head-main">
-            <div class="book-name" id="bookFileName"></div>
             <div class="book-meta-row" id="bookMetaRow">
               <div class="book-meta">
                 <span class="pill accent" id="bookPageBadge">책 1쪽</span>
                 <span class="pill" id="bookPdfInfo">PDF 1 / 1</span>
               </div>
-              <button type="button" class="read-aloud-btn" id="bookReadBtn" aria-pressed="false">▷ 이 쪽 읽어주기</button>
-            </div>
-            <div class="read-hint-row" id="bookHintRow">
-              <span class="read-hint" id="bookReadHint">지금 쪽 글을 문장별로 소리 내어 읽어 줘요</span>
+              <button type="button" class="read-aloud-btn" id="bookReadBtn" aria-pressed="false">▷ 1쪽 읽어주기</button>
             </div>
           </div>
         </div>
@@ -2554,7 +2561,7 @@
           </div>
           <div class="read-caption-foot hidden" id="bookReadFoot">
             <button type="button" class="read-note-btn" id="bookReadNoteBtn">+ 문장 저장</button>
-            <span class="read-note-hint" id="bookReadNoteHint">지금 읽는 문장을 복습 노트에 저장해요</span>
+            <span class="read-note-hint hidden" id="bookReadNoteHint" hidden>지금 읽는 문장을 복습 노트에 저장해요</span>
           </div>
           <!-- v1.18: 지금 문항의 해설을 읽기 카드 아래에서 펼쳐 보기 (기본 접힘) -->
           <div class="read-expl-wrap hidden" id="bookReadExplWrap">
@@ -2579,9 +2586,13 @@
           </details>
         </div>
         </div>
+        <!-- v1.29: 머리글에서 감춘 파일명·읽기 안내 — JS가 계속 갱신하므로 숨은 자리로 유지(화면에 보이지 않음) -->
+        <div class="hidden" id="bookHeadAux" hidden aria-hidden="true">
+          <div id="bookFileName"></div>
+          <div class="read-hint-row" id="bookHintRow"><span class="read-hint" id="bookReadHint"></span></div>
+        </div>
         <div class="card book-toolbar">
           <div class="test-chips-wrap" id="bookTestChipsWrap">
-            <div class="test-chips-label"><span id="bookTestChipsLabel">단원 바로가기</span><span id="bookTestChipHint">길게 누르면 지금 쪽을 시작 쪽으로 저장</span></div>
             <div class="test-chips" id="bookTestChips" role="tablist" aria-label="단원·회차 바로가기"></div>
           </div>
           <div class="nav-row">
@@ -2595,7 +2606,7 @@
             <span class="zoom-label" id="bookZoomLabel">100%</span>
             <button type="button" class="zoom-btn" id="bookZoomIn" aria-label="확대">＋</button>
             <button type="button" class="zoom-btn wide" id="bookZoomReset">맞춤</button>
-            <span class="book-offset-note" id="bookOffsetNote"></span>
+            <span class="book-offset-note hidden" id="bookOffsetNote" hidden></span>
           </div>
         </div>
         <div class="card book-stage-card" style="margin-top:12px;">
@@ -3042,7 +3053,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.28";
+    const APP_VERSION = "1.29";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -6473,6 +6484,9 @@
       const bookPage = page + offset;
       $("bookPageBadge").textContent = "책 " + bookPage + "쪽";
       $("bookPdfInfo").textContent = total ? ("PDF " + page + " / " + total) : ("PDF " + page);
+      // v1.29: 머리글 읽기 버튼도 지금 보이는 책 쪽수에 맞춘다 — '▷ 20쪽 읽어주기' (읽는 중에는 숨김 버튼이라 문구를 건드리지 않음)
+      const readBtnEl = $("bookReadBtn");
+      if (readBtnEl && !(bookRead.playing || bookRead.loading || bookRead.paused)) readBtnEl.textContent = "▷ " + bookPage + "쪽 읽어주기";
       const input = $("bookPageInput");
       if (document.activeElement !== input) input.value = String(bookPage);
       input.min = String(1 + offset);
@@ -6723,7 +6737,7 @@
       wordbookState.renderToken++;
     }
 
-    /* ===== v1.5: 교재 보기 — ▷ 이 쪽 읽어주기 (pdf.js 텍스트 추출·문장 분할·Google TTS→speechSynthesis 폴백·자막 카드) ===== */
+    /* ===== v1.5: 교재 보기 — ▷ XX쪽 읽어주기 (pdf.js 텍스트 추출·문장 분할·Google TTS→speechSynthesis 폴백·자막 카드) ===== */
     const READ_ABBREV = /^(mr|mrs|ms|dr|prof|jr|sr|st|vs|etc|fig|no|vol|pp|p|ltd|inc|corp|co|dept|approx|est)$/i;
     function splitForTts(text, maxLen) {
       const src = String(text || "").replace(/\s+/g, " ").trim();
@@ -9943,6 +9957,14 @@
       hint.textContent = "지금 쪽 글을 문장별로 소리 내어 읽어 줘요";
       hint.classList.remove("scan");
     }
+    /* v1.29: 머리글 읽기 버튼 문구용 — 지금 보고 있는 책 쪽수(책 쪽수 = PDF 쪽수 + 쪽수 보정) */
+    function getBookReadDisplayPage() {
+      const rec = pdfRecords.book;
+      const doc = pdfDocs.book;
+      const total = rec ? (Number(rec.pages) || (doc && doc.numPages) || 0) : 0;
+      const page = total ? Math.min(Math.max(1, bookState.page), total) : Math.max(1, bookState.page);
+      return page + (Number(state.settings.pdfOffset) || 0);
+    }
     function updateReadButton() {
       const btn = $("bookReadBtn");
       if (!btn) return;
@@ -9960,7 +9982,7 @@
         if (bookRead.ocrActive) btn.textContent = "■ 정지 · " + formatOcrProgressText(bookRead.ocrPct == null ? 0 : bookRead.ocrPct, bookRead.ocrLabel || "");
         else btn.textContent = "▷ 준비 중…";
       } else {
-        btn.textContent = on ? "■ 정지" : "▷ 이 쪽 읽어주기";
+        btn.textContent = on ? "■ 정지" : ("▷ " + getBookReadDisplayPage() + "쪽 읽어주기");
       }
       updateReadCardStopBtn();
       // v1.26: 버튼이 숨거나 나타나며 머리글 높이가 달라지면 --book-head-h를 곧바로 다시 실측한다
