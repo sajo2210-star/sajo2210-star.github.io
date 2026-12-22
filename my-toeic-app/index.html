@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.21" />
+  <meta name="app-version" content="1.22" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -1794,13 +1794,37 @@
       .content > .sticky-band { --sticky-band-pad-x: 12px; }
     }
     #todayHeroSticky .today-hero { transition: transform 120ms ease-out, box-shadow 140ms ease-out; }
-    /* 탭 바 아래에 붙어 있는 동안(stuck) 아래쪽 그림자로 경계를 표시 */
+    /* ===== v1.22: '◀ 이전 Day · Day X / 90 · 다음 Day ▶' 줄을 히어로 배너와 같은 띠 안으로 → 함께 상단 고정 ===== */
+    #todayHeroSticky .study-day-nav { margin-top: 8px; gap: 8px; min-width: 0; }
+    #todayHeroSticky .study-day-nav .nav-step-btn {
+      min-height: 42px; padding: 0 12px; font-size: 13px; line-height: 1; white-space: nowrap;
+    }
+    #todayHeroSticky .study-day-nav .study-day-now { line-height: 1.2; }
+    @media (max-width: 359px) {
+      #todayHeroSticky .study-day-nav { gap: 6px; }
+      #todayHeroSticky .study-day-nav .nav-step-btn { padding: 0 10px; min-height: 40px; }
+    }
+    /* 탭 바 아래에 붙어 있는 동안(stuck) 아래쪽 그림자로 경계를 표시.
+       v1.22: 히어로+Day 이동 줄을 한 띠로 묶었으므로 경계 그림자는 띠 아래 끝(뒤 스크롤 내용 위)에 드리우고,
+       히어로 배너의 아래 그림자는 바로 밑 Day 이동 줄 위로 떨어지지 않게 줄인다. */
     #todayHeroSticky.is-stuck .today-hero {
-      box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.42), 0 2px 6px rgba(15, 23, 42, 0.12);
+      box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
     }
     @media (prefers-color-scheme: dark) {
       #todayHeroSticky.is-stuck .today-hero {
-        box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.10);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10);
+      }
+    }
+    #todayHeroSticky.is-stuck::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -12px; height: 12px;
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0));
+      pointer-events: none;
+    }
+    @media (prefers-color-scheme: dark) {
+      #todayHeroSticky.is-stuck::after {
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0));
       }
     }
     #wordsNowSticky #nowPlayingBanner {
@@ -1894,12 +1918,12 @@
           <span class="hero-foot" id="heroFoot"></span>
         </span>
       </div>
-      </div>
-
+      <!-- v1.22: '◀ 이전 Day · Day X / 90 · 다음 Day ▶' 줄을 히어로 배너와 같은 고정 띠 안으로 → 히어로와 함께 상단 고정 -->
       <div class="study-day-nav" id="studyDayNav">
         <button type="button" class="nav-step-btn" id="studyPrevDayBtn" aria-label="이전 Day">◀ 이전 Day</button>
         <span class="study-day-now" id="studyDayNow">Day 1 / 90</span>
         <button type="button" class="nav-step-btn" id="studyNextDayBtn" aria-label="다음 Day">다음 Day ▶</button>
+      </div>
       </div>
 
       <div class="study-missions" id="studyMissions">
@@ -2625,7 +2649,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.21";
+    const APP_VERSION = "1.22";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -12572,6 +12596,32 @@
       refreshStickyLayout: function () { refreshStickyLayout(); return true; },
       // v1.20: 히어로 배너 · 오늘 단어 현재 단어 카드 상단 고정(sticky) 레이아웃 진단 창구
       heroLayout: function () { return stickyBandLayout("todayHeroSticky", "todayHeroCard"); },
+      // v1.22: 히어로 배너 + '◀ 이전 Day · Day X / 90 · 다음 Day ▶' 줄이 한 띠로 함께 상단 고정되는지 보는 진단 창구
+      heroDayNavLayout: function () {
+        const wrap = $("todayHeroSticky"), hero = $("todayHeroCard"), nav = $("studyDayNav");
+        const bar = document.querySelector(".tabs-bar");
+        if (!wrap || !hero || !nav) return null;
+        const round = function (v) { return Math.round(v * 10) / 10; };
+        const wr = wrap.getBoundingClientRect(), hr = hero.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+        const b = bar ? bar.getBoundingClientRect() : null;
+        const prev = $("studyPrevDayBtn"), next = $("studyNextDayBtn"), now = $("studyDayNow");
+        const pr = prev.getBoundingClientRect(), nxr = next.getBoundingClientRect(), nowr = now.getBoundingClientRect();
+        const cs = getComputedStyle(wrap), pcs = getComputedStyle(prev);
+        return {
+          stuck: wrap.classList.contains("is-stuck"),
+          wrapTop: round(wr.top), wrapBottom: round(wr.bottom), wrapHeight: round(wr.height), wrapLeft: round(wr.left), wrapRight: round(wr.right), wrapWidth: round(wr.width),
+          barBottom: b ? round(b.bottom) : null, gapFromBar: b ? round(wr.top - b.bottom) : null,
+          heroTop: round(hr.top), heroBottom: round(hr.bottom), heroHeight: round(hr.height),
+          navTop: round(nr.top), navBottom: round(nr.bottom), navHeight: round(nr.height), navGap: round(nr.top - hr.bottom),
+          prevBtn: { top: round(pr.top), bottom: round(pr.bottom), left: round(pr.left), right: round(pr.right), height: round(pr.height), width: round(pr.width), disabled: prev.disabled, text: prev.textContent.trim(), fontSize: pcs.fontSize, whiteSpace: pcs.whiteSpace, singleLine: prev.scrollHeight <= prev.clientHeight + 1 },
+          nextBtn: { top: round(nxr.top), bottom: round(nxr.bottom), left: round(nxr.left), right: round(nxr.right), height: round(nxr.height), width: round(nxr.width), disabled: next.disabled, text: next.textContent.trim() },
+          dayNow: now.textContent, dayNowTop: round(nowr.top), dayNowHeight: round(nowr.height),
+          navInsideWrap: wrap.contains(nav), navPosition: getComputedStyle(nav).position,
+          zIndex: cs.zIndex, position: cs.position, background: cs.backgroundColor, afterContent: getComputedStyle(wrap, "::after").content,
+          scrollY: round(window.scrollY || window.pageYOffset || 0),
+          docW: document.documentElement.scrollWidth, bodyW: document.body.scrollWidth, vw: window.innerWidth, viewportH: window.innerHeight
+        };
+      },
       wordsNowLayout: function () { return stickyBandLayout("wordsNowSticky", "nowPlayingBanner"); },
       readCardLayout: function () {
         const card = $("bookReadCard");
