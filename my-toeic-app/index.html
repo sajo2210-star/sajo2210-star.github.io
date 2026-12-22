@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.16 — 스캔 정답지 PDF 자동 OCR (Tesseract.js 지연 로드 · 페이지 범위 · 진행/정지 · OCR 인덱스 캐시) -->
+<!-- my-toeic-app v1.17 — 읽기 자막 카드 상단 고정(sticky) + 문장 목록 높이 제한 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.16" />
+  <meta name="app-version" content="1.17" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -1636,6 +1636,55 @@
       min-height: 40px; padding: 0 14px; font-size: 12.5px;
     }
     .hero-complete-btn.on-card.done { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+
+    /* ===== v1.17: 교재 보기 — 읽는 자막 카드 상단 고정(sticky) ===== */
+    /* --sticky-top-offset: 상단 탭 바(.tabs-bar) 높이를 JS가 실시간 실측해 넣는다 */
+    :root { --sticky-top-offset: 0px; }
+    #bookReadCard {
+      position: -webkit-sticky;
+      position: sticky;
+      top: var(--sticky-top-offset, 0px);
+      z-index: 25; /* 탭 바(30) 아래, 정답지·단어장 오버레이·모달(100)·토스트(200) 위 */
+      background-color: var(--card); /* 불투명 — 스크롤되는 교재가 비쳐 보이지 않게 */
+      transition: box-shadow 140ms ease-out;
+      /* 문장 목록을 펼쳐도 화면을 다 덮지 않고 아래 교재가 72px 이상 보이게 */
+      max-height: calc(100vh - var(--sticky-top-offset, 0px) - 72px);
+      max-height: calc(100dvh - var(--sticky-top-offset, 0px) - 72px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #bookReadCard.has-answer { background-color: #EEFAF3; }
+    @media (prefers-color-scheme: dark) {
+      #bookReadCard.has-answer { background-color: #132A1E; }
+    }
+    /* 탭 바 바로 아래에 붙어 있는 동안(stuck) 아래쪽 그림자로 경계를 표시 */
+    #bookReadCard.is-stuck {
+      box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.38), 0 2px 6px rgba(15, 23, 42, 0.10);
+    }
+    @media (prefers-color-scheme: dark) {
+      #bookReadCard.is-stuck { box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.80), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+    }
+    /* 이 쪽 문장 목록 — 펼쳐도 화면 높이의 22% 안에서만 내부 스크롤 */
+    #bookReadCard .read-sentence-list { max-height: clamp(108px, 22vh, 240px); }
+    /* 문장 목록을 펼친 상태(list-open): 목록 높이만큼 카드를 조금 키우되 아래 교재가 96px 이상 남게 */
+    #bookReadCard.list-open {
+      max-height: calc(100vh - var(--sticky-top-offset, 0px) - 96px);
+      max-height: calc(100dvh - var(--sticky-top-offset, 0px) - 96px);
+    }
+    @media (max-width: 600px) {
+      /* 휴대폰: 자막 카드를 36vh 안으로 제한하고 조금 조밀하게 → 아래 교재 영역을 넓게 */
+      #bookReadCard {
+        max-height: 36vh;
+        max-height: 36dvh;
+        padding: 12px 14px;
+      }
+      #bookReadCard .read-caption-sentence { font-size: 15px; line-height: 1.5; margin-top: 6px; }
+      #bookReadCard .read-caption-ko { font-size: 13px; line-height: 1.45; margin-top: 4px; }
+      #bookReadCard .read-caption-foot { margin-top: 8px; }
+      #bookReadCard .read-sentence-list-wrap { margin-top: 6px; }
+      #bookReadCard .read-sentence-list { max-height: clamp(96px, 22vh, 240px); }
+    }
   </style>
 </head>
 <body>
@@ -2317,7 +2366,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.16";
+    const APP_VERSION = "1.17";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -2833,6 +2882,8 @@
       else if (name === "words") { renderWordsTab(); }
       else if (name === "book") { renderBookTab(true); }
       else if (name === "settings") { renderSettings(); }
+      // v1.17: 탭이 바뀌면 상단 탭 바 높이·자막 카드 고정 상태를 다시 잰다
+      refreshStickyLayout();
     }
 
     function scrollToUpload(kind) {
@@ -8185,13 +8236,41 @@
       if (!(bookRead.playing || bookRead.loading)) return;
       stopBookRead();
     }
+    /* ===== v1.17: 읽기 자막 카드 상단 고정(sticky) — 탭 바 높이 실측 · stuck 그림자 ===== */
+    let stickyOffsetRaf = 0;
+    function updateStickyTopOffset() {
+      const bar = document.querySelector(".tabs-bar");
+      if (!bar) return;
+      const h = Math.max(0, Math.round(bar.getBoundingClientRect().height));
+      document.documentElement.style.setProperty("--sticky-top-offset", h + "px");
+    }
+    function getStickyTopOffset() {
+      const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sticky-top-offset"));
+      return isFinite(v) ? v : 0;
+    }
+    function updateReadCardStuck() {
+      const card = $("bookReadCard");
+      if (!card) return;
+      const stuck = !card.classList.contains("hidden") && (window.scrollY || window.pageYOffset || 0) > 0 &&
+        card.getBoundingClientRect().top <= getStickyTopOffset() + 0.5;
+      card.classList.toggle("is-stuck", stuck);
+    }
+    function scheduleReadCardStuckUpdate() {
+      if (stickyOffsetRaf) return;
+      stickyOffsetRaf = requestAnimationFrame(function () { stickyOffsetRaf = 0; updateReadCardStuck(); });
+    }
+    function refreshStickyLayout() {
+      updateStickyTopOffset();
+      updateReadCardStuck();
+    }
     function showReadCard() {
       const card = $("bookReadCard");
       if (card) card.classList.remove("hidden");
+      refreshStickyLayout();
     }
     function hideReadCard() {
       const card = $("bookReadCard");
-      if (card) card.classList.add("hidden");
+      if (card) { card.classList.add("hidden"); card.classList.remove("is-stuck", "list-open"); }
       const wrap = $("bookReadListWrap");
       if (wrap) wrap.open = false;
     }
@@ -10561,6 +10640,25 @@
         unlockAudio();
         jumpBookRead(idx);
       });
+      // v1.17: 자막 카드 상단 고정(sticky) — 탭 바 높이 실측 · 스크롤 stuck 그림자 · 문장 목록 펼침 상태
+      window.addEventListener("scroll", scheduleReadCardStuckUpdate, { passive: true });
+      window.addEventListener("resize", refreshStickyLayout, { passive: true });
+      window.addEventListener("orientationchange", function () { setTimeout(refreshStickyLayout, 120); });
+      window.addEventListener("load", refreshStickyLayout);
+      if (typeof ResizeObserver !== "undefined") {
+        try {
+          const tabsBarEl = document.querySelector(".tabs-bar");
+          if (tabsBarEl) new ResizeObserver(refreshStickyLayout).observe(tabsBarEl);
+        } catch (e) { /* 무시 */ }
+      }
+      if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+        try { window.visualViewport.addEventListener("resize", refreshStickyLayout); } catch (e) { /* 무시 */ }
+      }
+      $("bookReadListWrap").addEventListener("toggle", function () {
+        const card = $("bookReadCard");
+        if (card) card.classList.toggle("list-open", !!$("bookReadListWrap").open);
+        refreshStickyLayout();
+      });
       $("bookZoomOut").addEventListener("click", function () {
         bookState.zoom = Math.max(0.5, Math.round((bookState.zoom - 0.25) * 100) / 100);
         updateBookLabels(); renderPdfPage("book");
@@ -10954,6 +11052,11 @@
       if (currentTab === "book") renderBookTab(true);
       // v1.13: 단어장 PDF가 있으면 머리글을 다시 읽어 단원/회차(단어 범위)를 복원한다 (예전 추출 단어장 포함)
       try { ensureWordbookSectionsFromPdf(); } catch (e) { /* 무시 */ }
+      // v1.17: 상단 탭 바 높이 실측(폰트 로드 뒤에도 다시)
+      refreshStickyLayout();
+      if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+        try { document.fonts.ready.then(function () { refreshStickyLayout(); }); } catch (e) { /* 무시 */ }
+      }
       // 서비스 워커 등록 (오프라인 앱 셸)
       if ("serviceWorker" in navigator) {
         try { navigator.serviceWorker.register("./sw.js").catch(function () {}); } catch (e) { /* 무시 */ }
@@ -11051,6 +11154,38 @@
           answerKeyState: getAnswerKeyStatus().state,
           answerKeyTotal: getAnswerKeyStatus().total,
           bookPageLabel: (bookRead.page || bookState.page || 0) + (Number(state.settings.pdfOffset) || 0)
+        };
+      },
+      // v1.17: 자막 카드 상단 고정(sticky) 레이아웃 진단 창구
+      refreshStickyLayout: function () { refreshStickyLayout(); return true; },
+      readCardLayout: function () {
+        const card = $("bookReadCard");
+        const bar = document.querySelector(".tabs-bar");
+        if (!card) return null;
+        const r = card.getBoundingClientRect();
+        const b = bar ? bar.getBoundingClientRect() : null;
+        const list = $("bookReadSentenceList");
+        const cs = getComputedStyle(card);
+        return {
+          visible: !card.classList.contains("hidden"),
+          stuck: card.classList.contains("is-stuck"),
+          listOpen: card.classList.contains("list-open"),
+          top: Math.round(r.top * 10) / 10,
+          bottom: Math.round(r.bottom * 10) / 10,
+          height: Math.round(r.height * 10) / 10,
+          barBottom: b ? Math.round(b.bottom * 10) / 10 : null,
+          topOffset: getStickyTopOffset(),
+          scrollY: Math.round((window.scrollY || window.pageYOffset || 0) * 10) / 10,
+          position: cs.position,
+          zIndex: cs.zIndex,
+          overflowY: cs.overflowY,
+          maxHeight: cs.maxHeight,
+          scrollHeight: card.scrollHeight,
+          clientHeight: card.clientHeight,
+          listMaxHeight: list ? getComputedStyle(list).maxHeight : null,
+          listScrollHeight: list ? list.scrollHeight : null,
+          listClientHeight: list ? list.clientHeight : null,
+          viewportH: window.innerHeight
         };
       },
       // v1.11: 정답지 맵·문항 파서·완성 문장 진단 창구
