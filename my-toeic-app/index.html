@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.27 — 복습 노트: 맨 위 4지선다 미니 퀴즈 카드를 탭 바 바로 아래 상단 고정(sticky, #reviewQuizSticky) — 휴대폰 조밀 배치·카드 내부 스크롤·stuck 그림자 -->
+<!-- my-toeic-app v1.28 — 교재 보기 읽기 카드 중복 정리: 단어 팝업의 '▷ 이어서 읽기' 제거(헤더 하나만·헤더 sticky) · 팝업 '+ 단어 저장' / 카드 '+ 문장 저장' 라벨 구분 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.27" />
+  <meta name="app-version" content="1.28" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#2563EB" />
@@ -2149,6 +2149,7 @@
       white-space: nowrap; cursor: pointer; touch-action: manipulation;
     }
     .bwp-hint { font-size: 11px; font-weight: 600; color: var(--quiet); line-height: 1.35; min-width: 0; flex: 1 1 90px; }
+    .bwp-hint:empty { display: none; }
     @media (max-width: 600px) {
       .book-word-popup { margin-top: 6px; padding: 7px 9px 8px; border-radius: 10px; }
       .bwp-word { font-size: 14px; }
@@ -2197,23 +2198,10 @@
         border-color: #F59E0B; background: rgba(251, 191, 36, 0.20); color: #FCD34D;
       }
     }
-    /* 단어 뜻 팝업 하단: + 복습 노트 왼쪽의 ▷ 이어서 읽기 */
-    .bwp-resume-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-      min-height: 34px; padding: 0 12px; border: 1.5px solid #16803C; border-radius: 999px;
-      background: #16803C; color: #FFFFFF; font-size: 12px; font-weight: 800; line-height: 1.2;
-      white-space: nowrap; cursor: pointer; touch-action: manipulation;
-      transition: transform 120ms ease-out;
-    }
-    .bwp-resume-btn:active { transform: scale(0.97); }
-    @media (prefers-color-scheme: dark) {
-      .bwp-resume-btn { border-color: #4ADE80; background: #22C55E; color: #06210F; }
-    }
     @media (max-width: 600px) {
       #bookReadCard .read-caption-actions { gap: 5px; }
       .read-caption-resume { min-height: 36px; padding: 0 10px; font-size: 12px; }
       .read-caption-actions .read-caption-stop { min-height: 36px; min-width: 74px; padding: 0 10px; font-size: 12px; }
-      .bwp-resume-btn { min-height: 32px; font-size: 11.5px; padding: 0 10px; }
     }
 
     /* ===== v1.26: 읽는 중(재생·일시정지·준비/OCR)에는 머리글(#bookHeadCard)의 중복 ■ 정지를 숨긴다 =====
@@ -2221,6 +2209,35 @@
        머리글의 #bookReadBtn은 숨겨 머리글을 더 슬림하게(쪽 배지 줄이 버튼 높이만큼 낮아짐) 만든다.
        멈추면(is-reading-active 해제) 곧바로 '▷ 이 쪽 읽어주기'가 다시 보인다. */
     #bookHeadCard.is-reading-active #bookReadBtn { display: none; }
+
+    /* ===== v1.28: 읽기 카드 중복 정리 — 단어 팝업의 '▷ 이어서 읽기' 제거(헤더 하나만) · 저장 버튼 라벨 구분 =====
+       - 읽기 카드 헤더(.read-caption-head)는 카드 안에서도 상단 고정(sticky): 단어 팝업이 열려
+         카드가 안쪽으로 스크롤되어도 하나뿐인 ▷ 이어서 읽기(#bookReadResumeBtn) · ■ 정지가 항상 보인다.
+       - 저장 버튼 라벨 구분: 팝업 '+ 단어 저장'(단어) / 카드 하단 '+ 문장 저장'(문장) */
+    /* 카드의 위쪽 패딩을 헤더가 대신 갖는다(패딩 0으로 내어 헤더가 카드 맨 위까지 붙는다) */
+    #bookReadCard { padding-top: 0; }
+    #bookReadCard .read-caption-head {
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background-color: inherit;
+      margin: 0 -16px;
+      padding: 16px 16px 4px;
+      border-radius: var(--radius-card) var(--radius-card) 0 0;
+    }
+    #bookReadCard .read-caption-sentence { margin-top: 4px; }
+    @media (max-width: 600px) {
+      #bookReadCard { padding-top: 0; }
+      #bookReadCard .read-caption-head { margin: 0 -14px; padding: 12px 14px 4px; }
+      #bookReadCard .read-caption-sentence { margin-top: 2px; }
+    }
+    .read-note-btn.saved,
+    .read-caption-card.has-answer .read-note-btn.saved { background: #16803C; border-color: #16803C; color: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      .read-note-btn.saved,
+      .read-caption-card.has-answer .read-note-btn.saved { background: #4ADE80; border-color: #4ADE80; color: #0B1F12; }
+    }
   </style>
 </head>
 <body>
@@ -2526,8 +2543,7 @@
               <span class="bwp-source hidden" id="bookWordPopupSource"></span>
             </div>
             <div class="bwp-foot">
-              <button type="button" class="bwp-resume-btn hidden" id="bookWordPopupResume">▷ 이어서 읽기</button>
-              <button type="button" class="bwp-note-btn" id="bookWordPopupNoteBtn">+ 복습 노트</button>
+              <button type="button" class="bwp-note-btn" id="bookWordPopupNoteBtn">+ 단어 저장</button>
               <button type="button" class="bwp-retry-btn hidden" id="bookWordPopupRetry">↻ 다시 시도</button>
               <span class="bwp-hint" id="bookWordPopupHint"></span>
             </div>
@@ -2537,7 +2553,7 @@
             <button type="button" class="read-answer-notice-btn" id="bookReadAnswerNoticeBtn">정답지 올리기</button>
           </div>
           <div class="read-caption-foot hidden" id="bookReadFoot">
-            <button type="button" class="read-note-btn" id="bookReadNoteBtn">+ 복습 노트</button>
+            <button type="button" class="read-note-btn" id="bookReadNoteBtn">+ 문장 저장</button>
             <span class="read-note-hint" id="bookReadNoteHint">지금 읽는 문장을 복습 노트에 저장해요</span>
           </div>
           <!-- v1.18: 지금 문항의 해설을 읽기 카드 아래에서 펼쳐 보기 (기본 접힘) -->
@@ -3026,7 +3042,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.27";
+    const APP_VERSION = "1.28";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -9964,7 +9980,7 @@
     /* ===== v1.25: 교재 보기 읽기 카드 — 모르는 단어를 탭하면 즉시 일시정지 + ▷ 이어서 읽기 =====
        - 탭한 순간 bookReadSeq를 올려 runBookRead 루프를 무효화하고 재생/예약된 onend·타임아웃을 모두 취소한다.
        - bookRead.paused = true · idx는 그대로 · 읽기 카드와 팝업은 그대로 둔다.
-       - 상태 배지(#bookReadStatus)는 앰버 알약 '일시정지', 카드와 팝업에 초록 '▷ 이어서 읽기'가 나타난다. */
+       - 상태 배지(#bookReadStatus)는 앰버 알약 '일시정지', 카드 헤더에 초록 '▷ 이어서 읽기'가 나타난다(v1.28부터 헤더 하나만). */
     function updateReadPauseUi() {
       const paused = !!bookRead.paused;
       const card = $("bookReadCard");
@@ -9977,8 +9993,6 @@
       }
       const rb = $("bookReadResumeBtn");
       if (rb) { rb.classList.toggle("hidden", !paused); rb.setAttribute("aria-hidden", paused ? "false" : "true"); }
-      const prb = $("bookWordPopupResume");
-      if (prb) { prb.classList.toggle("hidden", !paused); prb.setAttribute("aria-hidden", paused ? "false" : "true"); }
       updateReadCardStopBtn();
     }
     function cancelActiveReadAudio() {
@@ -10282,8 +10296,7 @@
       updateReadAnswerNotice(sents[i] || "", meta);
       const foot = $("bookReadFoot");
       if (foot) foot.classList.toggle("hidden", !sents[i]);
-      const noteHint = $("bookReadNoteHint");
-      if (noteHint) noteHint.textContent = isBookReadSentenceInReviewNote(sents[i] || "") ? "복습 노트에 저장됨 · 복습 노트 탭에서 확인" : "지금 읽는 문장을 복습 노트에 저장해요";
+      updateBookReadNoteButton(sents[i] || "");
       updateReadKo(sents[i] || "", i);
       const list = $("bookReadSentenceList");
       if (list) {
@@ -11223,16 +11236,30 @@
       for (let i = 0; i < memos.length; i++) {
         const m = memos[i];
         if (!m) continue;
+        // v1.28: 단어 저장(source: bookWord) 메모는 예문(sentence)을 함께 갖지만 문장 저장과는 별개다
+        if (m.source === "bookWord") continue;
         const cand = (m.sentence != null) ? m.sentence : String(m.text || "").split("\n")[0];
         if (normalizeReviewNoteSentence(cand) === key) return true;
       }
       return false;
     }
+    function updateBookReadNoteButton(sentence) {
+      const s = sentence == null ? (bookRead.sentences[bookRead.idx] || "") : sentence;
+      const saved = isBookReadSentenceInReviewNote(s);
+      const btn = $("bookReadNoteBtn");
+      if (btn) {
+        btn.textContent = saved ? "문장 저장됨 ✓" : "+ 문장 저장";
+        btn.classList.toggle("saved", saved);
+      }
+      const hint = $("bookReadNoteHint");
+      if (hint) hint.textContent = saved ? "복습 노트에 저장됨 · 복습 노트 탭에서 확인" : "지금 읽는 문장을 복습 노트에 저장해요";
+      return saved;
+    }
     async function onBookReadNoteBtnClick() {
       const i = bookRead.idx;
       const sentence = bookRead.sentences[i] || "";
       if (!sentence) return;
-      if (isBookReadSentenceInReviewNote(sentence)) { toast("이미 복습 노트에 있어요!"); return; }
+      if (isBookReadSentenceInReviewNote(sentence)) { toast("이미 복습 노트에 있어요!"); updateBookReadNoteButton(sentence); return; }
       const meta = getBookReadMeta(i);
       const sourceLine = meta ? ("Q" + meta.qNum + (meta.choice ? " · (" + meta.choice + ")" + (meta.word ? " " + meta.word : "") : "")) : "";
       let ko = bookReadKoCache.get(bookReadKoKey(sentence)) || "";
@@ -11251,8 +11278,7 @@
       state.review.memo.push(memo);
       saveState();
       try { renderMemoList(); } catch (e) { /* 무시 */ }
-      const hint = $("bookReadNoteHint");
-      if (hint) hint.textContent = "복습 노트에 저장됨 · 복습 노트 탭에서 확인";
+      updateBookReadNoteButton(sentence);
       toast("복습 노트에 저장했어요!");
     }
 
@@ -11621,11 +11647,11 @@
       const dup = bookWordNoteIsDuplicate(bookWordState.word);
       bookWordState.saved = dup;
       if (nb) {
-        nb.textContent = dup ? "저장됨 ✓" : "+ 복습 노트";
+        nb.textContent = dup ? "단어 저장됨 ✓" : "+ 단어 저장";
         nb.classList.toggle("saved", dup);
       }
       const hint = $("bookWordPopupHint");
-      if (hint && bookWordState.entry && !bookWordState.error) hint.textContent = dup ? "복습 노트에 저장됨" : "뜻을 복습 노트에 저장할 수 있어요";
+      if (hint && bookWordState.entry && !bookWordState.error) hint.textContent = "";
     }
     function onBookWordNoteBtnClick() {
       const entry = bookWordState.entry;
@@ -11673,9 +11699,21 @@
       if (!card || !popup || popup.classList.contains("hidden")) return;
       requestAnimationFrame(function () {
         try {
+          // v1.28: 헤더(.read-caption-head)는 카드 안에서 sticky — 헤더 바로 아래부터 보이는 영역으로 계산한다
           const cr = card.getBoundingClientRect(), pr = popup.getBoundingClientRect();
-          if (pr.bottom > cr.bottom - 6) card.scrollTop += (pr.bottom - cr.bottom + 10);
-          else if (pr.top < cr.top + 4) card.scrollTop -= (cr.top + 4 - pr.top);
+          const head = card.querySelector(".read-caption-head");
+          const topLimit = (head ? head.getBoundingClientRect().bottom : cr.top) + 6;
+          const bottomLimit = cr.bottom - 6;
+          if (pr.bottom <= bottomLimit && pr.top >= topLimit) return;
+          if (pr.height > (bottomLimit - topLimit)) {
+            // 작은 화면: 팝업 전체가 들어가지 않으면 첫 줄(단어·뜻)이 헤더 바로 아래에 오도록 맞춘다
+            card.scrollTop += (pr.top - topLimit);
+            return;
+          }
+          let d = 0;
+          if (pr.bottom > bottomLimit) d = pr.bottom - bottomLimit + 2;
+          else if (pr.top < topLimit) d = pr.top - topLimit;
+          card.scrollTop += d;
         } catch (e) { /* 무시 */ }
       });
     }
@@ -11764,7 +11802,7 @@
       bookWordState.error = "";
       bookWordState.saved = false;
       applyActiveReadWordHighlight();
-      updateReadPauseUi(); // 팝업의 ▷ 이어서 읽기 버튼을 일시정지 상태와 맞춘다
+      updateReadPauseUi(); // 헤더의 ▷ 이어서 읽기 버튼을 일시정지 상태와 맞춘다
       const seq = ++wordLookupSeq;
       const candidates = bookWordLemmaCandidates(rawWord);
       // ① 내 단어장 / 기본 단어 (즉시)
@@ -13098,9 +13136,8 @@
       if ($("bookWordPopupSpeak")) $("bookWordPopupSpeak").addEventListener("click", function () { onBookWordSpeakClick(); });
       if ($("bookWordPopupNoteBtn")) $("bookWordPopupNoteBtn").addEventListener("click", function () { onBookWordNoteBtnClick(); });
       if ($("bookWordPopupRetry")) $("bookWordPopupRetry").addEventListener("click", function () { retryBookWordLookup(); });
-      // v1.25: 일시정지 → ▷ 이어서 읽기 (읽기 카드 헤더·단어 뜻 팝업 둘 다 같은 동작)
+      // v1.25: 일시정지 → ▷ 이어서 읽기 (v1.28부터 읽기 카드 헤더 하나뿐)
       if ($("bookReadResumeBtn")) $("bookReadResumeBtn").addEventListener("click", function () { onBookReadResumeClick(); });
-      if ($("bookWordPopupResume")) $("bookWordPopupResume").addEventListener("click", function () { onBookReadResumeClick(); });
       $("bookReadSentenceList").addEventListener("click", function (e) {
         const btn = e.target.closest(".read-sentence-item");
         if (!btn) return;
@@ -13673,6 +13710,7 @@
           answeredMetaCount: (bookRead.ansMeta || []).filter(function (m) { return !!(m && m.choice); }).length,
           footVisible: $("bookReadFoot") ? !$("bookReadFoot").classList.contains("hidden") : false,
           noteBtnText: $("bookReadNoteBtn") ? $("bookReadNoteBtn").textContent : "",
+          noteBtnSaved: $("bookReadNoteBtn") ? $("bookReadNoteBtn").classList.contains("saved") : false,
           noteHint: $("bookReadNoteHint") ? $("bookReadNoteHint").textContent : "",
           // v1.13: 연초록 정답 카드 · 정답지 상태 · 빈칸 안내 진단 필드
           cardHasAnswer: $("bookReadCard") ? $("bookReadCard").classList.contains("has-answer") : false,
@@ -13999,10 +14037,34 @@
           speaking: !!bookWordState.speaking, speakSeq: bookWordState.speakSeq || 0,
           resumePending: !!bookWordState.resumePending,
           paused: !!bookRead.paused,
-          resumeBtnVisible: $("bookWordPopupResume") ? !$("bookWordPopupResume").classList.contains("hidden") : null,
-          resumeBtnText: $("bookWordPopupResume") ? $("bookWordPopupResume").textContent : "",
+          noteBtnSaved: $("bookWordPopupNoteBtn") ? $("bookWordPopupNoteBtn").classList.contains("saved") : false,
           docW: document.documentElement.scrollWidth, bodyW: document.body.scrollWidth, vw: window.innerWidth
         };
+      },
+      // v1.28: 읽기 카드 안에 지금 보이는(누를 수 있는) 버튼 목록 — '▷ 이어서 읽기' 1개 · '+ 단어 저장'/'+ 문장 저장' 라벨 확인용
+      bookActionButtons: function () {
+        const card = $("bookReadCard");
+        if (!card) return [];
+        const out = [];
+        const btns = card.querySelectorAll("button");
+        for (let i = 0; i < btns.length; i++) {
+          const b = btns[i];
+          const ds = getComputedStyle(b);
+          const r = b.getBoundingClientRect();
+          const vis = !!b.offsetParent && ds.display !== "none" && ds.visibility !== "hidden" && r.width > 0 && r.height > 0;
+          if (!vis) continue;
+          const cx = r.left + r.width / 2, cy = r.top + Math.min(r.height / 2, 12);
+          const inView = cy >= 0 && cy <= window.innerHeight && cx >= 0 && cx <= window.innerWidth;
+          const hitEl = inView ? document.elementFromPoint(cx, cy) : null;
+          out.push({
+            id: b.id || "", text: (b.textContent || "").replace(/\s+/g, " ").trim(),
+            top: Math.round(r.top * 10) / 10, bottom: Math.round(r.bottom * 10) / 10,
+            left: Math.round(r.left * 10) / 10, right: Math.round(r.right * 10) / 10,
+            width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10,
+            hitSelf: !!(hitEl && (hitEl === b || b.contains(hitEl)))
+          });
+        }
+        return out;
       },
       // v1.24: 교재 보기 세로 순서 — 머리글 → (읽기 카드) → 칩 → 이전/다음 → 확대 → 교재 쪽 → 정답지·해설지·단어장 버튼
       bookViewOrder: function () {
