@@ -180,11 +180,17 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v36`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v38`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
 
-## 버전 기록 (v1.36)
+## 버전 기록 (v1.37)
 
+- **v1.37 (2026-12-23) — 📱 구형 아이패드에서 스크롤할 때 상단 고정 영역이 위아래로 흔들리던(jitter) 현상 완전 제거**
+  - **원인**: v1.36의 구형 WebKit 안전망(`html.sticky-fallback`)이 `.sticky-band` · `#bookTopSticky`를 `position: relative`에 둔 채 `scroll` 이벤트마다 `translateY(scrollY)`로 갱신해 따라가게 했는데, 구형 iPadOS Safari는 스크롤을 별도 스레드에서 관성 처리하고 `scroll` 이벤트를 늦게 보내서 덮개 띠가 매 프레임 위아래로 덜덜 흔들렸습니다(실기기 보고: "아이패드에서도 고정은 되는데 스크롤시 화면이 흔들리네").
+  - **수정**: `scroll` 이벤트로 `translateY`를 움직이는 코드(`applyStickyFallback`, `data-fb-dy`)를 완전히 제거했습니다. 고정 폴백이 켜면(한 번 켜지면 이 세션 동안 래치 유지, scroll 중 classList 토글 없음) `.tabs-bar`는 `position: fixed; top: 0; left: 0; right: 0; max-width: 820px; margin: 0 auto`, 활성 고정 띠(`.sticky-band` · `#bookTopSticky`)는 `position: fixed; top: var(--tabs-bar-h)`로 탭 바 바로 아래(0px 틈새·0px 겹침)에 순수 CSS로 붙고, 둘 다 `-webkit-transform: translateZ(0); transform: translateZ(0); backface-visibility: hidden; will-change: transform;`로 컴포지터 승격해 스크롤 중 좌표 변화가 0px입니다.
+  - **자리 채움**: fixed로 문서 흐름에서 빠진 탭 바 높이는 `.app-shell` `padding-top`으로, 고정 띠 높이는 활성 패널(`.content`) `padding-top`으로 정확히 채웁니다(스크롤 중에는 아무것도 바꾸지 않고 탭 전환·리사이즈·ResizeObserver·`refreshStickyLayout` 때만 갱신). 최신 브라우저에서는 네이티브 `position: sticky`를 그대로 씁니다.
+  - 검증: Playwright 헤드리스 390×844 · 768×1024(iPadOS 15 UA) · 1024×768 · 1280×800에서 폴백 ON(구형 Safari 시뮬레이션)·OFF 모두 `오늘의 공부` · `복습 노트` · `오늘 단어` · `교재 보기`(읽기 카드 표시 포함) 스크롤 전/중/후 확인 — `computed position === 'fixed'`, 탭 바 `top: 0`, 고정 띠 `top: tabsBarHeight`(틈새 0px), 본문 겹침 0, `scrollTo(0, 100→300→600→100)` 연속 스크롤 중 좌표 변화 0px, `transform`은 `translateZ(0)` 고정(translateY 없음), 5탭 가로 넘침 0, 다크·라이트 테마 유지, `pageerror 0`(`tool-results/pwa_toeic_v137_ipad_fixed_scrolled_768.png`, `tool-results/pwa_toeic_v137_pc_dark_1280.png`).
+  - 서비스 워커 캐시를 `my-toeic-app-v37`에서 `my-toeic-app-v38`로 올렸습니다.
 - **v1.36 (2026-12-23) — 📱 구형 아이패드(iPadOS 15 이하 Safari)에서도 상단 5탭 바·고정 카드가 스크롤해도 화면 위에 단단히 붙어 있게 수정**
   - **원인**: `html`·`body`에 `overflow-x: hidden`이 있었고 `body`의 `overflow-x: clip` 덮어쓰기는 iPadOS 16(Safari 16)부터만 지원해, 구형 iPadOS에서는 `overflow-x: hidden`이 그대로 남았습니다. WebKit은 `html/body`에 `overflow-x: hidden`이 있으면 그 상자를 스크롤 컨테이너로 만들어 `position: sticky`(5탭 바 `.tabs-bar` · `.sticky-band` · `#bookTopSticky`)가 뷰포트가 아닌 그 안에 갇혀 스크롤하는 순간 화면 위로 밀려 사라졌습니다(2026-12-23 `교재 보기` 책 50쪽 사진 2장으로 재현).
   - **수정**: `html`·`body`에서 `overflow-x: hidden`·`clip`을 모두 제거(`overflow-x: visible`). `.tabs-bar`에 `position: -webkit-sticky` 프리픽스 추가. 가로 넘침은 320·390·768·820·1024·1280px 모든 폭에서 `scrollWidth <= innerWidth`로 확인했습니다.

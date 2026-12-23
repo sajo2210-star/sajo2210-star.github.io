@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.36 — 구형 iPadOS 상단 고정(sticky) 수정 · 기본 다크 테마 + 설정 탭 화면 테마(다크/라이트/자동) -->
+<!-- my-toeic-app v1.37 — 구형 아이패드 스크롤 흔들림 제거(고정 띠 translateY 폐지 → 순수 CSS position: fixed + translateZ(0)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.36" />
+  <meta name="app-version" content="1.37" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1882,20 +1882,41 @@
     @media (max-width: 359px) {
       .content > .sticky-band { --sticky-band-pad-x: 12px; }
     }
-    /* v1.36: 구형 WebKit에서 position: sticky가 그래도 풀리는 환경에만 JS가 html.sticky-fallback을 붙여 켜는 최소 폴백.
+    /* v1.37: 구형 WebKit(iPadOS 15 이하 Safari)에서 position: sticky가 그래도 풀리는 환경에만 JS가 한 번(래치) 켜는 html.sticky-fallback.
        정상 환경에서는 절대 켜지지 않는다(기본 고정은 CSS sticky가 한다).
-       - 탭 바: 뷰포트에 fixed(가운데 정렬·같은 높이), 빠진 자리는 .app-shell padding-top으로 메운다.
-       - 고정 띠: 원래 자리를 지키는 relative + JS가 스크롤량만큼 translateY → 레이아웃 점프·빈칸 없음. */
+       v1.36의 '제자리 relative + scroll 이벤트마다 translateY'는 구형 Safari가 scroll 이벤트를 늦게 보내
+       따라가는 띠가 덜덜 흔들려서(v1.36 실기기 보고) 완전히 제거했다.
+       폴백에서는 탭 바·활성 고정 띠 모두 순수 CSS position: fixed + 컴포지터 승격으로 고정한다(스크롤 중 JS·스타일 변경 0).
+       - 탭 바: 뷰포트 맨 위(top: 0) fixed, 빠진 자리는 .app-shell padding-top으로 메운다.
+       - 고정 띠: 뷰포트 탭 바 바로 아래(top: 탭 바 높이) fixed. 빠진 높이는 JS가 이벤트(탭 전환·리사이즈·ResizeObserver) 때만
+         활성 패널(.content)의 padding-top으로 정확히 채운다(scroll 중에는 아무것도 바꾸지 않는다). */
     html.sticky-fallback .tabs-bar {
       position: fixed;
       top: 0; left: 0; right: 0;
       width: 100%;
       max-width: 820px;
       margin: 0 auto;
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      will-change: transform;
     }
     html.sticky-fallback .app-shell { padding-top: var(--tabs-fallback-h, 0px); }
     html.sticky-fallback .content > .sticky-band,
-    html.sticky-fallback .book-top-sticky { position: relative; top: 0; }
+    html.sticky-fallback .book-top-sticky {
+      position: fixed;
+      top: var(--tabs-bar-h, var(--tabs-fallback-h, 0px));
+      left: 0; right: 0;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      will-change: transform;
+    }
     #todayHeroSticky .today-hero { transition: transform 120ms ease-out, box-shadow 140ms ease-out; }
     /* ===== v1.22: '◀ 이전 Day · Day X / 90 · 다음 Day ▶' 줄을 히어로 배너와 같은 띠 안으로 → 함께 상단 고정 ===== */
     #todayHeroSticky .study-day-nav { margin-top: 8px; gap: 8px; min-width: 0; }
@@ -3147,7 +3168,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.36";
+    const APP_VERSION = "1.37";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -11489,7 +11510,7 @@
       const head = $("bookHeadCard");
       const band = $("bookTopSticky");
       if (!band) return;
-      const visible = !!band.offsetParent && !!head;
+      const visible = isVisibleBox(band) && !!head;
       const h = visible ? Math.max(0, Math.round(head.getBoundingClientRect().height * 10) / 10) : 0;
       document.documentElement.style.setProperty("--book-head-h", h + "px");
     }
@@ -11503,7 +11524,7 @@
       if (!card || !band) return;
       const sy = window.scrollY || window.pageYOffset || 0;
       const offset = getStickyTopOffset();
-      const bandVisible = !!band.offsetParent;
+      const bandVisible = isVisibleBox(band);
       const bandStuck = bandVisible && sy > 0 && band.getBoundingClientRect().top <= offset + 0.5;
       band.classList.toggle("is-stuck", bandStuck);
       const stuck = bandStuck && !card.classList.contains("hidden");
@@ -11518,7 +11539,7 @@
         const wrap = $(pairs[i][0]);
         if (!wrap) continue;
         const card = $(pairs[i][1]);
-        const visible = !!wrap.offsetParent;
+        const visible = isVisibleBox(wrap);
         const stuck = visible && sy > 0 && wrap.getBoundingClientRect().top <= offset + 0.5;
         wrap.classList.toggle("is-stuck", stuck);
         if (card) card.classList.toggle("is-stuck", stuck);
@@ -11530,7 +11551,7 @@
       const wr = wrap.getBoundingClientRect(), cr = card.getBoundingClientRect();
       const b = bar ? bar.getBoundingClientRect() : null;
       const cs = getComputedStyle(wrap);
-      const visible = !!wrap.offsetParent;
+      const visible = isVisibleBox(wrap);
       return {
         visible: visible,
         stuck: wrap.classList.contains("is-stuck"),
@@ -11550,11 +11571,16 @@
         viewportH: window.innerHeight
       };
     }
-    /* ===== v1.36: 구형 WebKit(iPadOS 15 이하 Safari) 안전망 — sticky가 그래도 풀리는 환경에서만 켜지는 최소 폴백 =====
-       기본 고정은 CSS(position: -webkit-sticky/sticky)가 한다. 스크롤 뒤에도 .tabs-bar가 화면 맨 위(0)에
-       붙어 있지 않으면 sticky가 동작하지 않는 환경으로 판단해 html.sticky-fallback을 붙이고,
-       탭 바는 fixed, 고정 띠(.sticky-band · .book-top-sticky)는 제자리(relative)에서 스크롤량만큼 translateY로
-       뷰포트 상단(탭 바 바로 아래)에 붙여 둔다. 레이아웃 점프·빈칸·겹침 없음(띠가 차지하던 자리는 그대로). */
+    function isVisibleBox(el) {
+      return !!el && el.getClientRects().length > 0;
+    }
+    /* ===== v1.37: 구형 WebKit(iPadOS 15 이하 Safari) 안전망 — sticky가 풀리는 환경에서만 한 번(래치) 켜는 fixed 폴백 =====
+       기본 고정은 CSS(position: -webkit-sticky/sticky)가 한다. 스크롤 뒤에도 .tabs-bar가 화면 맨 위(0)에 붙어 있지 않거나
+       활성 고정 띠가 탭 바 아래에 붙어 있지 않으면 sticky가 동작하지 않는 환경으로 판단해 html.sticky-fallback을 붙이고,
+       탭 바와 활성 고정 띠(.sticky-band · .book-top-sticky)를 모두 순수 CSS position: fixed + translateZ(0)로 고정한다.
+       v1.36의 scroll 이벤트마다 translateY를 바꾸던 코드는 구형 Safari의 늦은 scroll 이벤트 때문에 흔들려서 완전히 제거했다.
+       이제 scroll 중에는 DOM·스타일을 전혀 바꾸지 않고, 탭 전환·리사이즈·ResizeObserver 때만
+       빠진 높이를 활성 패널(.content)의 padding-top으로 채운다. html.sticky-fallback은 한 번 켜지면 이 세션 동안 유지한다. */
     let stickyFallbackOn = false;
     function checkStickyFallback() {
       if (stickyFallbackOn) return;
@@ -11562,42 +11588,92 @@
       if (!bar) return;
       const sy = window.scrollY || window.pageYOffset || 0;
       if (sy < 40) return;                 // 스크롤 전에는 판단하지 않는다
-      if (bar.getBoundingClientRect().top > -1.5) return; // sticky 정상 동작(탭 바가 화면 맨 위 0에 붙어 있음)
-      stickyFallbackOn = true;
-      document.documentElement.style.setProperty("--tabs-fallback-h", Math.round(bar.getBoundingClientRect().height) + "px");
-      document.documentElement.classList.add("sticky-fallback");
-    }
-    function applyStickyFallback() {
-      if (!stickyFallbackOn) return;
-      const sy = window.scrollY || window.pageYOffset || 0;
-      const offset = getStickyTopOffset();
-      const bands = document.querySelectorAll(".content > .sticky-band, .book-top-sticky");
-      for (let i = 0; i < bands.length; i++) {
-        const el = bands[i];
-        const visible = !!el.offsetParent;
-        const prev = parseFloat(el.getAttribute("data-fb-dy")) || 0;
-        if (!visible) {
-          if (prev) { el.style.transform = ""; el.removeAttribute("data-fb-dy"); }
-          continue;
-        }
-        const rect = el.getBoundingClientRect();
-        const base = rect.top + sy - prev; // translate를 뺀 문서 기준 제자리 위치
-        const dy = Math.max(0, sy - base + offset);
-        if (dy > 0) {
-          if (Math.abs(dy - prev) > 0.1 || prev === 0) { el.style.transform = "translateY(" + dy + "px)"; el.setAttribute("data-fb-dy", String(dy)); }
-        } else if (prev) {
-          el.style.transform = ""; el.removeAttribute("data-fb-dy");
+      const br = bar.getBoundingClientRect();
+      let failed = br.top < -1.5;          // sticky 정상 동작이면 탭 바가 화면 맨 위 0에 붙어 있다(위로 밀려나면 실패)
+      if (!failed) {
+        const bands = document.querySelectorAll(".sticky-band, .book-top-sticky");
+        for (let i = 0; i < bands.length; i++) {
+          const el = bands[i];
+          if (!isVisibleBox(el)) continue;
+          if (el.getBoundingClientRect().top < br.bottom - 1.5) { failed = true; break; }
         }
       }
+      if (!failed) return;
+      enableStickyFallback();
+    }
+    function enableStickyFallback() {
+      if (stickyFallbackOn) return;
+      stickyFallbackOn = true;
+      const dh = document.documentElement;
+      const bar = document.querySelector(".tabs-bar");
+      const bh = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().height)) : 0;
+      dh.style.setProperty("--tabs-fallback-h", bh + "px");
+      dh.style.setProperty("--tabs-bar-h", bh + "px");
+      dh.classList.add("sticky-fallback");
+      refreshStickyFallbackLayout();
+    }
+    /* 폴백 전용: 탭 바 높이·활성 패널 padding-top(고정 띠가 빠진 만큼)·is-stuck 그림자만 맞춘다. scroll 이벤트에서는 절대 부르지 않는다. */
+    function refreshStickyFallbackLayout() {
+      if (!stickyFallbackOn) return;
+      const dh = document.documentElement;
+      const bar = document.querySelector(".tabs-bar");
+      const bh = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().height)) : 0;
+      dh.style.setProperty("--tabs-fallback-h", bh + "px");
+      dh.style.setProperty("--tabs-bar-h", bh + "px");
+      const panels = document.querySelectorAll(".content");
+      for (let i = 0; i < panels.length; i++) {
+        const panel = panels[i];
+        const band = panel.querySelector(".sticky-band, .book-top-sticky");
+        if (!band) continue;
+        if (!isVisibleBox(band)) {
+          if (panel.style.paddingTop) panel.style.paddingTop = "";
+          continue;
+        }
+        const h = Math.max(0, Math.round(band.getBoundingClientRect().height * 10) / 10);
+        const val = h + "px";
+        if (panel.style.paddingTop !== val) panel.style.paddingTop = val;
+      }
+      applyStickyFallbackStuckState();
+    }
+    /* 폴백에서는 띠가 fixed라 스크롤 중 class를 바꾸지 않는다. 마지막 레이아웃 갱신 시점의 스크롤 위치로 그림자만 맞춘다. */
+    function applyStickyFallbackStuckState() {
+      const sy = window.scrollY || window.pageYOffset || 0;
+      const stuckNow = sy > 0.5;
+      const pairs = [["todayHeroSticky", "todayHeroCard"], ["wordsNowSticky", "nowPlayingBanner"], ["reviewQuizSticky", "quizCard"], ["bookTopSticky", "bookHeadCard"]];
+      for (let i = 0; i < pairs.length; i++) {
+        const wrap = $(pairs[i][0]);
+        if (!wrap) continue;
+        const card = $(pairs[i][1]);
+        const stuck = stuckNow && isVisibleBox(wrap);
+        wrap.classList.toggle("is-stuck", stuck);
+        if (card) card.classList.toggle("is-stuck", stuck);
+      }
+      const rc = $("bookReadCard"), bb = $("bookTopSticky");
+      if (rc) rc.classList.toggle("is-stuck", stuckNow && isVisibleBox(bb) && !rc.classList.contains("hidden"));
     }
     function scheduleReadCardStuckUpdate() {
+      if (stickyFallbackOn) return; // v1.37: 폴백에서는 fixed라 scroll 중 DOM·스타일 변경 0
       if (stickyOffsetRaf) return;
-      stickyOffsetRaf = requestAnimationFrame(function () { stickyOffsetRaf = 0; checkStickyFallback(); applyStickyFallback(); updateReadCardStuck(); updateStickyBandsStuck(); });
+      stickyOffsetRaf = requestAnimationFrame(function () {
+        stickyOffsetRaf = 0;
+        checkStickyFallback();
+        if (stickyFallbackOn) return; // 방금 켜졌으면 enableStickyFallback이 이미 맞췄다
+        updateReadCardStuck();
+        updateStickyBandsStuck();
+      });
+    }
+    let stickyResizeRaf = 0;
+    function scheduleStickyLayoutRefresh() {
+      if (stickyResizeRaf) return;
+      stickyResizeRaf = requestAnimationFrame(function () { stickyResizeRaf = 0; refreshStickyLayout(); });
     }
     function refreshStickyLayout() {
       updateStickyTopOffset();
       checkStickyFallback();
-      applyStickyFallback();
+      if (stickyFallbackOn) {
+        refreshStickyFallbackLayout();
+        return;
+      }
       updateReadCardStuck();
       updateStickyBandsStuck();
     }
@@ -14730,10 +14806,17 @@
       window.addEventListener("load", refreshStickyLayout);
       if (typeof ResizeObserver !== "undefined") {
         try {
+          const ro = new ResizeObserver(scheduleStickyLayoutRefresh);
           const tabsBarEl = document.querySelector(".tabs-bar");
-          if (tabsBarEl) new ResizeObserver(refreshStickyLayout).observe(tabsBarEl);
+          if (tabsBarEl) ro.observe(tabsBarEl);
           const bookHeadEl = $("bookHeadCard");
-          if (bookHeadEl) new ResizeObserver(refreshStickyLayout).observe(bookHeadEl);
+          if (bookHeadEl) ro.observe(bookHeadEl);
+          // v1.37: 고정 띠 높이가 바뀔 때(읽기 카드 표시·해설 펼침·Day 전환 등)만 폴백 패딩을 다시 맞춘다
+          const bandIds = ["todayHeroSticky", "reviewQuizSticky", "wordsNowSticky", "bookTopSticky"];
+          for (let bi = 0; bi < bandIds.length; bi++) {
+            const bel = $(bandIds[bi]);
+            if (bel) ro.observe(bel);
+          }
         } catch (e) { /* 무시 */ }
       }
       if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
@@ -15339,18 +15422,43 @@
           systemDark: (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) || false
         };
       },
-      // v1.36: 구형 WebKit 안전망(sticky 실패 시에만 켜지는 fixed/translate 폴백) 상태
+      // v1.37: 구형 WebKit 안전망(sticky 실패 시 한 번 래치로 켜지는 순수 CSS fixed 폴백) 상태
       stickyFallbackState: function () {
         const bar = document.querySelector(".tabs-bar");
         const dh = document.documentElement;
+        const bands = ["todayHeroSticky", "reviewQuizSticky", "wordsNowSticky", "bookTopSticky"];
+        const bandInfo = {};
+        for (let i = 0; i < bands.length; i++) {
+          const el = $(bands[i]);
+          if (!el) continue;
+          const cs = getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          const panel = el.closest(".content");
+          bandInfo[bands[i]] = {
+            visible: isVisibleBox(el),
+            position: cs.position,
+            top: cs.top,
+            transform: cs.transform,
+            willChange: cs.willChange,
+            inlineTransform: el.style.transform || "",
+            rectTop: Math.round(rect.top * 10) / 10,
+            height: Math.round(rect.height * 10) / 10,
+            panelPaddingTop: panel ? getComputedStyle(panel).paddingTop : null
+          };
+        }
+        const bcs = bar ? getComputedStyle(bar) : null;
         return {
           on: stickyFallbackOn,
           cls: dh.classList.contains("sticky-fallback"),
           tabsFallbackH: dh.style.getPropertyValue("--tabs-fallback-h"),
+          tabsBarH: dh.style.getPropertyValue("--tabs-bar-h"),
           barTop: bar ? Math.round(bar.getBoundingClientRect().top * 10) / 10 : null,
           barBottom: bar ? Math.round(bar.getBoundingClientRect().bottom * 10) / 10 : null,
           barHeight: bar ? Math.round(bar.getBoundingClientRect().height * 10) / 10 : null,
-          barPosition: bar ? getComputedStyle(bar).position : null,
+          barPosition: bcs ? bcs.position : null,
+          barTransform: bcs ? bcs.transform : null,
+          barWillChange: bcs ? bcs.willChange : null,
+          bands: bandInfo,
           htmlOverflowX: getComputedStyle(dh).overflowX,
           bodyOverflowX: getComputedStyle(document.body).overflowX,
           clipSupported: (typeof CSS !== "undefined" && CSS.supports) ? CSS.supports("overflow-x", "clip") : null
@@ -15400,7 +15508,7 @@
           const r = el.getBoundingClientRect(), s = getComputedStyle(el);
           return { id: id, top: round(r.top), bottom: round(r.bottom), left: round(r.left), right: round(r.right), width: round(r.width), height: round(r.height), fontSize: s.fontSize, whiteSpace: s.whiteSpace, singleLine: el.scrollHeight <= el.clientHeight + 1 };
         });
-        const vis = !!wrap.offsetParent;
+        const vis = isVisibleBox(wrap);
         return {
           visible: vis, stuck: wrap.classList.contains("is-stuck"),
           wrapTop: round(wr.top), wrapBottom: round(wr.bottom), wrapHeight: round(wr.height), wrapLeft: round(wr.left), wrapRight: round(wr.right), wrapWidth: round(wr.width),
@@ -15426,7 +15534,7 @@
         const wr = wrap.getBoundingClientRect(), cr = card.getBoundingClientRect();
         const b = bar ? bar.getBoundingClientRect() : null;
         const cs = getComputedStyle(wrap), ccs = getComputedStyle(card), acs = getComputedStyle(wrap, "::after");
-        const vis = !!wrap.offsetParent;
+        const vis = isVisibleBox(wrap);
         const vh = window.innerHeight;
         const opts = Array.prototype.map.call(body.querySelectorAll(".quiz-opt"), function (el) {
           const r = el.getBoundingClientRect();
@@ -15519,7 +15627,7 @@
         const wr = band.getBoundingClientRect(), hr = head.getBoundingClientRect(), cr = card.getBoundingClientRect();
         const b = bar ? bar.getBoundingClientRect() : null;
         const cs = getComputedStyle(band), acs = getComputedStyle(band, "::after"), ccs = getComputedStyle(card);
-        const vis = !!band.offsetParent, cardVis = vis && !card.classList.contains("hidden");
+        const vis = isVisibleBox(band), cardVis = vis && !card.classList.contains("hidden");
         const readBtn = $("bookReadBtn");
         return {
           visible: vis, stuck: band.classList.contains("is-stuck"),
