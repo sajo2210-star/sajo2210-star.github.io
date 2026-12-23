@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.39 — 해설지 어휘 우선 조회(해설 본문의 영단어+한글 뜻을 범용 파싱해 문맥 뜻 우선) + 온라인 조회 원형 우선 번역 -->
+<!-- my-toeic-app v1.40 — 오늘 단어 '◀ 이전 · Day N · 다음 ▶' 줄을 5개 탭 바 바로 아래(고정 띠 맨 위, 자막 카드 위)로 이동 — 슬림·컴팩트 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.39" />
+  <meta name="app-version" content="1.40" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1945,8 +1945,8 @@
         html[data-theme="dark"] #todayHeroSticky.is-stuck::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0)); }
     #wordsNowSticky #nowPlayingBanner {
       transition: box-shadow 140ms ease-out;
-      max-height: calc(100vh - var(--sticky-top-offset, 0px) - 200px);
-      max-height: calc(100dvh - var(--sticky-top-offset, 0px) - 200px);
+      max-height: calc(100vh - var(--sticky-top-offset, 0px) - 248px);
+      max-height: calc(100dvh - var(--sticky-top-offset, 0px) - 248px);
       overflow-y: auto;
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
@@ -1971,6 +1971,29 @@
     }
     #wordsNowSticky .words-controls-top .fill-ex-btn { min-height: 38px; padding: 0 13px; font-size: 12.5px; }
     #wordsNowSticky .words-controls-top .play-all-btn { min-height: 38px; padding: 0 15px; font-size: 13px; }
+    /* ===== v1.40: 오늘 단어 Day 이동 줄('◀ 이전 · [Day N ▾] · 다음 ▶')을 고정 띠(#wordsNowSticky) 맨 위,
+       5개 탭 바 바로 아래 첫 줄로 이동 — 슬림·컴팩트(38px, 모바일 36px) · 다크/라이트 공통 --fill/--text ===== */
+    #wordsNowSticky .words-day-nav {
+      margin: 0 0 8px;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    #wordsNowSticky .words-day-nav .nav-step-btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-inner);
+      font-size: 12.5px;
+      line-height: 1;
+    }
+    #wordsNowSticky .words-day-nav .nav-select {
+      min-height: 38px;
+      padding: 0 30px 0 12px;
+      border-radius: var(--radius-inner);
+      background-position: calc(100% - 16px) 16px, calc(100% - 11px) 16px;
+      background-size: 4px 4px, 4px 4px;
+      text-align: center;
+      text-align-last: center;
+    }
     /* v1.22와 같은 방식: 자막 카드 그림자는 바로 밑 컨트롤 카드 위로 떨어지지 않게 줄이고, 띠 아래 끝(::after)에 경계 그림자 */
     #wordsNowSticky.is-stuck #nowPlayingBanner {
       box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
@@ -1997,7 +2020,11 @@
       #todayHeroSticky .hero-bottom { margin-top: 0; }
       #todayHeroSticky .hero-foot { font-size: 11.5px; line-height: 1.3; }
       /* 휴대폰: 현재 단어 카드 + 재생 컨트롤을 조밀하게 — 둘을 합친 띠가 화면을 덮지 않게 */
-      #wordsNowSticky #nowPlayingBanner { padding: 10px 14px; border-radius: 18px; max-height: 26vh; max-height: min(26dvh, calc(100dvh - var(--sticky-top-offset, 0px) - 250px)); }
+      #wordsNowSticky #nowPlayingBanner { padding: 10px 14px; border-radius: 18px; max-height: 26vh; max-height: min(26dvh, calc(100dvh - var(--sticky-top-offset, 0px) - 292px)); }
+      /* v1.40: 휴대폰 Day 이동 줄 — 36px 슬림 한 줄 */
+      #wordsNowSticky .words-day-nav { margin-bottom: 6px; gap: 5px; }
+      #wordsNowSticky .words-day-nav .nav-step-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
+      #wordsNowSticky .words-day-nav .nav-select { min-height: 36px; padding: 0 26px 0 10px; background-position: calc(100% - 14px) 15px, calc(100% - 9px) 15px; }
       #wordsNowSticky .np-head { margin-bottom: 4px; }
       #wordsNowSticky .np-lines { gap: 2px; }
       #wordsNowSticky .np-line { padding: 4px 8px; border-radius: 8px; }
@@ -2501,6 +2528,12 @@
     <!-- ================= TAB 3: 오늘 단어 ================= -->
     <section id="tab-words" class="content hidden">
       <div class="sticky-band words-now-sticky" id="wordsNowSticky">
+      <!-- v1.40: '◀ 이전 · [Day N ▾] · 다음 ▶' 줄을 5개 탭 바 바로 아래(고정 띠 맨 위, '지금 재생 중' 카드 위)로 이동 — id·핸들러·상태 그대로 -->
+      <div class="nav-row words-day-nav" id="wordsDayNav">
+        <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀ 이전</button>
+        <select id="daySelect" class="styled-select nav-select" aria-label="날짜 선택"></select>
+        <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">다음 ▶</button>
+      </div>
       <div class="np-banner idle" id="nowPlayingBanner" aria-live="polite">
         <div class="np-head">
           <span class="np-dot" aria-hidden="true"></span>
@@ -2560,11 +2593,6 @@
         <div class="test-chips-wrap" id="wordsTestChipsWrap">
           <div class="test-chips-label"><span>단원·회차 순서</span><span id="wordsTestRangeLabel"></span></div>
           <div class="test-chips" id="wordsTestChips" role="tablist" aria-label="단원·회차별 단어 선택"></div>
-        </div>
-        <div class="nav-row">
-          <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀ 이전</button>
-          <select id="daySelect" class="styled-select nav-select" aria-label="날짜 선택"></select>
-          <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">다음 ▶</button>
         </div>
       </div>
 
@@ -3168,7 +3196,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.39";
+    const APP_VERSION = "1.40";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
