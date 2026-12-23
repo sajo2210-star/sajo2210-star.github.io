@@ -1,0 +1,26 @@
+{
+  "name": "내 책 읽기 · 요약",
+  "short_name": "내 책 읽기",
+  "description": "어떤 스캔본·전자책 PDF든 내 기기에만 올려서 쪽을 넘기며 보고, 읽어주고, 요약하는 범용 책 읽기 PWA. 올린 파일은 어디로도 전송되지 않습니다.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101114",
+  "theme_color": "#101114",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
