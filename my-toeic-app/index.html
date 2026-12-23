@@ -3,7 +3,7 @@
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.41" />
+  <meta name="app-version" content="1.42" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2169,9 +2169,10 @@
       .book-head-actions-card .book-head-actions { gap: 5px; }
       .book-head-actions-card .book-head-actions .ghost-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
     }
-    /* ===== v1.41: 교재 보기 상단 고정 띠(#bookTopSticky) 맨 위 — [TEST N ▾] ◀ [쪽 입력] [이동] ▶ 한 줄 통합.
+    /* ===== v1.41 → v1.42: 교재 보기 상단 고정 띠(#bookTopSticky) 맨 위 — [TEST N ▾] ◀ [쪽 입력] ▶ 네 칸 한 줄 통합.
        기존 .book-toolbar의 TEST 1~N 가로 버튼 줄은 없애고(중복 0) 펼침 메뉴로 대신한다.
-       오늘 단어(#wordsDayNav)와 같은 슬림·컴팩트(38px, 모바일 36px) · 다크/라이트 공통 --fill/--text ===== */
+       v1.42: '이동' 버튼(#bookGoBtn) 제거 — 쪽 번호 입력 후 Enter 또는 바깥 터치(blur) 시 자동 이동.
+       오늘 단어(#wordsDayNav)와 같은 슬림·컴팩트(38px, 모바일 36px) · 같은 비율(TEST 1.05 : 쪽 입력 1) · 다크/라이트 공통 --fill/--text ===== */
     #bookTopSticky .book-page-nav {
       display: flex;
       align-items: center;
@@ -2180,7 +2181,7 @@
       flex-wrap: nowrap;
       min-width: 0;
     }
-    #bookTopSticky .book-page-nav .book-test-select { flex: 1.1 1 0; min-width: 0; width: auto; }
+    #bookTopSticky .book-page-nav .book-test-select { flex: 1.05 1 0; min-width: 0; width: auto; }
     #bookTopSticky .book-page-nav .book-test-select[hidden] { display: none !important; }
     #bookTopSticky .book-page-nav .nav-select {
       min-height: 38px;
@@ -2212,19 +2213,11 @@
       text-align: center;
       font-size: 16px;
     }
-    #bookTopSticky .book-page-nav .book-go-btn {
-      flex: 0 0 auto;
-      min-height: 38px;
-      padding: 0 12px;
-      font-size: 12.5px;
-      line-height: 1;
-    }
     @media (max-width: 600px) {
       #bookTopSticky .book-page-nav { margin-bottom: 6px; gap: 5px; }
       #bookTopSticky .book-page-nav .nav-select { min-height: 36px; padding: 0 22px 0 8px; background-position: calc(100% - 13px) 15px, calc(100% - 8px) 15px; }
       #bookTopSticky .book-page-nav .book-step-btn { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; font-size: 12px; }
       #bookTopSticky .book-page-nav .book-page-input { min-height: 36px; }
-      #bookTopSticky .book-page-nav .book-go-btn { min-height: 36px; padding: 0 9px; font-size: 12px; }
     }
     /* v1.22 #todayHeroSticky와 같은 방식: 탭 바 아래에 붙어 있는 동안 띠 아래 끝(::after)에 경계 그림자 */
     .book-top-sticky.is-stuck .book-head-card {
@@ -2702,12 +2695,11 @@
              파일명(#bookFileName)·읽기 안내(#bookReadHint)은 화면에 내지 않고 아래 숨은 자리(#bookHeadAux)에만 둔다(JS가 계속 갱신).
              읽는 중이면 #bookReadCard가 같은 고정 띠 안에서 그 바로 아래에 함께 붙는다. -->
         <div class="book-top-sticky" id="bookTopSticky">
-        <!-- v1.41: 교재 보기 — [TEST N ▾] ◀ [책 쪽 입력] [이동] ▶ 한 줄 통합 (기존 단원 칩 줄·툴바 쪽 이동 줄은 이리로 합치고 중복 없음) -->
+        <!-- v1.41 → v1.42: 교재 보기 — [TEST N ▾] ◀ [쪽 입력] ▶ 네 칸 한 줄 (이동 버튼 없음 · Enter/blur 자동 이동) -->
         <div class="nav-row book-page-nav" id="bookPageNav">
           <select id="bookTestSelect" class="styled-select nav-select book-test-select" aria-label="단원·회차 선택" hidden></select>
           <button type="button" class="nav-step-btn book-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀</button>
-          <input id="bookPageInput" class="num-input book-page-input" type="number" inputmode="numeric" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
-          <button type="button" class="nav-step-btn book-go-btn" id="bookGoBtn">이동</button>
+          <input id="bookPageInput" class="num-input book-page-input" type="number" inputmode="numeric" enterkeyhint="go" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
           <button type="button" class="nav-step-btn book-step-btn" id="bookNextBtn" aria-label="다음 쪽">▶</button>
         </div>
         <div class="card book-head-card" id="bookHeadCard">
@@ -3262,7 +3254,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.41";
+    const APP_VERSION = "1.42";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -14946,17 +14938,33 @@
         stopBookRead({ clear: true });
         bookState.page++; updateBookLabels(); renderPdfPage("book");
       });
-      $("bookGoBtn").addEventListener("click", function () {
+      // v1.42: '이동' 버튼 없이 쪽 번호 직접 입력 → Enter / change(blur) 시 자동 이동, 빈 값·잘못된 값·범위 초과는 현재 쪽으로 복원
+      function goToBookPageFromInput() {
+        const inp = $("bookPageInput");
+        if (!inp) return;
         const offset = Number(state.settings.pdfOffset) || 0;
-        const val = parseInt($("bookPageInput").value, 10);
-        if (!isFinite(val)) { toast("이동할 책 쪽수를 입력해 주세요."); return; }
+        const total = getBookTotalPages();
+        const cur = bookState.page;
+        const raw = String(inp.value == null ? "" : inp.value).trim();
+        const val = parseInt(raw, 10);
+        const minVal = 1 + offset;
+        const maxVal = (total || cur) + offset;
+        const valid = /^\d+$/.test(raw) && isFinite(val) && val >= minVal && val <= maxVal;
+        if (!valid || (val - offset) === cur) { updateBookLabels(); return; }
         stopBookRead({ clear: true });
         bookState.page = val - offset;
         clampBookPage();
         updateBookLabels();
         renderPdfPage("book");
+      }
+      $("bookPageInput").addEventListener("keydown", function (e) {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        $("bookPageInput").blur(); // blur → change 핸들러가 즉시 이동·복원
+        goToBookPageFromInput();
       });
-      $("bookPageInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("bookGoBtn").click(); } });
+      $("bookPageInput").addEventListener("change", goToBookPageFromInput);
+      $("bookPageInput").addEventListener("blur", goToBookPageFromInput);
       // v1.5: 교재 보기 — 이 쪽 읽어주기 버튼·문장 목록
       $("bookReadBtn").addEventListener("click", function () { onBookReadBtnClick(); });
       // v1.8: 자막 카드 헤더 우측 ■ 정지 버튼 — 즉시 중단 + #bookReadBtn 복귀
