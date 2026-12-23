@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.30 — 오늘 단어: 지금 재생 중 자막 카드에 품사 알약 + 한글 발음 [솔리싯] + IPA /səˈlɪsɪt/ (wordsNowSticky) · 단어 카드 머리에도 한글 발음·IPA 표시 · dictionaryapi.dev 비동기 조회 + my_toeic_word_lookup_cache_v1 공유 캐시 -->
+<!-- my-toeic-app v1.35 — ✨ 예문 채우기 3단계(BYO PDF → dictionaryapi.dev → Tatoeba) · 해설지 PDF 문장 추출 · Datamuse ARPAbet 발음 보강 · 180ms 예절/재시도 · 채우는 중 1/3… 간결 요약 토스트 -->
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
@@ -3151,7 +3151,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.34";
+    const APP_VERSION = "1.35";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -3542,6 +3542,8 @@
           // v1.10: 품사 · 발음 · 학습 포인트 (CSV/JSON 별칭 모두 지원, 없으면 빈 문자열)
           pos: String(o.pos != null ? o.pos : (o.partOfSpeech != null ? o.partOfSpeech : (o.part_of_speech != null ? o.part_of_speech : (o["품사"] != null ? o["품사"] : "")))).trim().slice(0, 60),
           pron: String(o.pron != null ? o.pron : (o.pronunciation != null ? o.pronunciation : (o.phonetic != null ? o.phonetic : (o["발음"] != null ? o["발음"] : (o.pronKo != null ? o.pronKo : ""))))).trim().slice(0, 80),
+          // v1.35: IPA 발음기호도 함께 보존 (카드 머리 [한글 발음] /IPA/ 표시용)
+          ipa: String(o.ipa != null ? o.ipa : (o.ipaText != null ? o.ipaText : "")).trim().slice(0, 80),
           point: String(o.point != null ? o.point : (o.note != null ? o.note : (o.tip != null ? o.tip : (o["포인트"] != null ? o["포인트"] : (o.studyPoint != null ? o.studyPoint : (o["학습포인트"] != null ? o["학습포인트"] : "")))))).trim().slice(0, 500)
         };
         // v1.6: 예문 출처(교재 PDF 등)와 쪽수(보정 반영)도 함께 보존
@@ -4475,9 +4477,14 @@
           const exText = wordExampleText(w);
           const hasEx = !!exText;
           const isOpen = hasEx && !!exampleOpenState[gIdx];
+          // v1.35: 출처 배지 — 내 PDF 쪽수(정답지·교재·해설지)는 작은 알약으로, 공개 예문(Tatoeba)은 은은한 '예문' 배지로
           const badgeHtml = (w.exampleSource === "answer" && w.examplePage != null)
             ? '<span class="word-ex-badge">정답지 ' + esc(w.examplePage) + '쪽</span>'
-            : ((w.exampleSource === "book" && w.examplePage != null) ? '<span class="word-ex-badge">교재 ' + esc(w.examplePage) + '쪽</span>' : '');
+            : ((w.exampleSource === "book" && w.examplePage != null)
+              ? '<span class="word-ex-badge">교재 ' + esc(w.examplePage) + '쪽</span>'
+              : ((w.exampleSource === "explain" && w.examplePage != null)
+                ? '<span class="word-ex-badge">해설지 ' + esc(w.examplePage) + '쪽</span>'
+                : (w.exampleSource === "tatoeba" ? '<span class="word-ex-badge" title="Tatoeba 예문 (CC BY 2.0 FR)">예문</span>' : '')));
           // v1.10: 품사 · 발음 · 학습 포인트 (값이 있을 때만, 없으면 빈 공간 0px)
           const posText = String(w.pos == null ? "" : w.pos).trim();
           const pronText = formatPron(w.pron);
@@ -4534,7 +4541,14 @@
                        → ③ dictionaryapi.dev 비동기 조회(한글 발음은 ipaToHangul()로 생성) → 캐시에 저장 */
     let bannerPronKey = "";
     const wordPronLookupPending = {};
-    const wordPronLookupMiss = {};
+    const wordPronLookupMiss = {}; // v1.35: key -> 실패 시각(ms). TTL이 지나면 다시 조회한다 (빈 실패를 영구히 굳히지 않음)
+    const WORD_PRON_MISS_TTL_MS = 60000;
+    function wordPronMissActive(key) {
+      const ts = Number(wordPronLookupMiss[key] || 0);
+      if (!ts) return false;
+      if (Date.now() - ts > WORD_PRON_MISS_TTL_MS) { try { delete wordPronLookupMiss[key]; } catch (e) { /* 무시 */ } return false; }
+      return true;
+    }
     let wordCardPronGen = 0;
     let wordCardPronQueue = [];
     let wordCardPronBusy = false;
@@ -4617,7 +4631,7 @@
     }
     function lookupWordPronAsync(w, cb) {
       const key = wordKey(w && w.word);
-      if (!w || !key || /\s/.test(key) || wordPronLookupMiss[key] || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+      if (!w || !key || /\s/.test(key) || wordPronMissActive(key) || (typeof navigator !== "undefined" && navigator.onLine === false)) {
         if (cb) cb(null);
         return;
       }
@@ -4628,7 +4642,7 @@
         const cbs = wordPronLookupPending[key] || [];
         delete wordPronLookupPending[key];
         if (!dict || !(dict.ipa || dict.pron || dict.pos)) {
-          wordPronLookupMiss[key] = true;
+          wordPronLookupMiss[key] = Date.now();
           for (let i = 0; i < cbs.length; i++) { try { if (cbs[i]) cbs[i](null); } catch (e) { /* 무시 */ } }
           return;
         }
@@ -4638,7 +4652,7 @@
       }).catch(function () {
         const cbs = wordPronLookupPending[key] || [];
         delete wordPronLookupPending[key];
-        wordPronLookupMiss[key] = true;
+        wordPronLookupMiss[key] = Date.now();
         for (let i = 0; i < cbs.length; i++) { try { if (cbs[i]) cbs[i](null); } catch (e) { /* 무시 */ } }
       });
     }
@@ -4729,7 +4743,7 @@
         if (/\s/.test(key)) continue;
         const info = getWordPronInfo(w);
         if (info.pron && info.ipa) continue;
-        if (wordPronLookupMiss[key]) continue;
+        if (wordPronMissActive(key)) continue;
         wordCardPronQueue.push({ gen: gen, index: i, word: w.word });
       }
       if (wordCardPronQueue.length && !wordCardPronBusy) runWordCardPronQueue();
@@ -4798,6 +4812,9 @@
     const EXAMPLE_WIKTIONARY_API = "https://en.wiktionary.org/api/rest_v1/page/definition/";
     const EXAMPLE_WIKTIONARY_PARSE_API = "https://en.wiktionary.org/w/api.php?action=parse&prop=wikitext&format=json&origin=*&page=";
     const EXAMPLE_FREE_DICTIONARY_API = "https://freedictionaryapi.com/api/v1/entries/en/";
+    /* v1.35: Tier 3 — 공개 CORS 허용 예문 코퍼스(Tatoeba unstable, 2026-12-23 CORS·응답 실측) · Datamuse(CMU 발음 ARPAbet → IPA·한글 발음 보강) */
+    const EXAMPLE_TATOEBA_API = "https://api.tatoeba.org/unstable/sentences";
+    const EXAMPLE_DATAMUSE_API = "https://api.datamuse.com/words?md=pr&max=1&sp=";
     const EXAMPLE_TRANSLATE_API = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=";
     const EXAMPLE_TIMEOUT_MS = 5000;
     const EXAMPLE_SOURCE_TIMEOUT_MS = 4500;
@@ -4837,6 +4854,169 @@
 
     function delayMs(ms) {
       return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    /* ===== v1.35: 무료 사전 API 예절 — 호스트별 시작 간격 180ms · 동시 2개 · 429/5xx/네트워크 자동 재시도 =====
+       - 예문·발음 조회가 한꺼번에 몰려 429(속도 제한)를 맞고 빈 결과가 캐시되는 문제를 막는다
+       - 재시도는 최초 시도 + 최대 2회(타임아웃은 1회) · Retry-After 헤더가 있으면 그만큼 기다린다 */
+    const EXAMPLE_FETCH_MIN_GAP_MS = 180;
+    const EXAMPLE_FETCH_MAX_CONCURRENT = 2;
+    const EXAMPLE_FETCH_MAX_RETRIES = 2;
+    const EXAMPLE_FETCH_BACKOFF_MS = [600, 1500, 3000];
+    const exampleFetchHostState = {};
+    let exampleFetchActive = 0;
+    const exampleFetchWaiters = [];
+    function exampleFetchHostOf(url) {
+      try { return new URL(url, location.href).host; } catch (e) { return "default"; }
+    }
+    function exampleFetchRelease() {
+      const next = exampleFetchWaiters.shift();
+      if (next) { next(); return; }
+      exampleFetchActive = Math.max(0, exampleFetchActive - 1);
+    }
+    function exampleFetchAcquire() {
+      return new Promise(function (resolve) {
+        const grant = function () { resolve(function () { exampleFetchRelease(); }); };
+        if (exampleFetchActive < EXAMPLE_FETCH_MAX_CONCURRENT) { exampleFetchActive++; grant(); }
+        else exampleFetchWaiters.push(grant);
+      });
+    }
+    function exampleFetchHostSlot(host) {
+      const st = exampleFetchHostState[host] || (exampleFetchHostState[host] = { last: 0, chain: Promise.resolve() });
+      const prev = st.chain;
+      let done = null;
+      st.chain = new Promise(function (resolve) { done = resolve; });
+      return prev.then(function () {
+        const wait = st.last + EXAMPLE_FETCH_MIN_GAP_MS - Date.now();
+        return wait > 0 ? delayMs(wait) : null;
+      }).then(function () {
+        st.last = Date.now();
+        try { done(); } catch (e) { /* 무시 */ }
+      });
+    }
+    function parseRetryAfterMs(res) {
+      try {
+        const h = (res && res.headers && res.headers.get) ? res.headers.get("retry-after") : "";
+        if (!h) return 0;
+        const n = Number(h);
+        if (isFinite(n)) return Math.max(0, n * 1000);
+        const t = Date.parse(h);
+        if (isFinite(t)) return Math.max(0, t - Date.now());
+      } catch (e) { /* 무시 */ }
+      return 0;
+    }
+    async function fetchJsonThrottled(url, ms, opts) {
+      const retries = (opts && typeof opts.retries === "number") ? opts.retries : EXAMPLE_FETCH_MAX_RETRIES;
+      const host = exampleFetchHostOf(url);
+      let attempt = 0;
+      while (true) {
+        await exampleFetchHostSlot(host);
+        const release = await exampleFetchAcquire();
+        let res = null, err = null, retryAfter = 0;
+        try {
+          const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+          let timedOut = false;
+          const timer = setTimeout(function () { timedOut = true; try { if (ctrl) ctrl.abort(); } catch (e) { /* 무시 */ } }, ms || EXAMPLE_TIMEOUT_MS);
+          try {
+            res = await fetch(url, { method: "GET", cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+            if (!res || !res.ok) {
+              const e = new Error("http " + (res ? res.status : 0));
+              e.status = res ? res.status : 0;
+              throw e;
+            }
+            const json = await res.json();
+            return json;
+          } catch (e) {
+            err = (timedOut && !(e && e.status)) ? new Error("timeout") : e;
+            retryAfter = parseRetryAfterMs(res);
+          } finally {
+            clearTimeout(timer);
+          }
+        } finally {
+          release();
+        }
+        const status = (err && err.status) ? err.status : 0;
+        const isTimeout = !!(err && (err.name === "AbortError" || err.message === "timeout"));
+        const retriable = (status === 0 || status === 408 || status === 429 || status >= 500);
+        const allow = isTimeout ? Math.min(retries, 1) : retries;
+        if (!retriable || attempt >= allow) throw err;
+        const backoff = retryAfter > 0 ? Math.min(retryAfter, 4000) : EXAMPLE_FETCH_BACKOFF_MS[Math.min(attempt, EXAMPLE_FETCH_BACKOFF_MS.length - 1)];
+        await delayMs(backoff);
+        attempt++;
+      }
+    }
+
+    /* ===== v1.35: Datamuse CMU 발음(ARPAbet) → IPA → 한글 발음 =====
+       dictionaryapi.dev·freedictionaryapi에 IPA가 비어 있는 단어도 발음을 보여 주기 위한 폴백 */
+    const ARPA_VOWELS = { AA: "ɑː", AE: "æ", AH: "ʌ", AO: "ɔː", AW: "aʊ", AY: "aɪ", EH: "ɛ", ER: "ɜːr", EY: "eɪ", IH: "ɪ", IY: "iː", OW: "oʊ", OY: "ɔɪ", UH: "ʊ", UW: "uː" };
+    const ARPA_CONSONANTS = { B: "b", CH: "tʃ", D: "d", DH: "ð", F: "f", G: "ɡ", HH: "h", JH: "dʒ", K: "k", L: "l", M: "m", N: "n", NG: "ŋ", P: "p", R: "r", S: "s", SH: "ʃ", T: "t", TH: "θ", V: "v", W: "w", Y: "j", Z: "z", ZH: "ʒ" };
+    function arpaToIpa(arpa) {
+      const tokens = String(arpa == null ? "" : arpa).trim().split(/\s+/).filter(Boolean);
+      if (!tokens.length) return "";
+      const parts = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const m = tokens[i].match(/^([A-Z]+)([012])?$/);
+        if (!m) continue;
+        const ph = m[1], stress = m[2] || "";
+        if (ARPA_VOWELS[ph] != null) {
+          let v = ARPA_VOWELS[ph];
+          if (ph === "AH" && stress === "0") v = "ə";
+          if (ph === "ER" && stress === "0") v = "ər";
+          if (ph === "IY" && stress === "0") v = "i";
+          if (ph === "UW" && stress === "0") v = "u";
+          parts.push({ t: v, vowel: true, stress: stress });
+        } else if (ARPA_CONSONANTS[ph] != null) {
+          parts.push({ t: ARPA_CONSONANTS[ph], vowel: false, stress: "" });
+        } else if (ph === "AX" || ph === "AXR") {
+          parts.push({ t: ph === "AXR" ? "ər" : "ə", vowel: true, stress: stress });
+        }
+      }
+      if (!parts.length) return "";
+      const marks = {};
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        if (!p.vowel || (p.stress !== "1" && p.stress !== "2")) continue;
+        let k = i - 1;
+        while (k >= 0 && !parts[k].vowel) k--;
+        const at = k + 1;
+        const mark = p.stress === "1" ? "ˈ" : "ˌ";
+        marks[at] = (marks[at] || "") + mark;
+      }
+      let out = "";
+      for (let i = 0; i < parts.length; i++) {
+        if (marks[i]) out += marks[i];
+        out += parts[i].t;
+      }
+      return out ? "/" + out + "/" : "";
+    }
+    async function fetchDatamusePron(word) {
+      const q = String(word == null ? "" : word).trim().toLowerCase();
+      if (!q || /\s/.test(q) || q.length > 40 || (typeof navigator !== "undefined" && navigator.onLine === false)) return null;
+      try {
+        const data = await fetchJsonThrottled(EXAMPLE_DATAMUSE_API + encodeURIComponent(q), EXAMPLE_SOURCE_TIMEOUT_MS, { retries: 1 });
+        if (!Array.isArray(data)) return null;
+        for (let i = 0; i < data.length; i++) {
+          const it = data[i];
+          if (!it || String(it.word || "").toLowerCase() !== q) continue;
+          const tags = Array.isArray(it.tags) ? it.tags : [];
+          let arpa = "", pos = "";
+          for (let t = 0; t < tags.length; t++) {
+            const tg = String(tags[t]);
+            if (/^pron:/i.test(tg)) arpa = tg.slice(5).trim();
+            else if (!pos && tg === "n") pos = "noun";
+            else if (!pos && tg === "v") pos = "verb";
+            else if (!pos && tg === "adj") pos = "adjective";
+            else if (!pos && tg === "adv") pos = "adverb";
+          }
+          if (!arpa) continue;
+          const ipa = arpaToIpa(arpa);
+          if (!ipa) continue;
+          return { ipa: ipa, pron: ipaToHangul(ipa), pos: pos, arpa: arpa };
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
     }
 
     /* ===== v1.10: 단어 변형 후보 (getWordLookupVariants) =====
@@ -5058,6 +5238,9 @@
       // 아주 짧은(8~14자) 문장은 온전한 문장이 그것뿐일 때만 고른다
       const solid = pool.filter(function (c) { return c.example.length >= 15; });
       if (solid.length) pool = solid;
+      // v1.35: 5~22단어 문장 우선 (너무 짧거나 긴 문장보다 읽기 좋은 예문)
+      const goodWc = pool.filter(function (c) { const n = c.example.split(/\s+/).length; return n >= 5 && n <= 22; });
+      if (goodWc.length) pool = goodWc;
       pool.sort(function (a, b) { return a.example.length - b.example.length; });
       return pool[0];
     }
@@ -5117,7 +5300,7 @@
       }
       return "";
     }
-    function pickBestExampleEntryFromEntries(data) {
+    function pickBestExampleEntryFromEntries(data, word) {
       if (!Array.isArray(data)) return null;
       const cands = [];
       for (let i = 0; i < data.length; i++) {
@@ -5138,6 +5321,12 @@
             cands.push({ example: s, pos: pos, phonetic: phonetic });
           }
         }
+      }
+      // v1.35: 대상 단어(굴절형 포함)가 실제로 들어 있는 예문을 우선
+      if (word) {
+        const mentions = cands.filter(function (c) { return exampleMentionsWord(c.example, word); });
+        const hitM = pickBestCandidateEntry(mentions);
+        if (hitM) return hitM;
       }
       return pickBestCandidateEntry(cands);
     }
@@ -5611,55 +5800,96 @@
     // v1.10: 예문이 이미 있어도 빈 품사·발음을 보강할 때 쓰는 freedictionaryapi 조회(응답에서 partOfSpeech·IPA만 추출)
     async function fetchPronPosFromFreeDictionary(word) {
       const w = String(word == null ? "" : word).trim();
-      if (!w || navigator.onLine === false) return { phonetic: "", pos: "" };
+      if (!w || navigator.onLine === false) return { phonetic: "", pos: "", found: false };
       try {
-        const data = await fetchJsonWithTimeout(EXAMPLE_FREE_DICTIONARY_API + encodeURIComponent(w), 2500);
-        if (!data || !Array.isArray(data.entries) || !data.entries.length) return { phonetic: "", pos: "" };
-        let phonetic = "", pos = "";
+        const data = await fetchJsonThrottled(EXAMPLE_FREE_DICTIONARY_API + encodeURIComponent(w), 2500);
+        if (!data || !Array.isArray(data.entries) || !data.entries.length) return { phonetic: "", pos: "", found: false };
+        let phonetic = "", pos = "", found = false;
         for (let i = 0; i < data.entries.length; i++) {
           const e = data.entries[i];
           if (!e) continue;
           if (e.language && e.language.code && e.language.code !== "en") continue;
+          found = true;
           if (!phonetic) phonetic = pickIpaFromFreeDictionaryEntry(e);
           if (!pos && e.partOfSpeech) pos = String(e.partOfSpeech).trim();
           if (phonetic && pos) break;
         }
-        return { phonetic: phonetic, pos: pos };
-      } catch (e) { return { phonetic: "", pos: "" }; }
+        return { phonetic: phonetic, pos: pos, found: found };
+      } catch (e) { return { phonetic: "", pos: "", found: false }; }
+    }
+    // v1.35: 발음 보강 — freedictionaryapi(IPA) → 없으면 Datamuse CMU 발음(ARPAbet → IPA → 한글)
+    async function fetchPronWithFallback(word) {
+      const r = await fetchPronPosFromFreeDictionary(word);
+      if (r.phonetic) return r;
+      const dm = await fetchDatamusePron(word);
+      if (dm && dm.ipa) return { phonetic: dm.ipa, pos: r.pos || dm.pos || "" };
+      return r;
     }
 
-    // v1.10: 소스별 조회 결과 { entry: {example, pos} | null, status }
+    // v1.10: 소스별 조회 결과 { entry: {example, pos, phonetic} | null, status, found, pos, phonetic }
+    function pickDictionaryMeta(data) {
+      if (!Array.isArray(data)) return { pos: "", phonetic: "" };
+      let phonetic = "", pos = "";
+      for (let i = 0; i < data.length; i++) {
+        const e = data[i];
+        if (!e) continue;
+        if (!phonetic) phonetic = pickIpaFromDictionaryEntry(e);
+        if (!pos && Array.isArray(e.meanings)) {
+          for (let j = 0; j < e.meanings.length; j++) {
+            const m = e.meanings[j];
+            if (m && m.partOfSpeech) { pos = String(m.partOfSpeech).trim(); break; }
+          }
+        }
+        if (phonetic && pos) break;
+      }
+      return { pos: pos, phonetic: phonetic };
+    }
     async function fetchDictionaryLookup(word) {
       try {
-        const data = await fetchJsonWithTimeout(EXAMPLE_API + encodeURIComponent(word), EXAMPLE_TIMEOUT_MS);
-        return { entry: pickBestExampleEntryFromEntries(data), status: 200 };
+        const data = await fetchJsonThrottled(EXAMPLE_API + encodeURIComponent(word), EXAMPLE_TIMEOUT_MS);
+        const meta = pickDictionaryMeta(data);
+        return { entry: pickBestExampleEntryFromEntries(data, word), status: 200, found: Array.isArray(data) && data.length > 0, pos: meta.pos, phonetic: meta.phonetic };
       } catch (e) {
-        return { entry: null, status: (e && e.status) ? e.status : 0 };
+        return { entry: null, status: (e && e.status) ? e.status : 0, found: false, pos: "", phonetic: "" };
       }
     }
     async function fetchWiktionaryRestLookup(word) {
       try {
-        const data = await fetchJsonWithTimeout(EXAMPLE_WIKTIONARY_API + encodeURIComponent(word), EXAMPLE_SOURCE_TIMEOUT_MS);
-        return { entry: pickBestWiktionaryEntry(data, word), status: 200 };
+        const data = await fetchJsonThrottled(EXAMPLE_WIKTIONARY_API + encodeURIComponent(word), EXAMPLE_SOURCE_TIMEOUT_MS);
+        const en = (data && Array.isArray(data.en)) ? data.en : [];
+        let pos = "";
+        for (let i = 0; i < en.length; i++) { if (en[i] && en[i].partOfSpeech) { pos = String(en[i].partOfSpeech).trim(); break; } }
+        return { entry: pickBestWiktionaryEntry(data, word), status: 200, found: en.length > 0, pos: pos, phonetic: "" };
       } catch (e) {
-        return { entry: null, status: (e && e.status) ? e.status : 0 };
+        return { entry: null, status: (e && e.status) ? e.status : 0, found: false, pos: "", phonetic: "" };
       }
     }
     async function fetchWiktionaryParseLookup(word) {
       try {
-        const data = await fetchJsonWithTimeout(EXAMPLE_WIKTIONARY_PARSE_API + encodeURIComponent(word), EXAMPLE_SOURCE_TIMEOUT_MS);
+        const data = await fetchJsonThrottled(EXAMPLE_WIKTIONARY_PARSE_API + encodeURIComponent(word), EXAMPLE_SOURCE_TIMEOUT_MS);
         const wt = (data && data.parse && data.parse.wikitext && typeof data.parse.wikitext["*"] === "string") ? data.parse.wikitext["*"] : "";
-        return { entry: pickBestWikitextEntry(wt, word), status: 200 };
+        return { entry: pickBestWikitextEntry(wt, word), status: 200, found: /==\s*English\s*==/.test(wt), pos: "", phonetic: pickIpaFromWikitext(wt) };
       } catch (e) {
-        return { entry: null, status: (e && e.status) ? e.status : 0 };
+        return { entry: null, status: (e && e.status) ? e.status : 0, found: false, pos: "", phonetic: "" };
       }
     }
     async function fetchFreeDictionaryLookup(word) {
       try {
-        const data = await fetchJsonWithTimeout(EXAMPLE_FREE_DICTIONARY_API + encodeURIComponent(word), EXAMPLE_SOURCE_TIMEOUT_MS);
-        return { entry: pickBestExampleEntryFromFreeDictionary(data, word), status: 200 };
+        const data = await fetchJsonThrottled(EXAMPLE_FREE_DICTIONARY_API + encodeURIComponent(word), EXAMPLE_SOURCE_TIMEOUT_MS);
+        let pos = "", phonetic = "", found = false;
+        const entries = (data && Array.isArray(data.entries)) ? data.entries : [];
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          if (!e) continue;
+          if (e.language && e.language.code && e.language.code !== "en") continue;
+          found = true;
+          if (!pos && e.partOfSpeech) pos = String(e.partOfSpeech).trim();
+          if (!phonetic) phonetic = pickIpaFromFreeDictionaryEntry(e);
+          if (pos && phonetic) break;
+        }
+        return { entry: pickBestExampleEntryFromFreeDictionary(data, word), status: 200, found: found, pos: pos, phonetic: phonetic };
       } catch (e) {
-        return { entry: null, status: (e && e.status) ? e.status : 0 };
+        return { entry: null, status: (e && e.status) ? e.status : 0, found: false, pos: "", phonetic: "" };
       }
     }
     async function fetchEnglishExampleFromDictionary(word) {
@@ -5675,53 +5905,130 @@
       return r.entry ? r.entry.example : "";
     }
 
+    /* ===== v1.35: Tier 3 — Tatoeba 공개 예문 코퍼스 (CORS *, 키 없음, 2026-12-23 실측) =====
+       - 단어는 Manticore 정확 일치(=word), 숙어는 구 검색("...") · 5~24단어만 요청
+       - 욕설·기호 잡음·너무 긴 문장은 버리고, 짧고 자연스러운 평서문 하나를 고른다 */
+    const EXAMPLE_TATOEBA_BAD_RE = /\b(?:fuck\w*|shit\w*|bitch\w*|bastard\w*|asshole\w*|cunt\w*|whore\w*|slut\w*|piss\w*|dick\w*|cock\w*|porn\w*)\b/i;
+    const EXAMPLE_TATOEBA_NAME_RE = /\b(?:Tom|Mary|Sami|Yanni|Ziri|Fyodor|Ken|John|Alice|Bob|Jane|Lucy|Mike)\b/;
+    function scoreTatoebaSentence(raw, word) {
+      const t = cleanEnglishExample(raw);
+      if (!t) return -1000;
+      if (t.length < EXAMPLE_MIN_LEN || t.length > EXAMPLE_MAX_LEN) return -1000;
+      if (!/[A-Za-z]/.test(t)) return -1000;
+      if (!/^["'(]?[A-Z0-9]/.test(t)) return -1000;
+      if (!/[.!?]["')\]]?$/.test(t)) return -1000;
+      if (/[;\/|<>{}[\]*_~^]/.test(t)) return -1000;
+      if (EXAMPLE_TATOEBA_BAD_RE.test(t)) return -1000;
+      if (!exampleMentionsWord(t, word)) return -1000;
+      const wc = t.split(/\s+/).length;
+      if (wc < 5 || wc > 24) return -1000;
+      let score = 0;
+      if (wc <= 14) score += 30; else if (wc <= 18) score += 18; else score += 4;
+      if (t.length >= 25 && t.length <= 110) score += 12;
+      if (EXAMPLE_TATOEBA_NAME_RE.test(t)) score -= 16;
+      if (/\?$/.test(t)) score -= 6;
+      try { if (new RegExp("\\b" + escapeRegExpText(String(word).toLowerCase()) + "\\b", "i").test(t)) score += 6; } catch (e) { /* 무시 */ }
+      return score;
+    }
+    async function fetchTatoebaLookup(word) {
+      const q = String(word == null ? "" : word).trim();
+      if (!q || q.length > 60 || navigator.onLine === false) return { entry: null, status: 0, found: false, pos: "", phonetic: "" };
+      const query = /\s/.test(q) ? ('"' + q.replace(/"/g, "") + '"') : ("=" + q.replace(/[^A-Za-z'-]/g, ""));
+      const url = EXAMPLE_TATOEBA_API + "?lang=eng&q=" + encodeURIComponent(query) + "&sort=relevance&word_count=5-24&limit=30";
+      try {
+        const data = await fetchJsonThrottled(url, EXAMPLE_SOURCE_TIMEOUT_MS);
+        const rows = (data && Array.isArray(data.data)) ? data.data : [];
+        let best = "", bestScore = -9999;
+        for (let i = 0; i < rows.length; i++) {
+          const it = rows[i];
+          if (!it || it.is_unapproved === true) continue;
+          const s = cleanEnglishExample(it.text);
+          const sc = scoreTatoebaSentence(s, q);
+          if (sc <= -1000) continue;
+          if (sc > bestScore || (sc === bestScore && s.length < best.length)) { best = s; bestScore = sc; }
+        }
+        if (best) return { entry: { example: best, pos: "", phonetic: "" }, status: 200, found: true, pos: "", phonetic: "" };
+        return { entry: null, status: 200, found: rows.length > 0, pos: "", phonetic: "" };
+      } catch (e) {
+        return { entry: null, status: (e && e.status) ? e.status : 0, found: false, pos: "", phonetic: "" };
+      }
+    }
+
     async function fetchEnglishExampleWithSource(word, bookCtx) {
       const rawWord = String(word == null ? "" : word).trim();
-      if (!rawWord) return { example: "", source: "" };
+      if (!rawWord) return { example: "", source: "", partOfSpeech: "", phonetic: "" };
       const allVariants = getWordLookupVariants(rawWord);
       const variants = allVariants.slice(0, EXAMPLE_VARIANT_LIMIT);
-      if (!variants.length) return { example: "", source: "" };
-      // ① v1.7: 내 정답지 PDF (빈칸이 채워진 완성 문장·숙어가 들어 있어 1순위 · 쪽수는 실제 PDF 쪽 번호) — 원본 → 변형어
+      if (!variants.length) return { example: "", source: "", partOfSpeech: "", phonetic: "" };
+      // ① Tier 1 — 내 정답지 PDF (빈칸이 채워진 완성 문장·숙어가 들어 있어 1순위 · 쪽수는 실제 PDF 쪽 번호) — 원본 → 변형어
       if (bookCtx && bookCtx.answer && Array.isArray(bookCtx.answer.sentences) && bookCtx.answer.sentences.length) {
         for (let i = 0; i < variants.length; i++) {
           const hitAnswer = findExampleInBookPdf(variants[i], bookCtx.answer.sentences, 0, bookCtx.answer.used);
           if (hitAnswer && hitAnswer.example) return { example: hitAnswer.example, source: "answer", pageNum: hitAnswer.pageNum, partOfSpeech: "", phonetic: "" };
         }
       }
-      // ② v1.6: 내 교재 PDF (기기 안 텍스트 인덱스에서 검색) — 원본 → 변형어
+      // ② Tier 1 — 내 교재 PDF (기기 안 텍스트 인덱스에서 검색) — 원본 → 변형어
       if (bookCtx && Array.isArray(bookCtx.sentences) && bookCtx.sentences.length) {
         for (let i = 0; i < variants.length; i++) {
           const hit = findExampleInBookPdf(variants[i], bookCtx.sentences, bookCtx.pdfOffset || 0, bookCtx.used);
           if (hit && hit.example) return { example: hit.example, source: "book", pageNum: hit.pageNum, partOfSpeech: "", phonetic: "" };
         }
       }
-      // ③ v1.10: dictionaryapi.dev (원본 → 변형어)
+      // ②-b Tier 1 (v1.35) — 내 해설지 PDF 문항 해설에서 뽑은 영어 문장 (쪽수는 해설지 PDF 쪽 번호)
+      if (bookCtx && bookCtx.explain && Array.isArray(bookCtx.explain.sentences) && bookCtx.explain.sentences.length) {
+        for (let i = 0; i < variants.length; i++) {
+          const hitEx = findExampleInBookPdf(variants[i], bookCtx.explain.sentences, 0, bookCtx.explain.used);
+          if (hitEx && hitEx.example) return { example: hitEx.example, source: "explain", pageNum: hitEx.pageNum, partOfSpeech: "", phonetic: "" };
+        }
+      }
+      // 앞 사전들이 알려 준 품사·IPA는 예문을 못 찾았어도 버리지 않고 최종 결과에 함께 넘긴다
+      let discPos = "", discIpa = "";
+      const keepMeta = function (r) {
+        if (!r) return;
+        if (!discPos && r.pos) discPos = String(r.pos).trim();
+        if (!discIpa && r.phonetic) discIpa = String(r.phonetic).trim();
+      };
+      // ③ Tier 2 — dictionaryapi.dev (모든 meanings/definitions의 example을 훑는다)
       for (let i = 0; i < variants.length; i++) {
         const r = await fetchDictionaryLookup(variants[i]);
-        if (r.entry) return { example: r.entry.example, source: "dictionaryapi", partOfSpeech: r.entry.pos || "", phonetic: r.entry.phonetic || "" };
-        if (r.status === 0 || r.status >= 500) break; // 네트워크·서버 장애면 변형어 반복 중단
+        keepMeta(r);
+        if (r.entry) return { example: r.entry.example, source: "dictionaryapi", partOfSpeech: r.entry.pos || discPos, phonetic: r.entry.phonetic || discIpa };
+        if (r.found) break; // v1.35: 이 단어의 사전 항목은 있고 예문만 없음 → 변형어로 더 조회하지 않음
+        if (r.status === 0 || r.status >= 500 || r.status === 429) break;
       }
-      // ④ v1.10: Wiktionary REST (원본 → 변형어) · 200(예문 없음)이나 404는 같은 데이터라 parse 건너뜀
+      // ④ Tier 2 — freedictionaryapi.com (예문 → 인용문 + IPA·품사)
+      for (let i = 0; i < variants.length; i++) {
+        const r = await fetchFreeDictionaryLookup(variants[i]);
+        keepMeta(r);
+        if (r.entry) return { example: r.entry.example, source: "freedictionaryapi", partOfSpeech: r.entry.pos || discPos, phonetic: r.entry.phonetic || discIpa };
+        if (r.found) break;
+        if (r.status === 0 || r.status >= 500 || r.status === 429) break;
+      }
+      // ⑤ Tier 2 — Wiktionary REST (원본 → 변형어) · 200(예문 없음)이나 404는 같은 데이터라 parse 건너뜀
       const parseTargets = [];
       for (let i = 0; i < variants.length; i++) {
         const r = await fetchWiktionaryRestLookup(variants[i]);
-        if (r.entry) return { example: r.entry.example, source: "wiktionary", partOfSpeech: r.entry.pos || "", phonetic: r.entry.phonetic || "" };
+        keepMeta(r);
+        if (r.entry) return { example: r.entry.example, source: "wiktionary", partOfSpeech: r.entry.pos || discPos, phonetic: r.entry.phonetic || discIpa };
+        if (r.found) break;
         if (r.status === 200 || r.status === 404) continue;
         parseTargets.push(variants[i]); // 네트워크·CORS·5xx → parse로 한 번 더
         break;
       }
-      // ⑤ v1.10: Wiktionary action=parse (wikitext, origin=* CORS) — REST가 막힌 변형어
+      // ⑥ Tier 2 — Wiktionary action=parse (wikitext, origin=* CORS) — REST가 막힌 변형어
       for (let i = 0; i < parseTargets.length; i++) {
         const r = await fetchWiktionaryParseLookup(parseTargets[i]);
-        if (r.entry) return { example: r.entry.example, source: "wiktionary-parse", partOfSpeech: r.entry.pos || "", phonetic: r.entry.phonetic || "" };
+        keepMeta(r);
+        if (r.entry) return { example: r.entry.example, source: "wiktionary-parse", partOfSpeech: r.entry.pos || discPos, phonetic: r.entry.phonetic || discIpa };
       }
-      // ⑥ v1.10 신규: freedictionaryapi.com (원본 → 변형어) — 예문이 없으면 인용문까지
-      for (let i = 0; i < variants.length; i++) {
-        const r = await fetchFreeDictionaryLookup(variants[i]);
-        if (r.entry) return { example: r.entry.example, source: "freedictionaryapi", partOfSpeech: r.entry.pos || "", phonetic: r.entry.phonetic || "" };
-        if (r.status === 0 || r.status >= 500) break;
+      // ⑦ Tier 3 (v1.35) — Tatoeba 공개 예문 코퍼스 (CORS 허용 실측)
+      for (let i = 0; i < Math.min(variants.length, 2); i++) {
+        const r = await fetchTatoebaLookup(variants[i]);
+        if (r.entry) return { example: r.entry.example, source: "tatoeba", partOfSpeech: discPos, phonetic: discIpa };
+        if (r.status === 0 || r.status >= 500 || r.status === 429) break;
+        if (r.found) break;
       }
-      return { example: "", source: "" };
+      return { example: "", source: "", partOfSpeech: discPos, phonetic: discIpa };
     }
     async function fetchEnglishExample(word) {
       const r = await fetchEnglishExampleWithSource(word);
@@ -5874,8 +6181,8 @@
       const irr = BOOK_IRREGULAR[w];
       if (irr) for (let i = 0; i < irr.length; i++) add(irr[i]);
       if (/^[a-z]+$/.test(w)) {
-        add(w + "s"); add(w + "es"); add(w + "ed"); add(w + "ing");
-        if (/[^aeiou]y$/.test(w)) { add(w.slice(0, -1) + "ies"); add(w.slice(0, -1) + "ied"); add(w.slice(0, -1) + "ying"); }
+        add(w + "s"); add(w + "es"); add(w + "ed"); add(w + "ing"); add(w + "ly");
+        if (/[^aeiou]y$/.test(w)) { add(w.slice(0, -1) + "ies"); add(w.slice(0, -1) + "ied"); add(w.slice(0, -1) + "ying"); add(w.slice(0, -1) + "ily"); }
         if (/e$/.test(w)) { add(w + "d"); add(w.slice(0, -1) + "ing"); }
         // 짧은 CVC 단어(plan → planned/planning)만 마지막 자음 중복 허용
         if (w.length >= 3 && /^[^aeiou]*[aeiou][bcdfghjklmnpqrstvwxz]$/.test(w) && !/[wxy]$/.test(w)) {
@@ -6054,17 +6361,90 @@
     async function buildBookSentenceIndex(onProgress) { return buildPdfSentenceIndex("book", onProgress); }
     async function buildAnswerSentenceIndex(onProgress) { return buildPdfSentenceIndex("answer", onProgress); }
 
+    /* ===== v1.35: Tier 1 BYO — 내 해설지 PDF 문항 해설 스니펫에서 깔끔한 영어 예문 문장 추출 =====
+       - 해설 인덱스(explainIndexState: sections/default 의 {page, snippet})만 사용 — 기기 안 데이터 그대로, 하드코딩 예문 0건
+       - 약어(Mr.·Dr.·e.g.·U.S.·p.m. 등)로 문장이 잘못 끊기지 않게 보호한 뒤 ". ! ?" + 공백에서 문장 분리
+       - 5~24단어 · 대문자/따옴표로 시작 · . ! ? 로 끝 ─ 보기(A)(B)(C)(D)·빈칸·한글 섞인 조각·머리글은 제외 */
+    const EXPLAIN_SENT_ABBREV_RE = /\b(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|Inc|Ltd|Co|Corp|No|vs|etc|e\.g|i\.e|U\.S|a\.m|p\.m|Ph\.D)\./gi;
+    let explainSentenceIndex = null; // { key, sentences:[{text, pageNum}] }
+    function splitEnglishSentencesForExample(text) {
+      let s = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      if (!s) return [];
+      const dot = String.fromCharCode(0x2024);
+      try { s = s.replace(EXPLAIN_SENT_ABBREV_RE, function (m) { return m.replace(/\./g, dot); }); } catch (e) { /* 무시 */ }
+      const out = [];
+      const lines = s.replace(/([.!?]["')\]]?)\s+(?=[A-Z0-9\uAC00-\uD7A3"'(\[])/g, "$1\n").split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const t = lines[i].split(dot).join(".").replace(/\s+/g, " ").trim();
+        if (t) out.push(t);
+      }
+      return out;
+    }
+    function isCleanExplainExampleSentence(raw) {
+      const s = cleanEnglishExample(raw);
+      if (!s) return false;
+      if (s.length < 20 || s.length > EXAMPLE_MAX_LEN) return false;
+      if (!/^["'(]?[A-Z0-9]/.test(s)) return false;
+      if (!/[.!?]["')\]]?$/.test(s)) return false;
+      const wc = s.split(/\s+/).filter(function (x) { return /[A-Za-z0-9]/.test(x); }).length;
+      if (wc < 5 || wc > 24) return false;
+      if ((s.match(/\([A-D]\)/g) || []).length >= 2 || /^\([A-D]\)/.test(s)) return false;
+      if (/_{2,}|-{3,}/.test(s)) return false;
+      const hangul = (s.match(/[\uAC00-\uD7A3]/g) || []).length;
+      if (hangul > 0) return false;
+      if (/[▶▷►•·→←■□]/.test(s)) return false;
+      if (/[;\/|<>{}[\]*_~^]/.test(s)) return false;
+      const letters = (s.match(/[A-Za-z]/g) || []).length;
+      if (letters < 15) return false;
+      const onlyLetters = s.replace(/[^A-Za-z]/g, "");
+      if (onlyLetters.length >= 12 && onlyLetters === onlyLetters.toUpperCase()) return false;
+      return true;
+    }
+    function buildExplainSentenceIndex(ix) {
+      if (!ix) return [];
+      const key = String(ix.key || "");
+      if (explainSentenceIndex && explainSentenceIndex.key === key) return explainSentenceIndex.sentences;
+      const out = [];
+      const seen = {};
+      const pushSnippet = function (bucket) {
+        if (!bucket || typeof bucket !== "object") return;
+        Object.keys(bucket).forEach(function (qk) {
+          const entry = bucket[qk];
+          if (!entry) return;
+          const snippet = String(entry.snippet || "");
+          const pageNum = Number(entry.page) || 0;
+          if (!snippet) return;
+          const parts = splitEnglishSentencesForExample(snippet);
+          for (let i = 0; i < parts.length; i++) {
+            if (!isCleanExplainExampleSentence(parts[i])) continue;
+            const t = cleanEnglishExample(parts[i]);
+            const k = t.toLowerCase();
+            if (seen[k]) continue;
+            seen[k] = true;
+            out.push({ text: t, pageNum: pageNum });
+          }
+        });
+      };
+      pushSnippet(ix.default);
+      Object.keys(ix.sections || {}).forEach(function (sk) { pushSnippet(ix.sections[sk]); });
+      explainSentenceIndex = { key: key, sentences: out };
+      return out;
+    }
     async function fetchExampleTranslationKo(example) {
       const t = String(example == null ? "" : example).trim();
       if (!t) return "";
       try {
         const data = await fetchJsonWithTimeout(EXAMPLE_TRANSLATE_API + encodeURIComponent(t), EXAMPLE_TIMEOUT_MS);
-        if (!Array.isArray(data) || !Array.isArray(data[0])) return "";
-        const out = data[0].map(function (seg) { return (seg && seg[0]) ? String(seg[0]) : ""; }).join("").replace(/\s+/g, " ").trim();
-        return out.slice(0, 500);
-      } catch (e) {
-        return "";
-      }
+        if (Array.isArray(data) && Array.isArray(data[0])) {
+          const out = data[0].map(function (seg) { return (seg && seg[0]) ? String(seg[0]) : ""; }).join("").replace(/\s+/g, " ").trim();
+          if (out) return out.slice(0, 500);
+        }
+      } catch (e) { /* Google 번역 실패·429 → MyMemory 폴백 (v1.35) */ }
+      try {
+        const ko = await fetchMyMemoryBookReadKo(t);
+        if (ko) return String(ko).slice(0, 500);
+      } catch (e2) { /* 무시 */ }
+      return "";
     }
 
     function wordExampleText(w) {
@@ -6150,29 +6530,45 @@
       }
     }
 
+    function wordFillNeeds(w) {
+      const info = getWordPronInfo(w);
+      return { example: !wordExampleText(w), pron: !info.pron, pos: !info.pos };
+    }
+
     async function fillExamplesForCurrentDay() {
       if (fillingExamples) return;
       const btn = $("fillExamplesBtn");
       const dayWords = getDayWords(state.day);
-      // v1.10: 예문이 비어 있는 단어 + 예문은 있지만 품사·발음이 비어 있는 단어까지 보강 대상
-      const targets = dayWords.filter(function (w) {
-        if (!wordExampleText(w)) return true;
-        return !String(w.pos || "").trim() || !String(w.pron || "").trim();
-      });
       if (!dayWords.length) { toast("이 날짜에 배정된 단어가 없어요."); return; }
-      if (!targets.length) { toast("이 날짜 단어는 예문이 다 있어요!"); return; }
-      // v1.7: 기기에 정답지·교재 PDF가 있으면 오프라인에서도 1~2순위(PDF 안) 예문은 찾을 수 있다
+      // v1.35: 현재 Day에서 예문·발음(한글/IPA)·품사가 비어 있는 단어만 대상 — 이미 찬 단어(조회 캐시 포함)는 건너뛴다
+      const targets = dayWords.filter(function (w) {
+        const n = wordFillNeeds(w);
+        return n.example || n.pron || n.pos;
+      });
+      if (!targets.length) { toast("이 날짜 단어는 예문·발음이 다 있어요!"); return; }
+      // 예문이 빈 단어를 먼저, 그다음 발음·품사만 빈 단어
+      targets.sort(function (a, b) {
+        const na = wordFillNeeds(a), nb = wordFillNeeds(b);
+        const ra = (na.example ? 0 : 2) + (na.pron ? 0 : 1);
+        const rb = (nb.example ? 0 : 2) + (nb.pron ? 0 : 1);
+        return ra - rb;
+      });
+      // v1.7 → v1.35: 기기에 정답지·교재·해설지 PDF가 있으면 오프라인에서도 Tier 1(BYO) 예문은 찾을 수 있다
       const hasAnswerPdf = !!(pdfRecords.answer && pdfRecords.answer.blob);
       const hasBookPdf = !!(pdfRecords.book && pdfRecords.book.blob);
-      if (navigator.onLine === false && !hasAnswerPdf && !hasBookPdf) { toast("인터넷에 연결되어 있지 않아 예문을 채울 수 없어요."); return; }
+      const hasExplainPdf = !!(pdfRecords.explain && pdfRecords.explain.blob);
+      if (navigator.onLine === false && !hasAnswerPdf && !hasBookPdf && !hasExplainPdf) { toast("인터넷에 연결되어 있지 않아 예문을 채울 수 없어요."); return; }
 
       fillingExamples = true;
       if (btn) btn.disabled = true;
+      // v1.35: 실패로 남긴 '조회 못 함' 표시를 비워 다시 시도할 수 있게 한다 (빈 실패를 영구 캐시하지 않음)
+      for (const mk in wordPronLookupMiss) { try { delete wordPronLookupMiss[mk]; } catch (e) { /* 무시 */ } }
       const total = targets.length;
-      let filled = 0, missing = 0, noKo = 0, enriched = 0;
-      const sources = { answer: 0, book: 0, dictionaryapi: 0, wiktionary: 0, "wiktionary-parse": 0, freedictionaryapi: 0 };
+      const counters = { filled: 0, missing: 0, noKo: 0, enriched: 0, pronAdded: 0, posAdded: 0 };
+      const sources = { answer: 0, book: 0, explain: 0, dictionaryapi: 0, freedictionaryapi: 0, wiktionary: 0, "wiktionary-parse": 0, tatoeba: 0 };
+      let processed = 0;
       try {
-        // 1순위: 내 정답지 PDF → 2순위: 내 교재 PDF 문장 인덱스 준비 (메모리 캐시에 있으면 즉시, 없으면 쪽별로 읽어 인덱싱)
+        // Tier 1 (BYO) — 1순위 내 정답지 PDF → 2순위 내 교재 PDF → 3순위 내 해설지 PDF
         let answerSentences = [];
         if (hasAnswerPdf) {
           try {
@@ -6189,23 +6585,39 @@
             });
           } catch (e) { bookSentences = []; }
         }
+        let explainSentences = [];
+        if (hasExplainPdf) {
+          let pip = null;
+          try {
+            if (btn) btn.textContent = "해설지 PDF 준비 중…";
+            pip = setInterval(function () {
+              const st = explainIndexStatus || {};
+              if (btn && st.state === "loading" && st.totalPages) btn.textContent = "해설지 읽는 중… " + (st.page || 0) + "/" + st.totalPages + "쪽";
+            }, 300);
+            const ix = await ensureExplainIndex();
+            if (ix) explainSentences = buildExplainSentenceIndex(ix);
+          } catch (e) { explainSentences = []; }
+          finally { if (pip) { try { clearInterval(pip); } catch (e) { /* 무시 */ } } }
+        }
         const usedAnswerSentences = {};
         const usedBookSentences = {};
+        const usedExplainSentences = {};
         const pdfOffset = Number(state.settings.pdfOffset) || 0;
         const bookCtx = {
           answer: answerSentences.length ? { sentences: answerSentences, used: usedAnswerSentences } : null,
           sentences: bookSentences,
+          explain: explainSentences.length ? { sentences: explainSentences, used: usedExplainSentences } : null,
           pdfOffset: pdfOffset,
           used: usedBookSentences
         };
-        for (let i = 0; i < total; i++) {
-          if (btn) btn.textContent = "채우는 중… " + (i + 1) + "/" + total;
-          const w = targets[i];
+
+        const processWord = async function (w) {
           if (wordExampleText(w)) {
-            // v1.10: 예문은 그대로 두고 빈 품사·발음만 freedictionaryapi에서 보강(원본 → 변형어)
-            const needPos = !String(w.pos || "").trim();
-            const needPron = !String(w.pron || "").trim();
-            let extra = { phonetic: "", pos: "" };
+            // 예문은 그대로 두고 빈 품사·발음만 보강 — freedictionaryapi → Datamuse(ARPAbet) (원본 → 변형어)
+            const cur = getWordPronInfo(w);
+            const needPos = !cur.pos;
+            const needPron = !cur.pron;
+            let extra = { phonetic: "", pos: "", found: false };
             if (needPos || needPron) {
               const vlist = getWordLookupVariants(w.word);
               const tryList = (vlist && vlist.length) ? vlist : [String(w.word || "").trim()];
@@ -6214,83 +6626,108 @@
                 if (!extra.phonetic && r.phonetic) extra.phonetic = r.phonetic;
                 if (!extra.pos && r.pos) extra.pos = r.pos;
                 if ((!needPos || extra.pos) && (!needPron || extra.phonetic)) break;
+                if (r.found) break; // 단어 항목은 있고 IPA만 비어 있음 → 변형어로 더 쫓지 않음
+              }
+              if (needPron && !extra.phonetic) {
+                const dm = await fetchDatamusePron(w.word);
+                if (dm && dm.ipa) extra.phonetic = dm.ipa;
+                if (!extra.pos && dm && dm.pos) extra.pos = dm.pos;
               }
             }
             let changed = false;
             const posKo2 = partOfSpeechToKo(extra.pos);
-            if (needPos && posKo2) { w.pos = posKo2; changed = true; }
+            if (needPos && posKo2) { w.pos = posKo2; changed = true; counters.posAdded++; }
             const pronKo2 = extra.phonetic ? ipaToHangul(extra.phonetic) : "";
-            if (needPron && pronKo2) { w.pron = pronKo2; changed = true; }
-            if (changed) enriched++;
-            if (i < total - 1) await delayMs(EXAMPLE_STEP_DELAY_MS);
-            continue;
+            if (needPron && pronKo2) { w.pron = pronKo2; changed = true; counters.pronAdded++; }
+            if (needPron && extra.phonetic && !String(w.ipa || "").trim()) w.ipa = formatBookWordIpa(extra.phonetic);
+            if (changed) counters.enriched++;
+            return;
           }
-          // 1순위 정답지 PDF → 2순위 교재 PDF → 3~6순위 무료 사전 API 체인 (fetchEnglishExampleWithSource)
+          // Tier 1 내 PDF → Tier 2 사전(dictionaryapi·freedictionaryapi·Wiktionary) → Tier 3 Tatoeba (fetchEnglishExampleWithSource)
           const result = await fetchEnglishExampleWithSource(w.word, bookCtx);
           const ex = result && result.example ? result.example : "";
-          if (ex) {
-            const src = (result && result.source) ? result.source : "";
-            if (sources[src] != null) sources[src]++;
-            if (src === "answer") usedAnswerSentences[normalizeBookSentenceKey(ex)] = true;
-            if (src === "book") usedBookSentences[normalizeBookSentenceKey(ex)] = true;
-            w.example = ex;
-            w.exampleKo = "";
-            w.exampleSource = src;
-            w.examplePage = ((src === "answer" || src === "book") && result && result.pageNum != null && isFinite(Number(result.pageNum))) ? Math.trunc(Number(result.pageNum)) : null;
-            // v1.10: 품사(partOfSpeech) → 한글 품사, IPA → 한글 발음 자동 저장 (이미 값이 있는 필드는 절대 덮어쓰지 않음)
-            const needPos = !String(w.pos || "").trim();
-            const needPron = !String(w.pron || "").trim();
-            let ipa = String((result && result.phonetic) || "").trim();
-            let posEn = String((result && result.partOfSpeech) || "").trim();
-            if ((needPos && !posEn) || (needPron && !ipa)) {
-              const vlist = getWordLookupVariants(w.word);
-              const extra = await fetchPronPosFromFreeDictionary((vlist && vlist[0]) || w.word);
-              if (!ipa) ipa = extra.phonetic || "";
-              if (!posEn) posEn = extra.pos || "";
-            }
-            const posKo = partOfSpeechToKo(posEn);
-            if (needPos && posKo) w.pos = posKo;
-            const pronKo = ipa ? ipaToHangul(ipa) : "";
-            if (needPron && pronKo) w.pron = pronKo;
-            const ko = await fetchExampleTranslationKo(ex);
-            if (ko) w.exampleKo = ko; else noKo++;
-            filled++;
-          } else {
-            missing++;
+          if (!ex) { counters.missing++; return; }
+          const src = result.source || "";
+          if (sources[src] != null) sources[src]++;
+          if (src === "answer") usedAnswerSentences[normalizeBookSentenceKey(ex)] = true;
+          if (src === "book") usedBookSentences[normalizeBookSentenceKey(ex)] = true;
+          if (src === "explain") usedExplainSentences[normalizeBookSentenceKey(ex)] = true;
+          w.example = ex;
+          w.exampleKo = "";
+          w.exampleSource = src;
+          w.examplePage = ((src === "answer" || src === "book" || src === "explain") && result && result.pageNum != null && isFinite(Number(result.pageNum))) ? Math.trunc(Number(result.pageNum)) : null;
+          // 빈 품사·발음만 채운다 (이미 값이 있는 필드는 절대 덮어쓰지 않음)
+          const cur = getWordPronInfo(w);
+          const needPos = !cur.pos;
+          const needPron = !cur.pron;
+          let ipa = String((result && result.phonetic) || "").trim();
+          let posEn = String((result && result.partOfSpeech) || "").trim();
+          if ((needPos && !posEn) || (needPron && !ipa)) {
+            const vlist = getWordLookupVariants(w.word);
+            const r = await fetchPronWithFallback((vlist && vlist[0]) || w.word);
+            if (!ipa) ipa = r.phonetic || "";
+            if (!posEn) posEn = r.pos || "";
           }
-          if (i < total - 1) await delayMs(EXAMPLE_STEP_DELAY_MS);
-        }
+          const posKo = partOfSpeechToKo(posEn);
+          if (needPos && posKo) { w.pos = posKo; counters.posAdded++; }
+          const pronKo = ipa ? ipaToHangul(ipa) : "";
+          if (needPron && pronKo) { w.pron = pronKo; counters.pronAdded++; }
+          if (ipa && !String(w.ipa || "").trim()) w.ipa = formatBookWordIpa(ipa);
+          const ko = await fetchExampleTranslationKo(ex);
+          if (ko) w.exampleKo = ko; else counters.noKo++;
+          counters.filled++;
+        };
+
+        // v1.35: 단어 2개씩 나란히(동시 2) — fetchJsonThrottled가 호스트별 180ms 간격을 지킨다
+        let nextIndex = 0;
+        const worker = async function () {
+          while (true) {
+            const i = nextIndex++;
+            if (i >= total) break;
+            const w = targets[i];
+            if (btn) btn.textContent = "채우는 중 " + Math.min(processed + 1, total) + "/" + total + "…";
+            try { await processWord(w); } catch (e) { counters.missing++; }
+            processed++;
+          }
+        };
+        await Promise.all([worker(), worker()]);
       } finally {
         fillingExamples = false;
         if (btn) { btn.disabled = false; btn.textContent = "✨ 예문 채우기"; }
       }
-      if (filled > 0 || enriched > 0) {
+
+      // 남은 빈칸 계산 (예문·발음·품사 중 하나라도 비어 있는 단어 수)
+      let remainBlank = 0;
+      for (let i = 0; i < dayWords.length; i++) {
+        const n = wordFillNeeds(dayWords[i]);
+        if (n.example || n.pron || n.pos) remainBlank++;
+      }
+      if (counters.filled > 0 || counters.enriched > 0) {
         const saved = persistCustomWords();
         renderWordsTab();
         if (!saved && customWords) { /* 저장 실패 토스트는 persistCustomWords에서 표시 */ }
       }
-      const answerCount = sources.answer;
-      const bookCount = sources.book;
-      const dictCount = sources.dictionaryapi + sources.wiktionary + sources["wiktionary-parse"] + sources.freedictionaryapi;
-      if (filled === 0) {
-        if (missing > 0) toast("사전에서 예문을 찾지 못했어요 (사전 예문 없음 " + missing + "개)", 3600);
-        else if (enriched > 0) toast("품사·발음 " + enriched + "개를 채웠어요!", 3600);
-        else toast("이 날짜 단어는 예문이 다 있어요!");
-      } else if (answerCount > 0 || bookCount > 0) {
-        // v1.7: 어디서 채웠는지 한눈에 — 예) 정답지 3개 · 교재 2개 · 사전 3개 채웠어요! (없음 2개)
+      const srcBits = [];
+      if (sources.answer > 0) srcBits.push("정답지 " + sources.answer);
+      if (sources.book > 0) srcBits.push("교재 " + sources.book);
+      if (sources.explain > 0) srcBits.push("해설지 " + sources.explain);
+      const apiCount = sources.dictionaryapi + sources.freedictionaryapi + sources.wiktionary + sources["wiktionary-parse"] + sources.tatoeba;
+      if (apiCount > 0) srcBits.push("사전 " + apiCount);
+      if (counters.filled > 0 || counters.enriched > 0) {
+        // v1.35: 짧은 요약 — 예) 예문 +2 · 발음 +1 (사전 2) · 남은 빈칸 0
         const parts = [];
-        if (answerCount > 0) parts.push("정답지 " + answerCount + "개");
-        if (bookCount > 0) parts.push("교재 " + bookCount + "개");
-        if (dictCount > 0) parts.push("사전 " + dictCount + "개");
-        let msg = parts.join(" · ") + " 채웠어요!";
-        if (missing > 0) msg += " (없음 " + missing + "개)";
-        if (noKo > 0) msg += " (한글 해석 " + noKo + "개는 못 구했어요)";
+        if (counters.filled > 0) parts.push("예문 +" + counters.filled);
+        if (counters.pronAdded > 0) parts.push("발음 +" + counters.pronAdded);
+        if (counters.posAdded > 0) parts.push("품사 +" + counters.posAdded);
+        let msg = parts.length ? parts.join(" · ") : "남은 빈칸 0";
+        if (srcBits.length) msg += " (" + srcBits.join(" · ") + ")";
+        msg += remainBlank > 0 ? " · 남은 빈칸 " + remainBlank : " · 남은 빈칸 0";
+        if (counters.noKo > 0) msg += " · 해석 " + counters.noKo + "개 못 구함";
         toast(msg, 3600);
+      } else if (remainBlank > 0) {
+        toast("예문을 찾지 못했어요 · 남은 빈칸 " + remainBlank + "개", 3600);
       } else {
-        let msg = "예문 " + filled + "개 채웠어요!";
-        if (missing > 0) msg += " (사전 예문 없음 " + missing + "개)";
-        if (noKo > 0) msg += " (한글 해석 " + noKo + "개는 못 구했어요)";
-        toast(msg, 3600);
+        toast("이 날짜 단어는 예문·발음이 다 있어요!", 3600);
       }
     }
 
@@ -12541,12 +12978,13 @@
       };
       push(rawWord);
       for (let i = 0; i < (candidates || []).length && tries.length < 5; i++) push(candidates[i]);
+      let best = null;
       for (let i = 0; i < tries.length; i++) {
         try {
-          const data = await fetchJsonWithTimeout(EXAMPLE_API + encodeURIComponent(tries[i]), WORD_LOOKUP_DICT_TIMEOUT_MS);
+          const data = await fetchJsonThrottled(EXAMPLE_API + encodeURIComponent(tries[i]), WORD_LOOKUP_DICT_TIMEOUT_MS);
           if (Array.isArray(data) && data.length) {
             const info = parseDictionaryApiEntries(data, rawWord, tries[i]);
-            if (info && (info.ipa || info.pos || info.lemma)) return info;
+            if (info && (info.ipa || info.pos || info.lemma)) { best = info; break; }
           }
         } catch (e) {
           // 404/400 같은 '없는 단어'일 때만 다음 원형 후보로 넘어가고, 타임아웃·네트워크 오류면 중단
@@ -12554,9 +12992,19 @@
           break;
         }
       }
-      return empty;
+      // v1.35: dictionaryapi.dev에 IPA가 비어 있는 단어는 Datamuse CMU 발음(ARPAbet→IPA→한글)으로 보강
+      if (!best || !best.ipa) {
+        try {
+          const dm = await fetchDatamusePron(rawWord);
+          if (dm && dm.ipa) {
+            const dmPosKo = partOfSpeechToKo(dm.pos) || dm.pos || "";
+            if (!best) best = { ipa: dm.ipa, pron: dm.pron || ipaToHangul(dm.ipa), pos: dmPosKo, lemma: "", dictWord: rawWord };
+            else { best.ipa = dm.ipa; best.pron = best.pron || dm.pron || ipaToHangul(dm.ipa); best.pos = best.pos || dmPosKo; }
+          }
+        } catch (e) { /* 무시 */ }
+      }
+      return best || empty;
     }
-
     /* ----- 팝업 표시 도우미 ----- */
     function setBookWordField(id, text, show) {
       const el = $(id);
@@ -14688,6 +15136,15 @@
       stripExampleHtml: function (raw) { return stripExampleHtml(raw); },
       fetchEnglishExampleWithSource: function (word, bookCtx) { return fetchEnglishExampleWithSource(word, bookCtx); },
       fetchEnglishExample: function (word) { return fetchEnglishExample(word); },
+      // v1.35: 3단계 자동 채우기 진단 창구 — Tier 3 Tatoeba · Datamuse 발음 · 해설지 문장 인덱스
+      fetchTatoebaLookup: function (word) { return fetchTatoebaLookup(word || ""); },
+      fetchDatamusePron: function (word) { return fetchDatamusePron(word || ""); },
+      fetchPronWithFallback: function (word) { return fetchPronWithFallback(word || ""); },
+      arpaToIpa: function (arpa) { return arpaToIpa(arpa || ""); },
+      scoreTatoebaSentence: function (s, word) { return scoreTatoebaSentence(s, word || ""); },
+      buildExplainSentenceIndex: function (ix) { return buildExplainSentenceIndex(ix); },
+      splitEnglishSentencesForExample: function (t) { return splitEnglishSentencesForExample(t); },
+      wordFillNeeds: function (w) { return wordFillNeeds(w || {}); },
       findExampleInBookPdf: function (word, sentences, pdfOffset, used) { return findExampleInBookPdf(word, sentences, pdfOffset, used || {}); },
       buildBookWordRegex: function (word) { const r = buildBookWordRegex(word); return r ? { source: r.source, flags: r.flags } : null; },
       scoreBookSentence: function (text) { return scoreBookSentence(text); },

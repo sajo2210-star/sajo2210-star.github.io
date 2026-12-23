@@ -180,10 +180,20 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v35`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v36`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
 
-## 버전 기록 (v1.34)
+## 버전 기록 (v1.35)
+
+- **v1.35 (2026-12-23) — ✨ 예문 채우기 3단계 자동 채우기: 내 해설지 PDF(교재·정답지 포함) → 단단해진 dictionaryapi.dev → Tatoeba 공개 예문, 빈 발음은 Datamuse로 보강**
+  - **Tier 1 (BYO, 내가 올린 PDF)**: 예문을 찾는 순서가 **정답지 PDF → 교재 PDF → 해설지 PDF**로 넓어졌습니다. 해설지 인덱스(`my_toeic_expl_index_v2`, 문항별 `{page, snippet}`)의 스니펫에서 약어(`Mr.`·`Dr.`·`e.g.`·`U.S.`·`p.m.` 등)로 끊기지 않는 깔끔한 영어 문장(5~24단어, `. ! ?`로 끝, 보기 `(A)~(D)`·빈칸·한글 섞인 조각·머리글 제외)을 뽑아 단어의 굴절형(`-s/-es/-ed/-ing/-ly`, `y→ies/ied/ily`)까지 맞춰 찾습니다. 해설지에서 찾은 예문은 카드에 **`해설지 N쪽`** 배지로 표시됩니다. 하드코딩 예문은 0개 — 업로드한 PDF 안의 문장만 씁니다.
+  - **Tier 2 (dictionaryapi.dev 보강)**: 모든 `meanings[].definitions[].example`을 훑어 대상 단어가 실제로 들어 있고 5~22단어인 가장 읽기 좋은 예문을 고르고, `phonetic`/`phonetics[].text` → `ipaToHangul()`과 `partOfSpeech`를 함께 챕니다. **속도 예절**: 호스트별 시작 간격 180ms · 동시 2개(`fetchJsonThrottled`), HTTP 429/5xx/네트워크 오류는 최대 2회(타임아웃 1회) 백오프 재시도(Retry-After 존중). 사전에 항목은 있고 예문만 없으면 변형어로 더 두드리지 않고 다음 소스로 넘어갑니다. **빈 실패를 영구 캐시하지 않습니다** — `wordPronLookupMiss`는 60초 TTL로 바꿔 다시 `✨ 예문 채우기`를 누르면 실패했던 단어도 다시 조회합니다.
+  - **Tier 3 (공개 CORS 예문 API — Tatoeba 실측 채택)**: `https://api.tatoeba.org/unstable/sentences`(CORS `*`, 키 없음)를 마지막 폴백으로 연결했습니다. 단어는 정확 일치 검색(`q==word`), 숙어는 구 검색(`q="..."`), `word_count=5-24`, 욕설·기호 잡음·너무 긴 문장은 버리고 짧고 자연스러운 평서문 하나를 골라 `예문` 배지로 표시합니다. 한글 해석은 기존 Google 번역 → 실패 시 MyMemory 폴백으로 붙입니다. 2026-12-23 실측에서 Wiktionary REST(`*`), freedictionaryapi(`*`), Datamuse(`*`), Tatoeba unstable(`*`)가 통과했고, Tatoeba v0(`/en/api_v0/search`)는 `Access-Control-Allow-Origin`이 없어 제외했습니다.
+  - **빈 발음(IPA) 보강 — Datamuse ARPAbet**: dictionaryapi.dev·freedictionaryapi에 IPA가 비어 있는 단어는 `api.datamuse.com/words?md=pr`의 CMU 발음(ARPAbet)을 `arpaToIpa()`로 IPA로 바꾸고 `ipaToHangul()`로 한글 발음까지 만들어 카드에 `[한글 발음] /IPA/`를 표시합니다(예: `/riːlaɪəˈbɪləti/`). `fetchWordDictionaryInfo`(카드 자동 조회)와 `✨ 예문 채우기`의 발음 보강 양쪽에 적용했고, 저장된 단어장(`sanitizeWords`)도 `ipa` 필드를 보존합니다.
+  - **UX**: `✨ 예문 채우기`는 **현재 Day에서 예문·발음·품사 중 하나라도 빈 단어만** 대상으로 잡습니다(조회 캐시의 발음·IPA까지 반영해 이미 찬 단어는 건너뜀). 예문이 빈 단어를 먼저, 그다음 발음·품사만 빈 단어를 2개씩 나란히 처리하며 버튼에 `채우는 중 1/3…` 진행을 보여 주고, 끝나면 **`예문 +1 · 발음 +1 (해설지 1) · 남은 빈칸 0`** 같은 짧은 요약 토스트를 띄웁니다. `+ 예문 직접 넣기`는 그대로 남아 있습니다.
+  - 검증: Playwright 헤드리스(실제 UA)로 `reliability`(81)·`reimbursement`(82) + Day 9 10단어 세트 — 실제 API 채우기 `Tatoeba` 예문 1건·`/riːlaɪəˈbɪləti/` IPA와 한글 발음 표시, `reimbursement` 무회귀, 합성 해설지 인덱스 Tier 1 추출(`해설지 12쪽`, Tatoeba 호출 0), 빈 상태 깨끗함, 굴절형(`reliabilities`) 매칭, 390×844·1280×800 가로 넘침 0·콘솔 오류 0·페이지 오류 0(`tool-results/pwa_toeic_v135_examples_1280.png`, `tool-results/pwa_toeic_v135_examples_390.png`).
+  - 서비스 워커 캐시를 `my-toeic-app-v35`에서 `my-toeic-app-v36`로 올렸습니다.
+
 
 - **v1.34 (2026-12-23) — 📲 홈 화면 설치 안내에 PC(Chrome · Edge) 설치 방법 추가 + 작은 화면 스크롤·닫기 버튼 고정**
   - `홈 화면에 앱으로 설치하기` 모달의 `안드로이드 (Chrome)` 아래에 **`PC (Chrome · Edge)`** 칸을 추가했습니다: ① Chrome 또는 Edge로 앱 주소 열기 → ② 주소창 오른쪽 **설치** 아이콘(모니터·화살표 모양)을 누르거나, 아이콘이 안 보이면 오른쪽 위 **⋮**(Chrome) / **⋯**(Edge) 메뉴에서 **앱 → 설치** 선택 → ③ **설치**를 누르면 바탕화면과 작업 표시줄에 앱 아이콘 생성.
