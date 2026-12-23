@@ -1,17 +1,38 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.35 — ✨ 예문 채우기 3단계(BYO PDF → dictionaryapi.dev → Tatoeba) · 해설지 PDF 문장 추출 · Datamuse ARPAbet 발음 보강 · 180ms 예절/재시도 · 채우는 중 1/3… 간결 요약 토스트 -->
-<html lang="ko">
+<!-- my-toeic-app v1.36 — 구형 iPadOS 상단 고정(sticky) 수정 · 기본 다크 테마 + 설정 탭 화면 테마(다크/라이트/자동) -->
+<html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.34" />
+  <meta name="app-version" content="1.36" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="theme-color" content="#2563EB" />
+  <meta name="theme-color" content="#101114" />
   <meta name="description" content="교재·정답지·해설지·단어장·MP3를 내 기기에만 올려 쓰는 나만의 토익 학습 PWA" />
   <title>나만의 토익 학습</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <!-- v1.36: 첫 페인트 전에 테마를 적용해 흰 화면 번쩍임(FOUC)을 막는다.
+       localStorage my_toeic_theme_v1 = 'dark' | 'light' | 'auto' — 값이 없으면 기본값은 다크.
+       data-theme = 실제 적용 테마(dark/light, CSS는 html[data-theme="dark"]만 본다) · data-theme-mode = 사용자가 고른 값. -->
+  <script>
+    (function () {
+      var mode = "dark";
+      try {
+        var saved = localStorage.getItem("my_toeic_theme_v1");
+        if (saved === "dark" || saved === "light" || saved === "auto") mode = saved;
+      } catch (e) { /* 무시 */ }
+      var resolved = mode;
+      if (mode === "auto") {
+        try { resolved = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light"; } catch (e) { resolved = "dark"; }
+      }
+      var root = document.documentElement;
+      root.setAttribute("data-theme", resolved);
+      root.setAttribute("data-theme-mode", mode);
+      var tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute("content", resolved === "dark" ? "#101114" : "#FFFFFF");
+    })();
+  </script>
   <style>
     :root {
       --ground: #F6F7F9;
@@ -39,40 +60,44 @@
       --ex-box: #F4F6F8;
       --ctrl-bg: #F1F3F6;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --ground: #101114;
-        --card: #1B1D22;
-        --fill: rgba(255, 255, 255, 0.08);
-        --text: #F4F5F7;
-        --quiet: #B6BAC4;
-        --faint: #7E8490;
-        --key: #F4F5F7;
-        --on-key: #111214;
-        --green: #4ADE80;
-        --green-bg: rgba(74, 222, 128, 0.14);
-        --amber: #FBBF24;
-        --amber-bg: rgba(251, 191, 36, 0.14);
-        --red: #F87171;
-        --red-bg: rgba(248, 113, 113, 0.14);
-        --blue: #93C5FD;
-        --blue-bg: rgba(147, 197, 253, 0.14);
-        --ring: rgba(244, 245, 247, 0.22);
-        --card-line: rgba(255, 255, 255, 0.07);
-        --ex-box: #14171C;
-        --ctrl-bg: rgba(255, 255, 255, 0.07);
-      }
+    html[data-theme="dark"] {
+      color-scheme: dark; /* v1.36: 시스템이 라이트여도 네이티브 입력·스크롤바를 다크로 그린다 */
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgba(255, 255, 255, 0.08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --green: #4ADE80;
+      --green-bg: rgba(74, 222, 128, 0.14);
+      --amber: #FBBF24;
+      --amber-bg: rgba(251, 191, 36, 0.14);
+      --red: #F87171;
+      --red-bg: rgba(248, 113, 113, 0.14);
+      --blue: #93C5FD;
+      --blue-bg: rgba(147, 197, 253, 0.14);
+      --ring: rgba(244, 245, 247, 0.22);
+      --card-line: rgba(255, 255, 255, 0.07);
+      --ex-box: #14171C;
+      --ctrl-bg: rgba(255, 255, 255, 0.07);
     }
     * { box-sizing: border-box; }
     /* v1.6: 손가락 터치·핀치로 앱 크기가 들쑥날쑥 변하지 않게 고정 (세로 스크롤만 허용) */
     html, body {
       touch-action: pan-y;
-      overflow-x: hidden;
       overscroll-behavior-x: none;
     }
-    /* 고정(sticky) 탭 바가 overflow-x: hidden 때문에 스크롤 컨테이너에 갇히지 않도록 body는 clip 사용 */
-    html { overflow-x: hidden; }
-    body { overflow-x: clip; }
+    /* v1.36: html·body에는 overflow-x: hidden/clip을 두지 않는다.
+       구형 iPadOS Safari(15 이하)는 overflow-x: clip을 모르므로 body에 hidden이 그대로 남고,
+       html/body에 overflow-x: hidden이 있으면 WebKit이 그 상자를 스크롤 컨테이너로 만들어
+       position: sticky(.tabs-bar · .sticky-band · #bookTopSticky)가 뷰포트가 아닌 그 안에 갇혀
+       스크롤하는 순간 화면 위로 밀려 사라진다(2026-12-23 구형 아이패드 사진으로 확인).
+       가로 넘침은 바깥(html/body)이 아니라 안쪽 패널·카드에서만 막는다(모든 폭에서 scrollWidth <= innerWidth). */
+    html, body { overflow-x: visible; overflow-y: visible; }
+    /* v1.36: 테마 — 기본 다크(html[data-theme="dark"]) · 설정에서 라이트/자동 전환 */
+    html[data-theme="light"] { color-scheme: light; }
     /* v1.6: iOS Safari 입력칸 포커스 자동 줌 방지 — 입력 요소 글자 16px 이상 */
     input, select, textarea { font-size: 16px; }
     html, body {
@@ -100,6 +125,7 @@
 
     /* ===== Sticky top tab bar ===== */
     .tabs-bar {
+      position: -webkit-sticky; /* v1.36: 구형 Safari(iOS 12 이하)는 -webkit- 프리픽스가 필요 */
       position: sticky;
       top: 0;
       z-index: 30;
@@ -231,6 +257,37 @@
     .ghost-btn.danger { color: var(--red); background: var(--red-bg); }
     .ghost-btn.small { min-height: 34px; padding: 0 10px; font-size: 12px; }
     .ghost-btn.active { background: var(--amber-bg); color: var(--amber); }
+    /* ===== v1.36: 설정 탭 — 화면 테마 선택 세그먼트 (다크 기본 · 라이트 · 자동) ===== */
+    .theme-segment {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 12px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--fill);
+      border: 1px solid var(--card-line);
+    }
+    .theme-opt {
+      min-height: 44px;
+      min-width: 0;
+      padding: 0 6px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--quiet);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .theme-opt:active { transform: scale(0.97); }
+    .theme-opt[aria-pressed="true"] {
+      background: var(--key);
+      color: var(--on-key);
+    }
     .inline-link {
       border: none;
       background: transparent;
@@ -289,9 +346,7 @@
     }
     .today-hero:active { transform: scale(0.99); }
     .today-hero:focus-visible { outline: 3px solid #1E1B4B; outline-offset: 3px; }
-    @media (prefers-color-scheme: dark) {
-      .today-hero { box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08); }
-    }
+        html[data-theme="dark"] .today-hero { box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08); }
     .hero-eyebrow {
       font-size: 12px;
       font-weight: 700;
@@ -572,15 +627,11 @@
       color: var(--text);
     }
     #nowPlayingBanner.word-playing #npWord { color: #047857; }
-    @media (prefers-color-scheme: dark) {
-      #nowPlayingBanner.word-playing #npWord,
-      #nowPlayingBanner.ko-playing #npMeaning,
-      #nowPlayingBanner.ex-playing #npExample {
-        background: rgba(52, 211, 153, 0.16);
-        box-shadow: inset 3px 0 0 #34D399;
-      }
-      #nowPlayingBanner.word-playing #npWord { color: #6EE7B7; }
+    html[data-theme="dark"] #nowPlayingBanner.word-playing #npWord, html[data-theme="dark"] #nowPlayingBanner.ko-playing #npMeaning, html[data-theme="dark"] #nowPlayingBanner.ex-playing #npExample {
+      background: rgba(52, 211, 153, 0.16);
+      box-shadow: inset 3px 0 0 #34D399;
     }
+    html[data-theme="dark"] #nowPlayingBanner.word-playing #npWord { color: #6EE7B7; }
 
     /* ===== Words: controls ===== */
     .words-head-main { min-width: 0; flex: 1 1 140px; }
@@ -1195,9 +1246,7 @@
       transition: transform 120ms ease-out;
     }
     .read-caption-stop:active { transform: scale(0.97); }
-    @media (prefers-color-scheme: dark) {
-      .read-caption-stop { border-color: #FCA5A5; background: #B91C1C; color: #FFFFFF; }
-    }
+        html[data-theme="dark"] .read-caption-stop { border-color: #FCA5A5; background: #B91C1C; color: #FFFFFF; }
     /* v1.8: 영어 문장 바로 아래 한국어 번역문 — 영어보다 한 톤 부드러운 크기/색상 */
     .read-caption-ko { margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--quiet); overflow-wrap: anywhere; }
     .read-caption-ko.loading { color: var(--faint); font-weight: 600; }
@@ -1230,19 +1279,15 @@
     }
     /* v1.31: 빈칸을 찾지 못해 정답 단어를 넣지 못했을 때의 작은 안내 */
     .read-ans-missing { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 600; line-height: 1.45; color: var(--quiet); }
-    @media (prefers-color-scheme: dark) {
-      .read-ans-badge { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
-      .read-ans-word { color: #86EFAC; background: rgba(74, 222, 128, 0.14); text-decoration-color: #4ADE80; }
-      .read-qnum { border-color: #93C5FD; background: rgba(147, 197, 253, 0.16); color: #BFDBFE; }
-    }
+        html[data-theme="dark"] .read-ans-badge { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+    html[data-theme="dark"] .read-ans-word { color: #86EFAC; background: rgba(74, 222, 128, 0.14); text-decoration-color: #4ADE80; }
+    html[data-theme="dark"] .read-qnum { border-color: #93C5FD; background: rgba(147, 197, 253, 0.16); color: #BFDBFE; }
     .read-sentence-ans {
       display: inline-block; margin-bottom: 3px; padding: 1px 8px; border-radius: 999px;
       border: 1px solid #16803C; background: #E7F5EC; color: #0E5F2C;
       font-size: 10.5px; font-weight: 800; line-height: 1.4; white-space: nowrap;
     }
-    @media (prefers-color-scheme: dark) {
-      .read-sentence-ans { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
-    }
+        html[data-theme="dark"] .read-sentence-ans { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
     .read-caption-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-width: 0; }
     .read-note-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -1252,9 +1297,7 @@
       transition: transform 120ms ease-out;
     }
     .read-note-btn:active { transform: scale(0.97); }
-    @media (prefers-color-scheme: dark) {
-      .read-note-btn { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
-    }
+        html[data-theme="dark"] .read-note-btn { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
     .read-note-hint { font-size: 11.5px; font-weight: 600; color: var(--quiet); line-height: 1.4; min-width: 0; flex: 1 1 120px; }
 
     /* ===== Settings ===== */
@@ -1486,9 +1529,7 @@
       box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.5);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    @media (prefers-color-scheme: dark) {
-      .toast { background: #F4F5F7; color: #111214; }
-    }
+        html[data-theme="dark"] .toast { background: #F4F5F7; color: #111214; }
 
     /* ===== v1.13: 피클 내부 앱(IMG_5580) 스타일 연초록 정답 카드 · 정답지 상태 · 범용 단원/회차 칩 ===== */
     .read-caption-card.has-answer { background: #EEFAF3; border-color: #A7E3C0; }
@@ -1501,18 +1542,16 @@
     .read-caption-card.has-answer .read-caption-ko { color: #1A3F2B; font-weight: 600; }
     .read-caption-card.has-answer .read-note-btn { background: #FFFFFF; border-color: #16803C; color: #0B5E33; }
     .read-caption-card.has-answer .read-caption-stop { border-color: #991B1B; background: #B91C1C; color: #FFFFFF; }
-    @media (prefers-color-scheme: dark) {
-      .read-caption-card.has-answer { background: #132A1E; border-color: #2D7A4F; }
-      .read-caption-card.has-answer .read-caption-status { color: #86EFAC; }
-      .read-caption-card.has-answer .read-caption-head .pill.blue { background: rgba(134, 239, 172, 0.16); color: #86EFAC; }
-      .read-caption-card.has-answer .read-caption-sentence { color: #F4F5F7; }
-      .read-caption-card.has-answer .read-ans-badge { background: rgba(74, 222, 128, 0.18); border-color: #4ADE80; color: #86EFAC; }
-      .read-caption-card.has-answer .read-qnum { background: rgba(74, 222, 128, 0.18); border-color: #4ADE80; color: #86EFAC; }
-      .read-caption-card.has-answer .read-ans-word { color: #86EFAC; background: rgba(74, 222, 128, 0.24); text-decoration-color: #4ADE80; }
-      .read-caption-card.has-answer .read-caption-ko { color: #C9EED8; }
-      .read-caption-card.has-answer .read-note-btn { background: rgba(74, 222, 128, 0.14); border-color: #4ADE80; color: #86EFAC; }
-      .read-caption-card.has-answer .read-caption-stop { border-color: #FCA5A5; background: #B91C1C; color: #FFFFFF; }
-    }
+        html[data-theme="dark"] .read-caption-card.has-answer { background: #132A1E; border-color: #2D7A4F; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-caption-status { color: #86EFAC; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-caption-head .pill.blue { background: rgba(134, 239, 172, 0.16); color: #86EFAC; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-caption-sentence { color: #F4F5F7; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-ans-badge { background: rgba(74, 222, 128, 0.18); border-color: #4ADE80; color: #86EFAC; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-qnum { background: rgba(74, 222, 128, 0.18); border-color: #4ADE80; color: #86EFAC; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-ans-word { color: #86EFAC; background: rgba(74, 222, 128, 0.24); text-decoration-color: #4ADE80; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-caption-ko { color: #C9EED8; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-note-btn { background: rgba(74, 222, 128, 0.14); border-color: #4ADE80; color: #86EFAC; }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-caption-stop { border-color: #FCA5A5; background: #B91C1C; color: #FFFFFF; }
     .read-answer-notice {
       display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
       margin-top: 12px; padding: 12px; border-radius: 14px;
@@ -1527,10 +1566,8 @@
       transition: transform 120ms ease-out;
     }
     .read-answer-notice-btn:active { transform: scale(0.97); }
-    @media (prefers-color-scheme: dark) {
-      .read-answer-notice { border-color: #B45309; background: rgba(251, 191, 36, 0.12); color: #FDE68A; }
-      .read-answer-notice-btn { background: #FBBF24; color: #111214; }
-    }
+        html[data-theme="dark"] .read-answer-notice { border-color: #B45309; background: rgba(251, 191, 36, 0.12); color: #FDE68A; }
+    html[data-theme="dark"] .read-answer-notice-btn { background: #FBBF24; color: #111214; }
     .ans-status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #9AA0A8; flex-shrink: 0; }
     .ans-status-dot.ok { background: #16A34A; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22); }
     .ans-status-dot.warn { background: #D97706; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22); }
@@ -1538,10 +1575,8 @@
     .ghost-btn.ans-ok { background: #E7F5EC; color: #0B5E33; border: 1.5px solid #16803C; }
     .ghost-btn.ans-warn { background: var(--amber-bg); color: var(--amber); border: 1.5px solid #D97706; }
     .ghost-btn.ans-none { background: var(--fill); color: var(--text); }
-    @media (prefers-color-scheme: dark) {
-      .ghost-btn.ans-ok { background: rgba(74, 222, 128, 0.14); color: #86EFAC; border-color: #4ADE80; }
-      .ghost-btn.ans-warn { border-color: #FBBF24; }
-    }
+        html[data-theme="dark"] .ghost-btn.ans-ok { background: rgba(74, 222, 128, 0.14); color: #86EFAC; border-color: #4ADE80; }
+    html[data-theme="dark"] .ghost-btn.ans-warn { border-color: #FBBF24; }
     .upload-status.warn { color: var(--amber); font-weight: 700; }
     .upload-status.ok { color: var(--green); }
     /* ===== v1.16: 스캔 정답지 PDF 자동 OCR 패널·오버레이 배지 ===== */
@@ -1586,14 +1621,12 @@
     .ans-ocr-panel.done { border-color: #A7E3C0; background: #EEFAF3; color: #0B4F2A; }
     .ans-ocr-panel.done .ans-ocr-pages, .ans-ocr-panel.done .ans-ocr-range-total, .ans-ocr-panel.done .ans-ocr-progress-sub { color: #1A6A45; }
     .read-answer-notice-btn.stop { background: #B91C1C; color: #FFFFFF; }
-    @media (prefers-color-scheme: dark) {
-      .ans-ocr-panel { border-color: #B45309; background: rgba(251, 191, 36, 0.10); color: #FDE68A; }
-      .ans-ocr-panel.running { border-color: #93C5FD; background: rgba(147, 197, 253, 0.12); color: var(--text); }
-      .ans-ocr-panel.done { border-color: #2D7A4F; background: #132A1E; color: #86EFAC; }
-      .ans-ocr-panel.done .ans-ocr-pages, .ans-ocr-panel.done .ans-ocr-range-total, .ans-ocr-panel.done .ans-ocr-progress-sub { color: #A7E3C0; }
-      .ans-ocr-start-btn { background: #FBBF24; color: #111214; }
-      .read-answer-notice-btn.stop { background: #B91C1C; color: #FFFFFF; }
-    }
+        html[data-theme="dark"] .ans-ocr-panel { border-color: #B45309; background: rgba(251, 191, 36, 0.10); color: #FDE68A; }
+    html[data-theme="dark"] .ans-ocr-panel.running { border-color: #93C5FD; background: rgba(147, 197, 253, 0.12); color: var(--text); }
+    html[data-theme="dark"] .ans-ocr-panel.done { border-color: #2D7A4F; background: #132A1E; color: #86EFAC; }
+    html[data-theme="dark"] .ans-ocr-panel.done .ans-ocr-pages, html[data-theme="dark"] .ans-ocr-panel.done .ans-ocr-range-total, html[data-theme="dark"] .ans-ocr-panel.done .ans-ocr-progress-sub { color: #A7E3C0; }
+    html[data-theme="dark"] .ans-ocr-start-btn { background: #FBBF24; color: #111214; }
+    html[data-theme="dark"] .read-answer-notice-btn.stop { background: #B91C1C; color: #FFFFFF; }
     .ans-ocr-overlay-strip {
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
       margin-top: 8px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid #F0C27A;
@@ -1607,11 +1640,9 @@
       cursor: pointer; white-space: nowrap; touch-action: manipulation;
     }
     .ans-ocr-overlay-btn.stop { background: #B91C1C; color: #FFFFFF; }
-    @media (prefers-color-scheme: dark) {
-      .ans-ocr-overlay-strip { border-color: #B45309; background: rgba(251, 191, 36, 0.10); color: #FDE68A; }
-      .ans-ocr-overlay-btn { background: #FBBF24; color: #111214; }
-      .ans-ocr-overlay-btn.stop { background: #B91C1C; color: #FFFFFF; }
-    }
+        html[data-theme="dark"] .ans-ocr-overlay-strip { border-color: #B45309; background: rgba(251, 191, 36, 0.10); color: #FDE68A; }
+    html[data-theme="dark"] .ans-ocr-overlay-btn { background: #FBBF24; color: #111214; }
+    html[data-theme="dark"] .ans-ocr-overlay-btn.stop { background: #B91C1C; color: #FFFFFF; }
     .test-chips-wrap { margin-top: 10px; min-width: 0; }
     .test-chips-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 4px; min-width: 0; }
     .test-chips-label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1681,7 +1712,7 @@
     }
     .study-check-btn:active { transform: scale(0.97); }
     .study-check-btn.done { background: var(--green); color: #FFFFFF; border-color: var(--green); }
-    @media (prefers-color-scheme: dark) { .study-check-btn.done { color: #0B1F12; } }
+        html[data-theme="dark"] .study-check-btn.done { color: #0B1F12; }
     .study-plan-card { min-width: 0; }
     .study-plan-card .section-head > div:first-child { flex: 1 1 150px; min-width: 0; }
     .study-plan-card .section-head .pill { flex: 0 0 auto; }
@@ -1735,16 +1766,12 @@
       -webkit-overflow-scrolling: touch;
     }
     #bookReadCard.has-answer { background-color: #EEFAF3; }
-    @media (prefers-color-scheme: dark) {
-      #bookReadCard.has-answer { background-color: #132A1E; }
-    }
+        html[data-theme="dark"] #bookReadCard.has-answer { background-color: #132A1E; }
     /* 탭 바 바로 아래에 붙어 있는 동안(stuck) 아래쪽 그림자로 경계를 표시 */
     #bookReadCard.is-stuck {
       box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.38), 0 2px 6px rgba(15, 23, 42, 0.10);
     }
-    @media (prefers-color-scheme: dark) {
-      #bookReadCard.is-stuck { box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.80), 0 0 0 1px rgba(255, 255, 255, 0.08); }
-    }
+        html[data-theme="dark"] #bookReadCard.is-stuck { box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.80), 0 0 0 1px rgba(255, 255, 255, 0.08); }
     /* 이 쪽 문장 목록 — 펼쳐도 화면 높이의 22% 안에서만 내부 스크롤 */
     #bookReadCard .read-sentence-list { max-height: clamp(108px, 22vh, 240px); }
     /* 문장 목록을 펼친 상태(list-open): 목록 높이만큼 카드를 조금 키우되 아래 교재가 96px 이상 남게 */
@@ -1806,9 +1833,7 @@
       transition: transform 120ms ease-out;
     }
     .read-expl-open-btn:active { transform: scale(0.97); }
-    @media (prefers-color-scheme: dark) {
-      .read-expl-open-btn { color: #0B1220; }
-    }
+        html[data-theme="dark"] .read-expl-open-btn { color: #0B1220; }
     /* 정답 카드(연초록) 위에서도 읽기 좋게 */
     #bookReadCard.has-answer .read-expl-toggle { background: #FFFFFF; border-color: #16803C; color: #0B5E33; }
     #bookReadCard.has-answer .read-expl-toggle[aria-expanded="true"] { background: #C9EEDA; }
@@ -1817,15 +1842,13 @@
     #bookReadCard.has-answer .read-expl-body { background: #F1FAF5; color: #111214; }
     #bookReadCard.has-answer .read-expl-body.empty { color: #3F5E4C; }
     #bookReadCard.has-answer .read-expl-open-btn { background: #16803C; color: #FFFFFF; }
-    @media (prefers-color-scheme: dark) {
-      #bookReadCard.has-answer .read-expl-toggle { background: rgba(74, 222, 128, 0.14); border-color: #4ADE80; color: #86EFAC; }
-      #bookReadCard.has-answer .read-expl-toggle[aria-expanded="true"] { background: rgba(74, 222, 128, 0.26); }
-      #bookReadCard.has-answer .read-expl-title { color: #86EFAC; }
-      #bookReadCard.has-answer .read-expl-panel { border-color: #2D7A4F; background: #0E2117; }
-      #bookReadCard.has-answer .read-expl-body { background: rgba(255, 255, 255, 0.06); color: #F4F5F7; }
-      #bookReadCard.has-answer .read-expl-body.empty { color: #C9EED8; }
-      #bookReadCard.has-answer .read-expl-open-btn { background: #4ADE80; color: #0B1F12; }
-    }
+        html[data-theme="dark"] #bookReadCard.has-answer .read-expl-toggle { background: rgba(74, 222, 128, 0.14); border-color: #4ADE80; color: #86EFAC; }
+    html[data-theme="dark"] #bookReadCard.has-answer .read-expl-toggle[aria-expanded="true"] { background: rgba(74, 222, 128, 0.26); }
+    html[data-theme="dark"] #bookReadCard.has-answer .read-expl-title { color: #86EFAC; }
+    html[data-theme="dark"] #bookReadCard.has-answer .read-expl-panel { border-color: #2D7A4F; background: #0E2117; }
+    html[data-theme="dark"] #bookReadCard.has-answer .read-expl-body { background: rgba(255, 255, 255, 0.06); color: #F4F5F7; }
+    html[data-theme="dark"] #bookReadCard.has-answer .read-expl-body.empty { color: #C9EED8; }
+    html[data-theme="dark"] #bookReadCard.has-answer .read-expl-open-btn { background: #4ADE80; color: #0B1F12; }
     /* 해설 패널을 펼친 상태(expl-open): 카드가 화면을 다 덮지 않고 아래 교재가 96px 이상 보이게 */
     #bookReadCard.expl-open {
       max-height: calc(100vh - var(--sticky-top-offset, 0px) - var(--book-head-h, 0px) - 114px);
@@ -1859,6 +1882,20 @@
     @media (max-width: 359px) {
       .content > .sticky-band { --sticky-band-pad-x: 12px; }
     }
+    /* v1.36: 구형 WebKit에서 position: sticky가 그래도 풀리는 환경에만 JS가 html.sticky-fallback을 붙여 켜는 최소 폴백.
+       정상 환경에서는 절대 켜지지 않는다(기본 고정은 CSS sticky가 한다).
+       - 탭 바: 뷰포트에 fixed(가운데 정렬·같은 높이), 빠진 자리는 .app-shell padding-top으로 메운다.
+       - 고정 띠: 원래 자리를 지키는 relative + JS가 스크롤량만큼 translateY → 레이아웃 점프·빈칸 없음. */
+    html.sticky-fallback .tabs-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    html.sticky-fallback .app-shell { padding-top: var(--tabs-fallback-h, 0px); }
+    html.sticky-fallback .content > .sticky-band,
+    html.sticky-fallback .book-top-sticky { position: relative; top: 0; }
     #todayHeroSticky .today-hero { transition: transform 120ms ease-out, box-shadow 140ms ease-out; }
     /* ===== v1.22: '◀ 이전 Day · Day X / 90 · 다음 Day ▶' 줄을 히어로 배너와 같은 띠 안으로 → 함께 상단 고정 ===== */
     #todayHeroSticky .study-day-nav { margin-top: 8px; gap: 8px; min-width: 0; }
@@ -1876,11 +1913,7 @@
     #todayHeroSticky.is-stuck .today-hero {
       box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
     }
-    @media (prefers-color-scheme: dark) {
-      #todayHeroSticky.is-stuck .today-hero {
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10);
-      }
-    }
+        html[data-theme="dark"] #todayHeroSticky.is-stuck .today-hero { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10); }
     #todayHeroSticky.is-stuck::after {
       content: "";
       position: absolute;
@@ -1888,11 +1921,7 @@
       background: linear-gradient(to bottom, rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0));
       pointer-events: none;
     }
-    @media (prefers-color-scheme: dark) {
-      #todayHeroSticky.is-stuck::after {
-        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0));
-      }
-    }
+        html[data-theme="dark"] #todayHeroSticky.is-stuck::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0)); }
     #wordsNowSticky #nowPlayingBanner {
       transition: box-shadow 140ms ease-out;
       max-height: calc(100vh - var(--sticky-top-offset, 0px) - 200px);
@@ -1925,11 +1954,7 @@
     #wordsNowSticky.is-stuck #nowPlayingBanner {
       box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
     }
-    @media (prefers-color-scheme: dark) {
-      #wordsNowSticky.is-stuck #nowPlayingBanner {
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10);
-      }
-    }
+        html[data-theme="dark"] #wordsNowSticky.is-stuck #nowPlayingBanner { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10); }
     #wordsNowSticky.is-stuck::after {
       content: "";
       position: absolute;
@@ -1937,11 +1962,7 @@
       background: linear-gradient(to bottom, rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0));
       pointer-events: none;
     }
-    @media (prefers-color-scheme: dark) {
-      #wordsNowSticky.is-stuck::after {
-        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0));
-      }
-    }
+        html[data-theme="dark"] #wordsNowSticky.is-stuck::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0)); }
     @media (max-width: 600px) {
       /* 휴대폰: 고정된 히어로 배너를 조밀하게 → 아래 스크롤 영역을 넓게 */
       #todayHeroSticky .today-hero { gap: 4px; padding: 12px 14px 11px; border-radius: 18px; }
@@ -2005,11 +2026,7 @@
     #reviewQuizSticky.is-stuck #quizCard {
       box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
     }
-    @media (prefers-color-scheme: dark) {
-      #reviewQuizSticky.is-stuck #quizCard {
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10);
-      }
-    }
+        html[data-theme="dark"] #reviewQuizSticky.is-stuck #quizCard { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10); }
     #reviewQuizSticky.is-stuck::after {
       content: "";
       position: absolute;
@@ -2017,11 +2034,7 @@
       background: linear-gradient(to bottom, rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0));
       pointer-events: none;
     }
-    @media (prefers-color-scheme: dark) {
-      #reviewQuizSticky.is-stuck::after {
-        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0));
-      }
-    }
+        html[data-theme="dark"] #reviewQuizSticky.is-stuck::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0)); }
     @media (max-width: 600px) {
       /* 휴대폰: 퀴즈 카드를 조밀하게 — 보기 4개가 잘리지 않고 아래 복습 목록이 넉넉히 보이게 */
       #reviewQuizSticky #quizCard { padding: 12px 14px; border-radius: 18px; }
@@ -2100,9 +2113,7 @@
     .book-top-sticky.is-stuck .book-head-card {
       box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
     }
-    @media (prefers-color-scheme: dark) {
-      .book-top-sticky.is-stuck .book-head-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10); }
-    }
+        html[data-theme="dark"] .book-top-sticky.is-stuck .book-head-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10); }
     .book-top-sticky.is-stuck::after {
       content: "";
       position: absolute;
@@ -2110,11 +2121,7 @@
       background: linear-gradient(to bottom, rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0));
       pointer-events: none;
     }
-    @media (prefers-color-scheme: dark) {
-      .book-top-sticky.is-stuck::after {
-        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0));
-      }
-    }
+        html[data-theme="dark"] .book-top-sticky.is-stuck::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0)); }
     /* v1.24: 정답지·해설지·단어장 PDF 버튼 카드 — 교재 쪽 아래 #bookViewer 맨 아래 */
     .book-head-actions-card { margin-top: 12px; padding: 10px 12px; }
     .book-head-actions-card .book-head-actions { justify-content: flex-start; gap: 6px; }
@@ -2146,19 +2153,17 @@
       color: #063B1C;
       box-shadow: inset 0 -3px 0 #16803C, 0 0 0 2px #16803C;
     }
-    @media (prefers-color-scheme: dark) {
-      .read-caption-sentence .read-word:hover { background: rgba(255, 255, 255, 0.08); }
-      .read-caption-sentence .read-word.active {
-        background: rgba(147, 197, 253, 0.22);
-        color: #DBEAFE;
-        box-shadow: inset 0 -2px 0 #93C5FD, 0 0 0 1.5px #93C5FD;
-      }
-      .read-caption-card.has-answer .read-caption-sentence .read-word.read-ans-word:hover { background: rgba(74, 222, 128, 0.24); }
-      .read-caption-card.has-answer .read-caption-sentence .read-word.read-ans-word.active {
-        background: rgba(74, 222, 128, 0.34);
-        color: #E3FBEB;
-        box-shadow: inset 0 -3px 0 #4ADE80, 0 0 0 2px #4ADE80;
-      }
+        html[data-theme="dark"] .read-caption-sentence .read-word:hover { background: rgba(255, 255, 255, 0.08); }
+    html[data-theme="dark"] .read-caption-sentence .read-word.active {
+      background: rgba(147, 197, 253, 0.22);
+      color: #DBEAFE;
+      box-shadow: inset 0 -2px 0 #93C5FD, 0 0 0 1.5px #93C5FD;
+    }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-caption-sentence .read-word.read-ans-word:hover { background: rgba(74, 222, 128, 0.24); }
+    html[data-theme="dark"] .read-caption-card.has-answer .read-caption-sentence .read-word.read-ans-word.active {
+      background: rgba(74, 222, 128, 0.34);
+      color: #E3FBEB;
+      box-shadow: inset 0 -3px 0 #4ADE80, 0 0 0 2px #4ADE80;
     }
     /* 단어 뜻 조회 팝업 — 문장/번역문 바로 아래, 복습 노트·해설 토글 위 */
     .book-word-popup {
@@ -2171,13 +2176,9 @@
       min-width: 0;
       box-shadow: 0 6px 16px -12px rgba(37, 99, 235, 0.45);
     }
-    @media (prefers-color-scheme: dark) {
-      .book-word-popup { background: #12203A; border-color: #60A5FA; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.72); }
-    }
+        html[data-theme="dark"] .book-word-popup { background: #12203A; border-color: #60A5FA; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.72); }
     #bookReadCard.has-answer .book-word-popup { border-color: #16803C; background: #F1FAF5; box-shadow: 0 6px 16px -12px rgba(22, 128, 60, 0.40); }
-    @media (prefers-color-scheme: dark) {
-      #bookReadCard.has-answer .book-word-popup { border-color: #4ADE80; background: #0E2117; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.72); }
-    }
+        html[data-theme="dark"] #bookReadCard.has-answer .book-word-popup { border-color: #4ADE80; background: #0E2117; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.72); }
     .bwp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px; min-width: 0; }
     .bwp-word { font-size: 15px; font-weight: 900; color: var(--blue); line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
     .bwp-lemma { font-size: 12px; font-weight: 800; color: var(--quiet); line-height: 1.25; white-space: nowrap; }
@@ -2208,11 +2209,9 @@
     #bookReadCard.has-answer .bwp-meaning { color: #111214; }
     #bookReadCard.has-answer .bwp-word { color: #0B5E33; }
     #bookReadCard.has-answer .bwp-pos { background: rgba(11, 94, 51, 0.12); color: #0B5E33; }
-    @media (prefers-color-scheme: dark) {
-      #bookReadCard.has-answer .bwp-meaning { color: #F4F5F7; }
-      #bookReadCard.has-answer .bwp-word { color: #86EFAC; }
-      #bookReadCard.has-answer .bwp-pos { background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
-    }
+        html[data-theme="dark"] #bookReadCard.has-answer .bwp-meaning { color: #F4F5F7; }
+    html[data-theme="dark"] #bookReadCard.has-answer .bwp-word { color: #86EFAC; }
+    html[data-theme="dark"] #bookReadCard.has-answer .bwp-pos { background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
     .bwp-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 7px; min-width: 0; }
     .bwp-note-btn {
       display: inline-flex; align-items: center; justify-content: center;
@@ -2223,10 +2222,8 @@
     }
     .bwp-note-btn:active { transform: scale(0.97); }
     .bwp-note-btn.saved { background: #16803C; color: #FFFFFF; }
-    @media (prefers-color-scheme: dark) {
-      .bwp-note-btn { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
-      .bwp-note-btn.saved { background: #4ADE80; color: #0B1F12; }
-    }
+        html[data-theme="dark"] .bwp-note-btn { border-color: #4ADE80; background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+    html[data-theme="dark"] .bwp-note-btn.saved { background: #4ADE80; color: #0B1F12; }
     .bwp-retry-btn {
       min-height: 34px; padding: 0 12px; border: 1.5px solid var(--blue); border-radius: 999px;
       background: var(--card); color: var(--blue); font-size: 12px; font-weight: 800; line-height: 1.2;
@@ -2260,15 +2257,10 @@
       transition: transform 120ms ease-out;
     }
     .read-caption-resume:active { transform: scale(0.97); }
-    @media (prefers-color-scheme: dark) {
-      .read-caption-resume { border-color: #4ADE80; background: #22C55E; color: #06210F; }
-    }
+        html[data-theme="dark"] .read-caption-resume { border-color: #4ADE80; background: #22C55E; color: #06210F; }
     #bookReadCard.is-paused,
     #bookReadCard.has-answer.is-paused { border-color: #D97706; }
-    @media (prefers-color-scheme: dark) {
-      #bookReadCard.is-paused,
-      #bookReadCard.has-answer.is-paused { border-color: #F59E0B; }
-    }
+        html[data-theme="dark"] #bookReadCard.is-paused, html[data-theme="dark"] #bookReadCard.has-answer.is-paused { border-color: #F59E0B; }
     /* 상태 배지 '일시정지' — 읽는 중(파랑/초록)과 확실히 다른 앰버 알약 */
     .read-caption-status.is-paused,
     .read-caption-card.has-answer .read-caption-status.is-paused {
@@ -2276,12 +2268,7 @@
       border: 1px solid #D97706; background: #FEF3C7; color: #92400E;
       font-size: 12px; font-weight: 800; line-height: 1.25;
     }
-    @media (prefers-color-scheme: dark) {
-      .read-caption-status.is-paused,
-      .read-caption-card.has-answer .read-caption-status.is-paused {
-        border-color: #F59E0B; background: rgba(251, 191, 36, 0.20); color: #FCD34D;
-      }
-    }
+        html[data-theme="dark"] .read-caption-status.is-paused, html[data-theme="dark"] .read-caption-card.has-answer .read-caption-status.is-paused { border-color: #F59E0B; background: rgba(251, 191, 36, 0.20); color: #FCD34D; }
     @media (max-width: 600px) {
       #bookReadCard .read-caption-actions { gap: 5px; }
       .read-caption-resume { min-height: 36px; padding: 0 10px; font-size: 12px; }
@@ -2318,10 +2305,7 @@
     }
     .read-note-btn.saved,
     .read-caption-card.has-answer .read-note-btn.saved { background: #16803C; border-color: #16803C; color: #FFFFFF; }
-    @media (prefers-color-scheme: dark) {
-      .read-note-btn.saved,
-      .read-caption-card.has-answer .read-note-btn.saved { background: #4ADE80; border-color: #4ADE80; color: #0B1F12; }
-    }
+        html[data-theme="dark"] .read-note-btn.saved, html[data-theme="dark"] .read-caption-card.has-answer .read-note-btn.saved { background: #4ADE80; border-color: #4ADE80; color: #0B1F12; }
 
     /* ===== v1.29: 교재 보기 초슬림 머리글 · 툴바 정리 =====
        - 머리글(#bookHeadCard): [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 한 줄뿐.
@@ -2721,6 +2705,18 @@
 
     <!-- ================= TAB 5: 설정 ================= -->
     <section id="tab-settings" class="content hidden">
+      <!-- v1.36: 화면 테마 — 기본은 다크, 여기서 다크/라이트/자동을 고른다(누르면 즉시 적용·저장) -->
+      <div class="card" id="themeSettingsCard">
+        <div class="section-title">🌙 화면 테마</div>
+        <p class="section-desc">앱의 기본 화면은 <strong>다크 모드</strong>예요. 원하는 테마를 누르면 이 기기에 바로 저장어요.</p>
+        <div class="theme-segment" id="themeSegment" role="group" aria-label="화면 테마 선택">
+          <button type="button" class="theme-opt" id="themeOptDark" data-theme-mode="dark" aria-pressed="true">🌙 다크</button>
+          <button type="button" class="theme-opt" id="themeOptLight" data-theme-mode="light" aria-pressed="false">☀️ 라이트</button>
+          <button type="button" class="theme-opt" id="themeOptAuto" data-theme-mode="auto" aria-pressed="false">🖥️ 자동</button>
+        </div>
+        <div class="hint-text" id="themeHint">다크 화면을 쓰고 있어요.</div>
+      </div>
+
       <div class="card">
         <div class="settings-head">
           <div class="section-title">📁 내 교재 자료함</div>
@@ -3151,7 +3147,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.35";
+    const APP_VERSION = "1.36";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -3377,6 +3373,64 @@
       el.classList.add("show");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(function () { el.classList.remove("show"); }, typeof ms === "number" ? ms : 2800);
+    }
+
+    /* ===== v1.36: 화면 테마 — 기본 다크 · 설정 탭에서 다크/라이트/자동 전환 (localStorage my_toeic_theme_v1) =====
+       CSS는 html[data-theme="dark"]만 본다(실제 적용 테마). data-theme-mode는 사용자가 고른 값(다크/라이트/자동).
+       old iPadOS 호환: 최신 CSS has 선택자 없이 setAttribute만 사용, matchMedia 이벤트는 addEventListener → addListener 폴백. */
+    const THEME_STORAGE_KEY = "my_toeic_theme_v1";
+    const THEME_COLORS = { dark: "#101114", light: "#FFFFFF" };
+    let themeMode = "dark";
+    function getStoredThemeMode() {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === "dark" || saved === "light" || saved === "auto") return saved;
+      } catch (e) { /* 무시 */ }
+      return "dark"; // 기본값: 다크
+    }
+    function resolveThemeMode(mode) {
+      if (mode === "auto") {
+        try { return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light"; } catch (e) { return "dark"; }
+      }
+      return mode === "light" ? "light" : "dark";
+    }
+    function applyThemeMode(mode, opts) {
+      const o = opts || {};
+      themeMode = (mode === "light" || mode === "auto") ? mode : "dark";
+      const resolved = resolveThemeMode(themeMode);
+      const root = document.documentElement;
+      root.setAttribute("data-theme", resolved);
+      root.setAttribute("data-theme-mode", themeMode);
+      const tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute("content", THEME_COLORS[resolved] || THEME_COLORS.dark);
+      const btns = document.querySelectorAll(".theme-opt");
+      for (let i = 0; i < btns.length; i++) {
+        btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-theme-mode") === themeMode ? "true" : "false");
+      }
+      const hint = $("themeHint");
+      if (hint) {
+        hint.textContent = themeMode === "auto"
+          ? ("자동 — 지금 기기 설정에 따라 " + (resolved === "dark" ? "다크" : "라이트") + " 화면을 쓰고 있어요.")
+          : ((themeMode === "dark" ? "다크" : "라이트") + " 화면을 쓰고 있어요.");
+      }
+      if (!o.silent) {
+        try { localStorage.setItem(THEME_STORAGE_KEY, themeMode); } catch (e) { /* 무시 */ }
+      }
+      return resolved;
+    }
+    function initTheme() {
+      applyThemeMode(getStoredThemeMode(), { silent: true });
+      try {
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const onSystemChange = function () { if (themeMode === "auto") applyThemeMode("auto", { silent: true }); };
+        if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
+        else if (mq.addListener) mq.addListener(onSystemChange);
+      } catch (e) { /* 무시 */ }
+    }
+    function onThemeOptionClick(mode) {
+      const resolved = applyThemeMode(mode);
+      const name = mode === "dark" ? "🌙 다크" : (mode === "light" ? "☀️ 라이트" : ("🖥️ 자동 (" + (resolved === "dark" ? "다크" : "라이트") + ")"));
+      toast("화면 테마: " + name, 2000);
     }
 
     /* ===== 기본 상태 / 저장 ===== */
@@ -11496,12 +11550,54 @@
         viewportH: window.innerHeight
       };
     }
+    /* ===== v1.36: 구형 WebKit(iPadOS 15 이하 Safari) 안전망 — sticky가 그래도 풀리는 환경에서만 켜지는 최소 폴백 =====
+       기본 고정은 CSS(position: -webkit-sticky/sticky)가 한다. 스크롤 뒤에도 .tabs-bar가 화면 맨 위(0)에
+       붙어 있지 않으면 sticky가 동작하지 않는 환경으로 판단해 html.sticky-fallback을 붙이고,
+       탭 바는 fixed, 고정 띠(.sticky-band · .book-top-sticky)는 제자리(relative)에서 스크롤량만큼 translateY로
+       뷰포트 상단(탭 바 바로 아래)에 붙여 둔다. 레이아웃 점프·빈칸·겹침 없음(띠가 차지하던 자리는 그대로). */
+    let stickyFallbackOn = false;
+    function checkStickyFallback() {
+      if (stickyFallbackOn) return;
+      const bar = document.querySelector(".tabs-bar");
+      if (!bar) return;
+      const sy = window.scrollY || window.pageYOffset || 0;
+      if (sy < 40) return;                 // 스크롤 전에는 판단하지 않는다
+      if (bar.getBoundingClientRect().top > -1.5) return; // sticky 정상 동작(탭 바가 화면 맨 위 0에 붙어 있음)
+      stickyFallbackOn = true;
+      document.documentElement.style.setProperty("--tabs-fallback-h", Math.round(bar.getBoundingClientRect().height) + "px");
+      document.documentElement.classList.add("sticky-fallback");
+    }
+    function applyStickyFallback() {
+      if (!stickyFallbackOn) return;
+      const sy = window.scrollY || window.pageYOffset || 0;
+      const offset = getStickyTopOffset();
+      const bands = document.querySelectorAll(".content > .sticky-band, .book-top-sticky");
+      for (let i = 0; i < bands.length; i++) {
+        const el = bands[i];
+        const visible = !!el.offsetParent;
+        const prev = parseFloat(el.getAttribute("data-fb-dy")) || 0;
+        if (!visible) {
+          if (prev) { el.style.transform = ""; el.removeAttribute("data-fb-dy"); }
+          continue;
+        }
+        const rect = el.getBoundingClientRect();
+        const base = rect.top + sy - prev; // translate를 뺀 문서 기준 제자리 위치
+        const dy = Math.max(0, sy - base + offset);
+        if (dy > 0) {
+          if (Math.abs(dy - prev) > 0.1 || prev === 0) { el.style.transform = "translateY(" + dy + "px)"; el.setAttribute("data-fb-dy", String(dy)); }
+        } else if (prev) {
+          el.style.transform = ""; el.removeAttribute("data-fb-dy");
+        }
+      }
+    }
     function scheduleReadCardStuckUpdate() {
       if (stickyOffsetRaf) return;
-      stickyOffsetRaf = requestAnimationFrame(function () { stickyOffsetRaf = 0; updateReadCardStuck(); updateStickyBandsStuck(); });
+      stickyOffsetRaf = requestAnimationFrame(function () { stickyOffsetRaf = 0; checkStickyFallback(); applyStickyFallback(); updateReadCardStuck(); updateStickyBandsStuck(); });
     }
     function refreshStickyLayout() {
       updateStickyTopOffset();
+      checkStickyFallback();
+      applyStickyFallback();
       updateReadCardStuck();
       updateStickyBandsStuck();
     }
@@ -14288,6 +14384,10 @@
       document.querySelectorAll(".tab-btn").forEach(function (btn) {
         btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
       });
+      // v1.36: 화면 테마 선택 (다크 · 라이트 · 자동)
+      document.querySelectorAll(".theme-opt").forEach(function (btn) {
+        btn.addEventListener("click", function () { onThemeOptionClick(btn.getAttribute("data-theme-mode")); });
+      });
 
       // 오늘의 공부 (v1.15) — Day 이동 · 미션 체크 · 교재/단어 점프 · 단원 칩 · 회차 계획
       $("studyPrevDayBtn").addEventListener("click", function () {
@@ -15065,6 +15165,7 @@
       try { localStorage.removeItem("my_toeic_expl_index_v1"); } catch (e) { /* 무시 */ }
       const savedTab = (function () { try { return sessionStorage.getItem("my_toeic_tab"); } catch (e) { return null; } })();
       bindEvents();
+      initTheme();
       applyTitleToDom();
       renderAll();
       updateInstallUI();
@@ -15214,6 +15315,47 @@
       },
       // v1.17: 자막 카드 상단 고정(sticky) 레이아웃 진단 창구
       refreshStickyLayout: function () { refreshStickyLayout(); return true; },
+      // v1.36: 화면 테마(다크 기본 · 라이트 · 자동) 진단 창구
+      themeState: function () {
+        const root = document.documentElement;
+        const tc = document.querySelector('meta[name="theme-color"]');
+        const btns = document.querySelectorAll(".theme-opt");
+        const pressed = [];
+        for (let i = 0; i < btns.length; i++) if (btns[i].getAttribute("aria-pressed") === "true") pressed.push(btns[i].getAttribute("data-theme-mode"));
+        let stored = null;
+        try { stored = localStorage.getItem(THEME_STORAGE_KEY); } catch (e) { /* 무시 */ }
+        return {
+          mode: themeMode,
+          attrTheme: root.getAttribute("data-theme"),
+          attrMode: root.getAttribute("data-theme-mode"),
+          stored: stored,
+          themeColorMeta: tc ? tc.getAttribute("content") : null,
+          pressed: pressed,
+          hint: $("themeHint") ? $("themeHint").textContent : "",
+          bodyBg: getComputedStyle(document.body).backgroundColor,
+          rootBg: getComputedStyle(root).getPropertyValue("--ground").trim(),
+          textColor: getComputedStyle(document.body).color,
+          colorScheme: getComputedStyle(root).colorScheme || null,
+          systemDark: (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) || false
+        };
+      },
+      // v1.36: 구형 WebKit 안전망(sticky 실패 시에만 켜지는 fixed/translate 폴백) 상태
+      stickyFallbackState: function () {
+        const bar = document.querySelector(".tabs-bar");
+        const dh = document.documentElement;
+        return {
+          on: stickyFallbackOn,
+          cls: dh.classList.contains("sticky-fallback"),
+          tabsFallbackH: dh.style.getPropertyValue("--tabs-fallback-h"),
+          barTop: bar ? Math.round(bar.getBoundingClientRect().top * 10) / 10 : null,
+          barBottom: bar ? Math.round(bar.getBoundingClientRect().bottom * 10) / 10 : null,
+          barHeight: bar ? Math.round(bar.getBoundingClientRect().height * 10) / 10 : null,
+          barPosition: bar ? getComputedStyle(bar).position : null,
+          htmlOverflowX: getComputedStyle(dh).overflowX,
+          bodyOverflowX: getComputedStyle(document.body).overflowX,
+          clipSupported: (typeof CSS !== "undefined" && CSS.supports) ? CSS.supports("overflow-x", "clip") : null
+        };
+      },
       // v1.20: 히어로 배너 · 오늘 단어 현재 단어 카드 상단 고정(sticky) 레이아웃 진단 창구
       heroLayout: function () { return stickyBandLayout("todayHeroSticky", "todayHeroCard"); },
       // v1.22: 히어로 배너 + '◀ 이전 Day · Day X / 90 · 다음 Day ▶' 줄이 한 띠로 함께 상단 고정되는지 보는 진단 창구

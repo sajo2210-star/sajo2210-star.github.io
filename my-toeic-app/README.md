@@ -6,7 +6,7 @@
 - 배포 주소: `https://sajo2210-star.github.io/my-toeic-app/`
 - 로그인·회원가입·광고·분석 도구 없음
 - 서버 없이 브라우저 혼자서 동작 (HTTPS에서 홈 화면 앱으로 설치 가능)
-- **손가락으로 앱 크기가 바뀌지 않게 고정 (v1.6)**: `viewport`를 `maximum-scale=1, user-scalable=no, viewport-fit=cover`로 고정하고, `html, body`에 `touch-action: pan-y; overflow-x: hidden; overscroll-behavior-x: none;`을 적용해 세로 스크롤만 허용합니다(고정 탭 바가 함께 움직이지 않도록 `body`에는 `overflow-x: clip`을 덮어씌웁니다). 입력 요소(`input, select, textarea`) 글자는 16px 이상으로 맞춰 iOS Safari의 입력칸 포커스 자동 확대를 막고, `gesturestart` 이벤트를 취소해 두 손가락 핀치 줌으로 화면 크기가 바뀌지 않게 합니다.
+- **손가락으로 앱 크기가 바뀌지 않게 고정 (v1.6, v1.36 수정)**: `viewport`를 `maximum-scale=1, user-scalable=no, viewport-fit=cover`로 고정하고, `html, body`에 `touch-action: pan-y; overscroll-behavior-x: none;`을 적용해 세로 스크롤만 허용합니다. v1.36부터 `html/body`에 `overflow-x: hidden`을 두지 않습니다(구형 iPadOS Safari에서 상단 고정 탭 바가 스크롤과 함께 사라지던 원인). 가로 넘침은 안쪽 패널·카드에서 막습니다. 입력 요소(`input, select, textarea`) 글자는 16px 이상으로 맞춰 iOS Safari의 입력칸 포커스 자동 확대를 막고, `gesturestart` 이벤트를 취소해 두 손가락 핀치 줌으로 화면 크기가 바뀌지 않게 합니다.
 
 ## 5개 탭
 
@@ -183,7 +183,20 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v36`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
 
-## 버전 기록 (v1.35)
+## 버전 기록 (v1.36)
+
+- **v1.36 (2026-12-23) — 📱 구형 아이패드(iPadOS 15 이하 Safari)에서도 상단 5탭 바·고정 카드가 스크롤해도 화면 위에 단단히 붙어 있게 수정**
+  - **원인**: `html`·`body`에 `overflow-x: hidden`이 있었고 `body`의 `overflow-x: clip` 덮어쓰기는 iPadOS 16(Safari 16)부터만 지원해, 구형 iPadOS에서는 `overflow-x: hidden`이 그대로 남았습니다. WebKit은 `html/body`에 `overflow-x: hidden`이 있으면 그 상자를 스크롤 컨테이너로 만들어 `position: sticky`(5탭 바 `.tabs-bar` · `.sticky-band` · `#bookTopSticky`)가 뷰포트가 아닌 그 안에 갇혀 스크롤하는 순간 화면 위로 밀려 사라졌습니다(2026-12-23 `교재 보기` 책 50쪽 사진 2장으로 재현).
+  - **수정**: `html`·`body`에서 `overflow-x: hidden`·`clip`을 모두 제거(`overflow-x: visible`). `.tabs-bar`에 `position: -webkit-sticky` 프리픽스 추가. 가로 넘침은 320·390·768·820·1024·1280px 모든 폭에서 `scrollWidth <= innerWidth`로 확인했습니다.
+  - **구형 WebKit 안전망(최소 JS 폴백)**: 스크롤 뒤에도 `.tabs-bar`가 화면 맨 위(0)에 붙어 있지 않으면 sticky가 동작하지 않는 환경으로 자동 판단해 `html.sticky-fallback`을 켜고, 탭 바는 `position: fixed`(같은 높이·가운데 정렬, 자리는 `.app-shell` padding-top으로 메움), 고정 띠(`.sticky-band` · `.book-top-sticky`)는 제자리에서 스크롤량만큼 `translateY`로 띠를 붙입니다. 정상 환경에서는 절대 켜지지 않습니다.
+  - **`dvh` 폴백 점검**: `100dvh`·`26dvh`·`36dvh`·`62dvh`는 모두 필수 앞줄에 `vh` 값이 먼저 선언돼 있어 미지원 Safari에서도 `vh`가 그대로 적용됩니다.
+  - 검증: Playwright 헤드리스 390×844·768×1024(구형 iPad 세로)·1024×768·1280×800에서 `교재 보기`(책 50쪽)·`오늘의 공부`·`복습 노트`·`오늘 단어` 스크롤 전/후 `.tabs-bar` top 0 · 고정 띠가 탭 바 바로 아래 0px 틈새·0px 겹침 · 가로 넘침 0 · 콘솔 오류 0. `html`/`body`에 `overflow-x: hidden`을 강제로 되돌린 구형 Safari 시뮬레이션에서도 폴백이 켜져 탭 바·고정 띠가 상단에 유지되고 computed `overflowX`는 `visible`임을 확인(`tool-results/pwa_toeic_v136_ipad_top_768.png`, `tool-results/pwa_toeic_v136_ipad_scrolled_768.png`).
+  - 서비스 워커 캐시를 `my-toeic-app-v36`에서 `my-toeic-app-v37`로 올렸습니다.
+- **v1.36 추가(같은 날) — 🌙 기본 다크 모드 + `설정` 탭 `화면 테마`(다크 기본 · 라이트 · 자동)**
+  - **기본 테마 = 다크**: `localStorage` `my_toeic_theme_v1`에 `'dark' | 'light' | 'auto'`를 저장하고 값이 없으면 `'dark'`. `<head>` 인라인 스크립트가 첫 페인트 전에 `document.documentElement`의 `data-theme`(실제 적용: `dark`/`light`)·`data-theme-mode`(고른 값)를 정하고 `<meta name="theme-color">`도 `#101114` / `#FFFFFF`로 맞춰 흰 화면 번쩍임(FOUC)이 없습니다. PC가 윈도우 라이트 모드여도 앱은 다크로 보입니다.
+  - **CSS 정리**: 기존 `@media (prefers-color-scheme: dark)` 35개 블록(68개 규칙)을 빠짐없이 `html[data-theme="dark"] …` 선택자로 바꿔 시스템 설정과 무관하게 동작하게 했고, `html[data-theme="dark"]`에 `color-scheme: dark`를 넣어 네이티브 입력·스크롤바도 다크로 그립니다(라이트는 `color-scheme: light`).
+  - **설정 → 🌙 화면 테마**: `🌙 다크`(기본) · `☀️ 라이트` · `🖥️ 자동` 3버튼 세그먼트(`.theme-segment` / `.theme-opt[aria-pressed="true"]`). 누르면 즉시 적용·저장되고 토스트로 안내합니다. 자동은 기기(OS) 설정을 따라가며 바뀔 때 바로 반영(`matchMedia` `change` — 구형 Safari는 `addListener` 폴백). `:has()` 같은 최신 선택자 없이 `setAttribute`만 씁니다.
+  - 검증: `prefers-color-scheme: light` PC(1280×800) 기본 로드에서 배경 `rgb(16, 17, 20)`(`#101114`)·테마색 메타 `#101114` 확인, 설정 탭 `라이트` → `자동` → `다크` 전환이 즉시 반영되고 새로고침 후 유지됨을 확인(`tool-results/pwa_toeic_v136_pc_dark_1280.png`).
 
 - **v1.35 (2026-12-23) — ✨ 예문 채우기 3단계 자동 채우기: 내 해설지 PDF(교재·정답지 포함) → 단단해진 dictionaryapi.dev → Tatoeba 공개 예문, 빈 발음은 Datamuse로 보강**
   - **Tier 1 (BYO, 내가 올린 PDF)**: 예문을 찾는 순서가 **정답지 PDF → 교재 PDF → 해설지 PDF**로 넓어졌습니다. 해설지 인덱스(`my_toeic_expl_index_v2`, 문항별 `{page, snippet}`)의 스니펫에서 약어(`Mr.`·`Dr.`·`e.g.`·`U.S.`·`p.m.` 등)로 끊기지 않는 깔끔한 영어 문장(5~24단어, `. ! ?`로 끝, 보기 `(A)~(D)`·빈칸·한글 섞인 조각·머리글 제외)을 뽑아 단어의 굴절형(`-s/-es/-ed/-ing/-ly`, `y→ies/ied/ily`)까지 맞춰 찾습니다. 해설지에서 찾은 예문은 카드에 **`해설지 N쪽`** 배지로 표시됩니다. 하드코딩 예문은 0개 — 업로드한 PDF 안의 문장만 씁니다.
