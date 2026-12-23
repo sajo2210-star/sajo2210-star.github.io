@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.40 — 오늘 단어 '◀ 이전 · Day N · 다음 ▶' 줄을 5개 탭 바 바로 아래(고정 띠 맨 위, 자막 카드 위)로 이동 — 슬림·컴팩트 -->
+<!-- my-toeic-app v1.41 — 오늘 단어·교재 보기 TEST 1~N 버튼 줄을 펼침 메뉴로 바꿔 최상단 한 줄([TEST N ▾] ◀ [Day N ▾] ▶ · [TEST N ▾] ◀ [쪽] [이동] ▶)로 통합 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.40" />
+  <meta name="app-version" content="1.41" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1972,24 +1972,36 @@
     #wordsNowSticky .words-controls-top .fill-ex-btn { min-height: 38px; padding: 0 13px; font-size: 12.5px; }
     #wordsNowSticky .words-controls-top .play-all-btn { min-height: 38px; padding: 0 15px; font-size: 13px; }
     /* ===== v1.40: 오늘 단어 Day 이동 줄('◀ 이전 · [Day N ▾] · 다음 ▶')을 고정 띠(#wordsNowSticky) 맨 위,
-       5개 탭 바 바로 아래 첫 줄로 이동 — 슬림·컴팩트(38px, 모바일 36px) · 다크/라이트 공통 --fill/--text ===== */
+       5개 탭 바 바로 아래 첫 줄로 이동 — 슬림·컴팩트(38px, 모바일 36px) · 다크/라이트 공통 --fill/--text =====
+       v1.41: 단원/회차 TEST 버튼 줄을 펼침 메뉴([TEST N ▾])로 바꿔 [TEST N ▾] ◀ [Day N ▾] ▶ 4개를 한 줄로 통합.
+       TEST ≤1개(또는 없음)면 [hidden]으로 깔끔히 감추고 [◀] [Day N ▾] [▶]만 꽉 차게 ===== */
     #wordsNowSticky .words-day-nav {
+      display: flex;
+      align-items: center;
       margin: 0 0 8px;
       gap: 6px;
       flex-wrap: nowrap;
+      min-width: 0;
     }
+    #wordsNowSticky .words-day-nav .words-test-select { flex: 1.05 1 0; min-width: 0; width: auto; }
+    #wordsNowSticky .words-day-nav .words-day-select { flex: 1 1 0; min-width: 0; width: auto; }
+    #wordsNowSticky .words-day-nav .words-test-select[hidden] { display: none !important; }
     #wordsNowSticky .words-day-nav .nav-step-btn {
+      flex: 0 0 38px;
+      width: 38px;
+      min-width: 38px;
       min-height: 38px;
-      padding: 0 12px;
+      padding: 0;
       border-radius: var(--radius-inner);
       font-size: 12.5px;
       line-height: 1;
+      text-align: center;
     }
     #wordsNowSticky .words-day-nav .nav-select {
       min-height: 38px;
-      padding: 0 30px 0 12px;
+      padding: 0 26px 0 10px;
       border-radius: var(--radius-inner);
-      background-position: calc(100% - 16px) 16px, calc(100% - 11px) 16px;
+      background-position: calc(100% - 15px) 16px, calc(100% - 10px) 16px;
       background-size: 4px 4px, 4px 4px;
       text-align: center;
       text-align-last: center;
@@ -2021,10 +2033,10 @@
       #todayHeroSticky .hero-foot { font-size: 11.5px; line-height: 1.3; }
       /* 휴대폰: 현재 단어 카드 + 재생 컨트롤을 조밀하게 — 둘을 합친 띠가 화면을 덮지 않게 */
       #wordsNowSticky #nowPlayingBanner { padding: 10px 14px; border-radius: 18px; max-height: 26vh; max-height: min(26dvh, calc(100dvh - var(--sticky-top-offset, 0px) - 292px)); }
-      /* v1.40: 휴대폰 Day 이동 줄 — 36px 슬림 한 줄 */
+      /* v1.40 → v1.41: 휴대폰 Day 이동 줄 — [TEST ▾] ◀ [Day ▾] ▶ 36px 슬림 한 줄 */
       #wordsNowSticky .words-day-nav { margin-bottom: 6px; gap: 5px; }
-      #wordsNowSticky .words-day-nav .nav-step-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
-      #wordsNowSticky .words-day-nav .nav-select { min-height: 36px; padding: 0 26px 0 10px; background-position: calc(100% - 14px) 15px, calc(100% - 9px) 15px; }
+      #wordsNowSticky .words-day-nav .nav-step-btn { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; padding: 0; font-size: 12px; }
+      #wordsNowSticky .words-day-nav .nav-select { min-height: 36px; padding: 0 22px 0 8px; background-position: calc(100% - 13px) 15px, calc(100% - 8px) 15px; }
       #wordsNowSticky .np-head { margin-bottom: 4px; }
       #wordsNowSticky .np-lines { gap: 2px; }
       #wordsNowSticky .np-line { padding: 4px 8px; border-radius: 8px; }
@@ -2156,6 +2168,63 @@
       .book-top-sticky .read-caption-card { margin-top: 6px; }
       .book-head-actions-card .book-head-actions { gap: 5px; }
       .book-head-actions-card .book-head-actions .ghost-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
+    }
+    /* ===== v1.41: 교재 보기 상단 고정 띠(#bookTopSticky) 맨 위 — [TEST N ▾] ◀ [쪽 입력] [이동] ▶ 한 줄 통합.
+       기존 .book-toolbar의 TEST 1~N 가로 버튼 줄은 없애고(중복 0) 펼침 메뉴로 대신한다.
+       오늘 단어(#wordsDayNav)와 같은 슬림·컴팩트(38px, 모바일 36px) · 다크/라이트 공통 --fill/--text ===== */
+    #bookTopSticky .book-page-nav {
+      display: flex;
+      align-items: center;
+      margin: 0 0 8px;
+      gap: 6px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+    #bookTopSticky .book-page-nav .book-test-select { flex: 1.1 1 0; min-width: 0; width: auto; }
+    #bookTopSticky .book-page-nav .book-test-select[hidden] { display: none !important; }
+    #bookTopSticky .book-page-nav .nav-select {
+      min-height: 38px;
+      padding: 0 26px 0 10px;
+      border-radius: var(--radius-inner);
+      background-position: calc(100% - 15px) 16px, calc(100% - 10px) 16px;
+      background-size: 4px 4px, 4px 4px;
+      text-align: center;
+      text-align-last: center;
+    }
+    #bookTopSticky .book-page-nav .book-step-btn {
+      flex: 0 0 38px;
+      width: 38px;
+      min-width: 38px;
+      min-height: 38px;
+      padding: 0;
+      border-radius: var(--radius-inner);
+      font-size: 12.5px;
+      line-height: 1;
+      text-align: center;
+    }
+    #bookTopSticky .book-page-nav .book-page-input {
+      flex: 1 1 0;
+      width: auto;
+      max-width: none;
+      min-width: 0;
+      min-height: 38px;
+      padding: 0 8px;
+      text-align: center;
+      font-size: 16px;
+    }
+    #bookTopSticky .book-page-nav .book-go-btn {
+      flex: 0 0 auto;
+      min-height: 38px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      line-height: 1;
+    }
+    @media (max-width: 600px) {
+      #bookTopSticky .book-page-nav { margin-bottom: 6px; gap: 5px; }
+      #bookTopSticky .book-page-nav .nav-select { min-height: 36px; padding: 0 22px 0 8px; background-position: calc(100% - 13px) 15px, calc(100% - 8px) 15px; }
+      #bookTopSticky .book-page-nav .book-step-btn { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; font-size: 12px; }
+      #bookTopSticky .book-page-nav .book-page-input { min-height: 36px; }
+      #bookTopSticky .book-page-nav .book-go-btn { min-height: 36px; padding: 0 9px; font-size: 12px; }
     }
     /* v1.22 #todayHeroSticky와 같은 방식: 탭 바 아래에 붙어 있는 동안 띠 아래 끝(::after)에 경계 그림자 */
     .book-top-sticky.is-stuck .book-head-card {
@@ -2528,11 +2597,13 @@
     <!-- ================= TAB 3: 오늘 단어 ================= -->
     <section id="tab-words" class="content hidden">
       <div class="sticky-band words-now-sticky" id="wordsNowSticky">
-      <!-- v1.40: '◀ 이전 · [Day N ▾] · 다음 ▶' 줄을 5개 탭 바 바로 아래(고정 띠 맨 위, '지금 재생 중' 카드 위)로 이동 — id·핸들러·상태 그대로 -->
+      <!-- v1.40: '◀ 이전 · [Day N ▾] · 다음 ▶' 줄을 5개 탭 바 바로 아래(고정 띠 맨 위, '지금 재생 중' 카드 위)로 이동 — id·핸들러·상태 그대로
+           v1.41: [TEST N ▾] ◀ [Day N ▾] ▶ 한 줄 통합 — 단원·회차 버튼 줄(가로 스크롤 TEST 1~N)은 펼침 메뉴(#wordsTestSelect)로 대신한다 -->
       <div class="nav-row words-day-nav" id="wordsDayNav">
-        <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀ 이전</button>
-        <select id="daySelect" class="styled-select nav-select" aria-label="날짜 선택"></select>
-        <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">다음 ▶</button>
+        <select id="wordsTestSelect" class="styled-select nav-select words-test-select" aria-label="단원·회차 선택" hidden></select>
+        <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀</button>
+        <select id="daySelect" class="styled-select nav-select words-day-select" aria-label="날짜 선택"></select>
+        <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">▶</button>
       </div>
       <div class="np-banner idle" id="nowPlayingBanner" aria-live="polite">
         <div class="np-head">
@@ -2590,10 +2661,6 @@
             <button type="button" class="ghost-btn" id="toggleAllExBtn" aria-pressed="false" title="오늘 단어 카드의 예문을 한꺼번에 펼치거나 접어요">예문 보기</button>
           </div>
         </div>
-        <div class="test-chips-wrap" id="wordsTestChipsWrap">
-          <div class="test-chips-label"><span>단원·회차 순서</span><span id="wordsTestRangeLabel"></span></div>
-          <div class="test-chips" id="wordsTestChips" role="tablist" aria-label="단원·회차별 단어 선택"></div>
-        </div>
       </div>
 
       <div id="dayWordsList" class="word-list"></div>
@@ -2635,6 +2702,14 @@
              파일명(#bookFileName)·읽기 안내(#bookReadHint)은 화면에 내지 않고 아래 숨은 자리(#bookHeadAux)에만 둔다(JS가 계속 갱신).
              읽는 중이면 #bookReadCard가 같은 고정 띠 안에서 그 바로 아래에 함께 붙는다. -->
         <div class="book-top-sticky" id="bookTopSticky">
+        <!-- v1.41: 교재 보기 — [TEST N ▾] ◀ [책 쪽 입력] [이동] ▶ 한 줄 통합 (기존 단원 칩 줄·툴바 쪽 이동 줄은 이리로 합치고 중복 없음) -->
+        <div class="nav-row book-page-nav" id="bookPageNav">
+          <select id="bookTestSelect" class="styled-select nav-select book-test-select" aria-label="단원·회차 선택" hidden></select>
+          <button type="button" class="nav-step-btn book-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀</button>
+          <input id="bookPageInput" class="num-input book-page-input" type="number" inputmode="numeric" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
+          <button type="button" class="nav-step-btn book-go-btn" id="bookGoBtn">이동</button>
+          <button type="button" class="nav-step-btn book-step-btn" id="bookNextBtn" aria-label="다음 쪽">▶</button>
+        </div>
         <div class="card book-head-card" id="bookHeadCard">
           <div class="book-head-main">
             <div class="book-meta-row" id="bookMetaRow">
@@ -2717,15 +2792,6 @@
           <div class="read-hint-row" id="bookHintRow"><span class="read-hint" id="bookReadHint"></span></div>
         </div>
         <div class="card book-toolbar">
-          <div class="test-chips-wrap" id="bookTestChipsWrap">
-            <div class="test-chips" id="bookTestChips" role="tablist" aria-label="단원·회차 바로가기"></div>
-          </div>
-          <div class="nav-row">
-            <button type="button" class="nav-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀ 이전</button>
-            <input id="bookPageInput" class="num-input" type="number" inputmode="numeric" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
-            <button type="button" class="nav-step-btn" id="bookGoBtn">이동</button>
-            <button type="button" class="nav-step-btn" id="bookNextBtn" aria-label="다음 쪽">다음 ▶</button>
-          </div>
           <div class="zoom-row">
             <button type="button" class="zoom-btn" id="bookZoomOut" aria-label="축소">－</button>
             <span class="zoom-label" id="bookZoomLabel">100%</span>
@@ -3196,7 +3262,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.40";
+    const APP_VERSION = "1.41";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -4254,19 +4320,26 @@
       const curIdx = findWordSectionIndexForDay(todayDay());
       box.innerHTML = secs.map(function (sec, i) { return sectionChipHtml(sec, i, i === curIdx, "data-word-section"); }).join("");
     }
+    /* v1.41: 오늘 단어 단원/회차 — 가로 스크롤 TEST 버튼 줄 대신 최상단 [TEST N ▾] 펼침 메뉴(#wordsTestSelect).
+       회차가 2개 이상일 때만 보여 주고, 1개 이하이면 hidden → [◀] [Day N ▾] [▶]만 남는다. */
     function renderWordsTestChips() {
-      const box = $("wordsTestChips");
-      if (!box) return;
+      const sel = $("wordsTestSelect");
+      if (!sel) return;
       const secs = getWordSections();
       const curIdx = findWordSectionIndexForDay(state.day);
-      box.innerHTML = secs.map(function (sec, i) { return sectionChipHtml(sec, i, i === curIdx, "data-word-section"); }).join("");
-      const rl = $("wordsTestRangeLabel");
-      const cur = secs[curIdx];
-      if (rl) rl.textContent = cur ? (cur.label + " · " + (cur.start + 1) + "~" + cur.end + "번 (" + (cur.end - cur.start) + "개)") : "";
-      const act = box.querySelector(".test-chip.active");
-      if (act) {
-        const target = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2;
-        if (isFinite(target)) box.scrollLeft = Math.max(0, target);
+      if (secs.length >= 2) {
+        const sig = secs.map(function (s) { return s.num + "|" + s.label + "|" + s.start + "|" + s.end; }).join("~");
+        if (sel.dataset.sig !== sig) {
+          sel.innerHTML = secs.map(function (sec, i) {
+            return '<option value="' + i + '">' + esc(sec.label) + '</option>';
+          }).join("");
+          sel.dataset.sig = sig;
+        }
+        if (curIdx >= 0 && curIdx < secs.length) sel.value = String(curIdx);
+        sel.hidden = false;
+      } else {
+        if (sel.dataset.sig !== "") { sel.innerHTML = ""; sel.dataset.sig = ""; }
+        sel.hidden = true;
       }
     }
     function wordsDayMetaText(day) {
@@ -7381,39 +7454,34 @@
       updateBookExplainButton();
       updateBookTestChipActive();
     }
-    /* ===== v1.13: 교재 보기 단원/회차 바로가기 칩 (범용 sections) ===== */
+    /* ===== v1.13 → v1.41: 교재 보기 단원/회차 — 가로 스크롤 칩 대신 상단 [TEST N ▾] 펼침 메뉴(#bookTestSelect) ===== */
     function renderBookTestChips() {
-      const box = $("bookTestChips");
-      if (!box) return;
-      if (!pdfRecords.book) { box.innerHTML = ""; return; }
+      const sel = $("bookTestSelect");
+      if (!sel) return;
+      if (!pdfRecords.book) { sel.innerHTML = ""; sel.dataset.sig = ""; sel.hidden = true; return; }
       const secs = getBookSections();
-      const cur = getBookSectionForPage(bookState.page);
-      const starts = getBookSectionStartPdfPages(secs);
-      const off = Number(state.settings.pdfOffset) || 0;
-      box.innerHTML = secs.map(function (s, i) {
-        const active = !!cur && cur.num === s.num;
-        const bp = starts[s.num] ? (starts[s.num] + off) : null;
-        const aria = s.label + (bp ? " · 책 " + bp + "쪽" : "") + "로 이동 (길게 누르면 지금 쪽을 시작 쪽으로 저장)";
-        return '<button type="button" class="test-chip' + (active ? " active" : "") + '" data-book-section="' + i + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" aria-label="' + esc(aria) + '">' + esc(s.label) + '</button>';
-      }).join("");
-      const act = box.querySelector(".test-chip.active");
-      if (act) {
-        const target = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2;
-        if (isFinite(target)) box.scrollLeft = Math.max(0, target);
+      if (secs.length < 2) { sel.innerHTML = ""; sel.dataset.sig = ""; sel.hidden = true; return; }
+      const sig = secs.map(function (s) { return s.num + "|" + s.label; }).join("~");
+      if (sel.dataset.sig !== sig) {
+        sel.innerHTML = secs.map(function (s, i) {
+          return '<option value="' + i + '">' + esc(s.label) + '</option>';
+        }).join("");
+        sel.dataset.sig = sig;
       }
+      sel.hidden = false;
+      updateBookTestChipActive();
     }
     function updateBookTestChipActive() {
-      const box = $("bookTestChips");
-      if (!box) return;
+      const sel = $("bookTestSelect");
+      if (!sel || sel.hidden) return;
       const secs = getBookSections();
-      const chips = box.querySelectorAll(".test-chip");
-      if (!chips.length || chips.length !== secs.length) { if (pdfRecords.book) renderBookTestChips(); return; }
+      if (sel.options.length !== secs.length) { if (pdfRecords.book) renderBookTestChips(); return; }
       const cur = getBookSectionForPage(bookState.page);
-      for (let i = 0; i < chips.length; i++) {
-        const active = !!cur && secs[i] && cur.num === secs[i].num;
-        chips[i].classList.toggle("active", active);
-        chips[i].setAttribute("aria-selected", active ? "true" : "false");
+      let idx = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (cur && secs[i] && secs[i].num === cur.num) { idx = i; break; }
       }
+      sel.value = String(idx);
     }
     function onBookSectionChipClick(idx) {
       const secs = getBookSections();
@@ -11539,7 +11607,13 @@
       const band = $("bookTopSticky");
       if (!band) return;
       const visible = isVisibleBox(band) && !!head;
-      const h = visible ? Math.max(0, Math.round(head.getBoundingClientRect().height * 10) / 10) : 0;
+      let h = visible ? Math.max(0, Math.round(head.getBoundingClientRect().height * 10) / 10) : 0;
+      // v1.41: 머리글 위에 있는 쪽 이동 줄(#bookPageNav) 높이까지 더해 읽기 카드 max-height 계산에 반영
+      const nav = $("bookPageNav");
+      if (visible && head && nav) {
+        const hr = head.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+        if (nr.height > 0 && nr.top <= hr.top + 0.5) h = Math.max(0, Math.round((hr.bottom - nr.top) * 10) / 10);
+      }
       document.documentElement.style.setProperty("--book-head-h", h + "px");
     }
     function getStickyTopOffset() {
@@ -14665,9 +14739,9 @@
         const chip = e.target.closest(".test-chip");
         if (chip) gotoWordSection(Number(chip.dataset.wordSection));
       });
-      $("wordsTestChips").addEventListener("click", function (e) {
-        const chip = e.target.closest(".test-chip");
-        if (chip) gotoWordSection(Number(chip.dataset.wordSection));
+      $("wordsTestSelect").addEventListener("change", function () {
+        const idx = Number($("wordsTestSelect").value);
+        if (isFinite(idx)) gotoWordSection(idx);
       });
       $("homeQuizBtn").addEventListener("click", function () {
         switchTab("review");
@@ -14855,32 +14929,11 @@
       });
       // v1.13: 자막 카드 빈칸 안내 버튼 — 정답지 올리기/바꾸기(설정 탭 이동) 또는 정답지 열기
       $("bookReadAnswerNoticeBtn").addEventListener("click", function () { onReadAnswerNoticeBtnClick(); });
-      // v1.13: 교재 보기 단원/회차 칩 — 탭: 해당 단원 시작 쪽으로 점프 / 길게(550ms): 지금 쪽을 시작 쪽으로 저장
-      (function bindBookSectionChips() {
-        const box = $("bookTestChips");
-        if (!box) return;
-        let pressTimer = null, longFired = false;
-        const cancel = function () { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
-        box.addEventListener("pointerdown", function (e) {
-          const chip = e.target.closest(".test-chip");
-          if (!chip) return;
-          longFired = false;
-          cancel();
-          pressTimer = setTimeout(function () {
-            pressTimer = null;
-            longFired = true;
-            onBookSectionChipLongPress(Number(chip.dataset.bookSection));
-          }, 550);
-        });
-        ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { box.addEventListener(ev, cancel); });
-        box.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-        box.addEventListener("click", function (e) {
-          const chip = e.target.closest(".test-chip");
-          if (!chip) return;
-          if (longFired) { longFired = false; return; }
-          onBookSectionChipClick(Number(chip.dataset.bookSection));
-        });
-      })();
+      // v1.13 → v1.41: 교재 보기 단원/회차 — 상단 펼침 메뉴(#bookTestSelect)에서 고르면 그 단원 시작 쪽으로 점프
+      $("bookTestSelect").addEventListener("change", function () {
+        const idx = parseInt($("bookTestSelect").value, 10);
+        if (isFinite(idx)) onBookSectionChipClick(idx);
+      });
       $("bookPrevBtn").addEventListener("click", function () {
         if (bookState.page <= 1) return;
         stopBookRead({ clear: true });
@@ -15779,6 +15832,12 @@
           cardInsideWrap: band.contains(card), cardVisible: cardVis, cardStuck: card.classList.contains("is-stuck"),
           cardTop: cardVis ? round(cr.top) : null, cardBottom: cardVis ? round(cr.bottom) : null, cardHeight: cardVis ? round(cr.height) : null,
           cardGap: cardVis ? round(cr.top - hr.bottom) : null,
+          navInsideWrap: !!($("bookPageNav") && band.contains($("bookPageNav"))),
+          navTop: $("bookPageNav") ? round($("bookPageNav").getBoundingClientRect().top) : null,
+          navHeight: $("bookPageNav") ? round($("bookPageNav").getBoundingClientRect().height) : null,
+          testSelectValue: $("bookTestSelect") ? $("bookTestSelect").value : null,
+          testSelectHidden: $("bookTestSelect") ? !!$("bookTestSelect").hidden : null,
+          testSelectText: ($("bookTestSelect") && $("bookTestSelect").options[$("bookTestSelect").selectedIndex]) ? $("bookTestSelect").options[$("bookTestSelect").selectedIndex].textContent : "",
           cardPosition: ccs.position, cardMaxHeight: ccs.maxHeight, cardScrollHeight: card.scrollHeight, cardClientHeight: card.clientHeight,
           readBtnText: readBtn ? readBtn.textContent : "", readBtnHeight: readBtn ? round(readBtn.getBoundingClientRect().height) : null,
           // v1.26: 머리글 ■ 정지 숨김 상태 · 화면에 보이는 읽기/정지 버튼 목록(읽는 중에는 카드 ■ 정지 하나만)
