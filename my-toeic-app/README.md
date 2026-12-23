@@ -180,10 +180,15 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v38`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v39`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
 
-## 버전 기록 (v1.37)
+## 버전 기록 (v1.38)
+
+- **v1.38 (2026-12-23) — ⚖️ 설정 탭 저작권 푸터 문구 변경**
+  - `#appFooter` 문구를 `© 2026 최우영 · 로컬크리에이터` → `© 2026 경남대학교 로컬크리에이터학과 최우영`으로 바꿨습니다(그 외 UI·CSS·JS 로직 변경 없음).
+  - 서비스 워커 캐시를 `my-toeic-app-v38`에서 `my-toeic-app-v39`로 올렸습니다.
+
 
 - **v1.37 (2026-12-23) — 📱 구형 아이패드에서 스크롤할 때 상단 고정 영역이 위아래로 흔들리던(jitter) 현상 완전 제거**
   - **원인**: v1.36의 구형 WebKit 안전망(`html.sticky-fallback`)이 `.sticky-band` · `#bookTopSticky`를 `position: relative`에 둔 채 `scroll` 이벤트마다 `translateY(scrollY)`로 갱신해 따라가게 했는데, 구형 iPadOS Safari는 스크롤을 별도 스레드에서 관성 처리하고 `scroll` 이벤트를 늦게 보내서 덮개 띠가 매 프레임 위아래로 덜덜 흔들렸습니다(실기기 보고: "아이패드에서도 고정은 되는데 스크롤시 화면이 흔들리네").
