@@ -156,6 +156,11 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 1. Chrome으로 주소를 엽니다.
 2. 오른쪽 위 **⋮** 메뉴에서 **앱 설치** 또는 **홈 화면에 추가**를 선택합니다.
 
+### PC (Chrome · Edge)
+1. Chrome 또는 Edge로 `https://sajo2210-star.github.io/my-toeic-app/` 를 엽니다.
+2. 주소창 오른쪽의 **설치** 아이콘(모니터·화살표 모양)을 누릅니다. 아이콘이 안 보이면 오른쪽 위 **⋮**(Chrome) 또는 **⋯**(Edge) 메뉴에서 **앱 → 설치**를 선택합니다.
+3. **설치**를 누르면 바탕화면과 작업 표시줄에 앱 아이콘이 생깁니다.
+
 ## 개인정보와 데이터 저장
 
 - 단어장·학습 기록·설정·별표·오답·메모는 이 기기 브라우저의 `localStorage`에만 저장됩니다.
@@ -166,7 +171,7 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
   - 스캔 이미지 쪽 글자 인식(사용자가 스캔 쪽에서 `▷ 이 쪽 읽어주기`를 눌렀을 때만)과 **스캔 정답지 OCR(v1.16, 사용자가 `[🔍 스캔 정답지 OCR로 읽기]`를 눌렀을 때만)**: `cdn.jsdelivr.net`의 `tesseract.js@5`(lib·worker), `tesseract.js-core@5.1.1`(WASM), `@tesseract.js-data/eng`(영어 모델) — 정적 라이브러리·모델만 내려받고 **쪽 이미지·PDF 내용은 어디로도 전송되지 않음**(인식은 100% 브라우저 안에서 실행, 결과 캐시는 이 기기의 `localStorage`(`my_toeic_ocr_cache_v3` · `my_toeic_answer_ocr_v1` · `my_toeic_answer_key_map_v1`)에만 저장)
   - 단어 발음·품사 조회(v1.30, `오늘 단어` 탭을 열 때·단어를 재생할 때 발음 정보가 없는 단어만): `api.dictionaryapi.dev`에 **그 단어 철자(원본·원형 후보)만** 조회해 IPA 발음기호·품사(영어)를 받아 `ipaToHangul()`로 한글 발음을 만들고, 결과는 이 기기의 `localStorage` `my_toeic_word_lookup_cache_v1`(최근 400개, `교재 보기` 단어 뜻 조회와 공유)에만 저장합니다. 사전에 없는 단어는 다음 번에 다시 묻지 않습니다.
   - 예문 자동 채우기(사용자가 `✨ 예문 채우기` 버튼을 눌렀을 때만): **1순위 정답지 PDF·2순위 교재 PDF 검색은 기기 안에서만** 일어나고(외부 전송 없음), PDF에 없는 단어만 `api.dictionaryapi.dev` → `en.wiktionary.org`(REST definition, 실패 시 action=parse) → `freedictionaryapi.com` 순서로 **단어 철자(원본·변형어)만** 조회하며(품사·IPA 발음기호 회수 목적의 `freedictionaryapi.com` 조회 포함), `translate.googleapis.com`으로 찾은 영어 예문 문장만 번역을 요청합니다. 단어장 전체나 교재 내용은 전송되지 않으며, 결과는 이 기기의 `localStorage`에만 저장됩니다.
-- 인터넷이 없어도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다(서비스 워커 오프라인 앱 셸 캐시 `my-toeic-app-v32`). 다만 처음 쓰는 기기에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, 스캔 쪽 OCR은 첫 1회 `Tesseract.js`를 받을 인터넷 연결이 필요하며, Google TTS 대신 브라우저 음성으로 읽습니다. 한국어 번역문은 번역 결과가 캐시된 문장만 오프라인에서도 보입니다.
+- 인터넷이 없어도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다(서비스 워커 오프라인 앱 셸 캐시 `my-toeic-app-v35`). 다만 처음 쓰는 기기에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, 스캔 쪽 OCR은 첫 1회 `Tesseract.js`를 받을 인터넷 연결이 필요하며, Google TTS 대신 브라우저 음성으로 읽습니다. 한국어 번역문은 번역 결과가 캐시된 문장만 오프라인에서도 보입니다.
 - 앱 코드에는 교재·정답지·원어민 MP3·기출 단어 데이터가 전혀 들어 있지 않습니다. 샘플 20단어는 직접 새로 쓴 일반 영어 단어와 짧은 예문입니다.
 
 ## 파일 구성
@@ -175,10 +180,16 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v32`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v35`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
 
-## 버전 기록 (v1.33)
+## 버전 기록 (v1.34)
+
+- **v1.34 (2026-12-23) — 📲 홈 화면 설치 안내에 PC(Chrome · Edge) 설치 방법 추가 + 작은 화면 스크롤·닫기 버튼 고정**
+  - `홈 화면에 앱으로 설치하기` 모달의 `안드로이드 (Chrome)` 아래에 **`PC (Chrome · Edge)`** 칸을 추가했습니다: ① Chrome 또는 Edge로 앱 주소 열기 → ② 주소창 오른쪽 **설치** 아이콘(모니터·화살표 모양)을 누르거나, 아이콘이 안 보이면 오른쪽 위 **⋮**(Chrome) / **⋯**(Edge) 메뉴에서 **앱 → 설치** 선택 → ③ **설치**를 누르면 바탕화면과 작업 표시줄에 앱 아이콘 생성.
+  - 세 칸으로 내용이 길어져도 모달(`.sheet`) 안에서 매끄럽게 스크롤되고, `닫기` 버튼은 시트 아래에 고정(`position: sticky`)되어 390×844·320×568 같은 작은 화면에서도 스크롤 없이 항상 바로 누를 수 있습니다. 라이트·다크 모두 가로 넘침없이 표시됩니다.
+  - 검증: 390×844 모바일·1280×800 PC, 라이트·다크에서 세 칸(아이폰 (Safari)·안드로이드 (Chrome)·PC (Chrome · Edge)) 표시·가로 넘침 0·콘솔 오류 0·`닫기` 도달 가능 확인(`tool-results/pwa_toeic_v134_install_pc_1280.png`, `tool-results/pwa_toeic_v134_install_pc_390.png`).
+  - 서비스 워커 캐시를 `my-toeic-app-v34`에서 `my-toeic-app-v35`로 올렸습니다.
 
 - **v1.33 (2026-12-23) — 교재 보기: 줄 첫머리 빈칸 복원 · 실제 해설지 문맥 정렬 · 문장 앞 문제 번호 표시 (`101. … 6:00 P.M., after which …`)**
   - **문제(IMG_5606, 책 20쪽 / PDF 23, Q101)**: 빈칸 `-------`가 둘째 줄 **맨 앞**에 있어 OCR이 줄 첫머리 대시를 통째로 지워 버렸습니다(`The lecture will take place at 6:00 P.M.,` / `which attendees may ask questions.`). v1.32의 간격 감지는 같은 줄 낱말 사이의 빈틈만 봤기 때문에 이 자리를 찾지 못해 `정답: (B) after` 배지만 뜨고 `빈칸 위치를 찾지 못해` 안내가 남았으며, 본문 문장 앞에는 문제 번호가 보이지 않았습니다. 또 Part 5 첫 쪽은 위쪽 1단 안내문과 아래 2단 문제가 섞여 안내문이 조각난 채 정렬돼 있었고, Q101~Q108이 실제로는 TEST 1인데 회차를 잘못 잡아 다른 회차 정답이 들어가기도 했습니다.
