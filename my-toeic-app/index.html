@@ -3,7 +3,7 @@
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.43" />
+  <meta name="app-version" content="1.44" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -59,6 +59,11 @@
       --card-line: rgba(17, 18, 20, 0.07);
       --ex-box: #F4F6F8;
       --ctrl-bg: #F1F3F6;
+      /* v1.44: TEST 그룹(드롭다운) 포인트 톤 · 그룹 구분선 토큰 */
+      --test-sel-bg: #E8EEFB;
+      --test-sel-line: rgba(37, 99, 235, 0.26);
+      --test-sel-text: #1E3A8A;
+      --nav-sep: rgba(17, 18, 20, 0.16);
     }
     html[data-theme="dark"] {
       color-scheme: dark; /* v1.36: 시스템이 라이트여도 네이티브 입력·스크롤바를 다크로 그린다 */
@@ -82,6 +87,10 @@
       --card-line: rgba(255, 255, 255, 0.07);
       --ex-box: #14171C;
       --ctrl-bg: rgba(255, 255, 255, 0.07);
+      --test-sel-bg: rgba(147, 197, 253, 0.14);
+      --test-sel-line: rgba(147, 197, 253, 0.36);
+      --test-sel-text: #E0ECFF;
+      --nav-sep: rgba(255, 255, 255, 0.22);
     }
     * { box-sizing: border-box; }
     /* v1.6: 손가락 터치·핀치로 앱 크기가 들쑥날쑥 변하지 않게 고정 (세로 스크롤만 허용) */
@@ -660,6 +669,7 @@
     .styled-select {
       appearance: none;
       -webkit-appearance: none;
+      -moz-appearance: none;
       width: 100%;
       min-height: 44px;
       background: var(--fill);
@@ -670,12 +680,31 @@
       font-weight: 700;
       color: var(--text);
       cursor: pointer;
-      background-image: linear-gradient(45deg, transparent 50%, var(--quiet) 50%), linear-gradient(135deg, var(--quiet) 50%, transparent 50%);
-      background-position: calc(100% - 17px) 19px, calc(100% - 12px) 19px;
-      background-size: 5px 5px, 5px 5px;
+      /* v1.44: 드롭다운 화살표 ▼ — 왼쪽 반·오른쪽 반 두 조각이 정확히 맞닿아 하나의 화살표가 되게
+         크기(--sel-arrow-s)와 오른쪽 여백(--sel-arrow-r)에서 두 위치를 계산한다.
+         iOS Safari 기본 화살표가 겹쳐 보이지 않도록 appearance:none을 확실히 적용한다. */
+      --sel-arrow-s: 5px;
+      --sel-arrow-r: 12px;
+      --sel-arrow-y: 19px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--sel-arrow, var(--quiet)) 50%), linear-gradient(135deg, var(--sel-arrow, var(--quiet)) 50%, transparent 50%);
+      background-position: calc(100% - var(--sel-arrow-r) - var(--sel-arrow-s)) var(--sel-arrow-y), calc(100% - var(--sel-arrow-r)) var(--sel-arrow-y);
+      background-size: var(--sel-arrow-s) var(--sel-arrow-s), var(--sel-arrow-s) var(--sel-arrow-s);
       background-repeat: no-repeat;
     }
+    .styled-select::-ms-expand { display: none; }
     .styled-select:focus { outline: 2px solid var(--key); }
+    /* ===== v1.44: TEST 그룹과 ◀ Day/쪽 ▶ 그룹 사이 — 얇은 세로 구분선 1px × 20px + 양옆 gap(5~6px) ===== */
+    .nav-group-sep {
+      flex: 0 0 1px;
+      align-self: center;
+      width: 1px;
+      height: 20px;
+      border-radius: 1px;
+      background: var(--nav-sep);
+      pointer-events: none;
+    }
+    .words-test-select[hidden] + .nav-group-sep,
+    .book-test-select[hidden] + .nav-group-sep { display: none !important; }
     .nav-select { flex: 1 1 100px; min-width: 0; }
     .words-controls {
       display: flex;
@@ -716,7 +745,8 @@
       min-height: 40px;
       padding: 0 30px 0 10px;
       font-size: 16px;
-      background-position: calc(100% - 15px) 17px, calc(100% - 10px) 17px;
+      --sel-arrow-r: 10px;
+      --sel-arrow-y: 17px;
     }
     .fill-ex-btn {
       display: inline-flex;
@@ -1970,8 +2000,7 @@
     #wordsNowSticky .words-controls-top .gap-label { font-size: 12px; }
     #wordsNowSticky .words-controls-top .gap-select {
       min-width: 72px; min-height: 38px; padding: 0 26px 0 10px;
-      background-position: calc(100% - 15px) 16px, calc(100% - 10px) 16px;
-      background-size: 4px 4px, 4px 4px;
+      --sel-arrow-s: 4px; --sel-arrow-r: 10px; --sel-arrow-y: 16px;
     }
     #wordsNowSticky .words-controls-top .fill-ex-btn { min-height: 38px; padding: 0 13px; font-size: 12.5px; }
     #wordsNowSticky .words-controls-top .play-all-btn { min-height: 38px; padding: 0 15px; font-size: 13px; }
@@ -2005,8 +2034,7 @@
       min-height: 38px;
       padding: 0 26px 0 10px;
       border-radius: var(--radius-inner);
-      background-position: calc(100% - 15px) 16px, calc(100% - 10px) 16px;
-      background-size: 4px 4px, 4px 4px;
+      --sel-arrow-s: 4px; --sel-arrow-r: 10px; --sel-arrow-y: 16px;
       text-align: center;
       text-align-last: center;
     }
@@ -2041,7 +2069,7 @@
       /* v1.40 → v1.41: 휴대폰 Day 이동 줄 — [TEST ▾] ◀ [Day ▾] ▶ 36px 슬림 한 줄 */
       #wordsNowSticky .words-day-nav { margin-bottom: 6px; gap: 5px; }
       #wordsNowSticky .words-day-nav .nav-step-btn { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; padding: 0; font-size: 12px; }
-      #wordsNowSticky .words-day-nav .nav-select { min-height: 36px; padding: 0 22px 0 8px; background-position: calc(100% - 13px) 15px, calc(100% - 8px) 15px; }
+      #wordsNowSticky .words-day-nav .nav-select { min-height: 36px; padding: 0 22px 0 8px; --sel-arrow-r: 8px; --sel-arrow-y: 15px; }
       #wordsNowSticky .np-head { margin-bottom: 4px; }
       #wordsNowSticky .np-lines { gap: 2px; }
       #wordsNowSticky .np-line { padding: 4px 8px; border-radius: 8px; }
@@ -2059,7 +2087,7 @@
       #wordsNowSticky .words-controls-top .ex-toggle { min-height: 36px; padding: 0 8px; gap: 4px; font-size: 12px; }
       #wordsNowSticky .words-controls-top .gap-wrap { gap: 3px; }
       #wordsNowSticky .words-controls-top .gap-label { font-size: 11.5px; }
-      #wordsNowSticky .words-controls-top .gap-select { min-width: 64px; min-height: 36px; padding: 0 22px 0 8px; background-position: calc(100% - 13px) 15px, calc(100% - 8px) 15px; }
+      #wordsNowSticky .words-controls-top .gap-select { min-width: 64px; min-height: 36px; padding: 0 22px 0 8px; --sel-arrow-r: 8px; --sel-arrow-y: 15px; }
       #wordsNowSticky .words-controls-top .fill-ex-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
       #wordsNowSticky .words-controls-top .play-all-btn { min-height: 38px; padding: 0 12px; font-size: 12.5px; }
     }
@@ -2068,7 +2096,7 @@
       #wordsNowSticky .words-controls-top { padding: 5px; gap: 5px; }
       #wordsNowSticky .words-controls-top .ex-toggle { padding: 0 6px; gap: 3px; font-size: 11.5px; }
       #wordsNowSticky .words-controls-top .ex-toggle input[type="checkbox"] { width: 14px; height: 14px; }
-      #wordsNowSticky .words-controls-top .gap-select { min-width: 58px; padding: 0 20px 0 7px; background-position: calc(100% - 12px) 15px, calc(100% - 7px) 15px; }
+      #wordsNowSticky .words-controls-top .gap-select { min-width: 58px; padding: 0 20px 0 7px; --sel-arrow-r: 7px; --sel-arrow-y: 15px; }
       #wordsNowSticky .words-controls-top .fill-ex-btn { padding: 0 9px; font-size: 11.5px; }
       #wordsNowSticky .words-controls-top .play-all-btn { padding: 0 11px; font-size: 12px; }
     }
@@ -2192,10 +2220,17 @@
       min-height: 38px;
       padding: 0 26px 0 10px;
       border-radius: var(--radius-inner);
-      background-position: calc(100% - 15px) 16px, calc(100% - 10px) 16px;
-      background-size: 4px 4px, 4px 4px;
+      --sel-arrow-s: 4px; --sel-arrow-r: 10px; --sel-arrow-y: 16px;
       text-align: center;
       text-align-last: center;
+    }
+    /* v1.44: TEST 드롭다운 그룹 — Day·쪽 드롭다운과 헷갈리지 않게 은은한 포인트 톤(배경·얇은 테두리·글자·화살표) */
+    #wordsNowSticky .words-day-nav .words-test-select,
+    #bookTopSticky .book-page-nav .book-test-select {
+      --sel-arrow: var(--test-sel-text);
+      background-color: var(--test-sel-bg);
+      box-shadow: inset 0 0 0 1px var(--test-sel-line);
+      color: var(--test-sel-text);
     }
     #bookTopSticky .book-page-nav .book-step-btn {
       flex: 0 0 38px;
@@ -2220,7 +2255,7 @@
     }
     @media (max-width: 600px) {
       #bookTopSticky .book-page-nav { margin-bottom: 6px; gap: 5px; }
-      #bookTopSticky .book-page-nav .nav-select { min-height: 36px; padding: 0 22px 0 8px; background-position: calc(100% - 13px) 15px, calc(100% - 8px) 15px; }
+      #bookTopSticky .book-page-nav .nav-select { min-height: 36px; padding: 0 22px 0 8px; --sel-arrow-r: 8px; --sel-arrow-y: 15px; }
       #bookTopSticky .book-page-nav .book-step-btn { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; font-size: 12px; }
       #bookTopSticky .book-page-nav .book-page-input { min-height: 36px; }
     }
@@ -2600,6 +2635,7 @@
            v1.43: 고정 띠 안 순서를 Day 줄 → 재생 컨트롤 카드 → '지금 재생 중' 자막 카드로 변경(사용자 요청: Test와 day줄 바로아래로 이동) -->
       <div class="nav-row words-day-nav" id="wordsDayNav">
         <select id="wordsTestSelect" class="styled-select nav-select words-test-select" aria-label="단원·회차 선택" hidden></select>
+        <span class="nav-group-sep" aria-hidden="true"></span>
         <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀</button>
         <select id="daySelect" class="styled-select nav-select words-day-select" aria-label="날짜 선택"></select>
         <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">▶</button>
@@ -2706,6 +2742,7 @@
         <!-- v1.41 → v1.42: 교재 보기 — [TEST N ▾] ◀ [쪽 입력] ▶ 네 칸 한 줄 (이동 버튼 없음 · Enter/blur 자동 이동) -->
         <div class="nav-row book-page-nav" id="bookPageNav">
           <select id="bookTestSelect" class="styled-select nav-select book-test-select" aria-label="단원·회차 선택" hidden></select>
+          <span class="nav-group-sep" aria-hidden="true"></span>
           <button type="button" class="nav-step-btn book-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀</button>
           <input id="bookPageInput" class="num-input book-page-input" type="number" inputmode="numeric" enterkeyhint="go" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
           <button type="button" class="nav-step-btn book-step-btn" id="bookNextBtn" aria-label="다음 쪽">▶</button>
@@ -3262,7 +3299,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.43";
+    const APP_VERSION = "1.44";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식

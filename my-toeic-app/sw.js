@@ -1,5 +1,5 @@
 /* 오프라인 앱 셸 서비스 워커 — 같은 출처만 캐시(네트워크 우선), 외부 CDN(pdf.js·Tesseract.js/언어 모델)·TTS·사전/번역 API 요청은 가로채지 않음 */
-const CACHE_NAME = "my-toeic-app-v44";
+const CACHE_NAME = "my-toeic-app-v45";
 const APP_SHELL = [
   "./",
   "./index.html",

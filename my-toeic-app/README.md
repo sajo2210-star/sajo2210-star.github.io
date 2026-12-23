@@ -184,8 +184,19 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v44`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v45`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
+
+## 버전 기록 (v1.44)
+
+- **v1.44 (2026-12-23) — 🏷️ 오늘 단어·교재 보기: TEST 그룹과 ◀ Day/쪽 ▶ 그룹 구분(구분선 + TEST 은은한 포인트 톤) · 드롭다운 ▼ 화살표 두 조각 갈라짐 수정**
+  - **사용자 요청**: "Test단추와 day단추 사이에 간격을 주든지 구분되게 해줘. 교재보기도 같이" (사진 `attachments/2026-12-23/IMG_5620-9de0ca93558a4ee4911d9711019a1922.jpg`).
+  - **그룹 구분**: `#wordsDayNav`·`#bookPageNav`의 `[TEST N ▾]` 바로 오른쪽에 **얇은 세로 구분선 `.nav-group-sep`(1px × 20px, `--nav-sep`)**을 넣었습니다. 양옆 flex gap(모바일 5px · 넓은 화면 6px)과 합쳐 TEST 그룹과 `◀ Day/쪽 ▶` 그룹 사이가 약 11~13px로 벌어집니다. TEST 회차가 1개 이하라 TEST 메뉴가 숨을 때는 구분선도 함께 숨습니다.
+  - **TEST 포인트 톤**: TEST 드롭다운만 은은한 색 구분 — 라이트 `#E8EEFB` 배경 + `rgba(37,99,235,0.26)` 얇은 테두리 + `#1E3A8A` 글자·화살표, 다크 `rgba(147,197,253,0.14)` 배경 + `rgba(147,197,253,0.36)` 테두리 + `#E0ECFF` 글자·화살표. Day·쪽 드롭다운(기존 `--fill`·`--text`)과 한눈에 구분되며 대비는 유지합니다.
+  - **▼ 화살표 수정**: `.styled-select`에 `appearance:none; -webkit-appearance:none; -moz-appearance:none;` + `::-ms-expand{display:none}`을 적용하고, 화살표 두 조각의 위치를 크기(`--sel-arrow-s`)·오른쪽 여백(`--sel-arrow-r`)에서 계산해 **정확히 맞닿게** 바꿨습니다(기존 4px 화살표에서 두 조각이 1px 벌어져 `▼`가 두 개처럼 갈라져 보이던 문제). 오늘 단어·교재 보기 TEST/Day·쪽 드롭다운과 `간격 1.0초` 드롭다운에 함께 적용됩니다.
+  - **검증**: Playwright 헤드리스 390×844(다크·라이트) · 768×1024(iPadOS 15 `sticky-fallback` ON) · 1280×800(PC 다크)에서 두 탭 모두 4칸 한 줄(TEST 드롭다운 + 구분선 + ◀ + Day/쪽 + ▶) 유지, 줄바꿈·잘림·겹침·가로 넘침 0, 화살표 두 조각 간격 0px, `pageerror` 0을 확인했습니다. 스크린샷 `tool-results/pwa_toeic_v144_words_nav_390.png` · `tool-results/pwa_toeic_v144_book_nav_390.png`.
+  - 서비스 워커 캐시를 `my-toeic-app-v44`에서 `my-toeic-app-v45`로 올렸습니다.
+  - (같은 날 먼저 배포한 `v1.43` — 오늘 단어 고정 띠 순서 `#wordsDayNav` → 재생 컨트롤 카드 → `지금 재생 중` 자막 카드 — 는 그대로 유지됩니다.)
 
 ## 버전 기록 (v1.43)
 
