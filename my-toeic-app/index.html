@@ -3,7 +3,7 @@
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.42" />
+  <meta name="app-version" content="1.43" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -759,7 +759,8 @@
     .play-all-btn:active { transform: scale(0.97); }
     .play-all-btn.playing { background: var(--red); color: #FFFFFF; }
     /* ===== v1.21 → v1.23: 오늘 단어 — 재생 컨트롤(뜻 듣기 ~ ▷ 오늘 단어 듣기)을 고정 띠(#wordsNowSticky)
-       안, 자막 카드 바로 아래로 → 둘이 함께 상단 고정 (스크롤 카드에는 구분선 없이 TOEIC 헤더부터) ===== */
+       안, 자막 카드와 함께 상단 고정 (스크롤 카드에는 구분선 없이 TOEIC 헤더부터)
+       v1.43: 띠 안 순서 Day 줄 → 컨트롤 카드 → 자막 카드, 컨트롤 카드 margin-top 0 ===== */
     .words-controls-top { margin-top: 0; }
 
     /* ===== Words: cards (v1.9 피클 스타일 접이식 단어 카드) ===== */
@@ -1943,7 +1944,9 @@
       pointer-events: none;
     }
         html[data-theme="dark"] #todayHeroSticky.is-stuck::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0)); }
+    /* v1.43: '지금 재생 중' 자막 카드는 고정 띠 3번째(Day 줄 → 컨트롤 카드 아래) — 위 컨트롤 카드와 7px(휴대폰 6px) */
     #wordsNowSticky #nowPlayingBanner {
+      margin-top: 7px;
       transition: box-shadow 140ms ease-out;
       max-height: calc(100vh - var(--sticky-top-offset, 0px) - 248px);
       max-height: calc(100dvh - var(--sticky-top-offset, 0px) - 248px);
@@ -1951,9 +1954,10 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
-    /* v1.23: 재생 컨트롤 줄을 고정 띠 안의 조밀한 카드 컨테이너로 — 자막 카드 바로 아래 7px */
+    /* v1.23: 재생 컨트롤 줄을 고정 띠 안의 조밀한 카드 컨테이너로
+       v1.43: Day 이동 줄 바로 아래(2번째)로 올림 — Day 줄의 margin-bottom 7px(휴대폰 6px)이 위 간격을 맡는다 */
     #wordsNowSticky .words-controls-top {
-      margin-top: 7px;
+      margin-top: 0;
       padding: 7px;
       gap: 6px;
       border: 1px solid var(--card-line);
@@ -1978,7 +1982,7 @@
     #wordsNowSticky .words-day-nav {
       display: flex;
       align-items: center;
-      margin: 0 0 8px;
+      margin: 0 0 7px; /* v1.43: 바로 아래 컨트롤 카드와 7px (휴대폰 6px) — 다른 카드 간격과 같게 */
       gap: 6px;
       flex-wrap: nowrap;
       min-width: 0;
@@ -2006,7 +2010,8 @@
       text-align: center;
       text-align-last: center;
     }
-    /* v1.22와 같은 방식: 자막 카드 그림자는 바로 밑 컨트롤 카드 위로 떨어지지 않게 줄이고, 띠 아래 끝(::after)에 경계 그림자 */
+    /* v1.22와 같은 방식: 자막 카드(맨 아래) 그림자는 띠 아래로 넘치지 않게 줄이고, 띠 아래 끝(::after)에 경계 그림자
+       v1.43: 자막 카드가 띠 맨 아래로 내려와, 고정 중 그림자는 띠 아래 여백과 ::after 경계 그림자로 이어진다 */
     #wordsNowSticky.is-stuck #nowPlayingBanner {
       box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
     }
@@ -2032,7 +2037,7 @@
       #todayHeroSticky .hero-bottom { margin-top: 0; }
       #todayHeroSticky .hero-foot { font-size: 11.5px; line-height: 1.3; }
       /* 휴대폰: 현재 단어 카드 + 재생 컨트롤을 조밀하게 — 둘을 합친 띠가 화면을 덮지 않게 */
-      #wordsNowSticky #nowPlayingBanner { padding: 10px 14px; border-radius: 18px; max-height: 26vh; max-height: min(26dvh, calc(100dvh - var(--sticky-top-offset, 0px) - 292px)); }
+      #wordsNowSticky #nowPlayingBanner { margin-top: 6px; padding: 10px 14px; border-radius: 18px; max-height: 26vh; max-height: min(26dvh, calc(100dvh - var(--sticky-top-offset, 0px) - 292px)); }
       /* v1.40 → v1.41: 휴대폰 Day 이동 줄 — [TEST ▾] ◀ [Day ▾] ▶ 36px 슬림 한 줄 */
       #wordsNowSticky .words-day-nav { margin-bottom: 6px; gap: 5px; }
       #wordsNowSticky .words-day-nav .nav-step-btn { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; padding: 0; font-size: 12px; }
@@ -2050,7 +2055,7 @@
       #wordsNowSticky .np-ex-en { font-size: 12.5px; line-height: 1.4; }
       #wordsNowSticky .np-ex-ko { font-size: 11.5px; line-height: 1.4; margin-top: 1px; }
       #wordsNowSticky .np-empty { font-size: 12px; line-height: 1.4; }
-      #wordsNowSticky .words-controls-top { margin-top: 6px; padding: 5px; gap: 5px; border-radius: 14px; }
+      #wordsNowSticky .words-controls-top { margin-top: 0; padding: 5px; gap: 5px; border-radius: 14px; }
       #wordsNowSticky .words-controls-top .ex-toggle { min-height: 36px; padding: 0 8px; gap: 4px; font-size: 12px; }
       #wordsNowSticky .words-controls-top .gap-wrap { gap: 3px; }
       #wordsNowSticky .words-controls-top .gap-label { font-size: 11.5px; }
@@ -2590,14 +2595,38 @@
     <!-- ================= TAB 3: 오늘 단어 ================= -->
     <section id="tab-words" class="content hidden">
       <div class="sticky-band words-now-sticky" id="wordsNowSticky">
-      <!-- v1.40: '◀ 이전 · [Day N ▾] · 다음 ▶' 줄을 5개 탭 바 바로 아래(고정 띠 맨 위, '지금 재생 중' 카드 위)로 이동 — id·핸들러·상태 그대로
-           v1.41: [TEST N ▾] ◀ [Day N ▾] ▶ 한 줄 통합 — 단원·회차 버튼 줄(가로 스크롤 TEST 1~N)은 펼침 메뉴(#wordsTestSelect)로 대신한다 -->
+      <!-- v1.40: '◀ 이전 · [Day N ▾] · 다음 ▶' 줄을 5개 탭 바 바로 아래(고정 띠 맨 위)로 이동 — id·핸들러·상태 그대로
+           v1.41: [TEST N ▾] ◀ [Day N ▾] ▶ 한 줄 통합 — 단원·회차 버튼 줄(가로 스크롤 TEST 1~N)은 펼침 메뉴(#wordsTestSelect)로 대신한다
+           v1.43: 고정 띠 안 순서를 Day 줄 → 재생 컨트롤 카드 → '지금 재생 중' 자막 카드로 변경(사용자 요청: Test와 day줄 바로아래로 이동) -->
       <div class="nav-row words-day-nav" id="wordsDayNav">
         <select id="wordsTestSelect" class="styled-select nav-select words-test-select" aria-label="단원·회차 선택" hidden></select>
         <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀</button>
         <select id="daySelect" class="styled-select nav-select words-day-select" aria-label="날짜 선택"></select>
         <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">▶</button>
       </div>
+      <!-- v1.23: 재생 컨트롤(뜻 듣기 ~ ▷ 오늘 단어 듣기)도 자막 카드와 같은 고정 띠 안으로 — 함께 상단 고정
+           v1.43: Day 이동 줄 바로 아래(2번째)로 올림 · '지금 재생 중' 자막 카드는 그 아래(3번째)로 내림 -->
+      <div class="words-controls words-controls-top">
+        <label class="ex-toggle" for="includeMeaningChk">
+          <input type="checkbox" id="includeMeaningChk" checked />
+          <span>뜻 듣기</span>
+        </label>
+        <label class="ex-toggle" for="includeExampleChk">
+          <input type="checkbox" id="includeExampleChk" checked />
+          <span>예문 포함</span>
+        </label>
+        <label class="gap-wrap" for="gapSelect">
+          <span class="gap-label">간격</span>
+          <select id="gapSelect" class="styled-select gap-select" aria-label="재생 간격">
+            <option value="0.5">0.5초</option>
+            <option value="1" selected>1.0초</option>
+            <option value="1.5">1.5초</option>
+          </select>
+        </label>
+        <button type="button" id="fillExamplesBtn" class="fill-ex-btn" title="이 날짜의 빈 예문을 무료 사전·번역으로 채워요">✨ 예문 채우기</button>
+        <button type="button" id="playDayWordsBtn" class="play-all-btn" aria-pressed="false">▷ 오늘 단어 듣기</button>
+      </div>
+      <!-- v1.43: '지금 재생 중' 자막 카드 — Day 줄·재생 컨트롤 카드 아래(고정 띠 3번째) -->
       <div class="np-banner idle" id="nowPlayingBanner" aria-live="polite">
         <div class="np-head">
           <span class="np-dot" aria-hidden="true"></span>
@@ -2619,27 +2648,6 @@
             <div class="np-ex-ko" id="npExampleKo"></div>
           </div>
         </div>
-      </div>
-      <!-- v1.23: 재생 컨트롤(뜻 듣기 ~ ▷ 오늘 단어 듣기)도 자막 카드와 같은 고정 띠 안으로 — 함께 상단 고정 -->
-      <div class="words-controls words-controls-top">
-        <label class="ex-toggle" for="includeMeaningChk">
-          <input type="checkbox" id="includeMeaningChk" checked />
-          <span>뜻 듣기</span>
-        </label>
-        <label class="ex-toggle" for="includeExampleChk">
-          <input type="checkbox" id="includeExampleChk" checked />
-          <span>예문 포함</span>
-        </label>
-        <label class="gap-wrap" for="gapSelect">
-          <span class="gap-label">간격</span>
-          <select id="gapSelect" class="styled-select gap-select" aria-label="재생 간격">
-            <option value="0.5">0.5초</option>
-            <option value="1" selected>1.0초</option>
-            <option value="1.5">1.5초</option>
-          </select>
-        </label>
-        <button type="button" id="fillExamplesBtn" class="fill-ex-btn" title="이 날짜의 빈 예문을 무료 사전·번역으로 채워요">✨ 예문 채우기</button>
-        <button type="button" id="playDayWordsBtn" class="play-all-btn" aria-pressed="false">▷ 오늘 단어 듣기</button>
       </div>
       </div>
 
@@ -3254,7 +3262,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.42";
+    const APP_VERSION = "1.43";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -15716,7 +15724,9 @@
           wrapTop: round(wr.top), wrapBottom: round(wr.bottom), wrapHeight: round(wr.height), wrapLeft: round(wr.left), wrapRight: round(wr.right), wrapWidth: round(wr.width),
           barBottom: b ? round(b.bottom) : null, gapFromBar: b ? round(wr.top - b.bottom) : null,
           bannerTop: round(br.top), bannerBottom: round(br.bottom), bannerHeight: round(br.height),
-          ctlTop: round(cr.top), ctlBottom: round(cr.bottom), ctlHeight: round(cr.height), ctlGap: round(cr.top - br.bottom),
+          ctlTop: round(cr.top), ctlBottom: round(cr.bottom), ctlHeight: round(cr.height),
+          // v1.43: 띠 안 순서 Day 줄 → 컨트롤 카드 → 자막 카드 — 컨트롤 아래 → 자막 위 간격
+          ctlGap: round(br.top - cr.bottom), ctlAboveBanner: cr.top < br.top,
           ctlInsideWrap: wrap.contains(ctl), ctlBg: ccs.backgroundColor, ctlBorder: ccs.borderTopColor, ctlRadius: ccs.borderRadius, ctlPadding: ccs.padding, ctlMarginTop: ccs.marginTop,
           ctrls: ctrls,
           position: cs.position, zIndex: cs.zIndex, background: cs.backgroundColor,
