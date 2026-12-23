@@ -3,7 +3,7 @@
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.44" />
+  <meta name="app-version" content="1.45" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -59,11 +59,13 @@
       --card-line: rgba(17, 18, 20, 0.07);
       --ex-box: #F4F6F8;
       --ctrl-bg: #F1F3F6;
-      /* v1.44: TEST 그룹(드롭다운) 포인트 톤 · 그룹 구분선 토큰 */
-      --test-sel-bg: #E8EEFB;
-      --test-sel-line: rgba(37, 99, 235, 0.26);
-      --test-sel-text: #1E3A8A;
-      --nav-sep: rgba(17, 18, 20, 0.16);
+      /* v1.45: TEST 그룹 = 선명한 블루 솔리드(#2563EB · 흰 글자/화살표, 대비 5.17:1) · Day/쪽 이동 그룹 캡슐 · 진한 구분선 토큰 */
+      --test-sel-bg: #2563EB;
+      --test-sel-bg-hover: #1D4ED8;
+      --test-sel-text: #FFFFFF;
+      --nav-sep: rgba(17, 18, 20, 0.24);
+      --nav-cap-bg: #FFFFFF;
+      --nav-cap-line: rgba(17, 18, 20, 0.14);
     }
     html[data-theme="dark"] {
       color-scheme: dark; /* v1.36: 시스템이 라이트여도 네이티브 입력·스크롤바를 다크로 그린다 */
@@ -87,10 +89,12 @@
       --card-line: rgba(255, 255, 255, 0.07);
       --ex-box: #14171C;
       --ctrl-bg: rgba(255, 255, 255, 0.07);
-      --test-sel-bg: rgba(147, 197, 253, 0.14);
-      --test-sel-line: rgba(147, 197, 253, 0.36);
-      --test-sel-text: #E0ECFF;
-      --nav-sep: rgba(255, 255, 255, 0.22);
+      --test-sel-bg: #2563EB;
+      --test-sel-bg-hover: #1D4ED8;
+      --test-sel-text: #FFFFFF;
+      --nav-sep: rgba(255, 255, 255, 0.32);
+      --nav-cap-bg: rgba(255, 255, 255, 0.05);
+      --nav-cap-line: rgba(255, 255, 255, 0.16);
     }
     * { box-sizing: border-box; }
     /* v1.6: 손가락 터치·핀치로 앱 크기가 들쑥날쑥 변하지 않게 고정 (세로 스크롤만 허용) */
@@ -693,18 +697,32 @@
     }
     .styled-select::-ms-expand { display: none; }
     .styled-select:focus { outline: 2px solid var(--key); }
-    /* ===== v1.44: TEST 그룹과 ◀ Day/쪽 ▶ 그룹 사이 — 얇은 세로 구분선 1px × 20px + 양옆 gap(5~6px) ===== */
+    /* ===== v1.44 → v1.45: TEST 그룹과 ◀ Day/쪽 ▶ 그룹 사이 — 선명한 세로 구분선 2px × 22px
+       양옆 gap(모바일 5px · 넓은 화면 7px) + 캡슐 패딩 2px과 합쳐 TEST ↔ ◀ 간격 = 모바일 14px · 넓은 화면 18px ===== */
     .nav-group-sep {
-      flex: 0 0 1px;
+      flex: 0 0 2px;
       align-self: center;
-      width: 1px;
-      height: 20px;
+      width: 2px;
+      height: 22px;
       border-radius: 1px;
       background: var(--nav-sep);
       pointer-events: none;
     }
     .words-test-select[hidden] + .nav-group-sep,
     .book-test-select[hidden] + .nav-group-sep { display: none !important; }
+    /* ===== v1.45: ◀ Day/쪽 ▶ 세 요소를 하나의 둥근 캡슐(약한 테두리 + 배경 톤)로 묶어
+       [TEST N ▾]  |  ( ◀ [Day/쪽] ▶ )  두 덩어리로 또렷하게 읽히게 한다 ===== */
+    .nav-move-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex: 1.3 1 0;
+      min-width: 0;
+      padding: 2px;
+      border-radius: calc(var(--radius-inner) + 4px);
+      background: var(--nav-cap-bg);
+      box-shadow: inset 0 0 0 1px var(--nav-cap-line);
+    }
     .nav-select { flex: 1 1 100px; min-width: 0; }
     .words-controls {
       display: flex;
@@ -2012,11 +2030,11 @@
       display: flex;
       align-items: center;
       margin: 0 0 7px; /* v1.43: 바로 아래 컨트롤 카드와 7px (휴대폰 6px) — 다른 카드 간격과 같게 */
-      gap: 6px;
+      gap: 7px; /* v1.45: 구분선(2px) 양옆 7px + 캡슐 패딩 2px = TEST ↔ ◀ 18px (휴대폰 gap 5px → 14px) */
       flex-wrap: nowrap;
       min-width: 0;
     }
-    #wordsNowSticky .words-day-nav .words-test-select { flex: 1.05 1 0; min-width: 0; width: auto; }
+    #wordsNowSticky .words-day-nav .words-test-select { flex: 1 1 0; min-width: 0; width: auto; }
     #wordsNowSticky .words-day-nav .words-day-select { flex: 1 1 0; min-width: 0; width: auto; }
     #wordsNowSticky .words-day-nav .words-test-select[hidden] { display: none !important; }
     #wordsNowSticky .words-day-nav .nav-step-btn {
@@ -2210,11 +2228,11 @@
       display: flex;
       align-items: center;
       margin: 0 0 8px;
-      gap: 6px;
+      gap: 7px; /* v1.45: 구분선(2px) 양옆 7px + 캡슐 패딩 2px = TEST ↔ ◀ 18px (휴대폰 gap 5px → 14px) */
       flex-wrap: nowrap;
       min-width: 0;
     }
-    #bookTopSticky .book-page-nav .book-test-select { flex: 1.05 1 0; min-width: 0; width: auto; }
+    #bookTopSticky .book-page-nav .book-test-select { flex: 1 1 0; min-width: 0; width: auto; }
     #bookTopSticky .book-page-nav .book-test-select[hidden] { display: none !important; }
     #bookTopSticky .book-page-nav .nav-select {
       min-height: 38px;
@@ -2224,13 +2242,22 @@
       text-align: center;
       text-align-last: center;
     }
-    /* v1.44: TEST 드롭다운 그룹 — Day·쪽 드롭다운과 헷갈리지 않게 은은한 포인트 톤(배경·얇은 테두리·글자·화살표) */
+    /* v1.45: TEST 드롭다운 = 선명한 블루 솔리드 포인트(다크·라이트 공통 #2563EB · 호버/포커스 #1D4ED8 · 흰 글자·흰 화살표)
+       옆의 무채색 회색 Day/쪽 캡슐 그룹과 첫눈에 완전히 다른 역할로 보이게 한다 */
     #wordsNowSticky .words-day-nav .words-test-select,
     #bookTopSticky .book-page-nav .book-test-select {
       --sel-arrow: var(--test-sel-text);
       background-color: var(--test-sel-bg);
-      box-shadow: inset 0 0 0 1px var(--test-sel-line);
+      box-shadow: none;
       color: var(--test-sel-text);
+      min-height: 42px; /* v1.45: 옆 캡슐(38+4)과 같은 높이로 두 덩어리 균형 */
+      --sel-arrow-y: 18px;
+    }
+    #wordsNowSticky .words-day-nav .words-test-select:hover,
+    #wordsNowSticky .words-day-nav .words-test-select:focus,
+    #bookTopSticky .book-page-nav .book-test-select:hover,
+    #bookTopSticky .book-page-nav .book-test-select:focus {
+      background-color: var(--test-sel-bg-hover);
     }
     #bookTopSticky .book-page-nav .book-step-btn {
       flex: 0 0 38px;
@@ -2258,6 +2285,11 @@
       #bookTopSticky .book-page-nav .nav-select { min-height: 36px; padding: 0 22px 0 8px; --sel-arrow-r: 8px; --sel-arrow-y: 15px; }
       #bookTopSticky .book-page-nav .book-step-btn { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; font-size: 12px; }
       #bookTopSticky .book-page-nav .book-page-input { min-height: 36px; }
+    }
+    /* v1.45: 휴대폰(≤600px) — TEST 도 옆 캡슐(36+4=40px)과 같은 높이로 두 덩어리 균형 (두 탭 공통, 위 미디어 규칙보다 뒤에 두어 우선) */
+    @media (max-width: 600px) {
+      #wordsNowSticky .words-day-nav .words-test-select,
+      #bookTopSticky .book-page-nav .book-test-select { min-height: 40px; --sel-arrow-y: 17px; }
     }
     /* v1.22 #todayHeroSticky와 같은 방식: 탭 바 아래에 붙어 있는 동안 띠 아래 끝(::after)에 경계 그림자 */
     .book-top-sticky.is-stuck .book-head-card {
@@ -2636,9 +2668,12 @@
       <div class="nav-row words-day-nav" id="wordsDayNav">
         <select id="wordsTestSelect" class="styled-select nav-select words-test-select" aria-label="단원·회차 선택" hidden></select>
         <span class="nav-group-sep" aria-hidden="true"></span>
-        <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀</button>
-        <select id="daySelect" class="styled-select nav-select words-day-select" aria-label="날짜 선택"></select>
-        <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">▶</button>
+        <!-- v1.45: ◀ Day ▶ 세 요소를 하나의 둥근 캡슐(.nav-move-group)로 묶어 TEST 와 2개 덩어리로 구분 -->
+        <div class="nav-move-group" id="wordsMoveGroup">
+          <button type="button" class="nav-step-btn" id="dayPrevBtn" aria-label="이전 날짜">◀</button>
+          <select id="daySelect" class="styled-select nav-select words-day-select" aria-label="날짜 선택"></select>
+          <button type="button" class="nav-step-btn" id="dayNextBtn" aria-label="다음 날짜">▶</button>
+        </div>
       </div>
       <!-- v1.23: 재생 컨트롤(뜻 듣기 ~ ▷ 오늘 단어 듣기)도 자막 카드와 같은 고정 띠 안으로 — 함께 상단 고정
            v1.43: Day 이동 줄 바로 아래(2번째)로 올림 · '지금 재생 중' 자막 카드는 그 아래(3번째)로 내림 -->
@@ -2743,9 +2778,12 @@
         <div class="nav-row book-page-nav" id="bookPageNav">
           <select id="bookTestSelect" class="styled-select nav-select book-test-select" aria-label="단원·회차 선택" hidden></select>
           <span class="nav-group-sep" aria-hidden="true"></span>
-          <button type="button" class="nav-step-btn book-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀</button>
-          <input id="bookPageInput" class="num-input book-page-input" type="number" inputmode="numeric" enterkeyhint="go" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
-          <button type="button" class="nav-step-btn book-step-btn" id="bookNextBtn" aria-label="다음 쪽">▶</button>
+          <!-- v1.45: ◀ 쪽 입력 ▶ 세 요소를 하나의 둥근 캡슐(.nav-move-group)로 묶어 TEST 와 2개 덩어리로 구분 -->
+          <div class="nav-move-group" id="bookMoveGroup">
+            <button type="button" class="nav-step-btn book-step-btn" id="bookPrevBtn" aria-label="이전 쪽">◀</button>
+            <input id="bookPageInput" class="num-input book-page-input" type="number" inputmode="numeric" enterkeyhint="go" aria-label="책 쪽수 입력" placeholder="책 쪽수" />
+            <button type="button" class="nav-step-btn book-step-btn" id="bookNextBtn" aria-label="다음 쪽">▶</button>
+          </div>
         </div>
         <div class="card book-head-card" id="bookHeadCard">
           <div class="book-head-main">
@@ -3299,7 +3337,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.44";
+    const APP_VERSION = "1.45";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
