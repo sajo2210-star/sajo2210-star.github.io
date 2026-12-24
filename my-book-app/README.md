@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.9
+# 내 책 읽기 · 요약 (my-book-app) v1.10
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -24,7 +24,7 @@
 ### 2. 요약
 - **범위 선택**: `현재 쪽` / `최근 5쪽` / `지정 범위 (시작~끝 쪽)`. 현재 페이지는 책 읽기의 지금 쪽을 따라갑니다.
 - **① ⚡ 내장 핵심 요약 (무료 · 오프라인 · 즉시)**: 서버·API 키 0원. 문장 빈도·위치 기반 간이 TF-IDF 추출 요약으로 **핵심 문장 3~5개 + 핵심 키워드 칩 5~8개**. 한국어 조사·영어 불용어 제거.
-- **② ✨ Gemini 깊은 요약 (선택형)**: 설정 탭에 사용자가 넣은 본인 무료 Gemini API 키가 있을 때만 브라우저에서 `generativelanguage.googleapis.com`으로 직접 호출합니다(모델 선택: `gemini-2.5-flash` 기본 / `gemini-2.5-flash-lite` / `gemini-2.0-flash`). **API 키는 `x-goog-api-key` 헤더로만 보내고 URL·요청 본문·콘솔·요약 결과·내보내기 파일에 남기지 않습니다.** 키가 없으면 키 발급 안내(Google AI Studio)와 `설정에서 키 넣기` 버튼을 보여 줍니다.
+- **② ✨ Gemini 깊은 요약 (선택형)**: 설정 탭에 사용자가 넣은 본인 무료 Gemini API 키가 있을 때만 브라우저에서 `generativelanguage.googleapis.com`으로 직접 호출합니다(모델: `gemini-3.5-flash-lite` — v1.10에서 2026-12-01 옛 텍스트 모델 종료에 맞춰 교체). **API 키는 `x-goog-api-key` 헤더로만 보내고 URL·요청 본문·콘솔·요약 결과·내보내기 파일에 남기지 않습니다.** 키가 없으면 키 발급 안내(Google AI Studio)와 `설정에서 키 넣기` 버튼을 보여 줍니다. 모델이 종료·이용 제한되면 Google 원문 대신 깔끔한 한국어 안내(`지금 고른 모델(…)은 Google이 더 이상 제공하지 않아요…`)를 토스트로 보여 줍니다.
 - **③ 📋 요약 프롬프트 복사**: 범위 본문 + 깔끔한 요약 지시문을 한 번에 클립보드에 복사(제미나이 앱·EBS AI이솦 등에 붙여넣기 용).
 - 결과 카드: `▷ 요약 읽어주기`(TTS, 현재 문장 하이라이트) · `💾 이 요약 저장`(IndexedDB `summaries`, 서재에서 다시 보기).
 - 글자가 없는 스캔 쪽은 안내 문구로 OCR을 먼저 하도록 알려 줍니다.
@@ -48,9 +48,9 @@
   - **빈 상태 `cancel()` 금지(v1.8)**: `cancelSpeechInternal()`은 `speechSynthesis.speaking || pending`일 때만 `cancel()`을 부릅니다(iOS Safari에서 직후 `speak()`를 삼키던 버그 방지).
   - **Gemini AI 음성(선택형 · 기기 내 키 사용)**: Gemini AI 목소리 드롭다운(`my_book_gemini_tts_voice_v1`, 기본 `Kore` — Kore 차분한 여성, Aoede 밝은 여성, Puck 경쾌한 남성, Charon 중후한 남성, Zephyr 부드러운 음성 외 5종). 공식 Gemini TTS API(`gemini-2.5-flash-preview-tts:generateContent`, `responseModalities: ["AUDIO"]`, `speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName`)를 **`x-goog-api-key` 헤더로만** 호출합니다(URL/본문/로그/내보내기 미노출). 응답의 base64 `audio/L16` PCM(24kHz mono 16-bit LE)을 브라우저에서 표준 WAV Blob으로 바꿔 `<audio>`로 재생하며 속도(`playbackRate`)가 연동됩니다. 같은 책·쪽·목소리 결과는 **IndexedDB `tts_cache`**에 저장해 다시 API를 부르지 않고 즉시 재생합니다. 키가 없거나 네트워크 오류·할당량(429) 초과 시 토스트 안내와 함께 자동으로 기기 TTS로 이어 읽습니다. **429를 받으면 10분 세션 쿨다운(`geminiTtsCooldownUntil`)**에 들어가 그동안은 Gemini를 다시 부르지 않고 터치 즉시 기기 음성으로 직행합니다(iOS Safari 제스처 차단 방지). `▶ 미리듣기`도 Gemini 선택 시 Gemini TTS로 샘플을 재생하며 실패하면 상태줄·토스트로 이유를 알려 줍니다.
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
-- **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`GET /v1beta/models`) · 키 삭제 · 모델 선택. 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
+- **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`POST /v1beta/models/gemini-3.5-flash-lite:generateContent`로 키와 지금 고른 모델이 실제로 응답하는지 확인) · 키 삭제 · 모델 선택(`gemini-3.5-flash-lite`). 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화.
-- 하단: 앱 버전 `v1.9` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.10` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
@@ -67,7 +67,7 @@
 | 읽어주기 방식 · Gemini AI 목소리 | localStorage `my_book_tts_engine_v1`, `my_book_gemini_tts_voice_v1` |
 | Gemini API 키 | localStorage `my_book_gemini_key_v1` |
 
-- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v10"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
+- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v11"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
 - **IndexedDB** `my-book-app-db` 버전 3 (v1.2에서 `book_files` 스토어 추가 · v1.1에서 `tts_cache` 추가). 업그레이드는 스토어만 더하고 기존 기록(books·ocr·marks·summaries·tts_cache)은 그대로 둡니다.
 - **manifest**: `name: "내 책 읽기 · 요약"`, `short_name: "내 책 읽기"`, `start_url: "./"`, `display: "standalone"`, 다크 테마 색 `#101114`. 아이콘 192/512(PIL로 만든 책 아이콘).
 
@@ -276,3 +276,29 @@
   - `verify_v19.py` **117/117 통과**: 390 다크/라이트 한 줄(동일 중심 y ±2px·겹침 0·잘림 0·가로 넘침 0·터치 높이 34~36px), 자동 체크 토글(체크·상태·저장), `＋` 100%→125%(캔버스 344→430px) → `－` 100%, `＋`×2 150% → `맞춤` 100%(344px), `✨ 요약` → 요약 탭 이동·복귀, 도구 접기(고정 띠 139px 원복), OCR 줄 함께 표시 시 2행, 320·768·1280 한 줄, 768 구형 iPadOS 폴백 좌표 변화 0px, v1.6/v1.7/v1.8 회귀 0, `pageerror 0`.
   - `verify_v19_regress.py` (v1.8 검증 113항목을 v1.9 버전 표기로 실행) **113/113 통과**: v1.8 연속 큐 낭독·ttsMode 전환·429 쿨다운·`buildTtsChunks`·`cancel()` 0회 등 v1.5~v1.8 기능 회귀 0.
 - 스크린샷: `tool-results/pwa_book_v19_tools_oneline_390.png` (390×844 다크, `[▾ 도구]` 펼침)
+
+## v1.10 Gemini 모델 교체(gemini-3.5-flash-lite) · 토스트 카드형 수정 (2026-12-24)
+
+- **배경**: 우영님이 `요약` 탭에서 `✨ Gemini 깊은 요약`을 눌렀을 때(`IMG_5640`) `Gemini 요약에 실패했어요: This model models/… is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and …` 오류가 떴습니다.
+  - ① 직전 버전까지 기본이던 옛 Gemini 텍스트 모델이 **2026-12-01부로 신규 사용자에게 종료(HTTP 404)**됐고, Google이 응답에서 `gemini-3.5-flash-lite`를 안내했습니다. 옛 드롭다운의 나머지 두 선택지도 각각 2.5 이용 제한·종료 상태였습니다.
+  - ② 긴 오류 문구가 알약형(`border-radius: 999px`) `.toast`에서 **거대한 흰 동그라미**로 깨져 화면을 가렸습니다.
+- **Gemini 텍스트 모델 교체**
+  - `DEFAULT_MODEL = "gemini-3.5-flash-lite"`, `GEMINI_TEXT_MODELS = ["gemini-3.5-flash-lite"]`. 설정 `Gemini 모델` 드롭다운은 `gemini-3.5-flash-lite (기본 · 추천)` 하나로 정리(2026-12 기준 GA · 무료 키로도 넉넉 · 종료 예정 없음).
+  - `loadSettings()`: 저장된 `geminiModel`이 `GEMINI_TEXT_MODELS`에 없으면(단종·이용 제한된 옛 모델) `DEFAULT_MODEL`로 **자동 이행** — 기존 사용자의 `localStorage`에 남은 옛 모델명 때문에 계속 실패하지 않습니다.
+  - `callGeminiSummary()`: 요청 `generationConfig`는 `maxOutputTokens: 2048`만 전송(Gemini 3 모델은 `temperature` 같은 샘플링 값을 무시하므로 제거), 응답 `parts` 중 `thought: true` 파트는 요약에서 제외.
+  - `testGeminiConnection()`: `GET /v1beta/models?pageSize=1` → **`POST /v1beta/models/{model}:generateContent`**(짧은 연결 확인 프롬프트)로 바꿔 키뿐 아니라 지금 고른 모델이 실제로 응답하는지까지 확인. 성공 문구 `✅ 연결 성공 — 키와 gemini-3.5-flash-lite 모델이 정상 동작해요.`
+  - **모델 단종 안내 한국어화 (`geminiModelGuidance`)**: Google 오류에 `no longer available` / `update your code to use models/…` / `is deprecated` 등이 있으면 `지금 고른 모델(…)은 Google이 더 이상 제공하지 않아요. Google 안내 모델: gemini-3.5-flash-lite — 설정 탭 → Gemini 모델에서 바꿔 주세요.`로 다듬어 요약 토스트(`Gemini 요약에 실패했어요: …`)와 연결 테스트 상태줄에 표시합니다(영문 원문·API 키 미노출). 429 `무료 사용량을 넘었어요…` · 400 API 키 오류 문구는 그대로입니다.
+  - **TTS 모델은 그대로**: `GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"` · `GEMINI_TTS_URL` 변경 없음.
+- **`.toast` 카드형 수정**
+  - `border-radius: 999px` → **`14px`**, **`width: max-content`**(`left: 50%` 고정 요소가 가용 폭 화면 반쪽=390px에서 최대 195px로 좁아져 `max-width`가 무의미하던 문제 해소), `max-width: min(calc(100vw - 32px), 420px)`, `max-height: 40vh; overflow-y: auto;`, `padding: 11px 16px; line-height: 1.45; word-break: break-word; overflow-wrap: anywhere;`.
+  - 390×844 실측: 짧은 1줄 토스트(`Gemini 깊은 요약을 만들었어요.`) **216×40.8px 한 줄**, 긴 모델 단종 안내 토스트 **358×97.4px 4줄**(왼쪽 16px · 오른쪽 374px — 화면 안쪽, 가로 잘림 0), 합성 5줄 오류 문자열 **358×135.1px 6줄**, 40줄을 넘으면 `40vh`(337.6px)에서 세로 스크롤. 모두 모서리 14px 둥근 사각형.
+- 버전: `APP_VERSION = "1.10"`, `meta app-version = "1.10"`, 푸터 `v1.10`, `sw.js` `CACHE_NAME = "my-book-app-v11"`. `my-toeic-app` 무변경. v1.6 상단 3줄(고정 띠 bottom 139px) · v1.7 업로드 직후 캔버스 폭(390px에서 344px) · v1.8 `연속 큐`(기본 `ttsMode: "queue"`) · v1.9 도구 패널 한 줄(48px)은 그대로입니다.
+- **Playwright 헤드리스 검증 172/172 통과** (`scratch/my_book_app/verify_v110.py`) · 회귀 `verify_v110_regress.py` **113/113 통과**(v1.8 연속 큐·ttsMode·429 쿨다운·`buildTtsChunks`·`cancel()` 0회·시스템 기본 음성 등 v1.5~v1.8 항목을 v1.10 버전 표기로 실행):
+  - 정적: `index.html`·`sw.js`·`README.md`에 옛 텍스트 모델 참조 **0건**(TTS `gemini-2.5-flash-preview-tts`만 유지), `DEFAULT_MODEL`·드롭다운 옵션 `gemini-3.5-flash-lite`, `.toast` CSS(14px · `width: max-content` · max-width 420px min · max-height 40vh · overflow-y auto · padding 11px 16px · line-height 1.45 · break-word), `temperature` 제거, `my-toeic-app` 무변경.
+  - 모의 API: `✨ Gemini 깊은 요약` → 요청 URL `…/v1beta/models/gemini-3.5-flash-lite:generateContent` POST · `x-goog-api-key` 헤더 · URL/본문·화면·토스트에 키 미노출 · 본문 `maxOutputTokens: 2048`·`temperature` 없음 → 요약 3줄·키워드 칩 4개 렌더 · `thought` 파트 제외.
+  - 모델 단종(404) 모의: 옛 모델 상태에서 `…더 이상 제공하지 않아요. Google 안내 모델: gemini-3.5-flash-lite — 설정 탭 → Gemini 모델에서 바꿔 주세요.` 한국어 토스트(영문 원문 미노출) · 4줄 · 358×97.4px · 둥근 사각형(radius 14px) · 화면 안쪽 · 글자 잘림 0. 429·400 API 키·500 긴 오류 문구 동작 유지.
+  - 토스트 모양: 합성 5줄 오류 358×135.1px 6줄(가로 잘림 0) · 40줄 초과 시 40vh 상한 + 세로 스크롤 · 390 라이트/768/1280에서도 둥근 사각형·화면 안쪽(768/1280 `max-width: 420px`).
+  - 저장값 이행: 옛 텍스트 모델 3종이 저장돼 있어도 `gemini-3.5-flash-lite`로 자동 이행·드롭다운 표시 일치, 이미 새 모델이면 유지.
+  - 연결 테스트: 성공(`POST /v1beta/models/gemini-3.5-flash-lite:generateContent` · `✅ 연결 성공 — 키와 gemini-3.5-flash-lite 모델이 정상 동작해요.`), 단종 404 → 한국어 안내 상태줄, 400 API 키 → 키 확인 안내.
+  - 회귀: 390×844 다크/라이트 · 768×1024(구형 iPadOS `sticky-fallback` 스크롤 450px 좌표 변화 0px) · 1280×720 — 상단 3줄 139px · 도구 패널 한 줄 48px · 업로드 직후 캔버스 폭 344px · 가로 넘침 0 · pageerror 0 · console error 0. Gemini TTS 요청 URL은 `gemini-2.5-flash-preview-tts:generateContent` 그대로.
+- 스크린샷: `tool-results/pwa_book_v110_toast_fix_390.png` (390×844 다크, 모델 단종 안내 토스트 카드형)
