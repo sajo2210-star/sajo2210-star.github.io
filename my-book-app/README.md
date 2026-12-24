@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.17
+# 내 책 읽기 · 요약 (my-book-app) v1.18
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -11,6 +11,7 @@
 
 ## 4개 탭 (초슬림 상단 탭)
 
+- **v1.18 대문자 영단어 발음 · 고립 마침표("점") 제거**: `STORY`, `WHY`, `NATIVE`, `CYCLE`처럼 **전부 대문자로 적힌 일반 영단어**를 TTS가 약어·이니셜로 착각해 `S-T-O-R-Y`처럼 철자 하나씩 읽던 문제를 고쳤습니다. 화면에 보이는 원문·`지금 읽는 줄`·문장 목록·요약은 **그대로 두고**, TTS로 보내는 글(`cleanTextForTts`)에서만 `STORY는 → story는`, `WHY는 → why는`, `NATIVE는 → native는`, `CYCLE은 → cycle은`, `SYNC → sync`, `PROMPT → prompt`, `AGENT → agent`, `WORKFLOW → workflow`처럼 소문자로 바꿉니다. 진짜 약어(`AI`·`API`·`OCR`·`LLM`·`SQL`·`TOEIC`…)와 모음이 없는 약어(`PDF`·`SNS`·`KTX`·`HTML`…)는 대문자 그대로입니다. 또 OCR 잡음으로 섞인 **고립 마침표**(`" . "`, `" .. "`, 줄 머리 점, 점뿐인 줄)를 지워 `"점"`이라고 읽던 문제를 없앴습니다 — 소수점(`3.14`)·약어(`U.S.`, `e.g.`)·문장 끝 마침표(`합니다.`)는 그대로입니다.
 - **v1.17 줄넘김 읽기 자연스럽게 · 다음 쪽 바로 이어 읽기**: PDF에서 낱말 중간에 줄이 바뀐 글(`소식부\n터`, `결과\n물을`)을 그대로 공백으로 이어 붙여 `소식부 터`, `결과 물을`처럼 낭독이 끊기고 어색하던 문제를 고쳤습니다. 이제 줄 경계를 판단해 **조사·어미로 이어지는 줄은 공백 없이**(`소식부|터 → 소식부터`, `시대에|는 → 시대에는`, `습관|이 → 습관이`), **어절 사이 줄바꿈은 공백 하나**(`할 수|있습니다 → 할 수 있습니다`), **영문 하이픈 줄바꿈은 붙여서**(`algo-\nrithm → algorithm`) 이어 붙이며, **문장 끝 부호·제목·불릿·빈 줄(문단) 경계는 그대로** 둡니다. `Google Cloud TTS` 자동 넘김도 고쳤습니다 — 현재 쪽 **마지막 덩어리를 읽는 동안 다음 쪽 첫 덩어리를 백그라운드로 미리 받아**(자동 넘김 ON · 상한 미도달 · 429 쿨다운 아님 · 다음 쪽 글이 있을 때만) 쪽을 넘기는 순간 **대기 0초로 바로 이어 읽고**, 글자가 준비된 다음 쪽은 **캔버스 그림을 그리기 전에 낭독부터 시작**합니다. 화면의 단일 `#ttsAudio`를 끝까지 재사용하고 사용자 탭에서 오디오 재생 권한을 열어(iOS Safari) 쪽·덩어리마다 새 `Audio`를 만들지 않으며, `ended`·`error`가 겹쳐도 **자동 넘김은 딱 한 번만** 실행합니다. 스캔 쪽이면 OCR이 끝나는 대로 자동으로 읽습니다.
 - **v1.16 요약 자동 저장 · 삭제한 책의 요약 영구 보관**: `내장 핵심 요약`·`Gemini 깊은 요약` 결과가 만들어지는 **즉시** 버튼을 누르지 않아도 IndexedDB `summaries`에 자동 저장됩니다(같은 `(bookId·시작 쪽·끝 쪽·종류)`는 본문이 같으면 재사용, 다르면 덮어쓰기 — 중복 레코드 0 · `bookTitle` 제목 스냅숏 함께 저장 · 토스트 `요약을 서재에 자동 저장했어요.`). 결과 카드의 저장 버튼은 `✓ 자동 저장됨` 비활성 초록 배지가 되고 그 옆에 `📋 요약 복사`·`▷ 요약 읽어주기`가 남습니다. `서재`에서 책을 삭제(`🗑 삭제`)하면 책 PDF·메타·표지·OCR 캐시·북마크만 지우고 **저장한 요약은 지우지 않으며**, 서재 맨 아래 **`📝 보관된 요약`** 섹션(삭제된 책이 있을 때만 표시)에 제목·범위·모드·날짜·본문·`복사`·`삭제`로 다시 볼 수 있습니다. `내 서재` 집계(`저장한 요약 N개`)에도 보관된 요약이 그대로 포함됩니다.
 - **v1.15 요약 지정 범위 펼침 메뉴**: 요약 탭의 `지정 범위`를 숫자 입력칸 2개 + `적용` 버튼 대신 **펼침 메뉴(`<select>`) 2개** `[ 9쪽 ▾ ] ~ [ 11쪽 ▾ ]`(`#sumRangeStartSelect` · `#sumRangeEndSelect`)로 바꿨습니다. 옵션은 그 책의 **`1쪽` ~ `${book.totalPages}쪽`(예: 361쪽)** 전체라 내 책이 어디까지인지 한눈에 보이고, 숫자 키패드가 화면을 가리지 않습니다. 드롭다운을 바꾸는 즉시 범위가 반영되고 `요약할 범위: 9~11쪽 (3쪽) · 현재 361쪽` 안내도 바로 갱신됩니다(적용 버튼 없음). 시작 쪽을 끝 쪽보다 크게 고르면 끝 쪽 = 시작 쪽, 끝 쪽을 시작 쪽보다 작게 고르면 시작 쪽 = 끝 쪽으로 자동 보정됩니다.
@@ -63,7 +64,7 @@
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
 - **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`POST /v1beta/models/gemini-3.5-flash-lite:generateContent`로 키와 지금 고른 모델이 실제로 응답하는지 확인) · 키 삭제 · 모델 선택(`gemini-3.5-flash-lite`). 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화.
-- 하단: 앱 버전 `v1.17` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.18` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
@@ -85,7 +86,7 @@
 | Google Cloud TTS 이번 달 사용량 · 캐시 절약 횟수 (v1.12) | localStorage `my_book_gcp_usage_v1` (`{ month: "YYYY-MM", chars, cacheSaves }` — 월이 바뀌면 자동 0) |
 | Google Cloud TTS 이 기기의 월 안전 상한 (v1.12) | localStorage `my_book_gcp_monthly_cap_v1` (기본 200,000자 · 0 = 무제한 · 최소 10,000자) |
 
-- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v16"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
+- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v19"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
 - **IndexedDB** `my-book-app-db` 버전 4 (v1.11에서 `covers` 스토어 추가 · v1.2에서 `book_files` · v1.1에서 `tts_cache` 추가). 업그레이드는 스토어만 더하고 기존 기록(books·book_files·ocr·marks·summaries·tts_cache)은 그대로 둡니다.
 - **manifest**: `name: "내 책 읽기 · 요약"`, `short_name: "내 책 읽기"`, `start_url: "./"`, `display: "standalone"`, 다크 테마 색 `#101114`. 아이콘 192/512(PIL로 만든 책 아이콘).
 
@@ -503,3 +504,31 @@
   - ④ **회귀**: 390/768/1280 가로 넘침 0 · Safe Area 54px 시뮬레이션 겹침 0 · v1.15 지정 범위 펼침 메뉴(옵션 1~2쪽) · v1.16 `내장 핵심 요약` 자동 저장(`summaries 1건` · `✓ 자동 저장됨`) · `pageerror 0`·콘솔 오류 0.
 - **배포 확인**: 커밋 `7fa8577` → `git push` 후 실서버 `https://sajo2210-star.github.io/my-book-app/` 의 `index.html`(sha256 `9d6c027e7d651385526c17f33e0a7c757a0620dc69888f4f20284f2075eebea1` · 407,149바이트) · `sw.js`(sha256 `6c6e1fbea6eada8250a8d6e64bd77a1cd291386651c1356aa62bbdf1eb4dd2b4`) · `manifest.webmanifest`(sha256 `7f2e4ee7017b42d3d470b320fc32fd43d1d98271aae8360604e778e3bbbd7117`) sha256 로컬과 일치. 실서버 Playwright 스모크: `version 1.17` · `meta 1.17` · 푸터 `v1.17` · sw `CACHE_NAME my-book-app-v18` · `#ttsAudio` 1개 · 실서버 `cleanTextForTts`
   `소식부\n터 → 소식부터` · `결과\n물을 → 결과물을` · `할 수\n있습니다 → 할 수 있습니다` · `algo-\nrithm → algorithm` · 2쪽 PDF 1쪽 문장 `소식부터 확인했고` · 1쪽 재생 중 2쪽 첫 덩어리 프리페치 완료(요청 2건) · 자동으로 `2 / 2쪽` 이동 + 2쪽 재생(`engineActual gcp` · `autoAdvances 1` · `gcpNextPrefetchHits 1` · 1쪽 ended→2쪽 playing **35ms**) · 마지막 쪽 `마지막 쪽까지 읽었어요.` · 가로 넘침 0 · `pageerror 0`·콘솔 오류 0.
+
+## v1.18 대문자 영단어 발음 · 고립 마침표("점") 제거 (2026-12-24)
+
+- **배경**: 우영님 실사용 제보 2건
+  - `#25590` (`IMG_5653`) — “스토리를 에티오알와이로 읽어. 이건 아닌것 같아”: `STORY`처럼 **전부 대문자로 적힌 일반 영단어**를 TTS가 약어·이니셜로 착각해 `S-T-O-R-Y`처럼 철자 하나씩 읽었습니다.
+  - `#25534` / `#25544` — “글을 읽는데 .(마침표)를 읽어… 점이라고 읽어”: OCR 잡음으로 섞인 **고립 마침표**(`" . "`, `" .. "`, 단독 줄 `"."`)를 TTS가 `"점"`이라고 읽었습니다.
+- **원칙**: 화면에 보이는 텍스트(원문 · `지금 읽는 줄` · 문장 목록 · `요약`)는 **절대 건드리지 않고**, TTS로 보낼 때(`cleanTextForTts`)만 바꿉니다. 특정 책 하드코딩이 아닌 **범용 규칙**입니다.
+- **① ALL CAPS 일반 영단어 소문자화 (`normalizeAllCapsEnglishForTts`)**
+  - 영문 알파벳 낱말 토큰(`[A-Za-z]+` — 앞뒤가 영문 알파벳이 아닌 경계와 같은 뜻, 한글 조사가 붙어도 낱말만 매칭)이 **3글자 이상 · 전체 대문자**일 때 판단합니다.
+  - **진짜 약어 화이트리스트(`TTS_ACRONYM_KEEP`)는 대문자 유지**: `AI` `API` `URL` `URI` `UI` `UX` `PC` `OS` `DB` `ID` `IT` `HR` `PR` `QA` `QR` `OK` `IO` `IP` `TV` `VR` `AR` `XR` `ML` `DL` `NLP` `LLM` `GPT` `RAG` `MCP` `CLI` `GUI` `SDK` `IDE` `PDF` `OCR` `TTS` `STT` `CSV` `SVG` `PNG` `JPG` `JPEG` `GIF` `MP3` `WAV` `HTML` `CSS` `JSON` `XML` `SQL` `HTTP` `HTTPS` `REST` `CORS` `JWT` `AWS` `GCP` `FAQ` `CEO` `CTO` `CFO` `COO` `PM` `PD` `SNS` `ROI` `KPI` `B2B` `B2C` `SAAS` `SEO` `RAM` `ROM` `CPU` `GPU` `NPU` `SSD` `USB` `LAN` `WAN` `VPN` `DNS` `SSL` `TLS` `USA` `UK` `EU` `UN` `WHO` `IMF` `GDP` `VAT` `ESG` `ROE` `PER` `PBR` `ETF` `IPO` `KTX` `SRT` `CCTV` `LED` `LCD` `OLED` `NFC` `GPS` `BLE` `IOT` `TOEIC` `TOEFL` `ADSP` `SQLD` `KST` `UTC` `AM` `VIP` `DIY` `MVP` `POC` `NDA` `MOU` `RND` `FYI` `TBD` `ETA` `SLA` `IBM` `AMD` `ARM` `NVIDIA` `ATM` `BGM` `SMS` `MMS`.
+  - **모음(`A` `E` `I` `O` `U` `Y`)이 하나도 없는 약어**는 화이트리스트에 없어도 무조건 대문자 유지(`PDF` · `SNS` · `GPT` · `LLM` · `KTX` · `SQL` · `HTML` …).
+  - 그 밖의 3글자 이상 ALL CAPS 영단어는 **소문자로**: `STORY는 → story는` · `WHY는 → why는` · `NATIVE는 → native는` · `CYCLE은 → cycle은` · `SYNC → sync` · `PROMPT → prompt` · `AGENT → agent` · `WORKFLOW → workflow` · `The STORY of the WORLD → The story of the world`.
+  - 1~2글자(`AI` `IT` `OK` `AM` `PM`), 낱말 전체가 대문자가 아닌 말(`Story` `SaaS` `STORYs`), 점으로 시작하는 이름(`.NET`)은 그대로 둡니다.
+  - 구형 iPadOS Safari 호환을 위해 lookbehind 없이 토큰 단위로 처리합니다.
+- **② 고립 마침표("점" 오독) 제거 (`stripIsolatedPeriodNoiseForTts`)**
+  - **점뿐인 줄** `"."` · `".."` · `"..."` · `". ."` 은 줄 정리 단계에서 버립니다(장식 기호 줄 규칙에 포함).
+  - **줄 머리의 점**: `". 다음 문장입니다." → "다음 문장입니다."`, `".. 그래서" → "그래서"`, `"제1장 .\n본문" → "제1장\n본문"` (`.NET`처럼 점 뒤에 바로 글자가 오면 그대로).
+  - **공백·줄 경계로 고립된 1~2개 점**: `"안녕하세요 . 반갑습니다." → "안녕하세요 반갑습니다."`, `"안녕하세요 .. 반갑습니다." → "안녕하세요 반갑습니다."`, `"첫 줄\n.\n둘째 줄" → "첫 줄 둘째 줄"`.
+  - **건드리지 않음**: 숫자 소수점(`3.14`, `1.25배`), 영문 약어(`U.S.`, `e.g.`), 문장 끝 마침표(`합니다.`), 말줄임표(`...`).
+  - TTS 호출부에서 `cleanTextForTts(s) || 원문` 폴백을 없애, 정리가 끝나 빈 문장(단독 `"."` · `".."` · 쪽번호 같은 잡음)은 **원문으로 되돌리지 않고 건너뜁니다**(`speakSentenceDevice` · `speakSentenceGemini` · `speakSentenceGcp` · `buildTtsChunks` · `buildGcpChunks`). `splitSentences`의 화면 문장 목록은 그대로입니다.
+  - TTS 캐시 키는 `cleanTextForTts` 적용 후 텍스트 해시라, `story는`·정리된 문장으로 바뀌면 자동으로 새 음성을 받습니다(기존 캐시는 무해).
+- **③ 버전·캐시**: `APP_VERSION = "1.18"`, `meta app-version = "1.18"`, 푸터 `v1.18`, `sw.js` `CACHE_NAME = "my-book-app-v19"`. DB 스키마 변경 없음(DB v4 그대로). **`my-toeic-app` 무변경.** 진단 API 추가: `normalizeAllCapsEnglishForTts` · `stripIsolatedPeriodNoiseForTts` · `ttsAcronymKeep()`.
+- **Playwright 헤드리스 검증**: (`verify_v118.py` **75/75 통과** · v1.17 기능 회귀 `verify_v118_v117regress.py` **86/86** · v1.16 기본 회귀 `verify_v118_regress.py` **116/116** · v1.16 요약 회귀 `verify_v118_v116regress.py` **102/102** · v1.14 GCP 회귀 `verify_v118_v114regress.py` **90/90**):
+  - ① **ALL CAPS 영단어**: `STORY는 AI에게 우리의 기억을 줍니다.` → `story는 AI에게 우리의 기억을 줍니다.` · `WHY는 AI가 달려갈 방향을 정합니다.` → `why는 AI가 달려갈 방향을 정합니다.` · `NATIVE는 사람과 AI가 함께 일할 구조를 만듭니다.` → `native는 …` · `CYCLE은 그 구조가 반복할수록 스스로 진화하게 합니다.` → `cycle은 …` · `SYNC와 PROMPT와 AGENT와 WORKFLOW` → `sync와 prompt와 agent와 workflow` · `START STOP OPEN CLOSE NOTE TIP` → 전부 소문자 · `PDF와 OCR과 API와 LLM과 SQL은 대문자 유지` · `ADSP` · `TOEIC` · `KTX` · `SNS` · `HTML` 대문자 유지 · 화이트리스트 120여 개 모두 유지 · 모음 없는 약어 17개 유지 · `Story` · `SaaS` · `STORYs` · `.NET` · `AI` · `IT` · `OK` 그대로 · 화면 `splitSentences` 목록은 `STORY는…` 원문 그대로(화면 불변).
+  - ② **고립 마침표**: `안녕하세요 . 반갑습니다.` → `안녕하세요 반갑습니다.` · `. 다음 문장입니다.` → `다음 문장입니다.` · `.. 그래서 우리는 결정했다.` → `그래서 우리는 결정했다.` · `첫 줄\n.\n둘째 줄` → `첫 줄 둘째 줄` · 단독 `.` · `..` · `...` → 빈 문자열(건너뜀) · `안녕하세요 .. 반갑습니다.` → `안녕하세요 반갑습니다.` · `이 . 문장에는 . 여러 점이 있다.` → `이 문장에는 여러 점이 있다.` · `제1장 .\n본문은 이어집니다.` → `제1장\n본문은 이어집니다.` · `STORY.\n. \nWHY!` → `story.\nwhy!` · **유지**: `버전 3.14와 1.25배` · `U.S. 군대와 e.g. 예시입니다.` · `합니다. 다음 문장입니다.` 그대로.
+  - ③ **TTS 파이프라인(E2E · 2쪽 합성 PDF + Google Cloud TTS 모의)**: 1쪽 화면 문장 목록은 `STORY는 AI에게 …`, `WHY는 …`, `안녕하세요 .` 원문 그대로 · 실제 `text:synthesize` 요청 1쪽 본문 `story는 AI에게 우리의 기억을 줍니다. why는 AI가 달려갈 방향을 정합니다. 안녕하세요 반갑습니다.` (`STORY`·`WHY`·` . `·단독 `.` 0 · 문장 끝 마침표 3개) · 2쪽 본문 `native는 사람과 AI가 함께 일할 구조를 만듭니다. cycle은 그 구조가 반복할수록 스스로 진화하게 합니다.` (점뿐인 줄 `.` 문장은 보내지 않음 · 마침표 2개) · `buildGcpChunks`·`buildTtsChunks`에서 `.` 잡음 문장 제외 · 1쪽 끝 → 자동으로 2/2쪽 이동 + 재생(요청 2건 · `gcpNextPrefetchHits 1` · `autoAdvances 1` · `gcpChunkPlays 2` · `fallbacks 0`) · `마지막 쪽까지 읽었어요.` · 단일 `#ttsAudio` 재사용 · `pageerror 0`·콘솔 오류 0.
+  - ④ **회귀**: v1.17 줄넘김 병합(`소식부\n터 → 소식부터` · `결과\n물을 → 결과물을` · `할 수\n있습니다 → 할 수 있습니다`)과 다음 쪽 자동 이어 읽기 86/86 · Safe Area 54px·상단 3줄·구형 iPadOS sticky-fallback·390/768/1280 가로 넘침 0 116/116 · v1.16 요약 자동 저장 102/102 · v1.14 GCP 단락 묶음·프리페치 90/90 · 390/768/1280 가로 넘침 0 · `pageerror 0`.
+- **배포 확인**: (실행 후 기록)

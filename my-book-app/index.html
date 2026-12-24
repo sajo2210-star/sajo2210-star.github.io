@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.17 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.18 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.17" />
+  <meta name="app-version" content="1.18" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1685,7 +1685,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.17</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.18</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1705,7 +1705,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.17";
+    const APP_VERSION = "1.18";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3357,9 +3357,50 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return best;
     }
 
+    /* ---- v1.18 ALL CAPS 영단어를 일반 단어로 읽기 (normalizeAllCapsEnglishForTts) ----
+       "STORY", "WHY", "NATIVE", "CYCLE"처럼 전부 대문자로 적힌 일반 영단어를 TTS가 약어·이니셜로 착각해
+       "에스-티-오-알-와이"처럼 철자 하나씩 읽는 문제를 막는다.
+       · 화면에 보이는 원문·'지금 읽는 줄'·문장 목록·요약은 건드리지 않고, cleanTextForTts(TTS로 보내는 글)에서만 바꾼다.
+       · 진짜 약어(화이트리스트)와 모음(A·E·I·O·U·Y)이 하나도 없는 약어(PDF·SNS·KTX·HTML …)는 대문자 유지.
+       · 그 밖의 3글자 이상 ALL CAPS 영단어는 소문자로. (STORY는 → story는 · WHY는 → why는 · NATIVE는 → native는)
+       · 경계: 앞뒤가 영문 알파벳이 아닐 때만(낱말 전체가 대문자일 때) 바꾼다 — 한글 조사가 붙어도 낱말만 매칭(STORY는 → story는).
+       · 구형 iPadOS Safari 호환을 위해 lookbehind 없이 낱말 토큰([A-Za-z]+) 단위로 처리한다. */
+    const TTS_ACRONYM_KEEP = new Set([
+      "AI", "API", "URL", "URI", "UI", "UX", "PC", "OS", "DB", "ID", "IT", "HR", "PR", "QA", "QR", "OK", "IO", "IP", "TV", "VR", "AR", "XR",
+      "ML", "DL", "NLP", "LLM", "GPT", "RAG", "MCP", "CLI", "GUI", "SDK", "IDE", "PDF", "OCR", "TTS", "STT", "CSV", "SVG", "PNG", "JPG", "JPEG",
+      "GIF", "MP3", "WAV", "HTML", "CSS", "JSON", "XML", "SQL", "HTTP", "HTTPS", "REST", "CORS", "JWT", "AWS", "GCP", "FAQ", "CEO", "CTO", "CFO",
+      "COO", "PM", "PD", "SNS", "ROI", "KPI", "B2B", "B2C", "SAAS", "SEO", "RAM", "ROM", "CPU", "GPU", "NPU", "SSD", "USB", "LAN", "WAN", "VPN",
+      "DNS", "SSL", "TLS", "USA", "UK", "EU", "UN", "WHO", "IMF", "GDP", "VAT", "ESG", "ROE", "PER", "PBR", "ETF", "IPO", "KTX", "SRT", "CCTV",
+      "LED", "LCD", "OLED", "NFC", "GPS", "BLE", "IOT", "TOEIC", "TOEFL", "ADSP", "SQLD", "KST", "UTC", "AM", "VIP", "DIY", "MVP", "POC", "NDA",
+      "MOU", "RND", "FYI", "TBD", "ETA", "SLA", "IBM", "AMD", "ARM", "NVIDIA", "ATM", "BGM", "SMS", "MMS"
+    ]);
+    function normalizeAllCapsEnglishForTts(text) {
+      return String(text == null ? "" : text).replace(/[A-Za-z]+/g, function (w, offset, whole) {
+        if (offset > 0 && whole.charAt(offset - 1) === ".") return w;   // .NET 처럼 점으로 시작하는 이름은 그대로
+        if (w.length < 3) return w;                     // 1~2글자(AI·IT·OK·AM·PM …)는 그대로
+        if (!/^[A-Z]+$/.test(w)) return w;              // 낱말 전체가 대문자가 아니면(Story·SaaS·PDFs …) 그대로
+        if (TTS_ACRONYM_KEEP.has(w)) return w;          // 진짜 약어는 대문자 유지
+        if (!/[AEIOUY]/.test(w)) return w;              // 모음이 하나도 없으면 약어(PDF·SNS·KTX·HTML …) → 유지
+        return w.toLowerCase();                         // 그 밖의 ALL CAPS 일반 영단어는 소문자로
+      });
+    }
+    /* ---- v1.18 고립 마침표(점) 제거 (stripIsolatedPeriodNoiseForTts) ----
+       OCR 잡음으로 섞인 " . ", " .. ", 줄 머리의 점을 TTS가 "점"이라고 읽는 문제를 막는다.
+       · 숫자 소수점(3.14), 영문 약어(U.S., e.g.), 문장 끝 마침표(합니다.)는 건드리지 않는다.
+       · 말줄임표(...)는 그대로 둔다. */
+    function stripIsolatedPeriodNoiseForTts(text) {
+      let t = String(text == null ? "" : text);
+      // 1) 줄 머리에 홀로 붙은 1~2개 점(". 다음", ".. 그래서", 점뿐인 줄) — .NET 같은 낱말은 그대로
+      t = t.replace(/(^|\n)[ \t]*\.{1,2}(?=[ \t]*(?:\n|$))/g, "$1");
+      t = t.replace(/(^|\n)[ \t]*\.{1,2}[ \t]+/g, "$1");
+      // 2) 공백·줄 경계로 고립된 1~2개 점(" . ", " .. ")은 공백 하나로 (앞 글자의 마침표는 그대로)
+      t = t.replace(/(^|[ \t\n])\.{1,2}(?=[ \t\n]|$)/g, "$1");
+      return t;
+    }
     /* ---- v1.1 한국어 TTS 텍스트 전처리 (cleanTextForTts) ----
        스캔·PDF 추출 텍스트 특유의 줄 중간 강제 개행을 이어 붙이고,
-       머리글·쪽번호·특수 기호(■ ▶ • 연속 -/=)를 다듬고, 하이픈 줄바꿈을 정리한다. */
+       머리글·쪽번호·특수 기호(■ ▶ • 연속 -/=)를 다듬고, 하이픈 줄바꿈을 정리한다.
+       v1.18: 고립 마침표("점" 오독) 제거 · ALL CAPS 일반 영단어 소문자화 추가. */
     const TTS_PAGE_LINE_RE = /^[\s\[\](){}<>·•\-–—=_~]*(?:(?:p|pp|page|쪽|페이지)\.?\s*)?\d{1,4}\s*(?:\/\s*\d{1,4})?\s*(?:쪽|페이지|page)?[\s\[\](){}<>·•\-–—=_~]*$/i;
     function cleanTextForTts(raw) {
       let t = String(raw == null ? "" : raw).replace(/\r\n?/g, "\n").replace(/\u00A0/g, " ").replace(/[\u200B\uFEFF]/g, "");
@@ -3368,7 +3409,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       for (let i = 0; i < srcLines.length; i++) {
         let l = srcLines[i].trim();
         if (!l) { lines.push(""); continue; }
-        // 장식 기호만 있는 줄(====, ----, ~~~~, **** 등)은 버린다
+        // 장식 기호만 있는 줄(====, ----, ~~~~, **** 등)·점만 있는 줄(".", "..", "...")은 버린다 (v1.18: 고립 마침표 '점' 오독 제거)
         if (/^[\s\-–—=_*~·•.]+$/.test(l)) continue;
         // 줄 끝/앞의 머리글·쪽번호 표기("... | 45", "12 | ...")를 다듬는다
         l = l.replace(/\s*[|│ㅣ]\s*(?:p\.?\s*)?\d{1,4}\s*(?:쪽|페이지)?\s*$/i, "").trim();
@@ -3391,6 +3432,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       // 어절 사이는 공백 하나, 문장 끝·하이픈·대시·빈 줄 경계는 그대로 유지한다.
       const merged = joinWrappedLines(lines, { detectHeadings: false });
       t = merged.replace(/[ \t]+/g, " ").replace(/[ \t]*\n[ \t]*/g, "\n").replace(/\n{2,}/g, "\n").trim();
+      // v1.18 ②: OCR 잡음 고립 마침표(" . ", " .. ", 줄 머리 점) 제거 → "점" 오독 방지 (소수점·약어·문장 끝 마침표는 유지)
+      t = stripIsolatedPeriodNoiseForTts(t).replace(/[ \t]+/g, " ").replace(/[ \t]*\n[ \t]*/g, "\n").replace(/\n{2,}/g, "\n").trim();
+      // v1.18 ①: 전부 대문자로 적힌 일반 영단어(STORY·WHY·NATIVE·CYCLE …)를 소문자로 → 철자 하나씩 읽던 문제 해결 (약어는 유지)
+      t = normalizeAllCapsEnglishForTts(t);
       t = t.replace(/\s+([,.!?])/g, "$1").replace(/([,.!?]){3,}/g, "$1$1");
       return t;
     }
@@ -3568,7 +3613,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         cur = null;
       };
       for (let i = 0; i < list.length; i++) {
-        const spoken = cleanTextForTts(list[i]) || String(list[i] == null ? "" : list[i]).trim();
+        const spoken = cleanTextForTts(list[i]);
         if (!spoken) continue;
         const lang = sentenceLang(spoken);
         const pieces = spoken.length > TTS_LONG_SENTENCE ? splitLongForTts(spoken, limit) : [spoken];
@@ -3713,7 +3758,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const s = tts.sentences[tts.idx];
       if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       // v1.1: 스캔·PDF 추출 텍스트를 TTS용으로 다듬어 읽는다 (원문 화면 표시는 그대로)
-      const spoken = cleanTextForTts(s) || String(s || "").trim();
+      // v1.18: 정리가 끝나 빈 문장("."·쪽번호 같은 잡음)은 원문으로 되돌리지 않고 건너뛴다("점" 오독 방지)
+      const spoken = cleanTextForTts(s);
       if (!spoken) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
       const voices = getVoicesSafe();
       const systemVoice = state.settings.voiceURI === VOICE_SYSTEM;
@@ -3945,7 +3991,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const s = tts.sentences[tts.idx];
       if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       const voice = geminiTtsVoice();
-      const cleaned = cleanTextForTts(s) || String(s || "").trim();
+      const cleaned = cleanTextForTts(s);   // v1.18: 잡음(고립 마침표 등)으로 비면 건너뛴다
       if (!cleaned) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
       const key = ttsCacheKey(ttsCachePrefix(), voice, cleaned);
       ttsStats.lastCacheKey = key;
@@ -4187,7 +4233,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         cur = null;
       };
       for (let i = 0; i < list.length; i++) {
-        const spoken = cleanTextForTts(list[i]) || String(list[i] == null ? "" : list[i]).trim();
+        const spoken = cleanTextForTts(list[i]);
         if (!spoken) continue;
         const pieces = utf8ByteLength(spoken) > limit ? splitByUtf8Bytes(spoken, limit) : [spoken];
         for (let p = 0; p < pieces.length; p++) {
@@ -4342,7 +4388,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       const voice = gcpTtsVoice();
       const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
-      const cleaned = cleanTextForTts(s) || String(s || "").trim();
+      const cleaned = cleanTextForTts(s);   // v1.18: 잡음(고립 마침표 등)으로 비면 건너뛴다
       if (!cleaned) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
       const cacheKey = gcpTtsCacheKey(voice, rate, cleaned);
       ttsStats.lastCacheKey = cacheKey;
@@ -7574,6 +7620,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.1 TTS 단위 테스트용 */
       splitSentences: splitSentences,
       cleanTextForTts: cleanTextForTts,
+      /* v1.18 ALL CAPS 영단어 소문자화 · 고립 마침표 제거 테스트용 */
+      normalizeAllCapsEnglishForTts: normalizeAllCapsEnglishForTts,
+      stripIsolatedPeriodNoiseForTts: stripIsolatedPeriodNoiseForTts,
+      ttsAcronymKeep: function () { return Array.from(TTS_ACRONYM_KEEP); },
       /* v1.8 연속 큐 낭독 테스트용 */
       buildTtsChunks: buildTtsChunks,
       splitLongForTts: splitLongForTts,
