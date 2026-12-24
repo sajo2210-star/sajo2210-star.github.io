@@ -3,8 +3,9 @@
    v1.3: 스캔 쪽 자동 OCR·책 전체 OCR 큐 — 앱 셸은 index.html(1.3)로 갱신
    v1.4: 상단 고정 3줄 초슬림([▷ 읽기] · 1.0x · [▾ 도구]) · 책 이미지 우선 배치 — 앱 셸은 index.html(1.4)로 갱신
    v1.5: 시스템 기본 음성(아이폰 설정 따름) 옵션·기본값 · Gemini TTS 429 세션 쿨다운(10분) 즉시 기기 음성 전환 — 앱 셸은 index.html(1.5)로 갱신
-   v1.6: 상단 2줄 비율 조정(쪽 입력칸 슬림화 → [책 선택] 드롭다운 확대) · 3줄 [▾ 도구] 가로 확장(도구 영역 flex) — 앱 셸은 index.html(1.6)로 갱신 */
-const CACHE_NAME = "my-book-app-v7";
+   v1.6: 상단 2줄 비율 조정(쪽 입력칸 슬림화 → [책 선택] 드롭다운 확대) · 3줄 [▾ 도구] 가로 확장(도구 영역 flex) — 앱 셸은 index.html(1.6)로 갱신
+   v1.7: TTS 문장 건너뛰기 수정 — 일시적 onerror·조기 onend이면 같은 문장 1회 재시도(건너뛰지 않음) · 취소된 옛 utter 핸들러 정리 · 문장 사이 호흡 200~320ms · splitSentences 약어·소수·닫는 따옴표 보강 — 앱 셸은 index.html(1.7)로 갱신 */
+const CACHE_NAME = "my-book-app-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
