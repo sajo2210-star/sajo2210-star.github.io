@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.14 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.15 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.14" />
+  <meta name="app-version" content="1.15" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1006,9 +1006,22 @@
       touch-action: manipulation;
     }
     .scope-opt.active { background: var(--key); color: var(--on-key); }
-    .range-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; min-width: 0; }
-    .range-input { flex: 1 1 64px; max-width: 96px; min-height: 40px; text-align: center; padding: 0 8px; }
-    .range-tilde, .range-unit { font-weight: 800; color: var(--quiet); font-size: 13px; }
+    /* v1.15: 지정 범위 펼침 메뉴 — [ 9쪽 ▾ ] ~ [ 11쪽 ▾ ] 한 줄 · 높이 42px · min-width 0 · flex 1 */
+    .range-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: nowrap; min-width: 0; }
+    .range-select {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      height: 42px;
+      min-height: 42px;
+      padding: 0 30px;
+      font-weight: 800;
+      text-align: center;
+      text-align-last: center;
+      --sel-arrow-r: 11px;
+      --sel-arrow-y: 18px;
+    }
+    .range-tilde { flex: 0 0 auto; font-weight: 800; color: var(--quiet); font-size: 13px; }
     .scope-info { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--blue); line-height: 1.45; overflow-wrap: anywhere; }
     .sum-action-row {
       display: grid;
@@ -1425,11 +1438,10 @@
             <button type="button" class="scope-opt" data-scope="range" aria-pressed="false">지정 범위</button>
           </div>
           <div class="range-row hidden" id="rangeRow">
-            <input type="text" inputmode="numeric" class="num-input range-input" id="rangeStartInput" aria-label="시작 쪽" placeholder="시작" autocomplete="off" />
+            <!-- v1.15: 지정 범위는 숫자 입력칸 대신 펼침 메뉴(<select>) 2개 — 책의 전체 쪽(1~totalPages)이 보이고, 바꾸는 즉시 반영 -->
+            <select class="styled-select range-select" id="sumRangeStartSelect" aria-label="시작 쪽"></select>
             <span class="range-tilde">~</span>
-            <input type="text" inputmode="numeric" class="num-input range-input" id="rangeEndInput" aria-label="끝 쪽" placeholder="끝" autocomplete="off" />
-            <span class="range-unit">쪽</span>
-            <button type="button" class="ghost-btn small" id="rangeApplyBtn">적용</button>
+            <select class="styled-select range-select" id="sumRangeEndSelect" aria-label="끝 쪽"></select>
           </div>
           <div class="scope-info" id="scopeInfo">요약할 범위: 1쪽</div>
           <div class="sum-action-row">
@@ -1654,7 +1666,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.14</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.15</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1674,7 +1686,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.14";
+    const APP_VERSION = "1.15";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -5357,13 +5369,36 @@
       let start = cur, end = cur;
       if (mode === "last5") { start = Math.max(1, cur - 4); end = cur; }
       else if (mode === "range") {
-        const rawS = String($("rangeStartInput").value || "").replace(/[^0-9]/g, "");
-        const rawE = String($("rangeEndInput").value || "").replace(/[^0-9]/g, "");
-        start = clampInt(rawS || cur, 1, total, cur);
-        end = clampInt(rawE || cur, 1, total, cur);
-        if (start > end) { const t = start; start = end; end = t; }
+        /* v1.15: 지정 범위는 펼침 메뉴(#sumRangeStartSelect · #sumRangeEndSelect) 값 — 1~전체 쪽으로 안전 클램핑 */
+        start = clampInt($("sumRangeStartSelect").value, 1, total, cur);
+        end = clampInt($("sumRangeEndSelect").value, 1, total, cur);
+        if (start > end) end = start; /* 자동 보정: 시작 쪽이 끝 쪽보다 크면 끝 쪽 = 시작 쪽 */
       }
       return { start: start, end: end, cur: cur, total: total, mode: mode };
+    }
+    /* v1.15: 지정 범위 펼침 메뉴 옵션(1쪽~전체 쪽) — DocumentFragment로 한 번에 생성하고, 같은 쪽수(같은 책)면 재생성 스킵 */
+    function ensureSummaryRangeOptions(total) {
+      const s1 = $("sumRangeStartSelect"), s2 = $("sumRangeEndSelect");
+      if (!s1 || !s2) return;
+      const key = String(total);
+      if (s1.getAttribute("data-range-total") === key && s2.getAttribute("data-range-total") === key && s1.options.length === total && s2.options.length === total) return;
+      const f1 = document.createDocumentFragment(), f2 = document.createDocumentFragment();
+      for (let i = 1; i <= total; i++) {
+        const o1 = document.createElement("option");
+        o1.value = String(i);
+        o1.textContent = i + "쪽";
+        f1.appendChild(o1);
+        const o2 = document.createElement("option");
+        o2.value = String(i);
+        o2.textContent = i + "쪽";
+        f2.appendChild(o2);
+      }
+      s1.textContent = "";
+      s2.textContent = "";
+      s1.appendChild(f1);
+      s2.appendChild(f2);
+      s1.setAttribute("data-range-total", key);
+      s2.setAttribute("data-range-total", key);
     }
     function syncSummaryScopeUI(opts) {
       const o = opts || {};
@@ -5376,11 +5411,18 @@
       const cur = clampInt(state.currentPage, 1, total, 1);
       $("sumBookInfo").textContent = "「" + book.title + "」 · 전체 " + total + "쪽";
       $("sumNowPagePill").textContent = "현재 " + cur + "쪽";
-      const ri1 = $("rangeStartInput"), ri2 = $("rangeEndInput");
+      ensureSummaryRangeOptions(total);
+      const ri1 = $("sumRangeStartSelect"), ri2 = $("sumRangeEndSelect");
       if (state.summaryScope.bookId !== book.id || o.prefill) {
         ri1.value = String(cur);
         ri2.value = String(Math.min(total, cur + 2));
         state.summaryScope.bookId = book.id;
+      } else {
+        /* v1.15: 현재 쪽·책이 바뀌어도 1~전체 쪽 안전 클램핑 · 시작 ≤ 끝 유지 */
+        const sv = clampInt(ri1.value, 1, total, cur);
+        const ev = clampInt(ri2.value, 1, total, cur);
+        ri1.value = String(sv);
+        ri2.value = String(ev < sv ? sv : ev);
       }
       const mode = state.summaryScope.mode || "page";
       const btns = document.querySelectorAll(".scope-opt");
@@ -6757,25 +6799,26 @@
       for (let i = 0; i < scopeBtns.length; i++) {
         scopeBtns[i].addEventListener("click", function () {
           state.summaryScope.mode = this.getAttribute("data-scope") || "page";
-          if (state.summaryScope.mode === "range") {
-            const book = getBook(state.currentBookId);
-            if (book) {
-              const total = Math.max(1, Number(book.pages) || 1);
-              const cur = clampInt(state.currentPage, 1, total, 1);
-              if (!String($("rangeStartInput").value || "").trim()) $("rangeStartInput").value = String(cur);
-              if (!String($("rangeEndInput").value || "").trim()) $("rangeEndInput").value = String(Math.min(total, cur + 2));
-            }
-          }
           syncSummaryScopeUI();
         });
       }
-      ["rangeStartInput", "rangeEndInput"].forEach(function (id) {
-        const el = $(id);
-        el.addEventListener("input", function () { this.value = String(this.value || "").replace(/[^0-9]/g, "").slice(0, 5); });
-        el.addEventListener("blur", function () { syncSummaryScopeUI(); });
-        el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); syncSummaryScopeUI(); } });
-      });
-      $("rangeApplyBtn").addEventListener("click", function () { syncSummaryScopeUI(); });
+      /* v1.15: 지정 범위 펼침 메뉴 — 바꾸는(change) 즉시 반영 · 적용 버튼 없음 · 자동 보정
+         시작 쪽을 끝 쪽보다 크게 고르면 끝 쪽 = 시작 쪽 / 끝 쪽을 시작 쪽보다 작게 고르면 시작 쪽 = 끝 쪽 */
+      function onSummaryRangeSelectChange(which) {
+        const book = getBook(state.currentBookId);
+        if (!book) return;
+        const total = Math.max(1, Number(book.pages) || 1);
+        const s1 = $("sumRangeStartSelect"), s2 = $("sumRangeEndSelect");
+        let sv = clampInt(s1.value, 1, total, 1);
+        let ev = clampInt(s2.value, 1, total, 1);
+        if (which === "end") { if (ev < sv) sv = ev; }
+        else { if (sv > ev) ev = sv; }
+        s1.value = String(sv);
+        s2.value = String(ev);
+        syncSummaryScopeUI();
+      }
+      $("sumRangeStartSelect").addEventListener("change", function () { onSummaryRangeSelectChange("start"); });
+      $("sumRangeEndSelect").addEventListener("change", function () { onSummaryRangeSelectChange("end"); });
       $("builtinSummaryBtn").addEventListener("click", runBuiltinSummary);
       $("geminiSummaryBtn").addEventListener("click", runGeminiSummary);
       $("copyPromptBtn").addEventListener("click", copySummaryPrompt);
@@ -7127,6 +7170,18 @@
           engine: state.settings.ttsEngine, voice: gcpTtsVoice(), hasKey: !!getGcpKey(),
           usage: getGcpUsage(), cap: getGcpMonthlyCap(), capBlocked: gcpCapBlockedFor(1),
           coolingDown: isGcpTtsCoolingDown(), cooldownRemainingMs: gcpTtsCooldownRemainingMs()
+        };
+      },
+      /* v1.15 요약 지정 범위 펼침 메뉴 진단·테스트용 (본문·민감정보 없음) */
+      getSummaryRangeState: function () {
+        const book = getBook(state.currentBookId);
+        const total = book ? Math.max(1, Number(book.pages) || 1) : 1;
+        const s1 = $("sumRangeStartSelect"), s2 = $("sumRangeEndSelect");
+        return {
+          mode: state.summaryScope.mode, start: s1 ? s1.value : "", end: s2 ? s2.value : "",
+          startOptions: s1 ? s1.options.length : 0, endOptions: s2 ? s2.options.length : 0,
+          total: total, scopeInfo: $("scopeInfo") ? $("scopeInfo").textContent : "",
+          range: getSummaryRange(), bookId: state.summaryScope.bookId
         };
       },
       pcmBase64ToWavArrayBuffer: pcmBase64ToWavArrayBuffer,

@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.14
+# 내 책 읽기 · 요약 (my-book-app) v1.15
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -11,6 +11,7 @@
 
 ## 4개 탭 (초슬림 상단 탭)
 
+- **v1.15 요약 지정 범위 펼침 메뉴**: 요약 탭의 `지정 범위`를 숫자 입력칸 2개 + `적용` 버튼 대신 **펼침 메뉴(`<select>`) 2개** `[ 9쪽 ▾ ] ~ [ 11쪽 ▾ ]`(`#sumRangeStartSelect` · `#sumRangeEndSelect`)로 바꿨습니다. 옵션은 그 책의 **`1쪽` ~ `${book.totalPages}쪽`(예: 361쪽)** 전체라 내 책이 어디까지인지 한눈에 보이고, 숫자 키패드가 화면을 가리지 않습니다. 드롭다운을 바꾸는 즉시 범위가 반영되고 `요약할 범위: 9~11쪽 (3쪽) · 현재 361쪽` 안내도 바로 갱신됩니다(적용 버튼 없음). 시작 쪽을 끝 쪽보다 크게 고르면 끝 쪽 = 시작 쪽, 끝 쪽을 시작 쪽보다 작게 고르면 시작 쪽 = 끝 쪽으로 자동 보정됩니다.
 - **v1.14 Google Cloud TTS 단락 묶음 · 설정 정리**: 문장 1개씩 호출하는 대신 지금 쪽 문장들을 자연스러운 호흡 순서로 합쳐 **UTF-8 1,400바이트(한글 약 450자) 이내 '단락 묶음'**으로 통째로 요청·캐시·재생합니다(`buildGcpChunks`). 현재 덩어리를 읽는 동안 **다음 덩어리 1개를 백그라운드 프리페치**해 전환 틈이 없고, `지금 읽는 줄`에는 그 덩어리의 문장 범위(`문장 1~8 / 8`)와 덩어리 글을 보여 줍니다. 설정에서 `Google Cloud · Chirp 3: HD`를 고르면 쓰지 않는 **`읽기 목소리 (기기 음성)` 블록을 숨기고**, 대신 Google Cloud 카드의 `목소리` 드롭다운 오른쪽 **`▶ 미리듣기`**로 Chirp 3: HD / Neural2 / WaveNet을 바로 비교해 들을 수 있습니다.
 - **v1.13 아이폰 상단 Safe Area**: `--safe-top: env(safe-area-inset-top, 0px)`을 `.app-shell` padding-top · `.tabs-bar` sticky `top` · `.book-top-sticky` `top: calc(--safe-top + --sticky-top-offset)`에 반영하고, 화면 맨 위에 전체 폭 불투명 `fixed` 가림막 `#safeTopScrim`(높이 = `--safe-top` · 배경 `--ground` · `z-index: 29` · `pointer-events: none`)을 둡니다. 홈 화면 PWA에서 스크롤해도 4개 탭 바는 상태바(시계·배터리) 바로 아래에 머물러 윗부분이 잘리지 않습니다. `--safe-top`이 `0px`인 PC·Android에서는 높이 0 · 기존 초슬림 여백(390×844 상단 3줄 139→141px)을 유지합니다.
 
@@ -25,7 +26,7 @@
 - **구형 iPadOS 15 안전망 (`html.sticky-fallback`)**: sticky가 풀리는 환경에서만 JS가 한 번 래치로 켜고, 탭 바와 고정 띠를 순수 CSS `position: fixed`(+컴포지터 승격)로 고정합니다. 스크롤 중에는 DOM·스타일을 바꾸지 않아 흔들림 0px. 빠진 높이는 탭 전환·리사이즈 때만 `.content`의 padding-top으로 채웁니다.
 
 ### 2. 요약
-- **범위 선택**: `현재 쪽` / `최근 5쪽` / `지정 범위 (시작~끝 쪽)`. 현재 페이지는 책 읽기의 지금 쪽을 따라갑니다.
+- **범위 선택**: `현재 쪽` / `최근 5쪽` / `지정 범위 (시작~끝 쪽)`. 현재 페이지는 책 읽기의 지금 쪽을 따라갑니다. **v1.15 `지정 범위`**: `<select>` 드롭다운 2개(`#sumRangeStartSelect` · `#sumRangeEndSelect`)를 `[ 9쪽 ▾ ] ~ [ 11쪽 ▾ ]` 한 줄(높이 42px · `flex: 1` · `min-width: 0`)로 배치하고 옵션은 `1쪽`~`전체 쪽` 전체를 `DocumentFragment`로 한 번에 만듭니다(같은 쪽수면 재생성 스킵). 바꾸는(`change`) 즉시 반영·자동 보정(시작 > 끝이면 끝 = 시작 / 끝 < 시작이면 시작 = 끝), 책을 열면 현재 쪽~현재+2쪽으로 prefill하고 현재 쪽·책이 바뀌면 1~전체 쪽으로 안전하게 클램핑·동기화합니다.
 - **① ⚡ 내장 핵심 요약 (무료 · 오프라인 · 즉시)**: 서버·API 키 0원. 문장 빈도·위치 기반 간이 TF-IDF 추출 요약으로 **핵심 문장 3~5개 + 핵심 키워드 칩 5~8개**. 한국어 조사·영어 불용어 제거.
 - **② ✨ Gemini 깊은 요약 (선택형)**: 설정 탭에 사용자가 넣은 본인 무료 Gemini API 키가 있을 때만 브라우저에서 `generativelanguage.googleapis.com`으로 직접 호출합니다(모델: `gemini-3.5-flash-lite` — v1.10에서 2026-12-01 옛 텍스트 모델 종료에 맞춰 교체). **API 키는 `x-goog-api-key` 헤더로만 보내고 URL·요청 본문·콘솔·요약 결과·내보내기 파일에 남기지 않습니다.** 키가 없으면 키 발급 안내(Google AI Studio)와 `설정에서 키 넣기` 버튼을 보여 줍니다. 모델이 종료·이용 제한되면 Google 원문 대신 깔끔한 한국어 안내(`지금 고른 모델(…)은 Google이 더 이상 제공하지 않아요…`)를 토스트로 보여 줍니다.
 - **③ 📋 요약 프롬프트 복사**: 범위 본문 + 깔끔한 요약 지시문을 한 번에 클립보드에 복사(제미나이 앱·EBS AI이솦 등에 붙여넣기 용).
@@ -59,7 +60,7 @@
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
 - **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`POST /v1beta/models/gemini-3.5-flash-lite:generateContent`로 키와 지금 고른 모델이 실제로 응답하는지 확인) · 키 삭제 · 모델 선택(`gemini-3.5-flash-lite`). 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화.
-- 하단: 앱 버전 `v1.14` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.15` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
@@ -81,7 +82,7 @@
 | Google Cloud TTS 이번 달 사용량 · 캐시 절약 횟수 (v1.12) | localStorage `my_book_gcp_usage_v1` (`{ month: "YYYY-MM", chars, cacheSaves }` — 월이 바뀌면 자동 0) |
 | Google Cloud TTS 이 기기의 월 안전 상한 (v1.12) | localStorage `my_book_gcp_monthly_cap_v1` (기본 200,000자 · 0 = 무제한 · 최소 10,000자) |
 
-- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v15"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
+- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v16"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
 - **IndexedDB** `my-book-app-db` 버전 4 (v1.11에서 `covers` 스토어 추가 · v1.2에서 `book_files` · v1.1에서 `tts_cache` 추가). 업그레이드는 스토어만 더하고 기존 기록(books·book_files·ocr·marks·summaries·tts_cache)은 그대로 둡니다.
 - **manifest**: `name: "내 책 읽기 · 요약"`, `short_name: "내 책 읽기"`, `start_url: "./"`, `display: "standalone"`, 다크 테마 색 `#101114`. 아이콘 192/512(PIL로 만든 책 아이콘).
 
@@ -420,3 +421,22 @@
   - ④ **회귀**: 월 안전 상한 — 2번 덩어리가 상한을 넘을 상황에서 프리페치 안 함(요청 1건 · `gcpPrefetchCalls 0`) → 그 덩어리 시작 때 API 호출 0으로 차단(`gcpBlockedByCap +1` · `lastError CAP`) + 기기 음성 폴백 + 카드형 14px 토스트 `이 기기의 월 안전 상한(200,000자)에 도달해 무료 기기 음성으로 전환했어요.` · 사용량 199,990자(≤200,000) · 100% 도달 시 새 문장 API 호출 0회·사용량 증가 0. 429 → 호출 1건에서 멈춤·10분 쿨다운(남은 599,271ms)·기기 음성 폴백·14px 토스트·과금 0·쿨다운 중 재생은 호출 0회로 연속 큐 시작. 키 없음 → 호출 0회·폴백·안내 토스트. v1.13 Safe Area 54px 시뮬레이션(탭 바 54px·탭 버튼 62px·상태바 영역 겹침 0·scrim 0~54px `fixed` 불투명·고정 띠 103px)과 0px 기기 상단 3줄 띠 139~145px, 390/768/1280 가로 넘침 0, `pageerror 0`·콘솔 오류 0.
 - 스크린샷: `tool-results/pwa_book_v114_gcp_clean_settings_390.png` (390×844 다크 · Google Cloud 선택 시 기기 음성 블록이 사라진 설정 + 목소리 옆 ▶ 미리듣기)
 - **배포 확인**: 커밋 `3f7bd55` → `git push` 후 실서버 `https://sajo2210-star.github.io/my-book-app/` 의 `index.html`(sha256 `0dcdc64c73d76af633cb3a56d1334437fb387718bcb3cbd55af1a133099f3295` · 373,744바이트) · `sw.js` · `README.md` · `manifest.webmanifest` sha256 로컬과 일치. 실서버 Playwright 스모크: `version 1.14` · `meta 1.14` · 푸터 `v1.14` · `buildGcpChunks` 동작(3문장 → 1덩어리 44바이트) · gcp 선택 시 `#deviceVoiceRow` 숨김 · 목소리 옆 `▶ 미리듣기` 표시 · `device` 복원 · 가로 넘침 0 · `pageerror 0`.
+
+## v1.15 요약 지정 범위 펼침 메뉴 변경 (2026-12-24)
+
+- **배경**: 우영님 UX 요청(`IMG_5652`) — “지정범위는 펼침 단추로 해야해. 사용자가 페이지가 어디까지 인지 알수없으니까.” 숫자 입력칸(`<input>`) 2개 + `적용` 버튼은 아이폰에서 숫자 키패드가 화면 절반을 가리고, 끝 쪽수를 모른 채 직접 쳐야 해서 불편했습니다.
+- **① `요약` 탭 → `지정 범위`를 펼침 메뉴(`<select>`) 2개로 전면 교체 (`index.html`)**
+  - 기존 `#rangeStartInput` · `#rangeEndInput` 숫자 입력칸과 `#rangeApplyBtn` `적용` 버튼을 완전히 제거하고 **`[ 9쪽 ▾ ] ~ [ 11쪽 ▾ ]`** 펼침 메뉴 2개(`#sumRangeStartSelect` · `#sumRangeEndSelect`)로 교체했습니다.
+  - **옵션**: 그 책의 `1쪽` ~ `${book.totalPages}쪽` 전체(361쪽 책이면 1~361쪽). 큰 책(2,000쪽 이상)도 `DocumentFragment`로 한 번에 생성하고, 같은 쪽수(같은 책)면 `data-range-total` 비교로 재생성하지 않습니다(`ensureSummaryRangeOptions`).
+  - **레이아웃**: `.range-row` 한 줄(`flex-wrap: nowrap`) · `.range-select`는 `flex: 1 1 0; min-width: 0; height: 42px;` · `~` 기호가 가운데 — 390px에서 두 드롭다운이 154px씩 나란히 꽉 차고 가로 넘침 0, 높이 42px, 글자 16px(아이폰 입력 확대 없음), 글자 가운데 정렬. 기존 `.styled-select` 디자인(다크/라이트 테마 색 · 단일 ▾ 화살표 · 둥근 모서리)을 그대로 씁니다.
+  - **즉시 적용**: 드롭다운을 바꾸는(`change`) 순간 바로 `getSummaryRange()`에 반영되고 `요약할 범위: 9~11쪽 (3쪽) · 현재 361쪽` 안내(`#scopeInfo`)도 즉시 갱신됩니다. `적용` 버튼은 없습니다.
+  - **자동 보정**: 시작 쪽을 끝 쪽보다 크게 고르면 끝 쪽 = 시작 쪽, 끝 쪽을 시작 쪽보다 작게 고르면 시작 쪽 = 끝 쪽으로 자동 맞춥니다(`onSummaryRangeSelectChange` · `getSummaryRange`에서도 시작 > 끝이면 끝 = 시작으로 방어). `0`쪽 같은 잘못된 범위는 나오지 않습니다.
+  - **동기화**: 책을 열면 현재 쪽~현재+2쪽으로 prefill(쪽 끝은 `Math.min(total, cur + 2)`로 클램핑), 현재 쪽·책이 바뀌어도 1~전체 쪽으로 안전하게 클램핑하고 시작 ≤ 끝을 유지합니다. 책이 바뀌면 옵션을 새 쪽수로 다시 만듭니다.
+  - 진단 API 추가: `window.__myBookApp.getSummaryRangeState()`.
+- **② 버전·캐시**: `APP_VERSION = "1.15"`, `meta app-version = "1.15"`, 푸터 `v1.15`, `sw.js` `CACHE_NAME = "my-book-app-v16"`. **`my-toeic-app` 무변경.** DB 버전은 4 그대로(새 스토어 없음).
+- **Playwright 헤드리스 검증**: (`verify_v115.py` **128/128 통과** · `verify_v115_regress.py` **116/116 통과** — v1.14 회귀 116항목을 v1.15 표기로 실행: Safe Area 54px · 상단 3줄 139~145px · 390/768/1280 가로 넘침 0 · 표지 64×90 · 도구 한 줄 48px · 연속 큐 · Chirp 3: HD · gemini-3.5-flash-lite · 14px 토스트 · 구형 iPadOS sticky-fallback):
+  - ① **지정 범위 펼침 메뉴**: 361쪽 합성 PDF에서 `#sumRangeStartSelect`·`#sumRangeEndSelect` 옵션 수 361(첫 `1쪽` · 끝 `361쪽` · 10번째 `10쪽`) · `#rangeApplyBtn` 없음 · `#rangeRow` 안 button/input 0 · 요약 탭 input/inputmode 0 · 옵션은 `DocumentFragment` 일괄 생성. 390×844에서 한 줄(세로 중심 [200, 200, 200]) · 두 드롭다운 154px씩(행 326px 꽉 채움 · `flex 1 1 0` · `min-width: 0`) · 높이 42px · `~` 가운데 · 가로 넘침 0 · 기존 styled-select(appearance none · 그라데이션 화살표 · 16px · 12px 둥근 모서리).
+  - ② **즉시 반영 & 자동 보정**: 끝=10 → `요약할 범위: 1~10쪽 (10쪽) · 현재 1쪽`, 시작=5 → `5~10쪽 (6쪽)` 즉시 갱신(state.summaryScope도 5·10) · 시작=15 → 끝 15 자동 보정(`15쪽`) · 끝=3 → 시작 3 자동 보정(`3쪽`) · 끝=361 → `3~361쪽 (359쪽)`.
+  - ② **선택 범위만 요약**: 5~10쪽에서 내장 핵심 요약 → `5~10쪽 · 문장 5개` · 고른 문장이 모두 5~10쪽(5·5·6·6·7쪽) 글에서만 · Gemini(모의) 요청 1건 `models/gemini-3.5-flash-lite:generateContent` · 프롬프트 `[책] 「v115_book_361p」 · 5~10쪽` · 5쪽 첫 문장·10쪽 셋째 문장 포함 · 4쪽·11쪽 미포함 · 키는 `x-goog-api-key` 헤더로만 · 결과 카드 `Gemini 요약 · 5~10쪽` · 요약 프롬프트 복사 클립보드에도 5~10쪽 본문만.
+  - ③ **동기화·회귀**: 탭을 오가도 5~10쪽 유지 · 20쪽으로 이동 후 `… · 현재 20쪽` · 현재 쪽 `20쪽` · 최근 5쪽 `16~20쪽 (5쪽)` · 5쪽 책 추가 시 옵션 1~5쪽 재생성·`1~3쪽` prefill · 361쪽 책 복귀 시 361개 복원·20~22쪽 prefill · 5쪽 책 4쪽에서 복귀 시 끝 쪽 5로 클램핑(`4~5쪽 (2쪽)`) · 새로고침 후 20~22쪽 prefill·재생성. 390 다크/라이트 · 768×1024 · 1280×720 가로 넘침 0·한 줄·42px · Safe Area 54px 시뮬레이션 겹침 0 · 표지/도구/스크롤 고정/토스트/Chirp 3: HD 회귀 116/116 · `pageerror 0`·콘솔 오류 0 · `my-toeic-app` 무변경.
+- 스크린샷: `tool-results/pwa_book_v115_summary_range_select_390.png` (390×844 다크 · 요약 탭 `지정 범위` `[ 9쪽 ▾ ] ~ [ 11쪽 ▾ ]` 한 줄)
