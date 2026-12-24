@@ -1,11 +1,14 @@
-/* 오프라인 앱 셸 서비스 워커 — 같은 출처만 캐시(네트워크 우선), 외부 CDN(pdf.js·Tesseract.js/언어 모델)·TTS·Gemini API 요청은 가로채지 않음 */
-const CACHE_NAME = "my-book-app-v2";
+/* 오프라인 앱 셸 서비스 워커 — 같은 출처만 캐시(네트워크 우선), 외부 CDN(Tesseract.js/언어 모델·CMap)·TTS·Gemini API 요청은 가로채지 않음
+   v1.2: pdf.js(3.11.174)를 앱 안 vendor/ 에 함께 두고 앱 셸처럼 캐시한다 → 인터넷이 끊겨도 PDF 읽기 가능 */
+const CACHE_NAME = "my-book-app-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
+  "./vendor/pdfjs/3.11.174/pdf.min.js",
+  "./vendor/pdfjs/3.11.174/pdf.worker.min.js",
 ];
 
 self.addEventListener("install", (event) => {
@@ -28,7 +31,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // 외부(CDN pdf.js, Tesseract.js, Gemini API) 요청은 캐시하지 않고 그대로 통과
+  // 외부(CDN Tesseract.js·CMap·pdf.js 폴백, Gemini API) 요청은 캐시하지 않고 그대로 통과
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(

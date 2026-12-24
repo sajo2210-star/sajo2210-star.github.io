@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.1
+# 내 책 읽기 · 요약 (my-book-app) v1.2
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -18,7 +18,7 @@
   - `▷ 이 쪽 읽기` ↔ `■ 중지` · `자동 넘김` 토글 · `속도 0.8x~2.0x` (0.8 / 1.0 / 1.2 / 1.5 / 1.8 / 2.0) · 줌 `－ 100% ＋ 맞춤` · `✨ 요약하기` 빠른 버튼(요약 탭으로 이동)
 - **추출 텍스트 & 지금 읽는 줄 카드 (접이식)**: PDF 텍스트 레이어에서 뽑은 문장 목록(문장 번호·한국어/영어 자동 분리, 제목 줄은 따로)과 재생 중 현재 문장 하이라이트(`지금 읽는 줄`)를 보여 줍니다. 목록 안에서 현재 문장으로 자동 스크롤되며, 문장을 누르면 그 문장부터 읽습니다. `☆ 북마크`로 지금 쪽을 북마크(★)합니다.
 - **읽어주기 (TTS)** — v1.1에서 한국어 음성 품질을 크게 다듬었습니다(아래 “v1.1 한국어 음성 개선” 참고). 문장 언어를 자동 감지(한국어/English)하거나 설정에서 고른 목소리·언어로 문장 단위 순차 재생. `자동 넘김`이 ON이면 쪽을 다 읽은 뒤 다음 쪽으로 넘어가 이어 읽습니다. 목소리가 하나도 없는 환경(헤드리스 등)에서는 소리 없이 문장 진행·하이라이트만 진행합니다. 책 읽기 탭 스테이지 머리에 현재 엔진 배지(`기기 음성` / `Gemini AI`)가 보입니다.
-- **PDF.js 페이지 렌더링**: pdf.js 3.11.174(cdnjs) 지연 로드. 쪽을 화면 폭에 맞춰 캔버스에 렌더(고해상도 기기 DPR 반영, 최대 2배). 줌은 50%~300%. 임시 캔버스에 그린 뒤 표시 캔버스로 복사해 쪽을 빠르게 연달아 넘겨도 이전 렌더와 부딪히지 않습니다.
+- **PDF.js 페이지 렌더링**: pdf.js 3.11.174를 앱 안 `vendor/pdfjs/3.11.174/`(같은 출처, 서비스 워커 앱 셸 캐시)에서 먼저 불러오고 실패할 때만 cdnjs로 폴백(v1.2). 쪽을 화면 폭에 맞춰 캔버스에 렌더(고해상도 기기 DPR 반영, 최대 2배). 줌은 50%~300%. 임시 캔버스에 그린 뒤 표시 캔버스로 복사해 쪽을 빠르게 연달아 넘겨도 이전 렌더와 부딪히지 않습니다. 렌더가 끝나면 `page.cleanup()`으로 쪽 자원을 정리합니다.
 - **무료 OCR (선택)**: 글자가 거의 없는 이미지 스캔 쪽을 열면 `🔍 이 쪽 글자 인식(OCR)` 버튼과 안내가 뜹니다. Tesseract.js 5(CDN)로 `kor+eng` 인식 → 결과를 **IndexedDB(`ocr`)에 캐시**해 한 번 인식한 쪽은 다음부터 즉시 사용(쪽 배지 `OCR 글자`). 처음 한 번만 인터넷 연결 필요.
 - **구형 iPadOS 15 안전망 (`html.sticky-fallback`)**: sticky가 풀리는 환경에서만 JS가 한 번 래치로 켜고, 탭 바와 고정 띠를 순수 CSS `position: fixed`(+컴포지터 승격)로 고정합니다. 스크롤 중에는 DOM·스타일을 바꾸지 않아 흔들림 0px. 빠진 높이는 탭 전환·리사이즈 때만 `.content`의 padding-top으로 채웁니다.
 
@@ -47,14 +47,14 @@
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
 - **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`GET /v1beta/models`) · 키 삭제 · 모델 선택. 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화.
-- 하단: 앱 버전 `v1.1` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.2` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
 | 구분 | 위치 |
 |---|---|
 | 앱 코드 (`index.html`, `sw.js`, `manifest.webmanifest`, `icons/`) | GitHub Pages 공개 저장소 |
-| 책 PDF (Blob) | IndexedDB `my-book-app-db` › `books` |
+| 책 PDF (ArrayBuffer) | IndexedDB `my-book-app-db` › `book_files` (v1.2). v1.1 이하의 `books.blob`은 열 때 자동으로 옮겨집니다 |
 | OCR 결과 캐시 | IndexedDB › `ocr` (키 `책id:쪽`) |
 | Gemini AI 음성 캐시 (WAV) | IndexedDB › `tts_cache` (키 `book:책id:쪽\|목소리\|텍스트해시\|길이`) |
 | 북마크·메모 | IndexedDB › `marks` |
@@ -64,13 +64,13 @@
 | 읽어주기 방식 · Gemini AI 목소리 | localStorage `my_book_tts_engine_v1`, `my_book_gemini_tts_voice_v1` |
 | Gemini API 키 | localStorage `my_book_gemini_key_v1` |
 
-- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v2"`, 같은 출처 앱 셸만 네트워크 우선 캐시. 외부 CDN(pdf.js·Tesseract.js/언어 모델)·TTS·Gemini API 요청은 가로채지 않습니다.
-- **IndexedDB** `my-book-app-db` 버전 2 (v1.1에서 `tts_cache` 스토어 추가).
+- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v3"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
+- **IndexedDB** `my-book-app-db` 버전 3 (v1.2에서 `book_files` 스토어 추가 · v1.1에서 `tts_cache` 추가). 업그레이드는 스토어만 더하고 기존 기록(books·ocr·marks·summaries·tts_cache)은 그대로 둡니다.
 - **manifest**: `name: "내 책 읽기 · 요약"`, `short_name: "내 책 읽기"`, `start_url: "./"`, `display: "standalone"`, 다크 테마 색 `#101114`. 아이콘 192/512(PIL로 만든 책 아이콘).
 
 ## 외부 서비스 (선택 · 사용자가 누를 때만)
 
-- pdf.js `cdnjs.cloudflare.com` — 첫 책을 열 때 1회 로드
+- pdf.js 3.11.174 — 앱 안 `vendor/pdfjs/3.11.174/`(Apache-2.0, LICENSE 포함)에서 로드. 그 로딩이 실패할 때만 cdnjs 폴백, 한글 CMap·표준 폰트가 필요한 PDF에서만 `cdn.jsdelivr.net`(pdfjs-dist)에서 해당 조각을 받습니다
 - Tesseract.js 5 + `kor+eng` 언어 데이터(`tessdata.projectnaptha.com`) — `이 쪽 글자 인식(OCR)`을 눌렀을 때만
 - Google Gemini API `generativelanguage.googleapis.com` — 설정에 본인 키를 넣고 `Gemini 깊은 요약`/`연결 테스트`를 눌렀을 때, 또는 읽어주기 방식을 `Gemini AI 음성`으로 골라 읽기·미리듣기를 했을 때만 (키는 `x-goog-api-key` 요청 헤더로만 전송, TTS는 `gemini-2.5-flash-preview-tts` 모델)
 - 그 밖의 서버 전송 없음
@@ -94,3 +94,19 @@
 - Gemini AI 음성(TTS) 선택형 옵션: 공식 `gemini-2.5-flash-preview-tts` API, `x-goog-api-key` 헤더 전용 전송, 24kHz PCM → WAV Blob → `<audio>` 재생(속도 `playbackRate` 연동), IndexedDB `tts_cache` 재사용, 키 없음/네트워크/429 시 토스트 + 기기 TTS 자동 폴백, 책 읽기 탭 엔진 배지.
 - Playwright 헤드리스 검증 113/113 통과 (390×844 다크·라이트 · 768×1024 iPadOS 15 폴백 ON · 1280×800 PC 다크): 모의 음성 목록(Yuna 표준 vs Yuna (Enhanced)) 자동 고급 우선·드롭다운 배지, 고급 음성 없을 때 아이폰 안내, `cleanTextForTts` 단위 테스트, Gemini TTS 모의 응답(PCM base64 → WAV 12044 bytes → `<audio>` Blob src → `playbackRate` 1.5 → `tts_cache` 재사용 → 429 폴백 → 키 헤더 전용·URL/본문/DOM 미노출), 기존 기능 회귀 없음(내장 요약·서재·테마·구형 아이패드 고정 0px·가로 넘침 0·pageerror 0).
 - 스크린샷: `tool-results/pwa_book_v11_tts_settings_390.png`
+
+## v1.2 PDF 열기 오류 수정 (2026-12-24)
+
+- **증상**: 아이폰에서 222쪽 스캔 PDF(「클로드 코드 바이브 코딩」)를 20쪽까지 읽다가 다시 열었을 때 `쪽을 그리지 못했어요 — PDF를 열지 못했어요. 파일이 손상됐거나 지원하지 않는 형식일 수 있어요.` + `글자가 거의 없는 쪽이에요` OCR 안내가 함께 뜸.
+- **원인**: v1.1은 책 PDF를 `books` 레코드의 `Blob`(File)으로 IndexedDB에 넣고, 쪽을 넘길 때마다 `books` 레코드를 통째로 다시 썼습니다. iOS Safari는 IndexedDB에 넣은 큰 `Blob`을 앱을 껐다 켜면 읽지 못하는 사례가 있고(`blob.arrayBuffer()` 실패·0바이트), 20쪽까지 넘기는 동안 거대한 Blob이 20번 재직렬화됐습니다. 게다가 pdf.js를 cdnjs에서만 받아 와서 로딩이 끊기거나 워커가 실패하면 같은 오류 문구 하나로만 보였고, 열기 실패 상태에서도 OCR 안내(`글자가 거의 없는 쪽이에요`)를 띄워 스캔 문제처럼 보였습니다.
+- **수정**
+  - **저장**: PDF 원본을 별도 `book_files` 스토어에 **ArrayBuffer**로 저장(DB 버전 3). `books`에는 제목·쪽수·진행률 같은 작은 정보만 두어 쪽을 넘길 때 거대한 PDF를 다시 쓰지 않습니다. v1.1 이하 `books.blob` 레코드는 열 때 자동으로 `book_files`로 이전합니다.
+  - **열기**: `freshBookBytes()`로 IndexedDB에서 **매번 새 ArrayBuffer 복사본**을 꺼내 pdf.js `getDocument`에 넘깁니다(pdf.js는 버퍼를 워커로 transfer/detach 하므로 같은 버퍼를 두 번 쓰지 않음). `disableAutoFetch: true`, `disableStream: false`, `isEvalSupported: false`, `cMapUrl`/`cMapPacked: true`, `standardFontDataUrl`(jsdelivr pdfjs-dist 3.11.174) 지정. 렌더 후 `page.cleanup()`.
+  - **pdf.js 로딩**: 앱 안 `vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`(cdnjs 파일과 sha256 동일)에서 먼저 로드 → 실패할 때만 cdnjs 폴백. 워커 생성·로드 실패 시 pdf.js 자동 가짜 워커에 더해, 우리 코드가 worker 스크립트를 `<script>`로 직접 불러 메인 스레드 모드로 **한 번 더 재시도**합니다.
+  - **진단**: 오류 카드를 `PDF를 열지 못했어요`/`이 쪽을 그리지 못했어요` 제목과 `(상세: err.name: err.message)`로 나눠 보여 주고, 원인별 문구를 구분합니다(도구 로딩 실패·빈 파일·손상/InvalidPDF·비밀번호·메모리 부족·워커 실패·기타).
+  - **파일 다시 연결**: PDF가 비었거나(0바이트) 손상된 경우 오류 카드에 **`📎 이 책 파일 다시 연결하기`** 버튼을 띄워, 서재에서 같은 책에 새 PDF를 연결합니다(책 id·제목·북마크·메모·요약·OCR 캐시 유지).
+  - **OCR 안내 오인 방지**: PDF를 못 열었거나 쪽 그림을 못 그렸을 때는 `글자가 거의 없는 쪽이에요`/OCR 버튼을 숨기고 `PDF를 먼저 열어야 글자를 읽거나 인식(OCR)할 수 있어요.`로 표시합니다. OCR 안내 띠는 그림을 다 그린 뒤에만 보입니다.
+  - IndexedDB `versionchange`·`close` 때 연결을 닫아 다른 탭과의 버전 충돌을 방지.
+- `APP_VERSION = "1.2"`, `meta app-version = "1.2"`, `sw.js` `CACHE_NAME = "my-book-app-v3"`, IndexedDB `my-book-app-db` 버전 3(`book_files` 추가).
+- **Playwright 헤드리스 검증 78/78 통과**: 정상 텍스트 PDF 1~5쪽 왕복 2바퀴 · 빠른 연속 이동 · 줌 125%/100% · 리로드 후 5쪽 이어읽기 · 워커 생성 차단 · 워커 요청만 차단 · 로컬 worker 스크립트 완전 차단→CDN worker 폴백(리로드 후에도) · pdf.min.js 로드 실패 안내→복구 후 다시 시도 · 빈 PDF(0B) 안내+재연결+기록 유지+리로드 후에도 복구 · v1.1 0바이트 Blob · 깨진 PDF(InvalidPDF)+재연결 · v1.1 Blob→v1.2 ArrayBuffer 자동 이전 · 390×844 다크/라이트 가로 넘침 0 · 768×1024 렌더 · pageerror 0.
+- 스크린샷: `tool-results/pwa_book_v12_read_390_dark.png`, `tool-results/pwa_book_v12_read_390_light.png`, `tool-results/pwa_book_v12_empty_error_390.png`, `tool-results/pwa_book_v12_tool_error_390.png`, `tool-results/pwa_book_v12_read_768.png`

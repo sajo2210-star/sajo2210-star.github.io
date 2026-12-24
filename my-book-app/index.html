@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.1 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.2 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.1" />
+  <meta name="app-version" content="1.2" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1065,9 +1065,12 @@
           <div id="bookCanvasWrap" class="pdf-stage">
             <div class="pdf-loading" id="pdfLoading">쪽을 불러오는 중…</div>
             <div class="pdf-error hidden" id="pdfError">
-              <div class="pdf-error-title">쪽을 그리지 못했어요</div>
+              <div class="pdf-error-title" id="pdfErrorTitle">쪽을 그리지 못했어요</div>
               <div class="pdf-error-desc" id="pdfErrorDesc"></div>
-              <div class="pdf-error-actions"><button type="button" class="ghost-btn small" id="pdfRetryBtn">↻ 다시 시도</button></div>
+              <div class="pdf-error-actions">
+                <button type="button" class="ghost-btn small" id="pdfRetryBtn">↻ 다시 시도</button>
+                <button type="button" class="ghost-btn small hidden" id="pdfRelinkBtn">📎 이 책 파일 다시 연결하기</button>
+              </div>
             </div>
             <canvas id="bookCanvas"></canvas>
           </div>
@@ -1270,7 +1273,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.1</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.2</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1278,6 +1281,7 @@
 
   <!-- 공용 파일 입력 (책 PDF 여러 권) -->
   <input type="file" id="bookFileInput" accept="application/pdf,.pdf" multiple class="hidden" />
+  <input type="file" id="bookRelinkInput" accept="application/pdf,.pdf" class="hidden" />
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <!-- v1.1: Gemini AI 음성(TTS) 재생용 — WAV Blob src만 잠시 넣고 재생한다 -->
   <audio id="ttsAudio" class="tts-audio" preload="auto" playsinline></audio>
@@ -1289,17 +1293,25 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.1";
+    const APP_VERSION = "1.2";
     const DB_NAME = "my-book-app-db";
-    const DB_VERSION = 2;
-    const STORES = ["books", "ocr", "marks", "summaries", "tts_cache"];
+    const DB_VERSION = 3; /* v1.2: book_files(PDF 바이트, ArrayBuffer) 스토어 추가 */
+    const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache"];
     const THEME_KEY = "my_book_theme_v1";
     const KEY_LS = "my_book_gemini_key_v1";
     const SETTINGS_LS = "my_book_settings_v1";
     const TTS_ENGINE_LS = "my_book_tts_engine_v1";
     const GEMINI_TTS_VOICE_LS = "my_book_gemini_tts_voice_v1";
+    /* v1.2: pdf.js 3.11.174를 앱 안(vendor/)에 함께 넣어 같은 출처에서 먼저 불러온다 — CDN·오프라인 문제로 PDF가 안 열리던 경우를 줄임.
+       같은 출처 로딩이 실패할 때만 cdnjs로 폴백. CMap·표준 폰트는 필요할 때만 jsdelivr에서 가져온다. */
+    const PDFJS_VER = "3.11.174";
+    const PDFJS_LOCAL_BASE = new URL("./vendor/pdfjs/" + PDFJS_VER + "/", document.baseURI).href;
+    const PDFJS_LOCAL = PDFJS_LOCAL_BASE + "pdf.min.js";
+    const PDFJS_LOCAL_WORKER = PDFJS_LOCAL_BASE + "pdf.worker.min.js";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-    const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const PDFJS_CDN_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const PDFJS_CMAP_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/";
+    const PDFJS_STANDARD_FONTS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/";
     const OCR_TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
     const OCR_WORKER_PATH = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js";
     const OCR_CORE_PATH = "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1";
@@ -1356,6 +1368,9 @@
       summaryScope: { mode: "page", start: 1, end: 1, bookId: "" },
       currentSummary: null,
       editingBookId: "",
+      pdfFailed: false,          /* v1.2: 지금 쪽에서 PDF 열기 자체가 실패했는지(OCR 안내 오인 방지) */
+      pageCanvasState: "idle",   /* idle | loading | ok | failed */
+      lastPdfError: null,        /* v1.2: 마지막 PDF 오류 진단 정보 { kind, title, message, relink } */
       pageTextCache: new Map() // key "bookId:page" → { text, source, sentences }
     };
     let currentPageInfo = { text: "", source: "none", sentences: [] };
@@ -1545,7 +1560,10 @@
     }
 
     /* ============================================================
-       IndexedDB (my-book-app-db): books · ocr · marks · summaries
+       IndexedDB (my-book-app-db): books · book_files · ocr · marks · summaries · tts_cache
+       v1.2: 책 PDF 원본은 books 레코드에 넣지 않고 별도 book_files 스토어에 ArrayBuffer로 저장한다.
+       · 쪽을 넘길 때마다 books 레코드를 통째로 다시 쓰는 일(거대한 Blob 재직렬화)을 없앰
+       · iOS Safari는 IndexedDB의 Blob을 앱을 꺼다 켜면 읽지 못하는 사례가 있어 ArrayBuffer를 쓴다
     ============================================================ */
     let dbPromise = null;
     function openDB() {
@@ -1557,13 +1575,21 @@
         req.onupgradeneeded = function () {
           const db = req.result;
           if (!db.objectStoreNames.contains("books")) db.createObjectStore("books", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("book_files")) db.createObjectStore("book_files", { keyPath: "id" });
           if (!db.objectStoreNames.contains("ocr")) db.createObjectStore("ocr", { keyPath: "key" });
           if (!db.objectStoreNames.contains("marks")) db.createObjectStore("marks", { keyPath: "id" });
           if (!db.objectStoreNames.contains("summaries")) db.createObjectStore("summaries", { keyPath: "id" });
           if (!db.objectStoreNames.contains("tts_cache")) db.createObjectStore("tts_cache", { keyPath: "key" });
         };
-        req.onsuccess = function () { resolve(req.result); };
+        req.onsuccess = function () {
+          const db = req.result;
+          /* 다른 탭·창에서 새 버전을 열면 이 연결을 닫아 업그레이드를 막지 않게 한다 */
+          db.onversionchange = function () { try { db.close(); } catch (e) { /* 무시 */ } dbPromise = null; };
+          db.onclose = function () { dbPromise = null; };
+          resolve(db);
+        };
         req.onerror = function () { dbPromise = null; reject(req.error || new Error("DB 열기 실패")); };
+        req.onblocked = function () { /* 다른 탭이 연결을 닫을 때까지 기다린다 */ };
       });
       return dbPromise;
     }
@@ -1651,49 +1677,228 @@
     }
 
     /* ============================================================
-       PDF.js 로더 · 문서 캐시
+       PDF.js 로더 · 문서 캐시 (v1.2)
+       - pdf.js는 앱 안 vendor/pdfjs/3.11.174/ 에서 먼저 불러오고, 실패할 때만 cdnjs 폴백
+       - 책 바이트는 IndexedDB book_files(ArrayBuffer)에서 매번 새 복사본을 꺼내 pdf.js에 넘긴다
+         (getDocument는 ArrayBuffer를 워커로 transfer/detach 하므로 같은 버퍼를 두 번 넘기면 실패!)
+       - 워커가 안 되면 메인 스레드(가짜 워커)로 재시도
+       - 실패 원인(이름·메시지)을 오류 카드에 그대로 보여 준다
     ============================================================ */
-    let pdfJsPromise = null;
-    function ensurePdfJs() {
-      if (window.pdfjsLib) {
-        try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; } catch (e) { /* 무시 */ }
-        return Promise.resolve(window.pdfjsLib);
-      }
-      if (pdfJsPromise) return pdfJsPromise;
-      pdfJsPromise = new Promise(function (resolve, reject) {
+    function mkErr(code, message) {
+      const e = new Error(message || code);
+      e.code = code;
+      return e;
+    }
+    function shortErrText(e) {
+      const name = (e && e.name) ? String(e.name) : "";
+      let msg = (e && e.message) ? String(e.message) : String(e == null ? "" : e);
+      msg = msg.replace(/\s+/g, " ").trim();
+      if (msg.length > 120) msg = msg.slice(0, 120) + "…";
+      if (name && name !== "Error" && msg.indexOf(name) !== 0) msg = name + ": " + msg;
+      return msg || "알 수 없는 오류";
+    }
+    function loadScriptUrl(url, timeoutMs) {
+      return new Promise(function (resolve, reject) {
+        let done = false;
         const s = document.createElement("script");
-        s.src = PDFJS_CDN;
+        s.src = url;
         s.async = true;
-        let settled = false;
         const timer = setTimeout(function () {
-          if (settled) return;
-          settled = true;
-          pdfJsPromise = null;
-          reject(new Error("PDF 도구 로딩 시간 초과"));
-        }, 15000);
-        s.onload = function () {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          if (window.pdfjsLib) {
-            try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; } catch (e) { /* 무시 */ }
-            resolve(window.pdfjsLib);
-          } else {
-            pdfJsPromise = null;
-            reject(new Error("PDF 도구를 찾을 수 없음"));
-          }
-        };
-        s.onerror = function () {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          pdfJsPromise = null;
+          if (done) return;
+          done = true;
           try { s.remove(); } catch (e) { /* 무시 */ }
-          reject(new Error("PDF 도구를 내려받지 못함"));
+          reject(new Error("로딩 시간 초과: " + url));
+        }, timeoutMs || 12000);
+        s.onload = function () { if (done) return; done = true; clearTimeout(timer); resolve(true); };
+        s.onerror = function () {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { s.remove(); } catch (e) { /* 무시 */ }
+          reject(new Error("내려받지 못함: " + url));
         };
         document.head.appendChild(s);
       });
-      return pdfJsPromise;
+    }
+
+    let pdfJsPromise = null;
+    let pdfJsSource = "";          // "local" | "cdn"
+    let pdfMainThreadMode = false; // 워커 실패 후 메인 스레드(가짜 워커) 모드
+    function applyPdfWorkerSrc(lib) {
+      try {
+        lib.GlobalWorkerOptions.workerSrc = (pdfJsSource === "cdn") ? PDFJS_CDN_WORKER : PDFJS_LOCAL_WORKER;
+      } catch (e) { /* 무시 */ }
+    }
+    function ensurePdfJs() {
+      if (window.pdfjsLib) {
+        if (!pdfJsSource) {
+          let ws = "";
+          try { ws = String(window.pdfjsLib.GlobalWorkerOptions.workerSrc || ""); } catch (e) { ws = ""; }
+          pdfJsSource = ws.indexOf("cdnjs") >= 0 ? "cdn" : "local";
+        }
+        applyPdfWorkerSrc(window.pdfjsLib);
+        return Promise.resolve(window.pdfjsLib);
+      }
+      if (pdfJsPromise) return pdfJsPromise;
+      const p = (async function () {
+        const sources = [{ name: "local", src: PDFJS_LOCAL }, { name: "cdn", src: PDFJS_CDN }];
+        let lastMsg = "";
+        for (let i = 0; i < sources.length; i++) {
+          try {
+            if (!window.pdfjsLib) await loadScriptUrl(sources[i].src, 12000);
+            if (window.pdfjsLib) {
+              pdfJsSource = sources[i].name;
+              applyPdfWorkerSrc(window.pdfjsLib);
+              return window.pdfjsLib;
+            }
+            lastMsg = "스크립트가 실행되지 않음";
+          } catch (e) { lastMsg = shortErrText(e); }
+        }
+        pdfJsPromise = null;
+        throw mkErr("PDF_TOOL", "PDF 도구(pdf.js)를 불러오지 못했어요 — " + (lastMsg || "원인 불명"));
+      })();
+      pdfJsPromise = p;
+      p.catch(function () { /* 호출부(renderPage)에서 안내 */ });
+      return p;
+    }
+
+    function pdfDocOptions() {
+      return {
+        disableAutoFetch: true,
+        disableStream: false,
+        isEvalSupported: false,
+        cMapUrl: PDFJS_CMAP_URL,
+        cMapPacked: true,
+        standardFontDataUrl: PDFJS_STANDARD_FONTS_URL
+      };
+    }
+    function isWorkerLikeError(e) {
+      const s = (((e && e.name) || "") + " " + ((e && e.message) || "")).toLowerCase();
+      return /worker|cannot load script|importscripts|failed to fetch|networkerror|script error|loading script/.test(s);
+    }
+    function alternateWorkerUrls() {
+      return pdfJsSource === "cdn" ? [PDFJS_LOCAL_WORKER, PDFJS_CDN_WORKER] : [PDFJS_CDN_WORKER, PDFJS_LOCAL_WORKER];
+    }
+    /* data는 한 번 넘기면 pdf.js가 워커로 transfer(detach) 하므로, 호출할 때마다 getBytes()로 새 ArrayBuffer를 받는다 */
+    async function createPdfDoc(lib, getBytes) {
+      const opts = pdfDocOptions();
+      let lastErr = null;
+      if (!pdfMainThreadMode) {
+        try {
+          const bytes = await getBytes();
+          return await lib.getDocument(Object.assign({ data: bytes }, opts)).promise;
+        } catch (e) {
+          lastErr = e;
+          if (!isWorkerLikeError(e)) throw e;
+        }
+      }
+      /* 워커(작업자) 실패 → 워커 스크립트를 페이지에 직접 불러 window.pdfjsWorker를 만든 뒤 메인 스레드로 재시도 */
+      const urls = alternateWorkerUrls();
+      for (let i = 0; i < urls.length; i++) {
+        const url = urls[i];
+        try {
+          lib.GlobalWorkerOptions.workerSrc = url;
+          if (!window.pdfjsWorker) await loadScriptUrl(url, 12000);
+          if (!window.pdfjsWorker) continue;
+          /* pdf.js가 앞선 실패로 캐시해 둔 가짜 워커 로더(거부된 Promise)를 새 핸들러로 바꿔 끼운다 */
+          try {
+            Object.defineProperty(lib.PDFWorker, "_setupFakeWorkerGlobal", {
+              value: Promise.resolve(window.pdfjsWorker.WorkerMessageHandler),
+              configurable: true, writable: true
+            });
+          } catch (e2) { /* 무시 */ }
+          pdfMainThreadMode = true;
+          const bytes2 = await getBytes();
+          return await lib.getDocument(Object.assign({ data: bytes2 }, opts)).promise;
+        } catch (e) {
+          lastErr = e;
+          if (!isWorkerLikeError(e)) throw e;
+        }
+      }
+      throw lastErr || mkErr("PDF_WORKER", "PDF 작업자를 시작하지 못했어요");
+    }
+
+    /* ---- 책 바이트 읽기 ----
+       v1.2: book_files(ArrayBuffer) 우선. v1.1 이하 레코드(books.blob)는 읽어서 새 저장소로 옮긴다. */
+    async function readBlobBytes(blob) {
+      if (!blob) throw mkErr("PDF_EMPTY", "저장된 파일 객체가 없음");
+      if (typeof blob.arrayBuffer === "function") {
+        try { return await blob.arrayBuffer(); } catch (e) { /* FileReader로 한 번 더 */ }
+      }
+      return await new Promise(function (resolve, reject) {
+        try {
+          const fr = new FileReader();
+          fr.onload = function () { resolve(fr.result); };
+          fr.onerror = function () { reject(mkErr("PDF_EMPTY", "저장된 파일을 읽지 못함(" + shortErrText(fr.error) + ")")); };
+          fr.readAsArrayBuffer(blob);
+        } catch (e) { reject(e); }
+      });
+    }
+    function toArrayBuffer(b) {
+      if (!b) return null;
+      if (b instanceof ArrayBuffer) return b;
+      if (b.buffer instanceof ArrayBuffer) return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+      return null;
+    }
+    /* 항상 새 ArrayBuffer를 돌려준다(IDB에서 꺼낼 때마다 새 복사본) — pdf.js에 그대로 넘겨도 안전 */
+    async function freshBookBytes(book) {
+      let rec = null;
+      try { rec = await idbGet("book_files", book.id); } catch (e) { rec = null; }
+      if (rec) {
+        const ab = toArrayBuffer(rec.bytes);
+        if (ab && ab.byteLength > 0) return ab;
+        throw mkErr("PDF_EMPTY", "기기에 저장된 파일이 비어 있음(" + (ab ? ab.byteLength : 0) + "바이트)");
+      }
+      if (book && book.blob) {
+        let ab = null;
+        try { ab = await readBlobBytes(book.blob); }
+        catch (e) { throw mkErr("PDF_EMPTY", "기기에 저장된 파일을 읽지 못함 — " + shortErrText(e)); }
+        const b2 = toArrayBuffer(ab);
+        if (b2 && b2.byteLength > 0) return b2;
+        throw mkErr("PDF_EMPTY", "기기에 저장된 파일이 비어 있음(" + (b2 ? b2.byteLength : 0) + "바이트)");
+      }
+      throw mkErr("PDF_EMPTY", "기기에 저장된 PDF 파일이 없음");
+    }
+    /* v1.1 이하 books.blob → book_files(ArrayBuffer)로 옮기고 books 레코드에서는 blob을 뺀다 */
+    async function migrateLegacyBook(book) {
+      try {
+        if (!book || !book.blob) return false;
+        let existing = null;
+        try { existing = await idbGet("book_files", book.id); } catch (e) { existing = null; }
+        const have = existing ? toArrayBuffer(existing.bytes) : null;
+        if (!have || !have.byteLength) {
+          const ab = toArrayBuffer(await readBlobBytes(book.blob));
+          if (!ab || !ab.byteLength) return false;
+          await idbPut("book_files", {
+            id: book.id, bytes: ab, size: ab.byteLength,
+            type: book.type || "application/pdf", fileName: book.fileName || "", ts: Date.now()
+          });
+        }
+        const copy = Object.assign({}, book);
+        delete copy.blob;
+        await idbPut("books", copy);
+        try { delete book.blob; } catch (e) { /* 무시 */ }
+        return true;
+      } catch (e) { return false; }
+    }
+    async function openBookDocument(book) {
+      const lib = await ensurePdfJs();
+      /* 먼저 저장된 바이트가 실제로 있는지 확인 — 없거나 0바이트면 바로 PDF_EMPTY 안내 */
+      let first = await freshBookBytes(book);
+      let consumed = false;
+      const getBytes = async function () {
+        if (!consumed) {
+          consumed = true;
+          const b = first;
+          first = null;
+          return b;
+        }
+        return await freshBookBytes(book);
+      };
+      const hadLegacyBlob = !!book.blob;
+      const doc = await createPdfDoc(lib, getBytes);
+      if (hadLegacyBlob) { try { await migrateLegacyBook(book); } catch (e) { /* 무시 */ } }
+      return doc;
     }
 
     const docCache = new Map(); // bookId → { promise, doc }
@@ -1707,12 +1912,10 @@
           docCache.delete(id);
         }
       });
-      const lib = await ensurePdfJs();
       const entry = { promise: null, doc: null };
       docCache.set(book.id, entry);
       entry.promise = (async function () {
-        const ab = await book.blob.arrayBuffer();
-        const doc = await lib.getDocument({ data: ab }).promise;
+        const doc = await openBookDocument(book);
         entry.doc = doc;
         return doc;
       })();
@@ -1729,6 +1932,42 @@
         try { if (entry.doc && entry.doc.destroy) entry.doc.destroy(); } catch (e) { /* 무시 */ }
         docCache.delete(bookId);
       }
+    }
+    /* PDF 열기 오류를 사용자 문구 + (상세: 원인)으로 바꾼다 */
+    function describePdfError(e) {
+      const code = (e && e.code) || "";
+      const name = (e && e.name) || "";
+      const raw = (((e && e.message) || "") + " " + name);
+      let kind = "UNKNOWN", message = "", relink = false;
+      if (code === "PDF_TOOL") {
+        kind = "TOOL";
+        message = "PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
+      } else if (code === "PDF_EMPTY" || /0바이트|비어 있음|저장된 PDF 파일이 없음|저장된 파일 객체가 없음/.test(raw)) {
+        kind = "EMPTY";
+        message = "기기에 저장된 PDF가 비어 있어요. 서재에서 이 책 파일을 다시 연결해 주세요.";
+        relink = true;
+      } else if (name === "InvalidPDFException" || /InvalidPDF|Invalid PDF/i.test(raw)) {
+        kind = "INVALID";
+        message = "PDF를 열지 못했어요. 파일이 손상됐거나 지원하지 않는 형식일 수 있어요. 서재에서 이 책 파일을 다시 연결해 주세요.";
+        relink = true;
+      } else if (name === "PasswordException" || /PasswordException/.test(raw)) {
+        kind = "PASSWORD";
+        message = "비밀번호가 걸린 PDF예요. 잠금을 푼 파일로 다시 연결해 주세요.";
+        relink = true;
+      } else if (name === "QuotaExceededError" || /quota/i.test(name + " " + raw)) {
+        kind = "QUOTA";
+        message = "기기 저장 공간이 부족해요. 공간을 비운 뒤 다시 시도해 주세요.";
+      } else if (name === "RangeError" || /out of memory|allocation|memory/i.test(raw)) {
+        kind = "MEMORY";
+        message = "PDF를 여는 데 메모리가 부족해요. 다른 앱을 닫고 다시 시도해 주세요.";
+      } else if (isWorkerLikeError(e)) {
+        kind = "WORKER";
+        message = "PDF를 여는 도구(작업자)를 시작하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
+      } else {
+        message = "파일이 손상됐거나 지원하지 않는 형식일 수 있어요. 다시 시도하거나 이 책 파일을 다시 연결해 주세요.";
+        relink = true;
+      }
+      return { kind: kind, title: "PDF를 열지 못했어요", message: message + " (상세: " + shortErrText(e) + ")", relink: relink };
     }
 
     /* ============================================================
@@ -1990,6 +2229,7 @@
       }
     }
 
+    /* v1.2: PDF를 아직 못 열었거나 쪽 그림을 못 그렸을 때는 "글자가 거의 없는 쪽"이라는 OCR 안내를 띄우지 않는다 */
     function applyPageText(info) {
       currentPageInfo = info;
       const sents = info.sentences || [];
@@ -2004,11 +2244,26 @@
       } else {
         ol.innerHTML = "";
         $("extractEmpty").classList.remove("hidden");
+        if (state.pdfFailed) {
+          $("extractEmpty").innerHTML = "PDF를 먼저 열어야 글자를 읽거나 인식(OCR)할 수 있어요. 위의 <b>↻ 다시 시도</b>를 눌러 주세요.";
+        } else if (state.pageCanvasState === "failed") {
+          $("extractEmpty").innerHTML = "이 쪽 그림을 그리지 못해 글자를 읽거나 인식(OCR)할 수 없어요. <b>↻ 다시 시도</b>를 눌러 주세요.";
+        } else if (state.pageCanvasState === "ok") {
+          $("extractEmpty").innerHTML = "이 쪽에서 글자를 찾지 못했어요. 스캔 이미지라면 아래 <b>이 쪽 글자 인식(OCR)</b>을 눌러 보세요.";
+        } else {
+          $("extractEmpty").innerHTML = "이 쪽에서 글자를 찾지 못했어요. 스캔 이미지라면 아래 <b>이 쪽 글자 인식(OCR)</b>을 눌러 보세요.";
+        }
       }
+      syncOcrStrip();
       resetNowLine();
-      // OCR 안내: 글자가 거의 없고 OCR 결과도 아닐 때
+    }
+    /* OCR 안내 띠는 PDF가 실제로 열려 그림까지 그려진 쪽에서만 보여 준다 */
+    function syncOcrStrip() {
+      const info = currentPageInfo || { text: "", source: "none" };
+      const isOcr = info.source === "ocr";
       const chars = String(info.text || "").replace(/\s+/g, "").length;
-      const needOcr = chars < 12 && !isOcr;
+      const canOcr = !state.pdfFailed && state.pageCanvasState === "ok";
+      const needOcr = canOcr && chars < 12 && !isOcr;
       $("ocrStrip").classList.toggle("hidden", !needOcr);
       $("ocrUsedPill").classList.toggle("hidden", !isOcr);
     }
@@ -2017,15 +2272,23 @@
       el.classList.remove("playing");
       if (currentPageInfo && currentPageInfo.sentences && currentPageInfo.sentences.length) {
         el.textContent = "지금 읽는 줄 — ▷ 이 쪽 읽기를 누르면 여기에 현재 문장이 표시돼요.";
+      } else if (state.pdfFailed) {
+        el.textContent = "지금 읽는 줄 — PDF를 먼저 열어야 글자를 읽을 수 있어요.";
+      } else if (state.pageCanvasState === "failed") {
+        el.textContent = "지금 읽는 줄 — 이 쪽 그림을 그리지 못해 글자를 읽을 수 없어요.";
       } else {
         el.textContent = "지금 읽는 줄 — 이 쪽에서 읽을 글자를 찾지 못했어요.";
       }
     }
 
-    function showPdfError(msg) {
+    function showPdfError(title, msg, opts) {
+      const o = opts || {};
       $("pdfLoading").classList.add("hidden");
       $("pdfError").classList.remove("hidden");
+      if ($("pdfErrorTitle")) $("pdfErrorTitle").textContent = title || "쪽을 그리지 못했어요";
       $("pdfErrorDesc").textContent = msg || "다시 시도해 주세요.";
+      const relinkBtn = $("pdfRelinkBtn");
+      if (relinkBtn) relinkBtn.classList.toggle("hidden", !o.relink);
       $("bookCanvas").style.display = "none";
     }
 
@@ -2051,6 +2314,8 @@
       octx.fillStyle = "#ffffff";
       octx.fillRect(0, 0, off.width, off.height);
       await page.render({ canvasContext: octx, viewport: viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+      /* v1.2: 쪽을 넘길 때마다 스캔 이미지 등 페이지 자원을 정리해 아이폰 메모리 누적을 줄인다 */
+      try { if (page.cleanup) page.cleanup(); } catch (e) { /* 무시 */ }
       if (token !== renderToken || seq !== canvasSeq) return;
       const canvas = $("bookCanvas");
       canvas.width = off.width;
@@ -2088,9 +2353,13 @@
       $("ocrUsedPill").classList.add("hidden");
       $("ocrStrip").classList.add("hidden");
       $("pdfError").classList.add("hidden");
+      if ($("pdfRelinkBtn")) $("pdfRelinkBtn").classList.add("hidden");
       $("pdfLoading").textContent = "쪽을 불러오는 중…";
       $("pdfLoading").classList.remove("hidden");
       $("bookCanvas").style.display = "none";
+      state.pdfFailed = false;
+      state.pageCanvasState = "loading";
+      state.lastPdfError = null;
       setExtractLoading(true);
       currentPageInfo = { text: "", source: "none", sentences: [] };
       updateBookmarkBtn();
@@ -2103,7 +2372,11 @@
         doc = await getDocForBook(book);
       } catch (e) {
         if (token !== renderToken) return;
-        showPdfError("PDF를 열지 못했어요. 파일이 손상됐거나 지원하지 않는 형식일 수 있어요.");
+        const info = describePdfError(e);
+        state.pdfFailed = true;
+        state.pageCanvasState = "failed";
+        state.lastPdfError = info;
+        showPdfError(info.title, info.message, { relink: info.relink });
         applyPageText({ text: "", source: "none", sentences: [] });
         return;
       }
@@ -2118,9 +2391,20 @@
       // 2) 캔버스 렌더링
       try {
         await renderCanvas(doc, p, token);
+        if (token !== renderToken) return;
+        state.pageCanvasState = "ok";
+        syncOcrStrip();
+        applyPageText(info); // OCR 안내 띠는 그림이 그려진 뒤에만
       } catch (e) {
         if (token !== renderToken) return;
-        showPdfError("이 쪽을 그리지 못했어요. 다시 시도해 보세요.");
+        state.pageCanvasState = "failed";
+        /* 문서(워커)가 죽은 경우라면 캐시를 버려 '다시 시도' 때 새로 열게 한다 */
+        if (/worker|destroyed|terminated|transport|Cannot use more than one PDFWorker/i.test(shortErrText(e))) {
+          removeDocCache(book.id);
+        }
+        showPdfError("이 쪽을 그리지 못했어요", "이 쪽을 그리지 못했어요. 다시 시도해 보세요. (상세: " + shortErrText(e) + ")", { relink: false });
+        applyPageText(info);
+        return;
       }
       if (token !== renderToken) return;
 
@@ -2139,6 +2423,9 @@
         const doc = await getDocForBook(book);
         if (token !== renderToken) return;
         await renderCanvas(doc, state.currentPage, token);
+        if (token !== renderToken) return;
+        state.pageCanvasState = "ok";
+        syncOcrStrip();
       } catch (e) { /* 무시 */ }
     }
 
@@ -3395,6 +3682,60 @@
       const el = $("dataStatus");
       if (el) el.textContent = "이 기기에 저장된 책 " + state.books.length + "권 · 북마크·메모 " + state.marks.length + "개 · 요약 " + state.summaries.length + "개";
     }
+    /* v1.2: 기기에 저장된 PDF가 비었거나 깨졌을 때 — 같은 책(북마크·메모·요약·OCR 유지)에 새 파일을 다시 연결한다 */
+    async function reconnectBookFile(file) {
+      const book = getBook(state.currentBookId);
+      if (!book || !file) return;
+      const isPdf = /\.pdf$/i.test(file.name || "") || file.type === "application/pdf";
+      if (!isPdf) { toast("PDF 파일만 연결할 수 있어요.", 3200); return; }
+      if (file.size > 300 * 1024 * 1024) { toast("300MB를 넘는 파일은 연결할 수 없어요.", 3200); return; }
+      if (!file.size) { toast("파일이 비어 있어요(0바이트). 다른 PDF를 골라 주세요.", 3200); return; }
+      try {
+        toast("「" + file.name + "」 파일을 확인하는 중…", 5000);
+        const lib = await ensurePdfJs();
+        let ab = await file.arrayBuffer();
+        if (!ab || !ab.byteLength) throw mkErr("PDF_EMPTY", "파일이 비어 있음(0바이트)");
+        /* 먼저 book_files에 저장(복제)하고, 저장된 새 복사본으로 열어 쪽수를 확인한다.
+           검증에 실패하면 방금 저장한 것을 지우고 예전 상태를 그대로 둔다. */
+        await idbPut("book_files", {
+          id: book.id, bytes: ab, size: ab.byteLength,
+          type: file.type || "application/pdf", fileName: file.name || "", ts: Date.now()
+        });
+        ab = null;
+        let checkDoc = null;
+        try {
+          checkDoc = await createPdfDoc(lib, async function () { return await freshBookBytes({ id: book.id }); });
+        } catch (e1) {
+          try { await idbDelete("book_files", book.id); } catch (e2) { /* 무시 */ }
+          throw e1;
+        }
+        const pages = Math.max(1, checkDoc.numPages || 1);
+        try { checkDoc.destroy(); } catch (e) { /* 무시 */ }
+        removeDocCache(book.id);
+        const idx = state.books.findIndex(function (x) { return x.id === book.id; });
+        const base = (idx >= 0) ? state.books[idx] : book;
+        const copy = Object.assign({}, base);
+        delete copy.blob;
+        copy.size = file.size;
+        copy.type = file.type || "application/pdf";
+        copy.fileName = file.name || copy.fileName || "";
+        copy.pages = pages;
+        copy.relinkedAt = Date.now();
+        copy.lastPage = clampInt(copy.lastPage || state.currentPage || 1, 1, pages, 1);
+        await idbPut("books", copy);
+        if (idx >= 0) state.books[idx] = copy;
+        state.pageTextCache.forEach(function (v, k) { if (k.indexOf(book.id + ":") === 0) state.pageTextCache.delete(k); });
+        renderLibrary();
+        fillBookSelect();
+        toast("「" + copy.title + "」 파일을 다시 연결했어요. 북마크·메모·요약은 그대로예요.", 3600);
+        await renderPage(clampInt(state.currentPage || copy.lastPage || 1, 1, pages, 1), {});
+        switchTab("read");
+      } catch (e) {
+        const info = describePdfError(e);
+        toast(info.kind === "INVALID" ? "PDF 파일이 아니거나 손상됐어요. 다른 파일을 골라 주세요." : ("파일을 연결하지 못했어요 — " + shortErrText(e)), 4600);
+      } finally { try { $("bookRelinkInput").value = ""; } catch (e) { /* 무시 */ } }
+    }
+
     async function addBooksFromFiles(files) {
       const arr = Array.prototype.slice.call(files || []);
       if (!arr.length) return;
@@ -3405,17 +3746,33 @@
         const isPdf = /\.pdf$/i.test(f.name || "") || f.type === "application/pdf";
         if (!isPdf) { toast("'" + (f.name || "파일") + "'은(는) PDF가 아니어서 건너뛰었어요.", 3200); continue; }
         if (f.size > 300 * 1024 * 1024) { toast("'" + (f.name || "파일") + "'은(는) 300MB를 넘어 올릴 수 없어요.", 3200); continue; }
+        if (!f.size) { toast("'" + (f.name || "파일") + "'은(는) 빈 파일(0바이트)이라 올릴 수 없어요.", 3200); continue; }
+        let savedId = "";
         try {
           toast("「" + f.name + "」 쪽수를 확인하는 중…", 5000);
           const lib = await ensurePdfJs();
-          const ab = await f.arrayBuffer();
-          const doc = await lib.getDocument({ data: ab }).promise;
-          const pages = Math.max(1, doc.numPages || 1);
           const id = "b_" + uid();
+          savedId = id;
+          /* v1.2: 원본을 books 레코드(Blob)가 아니라 book_files 스토어에 ArrayBuffer로 저장한다.
+             f.arrayBuffer()로 읽은 버퍼를 먼저 IDB에 복제 저장(structured clone — 버퍼는 그대로 남음)한 뒤,
+             그 버퍼를 pdf.js에 넘겨 쪽수를 확인한다(pdf.js가 워커로 transfer). */
+          let ab = await f.arrayBuffer();
+          if (!ab || !ab.byteLength) throw mkErr("PDF_EMPTY", "파일이 비어 있음(0바이트)");
+          await idbPut("book_files", {
+            id: id, bytes: ab, size: ab.byteLength,
+            type: f.type || "application/pdf", fileName: f.name || "", ts: Date.now()
+          });
+          const getBytes = async function () {
+            if (ab && ab.byteLength) { const b = ab; ab = null; return b; }
+            return await freshBookBytes({ id: id });
+          };
+          const doc = await createPdfDoc(lib, getBytes);
+          ab = null;
+          const pages = Math.max(1, doc.numPages || 1);
           const title = String(f.name || "").replace(/\.pdf$/i, "").trim() || "제목 없는 책";
           const rec = {
             id: id, title: title, fileName: f.name || (title + ".pdf"), size: f.size,
-            type: f.type || "application/pdf", blob: f, pages: pages,
+            type: f.type || "application/pdf", pages: pages,
             addedAt: Date.now(), lastPage: 1, lastReadAt: 0
           };
           await idbPut("books", rec);
@@ -3428,7 +3785,11 @@
           addedCount++;
           toast("「" + title + "」 " + pages + "쪽을 서재에 올렸어요.", 2600);
         } catch (e) {
-          toast("「" + (f.name || "파일") + "」을(를) 읽지 못했어요. PDF 파일이 맞는지 확인해 주세요.", 3600);
+          /* 저장해 둔 조각이 남지 않게 정리 */
+          if (savedId) { try { await idbDelete("book_files", savedId); } catch (e2) { /* 무시 */ } }
+          const info = describePdfError(e);
+          const why = (info.kind === "INVALID") ? "PDF 파일이 아니거나 손상된 파일이에요." : (info.kind === "QUOTA" ? info.message : shortErrText(e));
+          toast("「" + (f.name || "파일") + "」을(를) 읽지 못했어요. " + why, 4200);
         }
       }
       await reloadBooks();
@@ -3515,6 +3876,7 @@
       try {
         stopSpeech();
         await idbDelete("books", bookId);
+        try { await idbDelete("book_files", bookId); } catch (e) { /* 무시 */ }
         const relMarks = state.marks.filter(function (m) { return m.bookId === bookId; });
         for (let i = 0; i < relMarks.length; i++) await idbDelete("marks", relMarks[i].id);
         const relSums = state.summaries.filter(function (s) { return s.bookId === bookId; });
@@ -3986,9 +4348,18 @@
         if (isFinite(idx)) startPageRead(idx);
       });
 
-      // OCR · 다시 시도
+      // OCR · 다시 시도 · 파일 다시 연결(v1.2)
       $("ocrBtn").addEventListener("click", runPageOcr);
       $("pdfRetryBtn").addEventListener("click", function () { renderPage(state.currentPage, {}); });
+      if ($("pdfRelinkBtn")) {
+        $("pdfRelinkBtn").addEventListener("click", function () { try { $("bookRelinkInput").click(); } catch (e) { /* 무시 */ } });
+      }
+      if ($("bookRelinkInput")) {
+        $("bookRelinkInput").addEventListener("change", function () {
+          const fl = this.files && this.files[0];
+          if (fl) reconnectBookFile(fl);
+        });
+      }
 
       // 요약 탭
       const scopeBtns = document.querySelectorAll(".scope-opt");
@@ -4201,6 +4572,9 @@
     /* 디버그 API (테스트용 · 민감정보 없음 — API 키·책 본문·음성 데이터는 넣지 않음) */
     window.__myBookApp = {
       version: APP_VERSION,
+      /* v1.2 PDF 열기 진단·재연결 테스트용 */
+      getPdfState: function () { return { pdfFailed: state.pdfFailed, canvasState: state.pageCanvasState, lastError: state.lastPdfError, docCached: !!docCache.get(state.currentBookId), pdfJsSource: pdfJsSource, mainThreadMode: pdfMainThreadMode }; },
+      describePdfError: describePdfError,
       enableStickyFallback: enableStickyFallback,
       refreshStickyLayout: refreshStickyLayout,
       state: state,
