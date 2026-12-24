@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.22 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.23 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.22" />
+  <meta name="app-version" content="1.23" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1675,6 +1675,8 @@
           <select id="settingsRateSelect" class="styled-select setting-select"></select>
         </div>
         <label class="check-row"><input type="checkbox" id="settingsAutoNextChk" /><span>쪽을 다 읽으면 자동으로 다음 쪽 넘겨 읽기</span></label>
+        <label class="check-row"><input type="checkbox" id="settingsSkipPageNumberChk" checked /><span>쪽 번호는 읽지 않고 건너뛰기 (예: 20 · - 20 - · 20 / 222)</span></label>
+        <div class="hint-text" id="skipPageNumberHint">쪽 맨 위·맨 아래 2줄 안에 홀로 있는 쪽 번호만 건너뛰어요. 본문 속 연도·수치·목록 번호(2026년, 3.14, 1. 시작하기)는 그대로 읽어요.</div>
         <div class="hint-text" id="voiceHint">목소리 목록은 이 기기(TTS 엔진)에 있는 목소리만 보여요.</div>
         <details class="voice-advice hidden" id="voiceAdviceSettings">
           <summary>더 자연스러운 목소리: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어 → 유나(고급) 받기 (구 iOS: 콘텐츠 말하기)</summary>
@@ -1719,7 +1721,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.22</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.23</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1740,7 +1742,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.22";
+    const APP_VERSION = "1.23";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -1852,6 +1854,7 @@
         rate: 1.0,
         autoNext: false,
         ocrAuto: true, /* v1.3: 스캔 쪽 자동 글자 인식(기본 ON) */
+        skipPageNumber: true, /* v1.23: 맨 위·맨 아래 단독 쪽 번호는 TTS 낭독에서 건너뛰기(기본 ON) */
         geminiModel: DEFAULT_MODEL,
         ttsEngine: "device",
         ttsMode: "queue", /* v1.8: 기본 = 연속 큐(안 끊김) · "sentence" = 문장별(하이라이트 강조) */
@@ -2024,6 +2027,7 @@
         if (isFinite(r) && r >= 0.8 && r <= 2.0) s.rate = RATES.indexOf(r) >= 0 ? r : 1.0;
         s.autoNext = !!raw.autoNext;
         s.ocrAuto = raw.ocrAuto !== false; /* v1.3: 저장값이 없으면 기본 ON */
+        s.skipPageNumber = raw.skipPageNumber !== false; /* v1.23: 저장값이 없으면 기본 ON */
         /* v1.10: 단종·이용 제한된 옛 모델이 저장돼 있으면 새 기본 모델(gemini-3.5-flash-lite)로 자동 이행 */
         if (typeof raw.geminiModel === "string" && raw.geminiModel) s.geminiModel = GEMINI_TEXT_MODELS.indexOf(raw.geminiModel) >= 0 ? raw.geminiModel : DEFAULT_MODEL;
         if (typeof raw.lastBookId === "string") s.lastBookId = raw.lastBookId;
@@ -2052,6 +2056,7 @@
           rate: state.settings.rate,
           autoNext: state.settings.autoNext,
           ocrAuto: state.settings.ocrAuto !== false,
+          skipPageNumber: state.settings.skipPageNumber !== false,
           geminiModel: state.settings.geminiModel,
           ttsMode: state.settings.ttsMode === "sentence" ? "sentence" : "queue",
           lastBookId: state.settings.lastBookId
@@ -2070,6 +2075,7 @@
       $("autoNextChk").checked = !!state.settings.autoNext;
       $("settingsAutoNextChk").checked = !!state.settings.autoNext;
       $("settingsOcrAutoChk").checked = state.settings.ocrAuto !== false;
+      if ($("settingsSkipPageNumberChk")) $("settingsSkipPageNumberChk").checked = state.settings.skipPageNumber !== false;
       $("ttsLangSelect").value = state.settings.ttsLang;
       const modelSel = $("geminiModelSelect");
       if (modelSel) {
@@ -2090,6 +2096,7 @@
       $("autoNextChk").checked = !!state.settings.autoNext;
       $("settingsAutoNextChk").checked = !!state.settings.autoNext;
       if ($("settingsOcrAutoChk")) $("settingsOcrAutoChk").checked = state.settings.ocrAuto !== false;
+      if ($("settingsSkipPageNumberChk")) $("settingsSkipPageNumberChk").checked = state.settings.skipPageNumber !== false;
       $("ttsLangSelect").value = state.settings.ttsLang;
       $("geminiModelSelect").value = state.settings.geminiModel;
     }
@@ -2704,10 +2711,73 @@ ing 같은 하이픈은 위에서 이미 처리) */
       flush();
       return lines.join("\n");
     }
-    function splitSentences(text) {
+    /* ---- v1.23 쪽 번호 자동 건너뛰기 (stripEdgePageNumbersForTts) ----
+       스캔·OCR 책에서 쪽 맨 위(앞 2줄 이내)나 맨 아래(뒤 2줄 이내)에 홀로 놓인 쪽 번호를
+       TTS 낭독용 문장을 만들기 직전에 건너뛴다. 화면 원문(info.text)·PDF 뷰어·OCR 저장본은 그대로 둔다.
+       · 대상: "20" · "- 20 -" · "· 20 ·" · "[20]" · "20 / 222" · "p. 20" · "page 20" · "20쪽" · "20페이지" · "20p"
+       · 안전장치: 4자리 숫자(1900~2099 연도 등)는 실제 쪽 번호와 같거나 30 이내일 때만 지운다.
+       · 본문 중간의 숫자(2026년 · 3.14 · 1. 시작하기 · 100% · 총 12명)와 목록 번호("1.", "2)")는 절대 건드리지 않는다.
+       · 구형 iPadOS Safari 호환: lookbehind · optional chaining · 화살표 함수 없음. */
+    const PAGE_EDGE_DECOR_TRIM_RE = /^[\s\-–—―‐‑‒−·•∙|｜\[\](){}<>〈〉《》「」『』]+|[\s\-–—―‐‑‒−·•∙|｜\[\](){}<>〈〉《》「」『』]+$/g;
+    const PAGE_EDGE_PAGE_PREFIX_RE = /^(?:p\.?|page)\s*(\d{1,4})(?:\s*(?:of|\/|／)\s*\d{1,4})?$/i;
+    const PAGE_EDGE_PAGE_SUFFIX_RE = /^(\d{1,4})\s*(?:쪽|페이지|p\.?)$/i;
+    const PAGE_EDGE_RATIO_RE = /^(\d{1,4})\s*[\/／]\s*(\d{1,4})$/;
+    const PAGE_EDGE_PURE_NUM_RE = /^(\d{1,4})$/;
+    function isSkipPageNumberOn() {
+      return !(state && state.settings && state.settings.skipPageNumber === false);
+    }
+    function isReasonablePageNumber(n, pageNum) {
+      const v = Number(n);
+      if (!isFinite(v) || v <= 0) return false;
+      if (v <= 999) return true;   /* 1~3자리 단독 숫자 — 예: 20 */
+      const pn = Number(pageNum);
+      if (isFinite(pn) && pn > 0 && (v === pn || Math.abs(v - pn) <= 30)) return true;   /* 4자리: 실제 쪽 번호와 같거나 30 이내일 때만(연도 보존) */
+      return false;
+    }
+    function isStandaloneEdgePageNumber(line, pageNum) {
+      const s = String(line == null ? "" : line).replace(/\u00A0/g, " ").trim();
+      if (!s) return false;
+      if (/^\d{1,4}[.)]$/.test(s)) return false;   /* 목록 번호 "1." · "2)" 는 쪽 번호가 아니다 */
+      const core = s.replace(PAGE_EDGE_DECOR_TRIM_RE, "").trim();
+      if (!core) return false;
+      let m;
+      m = PAGE_EDGE_PAGE_PREFIX_RE.exec(core);
+      if (m) return isReasonablePageNumber(m[1], pageNum);
+      m = PAGE_EDGE_PAGE_SUFFIX_RE.exec(core);
+      if (m) return isReasonablePageNumber(m[1], pageNum);
+      m = PAGE_EDGE_RATIO_RE.exec(core);
+      if (m) return isReasonablePageNumber(m[1], pageNum);
+      m = PAGE_EDGE_PURE_NUM_RE.exec(core);
+      if (m) return isReasonablePageNumber(m[1], pageNum);
+      return false;
+    }
+    function stripEdgePageNumbersForTts(lines, pageNum) {
+      const src = Array.isArray(lines) ? lines.slice() : String(lines == null ? "" : lines).split(/\r?\n/);
+      const nonEmpty = [];
+      for (let i = 0; i < src.length; i++) {
+        if (String(src[i] == null ? "" : src[i]).trim()) nonEmpty.push(i);
+      }
+      if (!nonEmpty.length) return src;
+      const edge = {};
+      edge[nonEmpty[0]] = true;
+      edge[nonEmpty[nonEmpty.length - 1]] = true;
+      if (nonEmpty.length > 1) { edge[nonEmpty[1]] = true; edge[nonEmpty[nonEmpty.length - 2]] = true; }
+      const out = [];
+      for (let i = 0; i < src.length; i++) {
+        if (edge[i] && isStandaloneEdgePageNumber(src[i], pageNum)) continue;
+        out.push(src[i]);
+      }
+      return out;
+    }
+    function splitSentences(text, pageNum) {
       const norm = normalizeText(text);
       if (!norm) return [];
-      const lines = norm.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      let lines = norm.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      /* v1.23: TTS 낭독용 문장을 만들기 직전, 쪽 맨 위·맨 아래 2줄 안의 단독 쪽 번호를 건너뛴다 (설정 OFF면 그대로 읽는다) */
+      if (pageNum !== undefined && pageNum !== null && pageNum !== "" && isSkipPageNumberOn()) {
+        lines = stripEdgePageNumbersForTts(lines, pageNum);
+        if (!lines.length) return [];
+      }
       const ENDCHK = /[.!?。！？]["'”’)\]}】」』》〉]*$/;
       const TITLEHEAD = /^(?:[■□▶►▷◀●○◆◇☞☛※★☆•·‣⁃▪▫\-–—]|\d+[.)]\s|\d+\s*[장부편절화][.)]?\s|제\s*\d+|(?:chapter|part|unit|section)\s+\d+)/i;
       /* v1.17: 줄 중간 강제 개행을 낱말 단위로 이어 붙인다(소식부\n터 → 소식부터, 결과\n물을 → 결과물을,
@@ -2919,7 +2989,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return info;
       }
       if (ocrRec && typeof ocrRec.text === "string" && ocrRec.text.trim()) {
-        const info = { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text) };
+        const info = { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text, p) };
         state.pageTextCache.set(key, info);
         notePageTitlePreview(bookId, p, ocrRec.text); /* v1.20: 쪽 제목 미리보기 갱신 */
         return info;
@@ -2928,7 +2998,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let raw = "";
       try { raw = await extractPdfText(doc, p); } catch (e) { raw = ""; }
       const text = normalizeText(raw);
-      const info = { text: text, source: text ? "pdf" : "none", sentences: splitSentences(text) };
+      const info = { text: text, source: text ? "pdf" : "none", sentences: splitSentences(text, p) };
       state.pageTextCache.set(key, info);
       notePageTitlePreview(bookId, p, text); /* v1.20: 쪽 제목 미리보기 갱신 */
       return info;
@@ -3005,6 +3075,21 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (tts.active && tts.owner === "page" && tts.gcpChunks && tts.gcpChunkIdx >= 0 && tts.gcpChunks[tts.gcpChunkIdx] && sents.length) {
         const curChunk = tts.gcpChunks[tts.gcpChunkIdx];
         if (curChunk.startIdx < sents.length) onPageSentenceIndex(curChunk.startIdx, sents[curChunk.startIdx], gcpChunkRangeInfo(tts.gcpChunkIdx));
+      }
+    }
+    /* v1.23: 설정 탭의 '쪽 번호 건너뛰기' 토글을 바꾸면 캐시된 문장 목록을 새 설정으로 다시 만든다 (화면 원문 info.text는 그대로) */
+    function refreshAfterSkipPageNumberChange() {
+      try { state.pageTextCache.clear(); } catch (e) { /* 무시 */ }
+      try {
+        tts.nextPagePrefetch = null;
+        tts.nextPagePrefetchPending = null;
+        tts.gcpPrefetch = null;
+        tts.gcpPrefetchPending = null;
+      } catch (e) { /* 무시 */ }
+      if (currentPageInfo && typeof currentPageInfo.text === "string" && currentPageInfo.text.trim() && state.currentPage) {
+        const rebuilt = { text: currentPageInfo.text, source: currentPageInfo.source, sentences: splitSentences(currentPageInfo.text, state.currentPage) };
+        if (currentPageInfo.empty) rebuilt.empty = true;
+        applyPageText(rebuilt);
       }
     }
     function resetNowLine() {
@@ -3512,6 +3597,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
        v1.19: 마침표 바로 뒤 공백 없이 붙은 한글/영문에 공백 보강(아닙니다.AI를 → 아닙니다. AI를) 추가. */
     const TTS_PAGE_LINE_RE = /^[\s\[\](){}<>·•\-–—=_~]*(?:(?:p|pp|page|쪽|페이지)\.?\s*)?\d{1,4}\s*(?:\/\s*\d{1,4})?\s*(?:쪽|페이지|page)?[\s\[\](){}<>·•\-–—=_~]*$/i;
     function cleanTextForTts(raw) {
+      const skipPageNumber = isSkipPageNumberOn(); /* v1.23: 쪽 번호 건너뛰기 설정(기본 ON) */
       let t = String(raw == null ? "" : raw).replace(/\r\n?/g, "\n").replace(/\u00A0/g, " ").replace(/[\u200B\uFEFF]/g, "");
       const srcLines = t.split("\n");
       const lines = [];
@@ -3520,11 +3606,18 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (!l) { lines.push(""); continue; }
         // 장식 기호만 있는 줄(====, ----, ~~~~, **** 등)·점만 있는 줄(".", "..", "...")은 버린다 (v1.18: 고립 마침표 '점' 오독 제거)
         if (/^[\s\-–—=_*~·•.]+$/.test(l)) continue;
-        // 줄 끝/앞의 머리글·쪽번호 표기("... | 45", "12 | ...")를 다듬는다
-        l = l.replace(/\s*[|│ㅣ]\s*(?:p\.?\s*)?\d{1,4}\s*(?:쪽|페이지)?\s*$/i, "").trim();
-        l = l.replace(/^\s*(?:p\.?\s*)?\d{1,4}\s*(?:쪽|페이지)?\s*[|│ㅣ]\s*/i, "").trim();
-        // 쪽 번호만 있는 줄("- 3 -", "12", "p. 7", "3쪽", "12 / 300")은 버린다
-        if (!l || TTS_PAGE_LINE_RE.test(l)) continue;
+        /* v1.23: 설정 ON이면 지금처럼 쪽 번호 표기를 다듬어 버리고, OFF면 쪽 번호도 그대로 읽는다 */
+        if (skipPageNumber) {
+          // 줄 끝/앞의 머리글·쪽번호 표기("... | 45", "12 | ...")를 다듬는다
+          l = l.replace(/\s*[|│ㅣ]\s*(?:p\.?\s*)?\d{1,4}\s*(?:쪽|페이지)?\s*$/i, "").trim();
+          l = l.replace(/^\s*(?:p\.?\s*)?\d{1,4}\s*(?:쪽|페이지)?\s*[|│ㅣ]\s*/i, "").trim();
+          // 쪽 번호만 있는 줄("- 3 -", "12", "p. 7", "3쪽", "12 / 300")은 버린다
+          if (!l || TTS_PAGE_LINE_RE.test(l)) continue;
+        } else if (TTS_PAGE_LINE_RE.test(l)) {
+          // v1.23: 쪽 번호 건너뛰기 OFF — 앞뒤 장식만 떼고 쪽 번호를 그대로 읽힌다 ("- 20 -" → "20")
+          const pageCore = l.replace(PAGE_EDGE_DECOR_TRIM_RE, "").trim();
+          if (pageCore) l = pageCore;
+        }
         // 줄 앞머리 불릿·기호 제거
         l = l.replace(/^[\s■□▶►▷◀●○◆◇☞☛※★☆✓✔•·‣⁃▪▫▩\-–—]+/, "");
         // 본문 속 특수 기호를 공백(쉼)으로
@@ -5503,7 +5596,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function ocrRecInfo(rec) {
       if (!rec) return null;
       if (rec.empty) return { text: "", source: "empty", sentences: [], empty: true };
-      if (typeof rec.text === "string" && rec.text.trim()) return { text: rec.text, source: "ocr", sentences: splitSentences(rec.text) };
+      if (typeof rec.text === "string" && rec.text.trim()) {
+        const recPage = Number(rec.page) || (rec.key ? Number(String(rec.key).split(":")[1]) : 0) || 0;
+        return { text: rec.text, source: "ocr", sentences: splitSentences(rec.text, recPage) };
+      }
       return null; // native 마커 → PDF 내장 텍스트를 그대로 쓴다
     }
     function markBookScan(book) {
@@ -5772,7 +5868,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: true, ocrSec: (now - t0) / 1000 };
         } else {
           await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: text, ts: now });
-          const info = { text: text, source: "ocr", sentences: splitSentences(text) };
+          const info = { text: text, source: "ocr", sentences: splitSentences(text, task.page) };
           state.pageTextCache.set(task.key, info);
           result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: false, ocrSec: (now - t0) / 1000 };
         }
@@ -7757,6 +7853,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
         saveSettings();
         updateOcrUI();
       });
+      if ($("settingsSkipPageNumberChk")) $("settingsSkipPageNumberChk").addEventListener("change", function () {
+        state.settings.skipPageNumber = !!this.checked; /* v1.23: 쪽 번호 자동 건너뛰기 */
+        saveSettings();
+        refreshAfterSkipPageNumberChange();
+      });
       $("autoNextChk").addEventListener("change", function () {
         state.settings.autoNext = !!this.checked;
         saveSettings();
@@ -8172,6 +8273,25 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.1 TTS 단위 테스트용 */
       splitSentences: splitSentences,
       cleanTextForTts: cleanTextForTts,
+      /* v1.23 쪽 번호 자동 건너뛰기 테스트용 */
+      stripEdgePageNumbersForTts: stripEdgePageNumbersForTts,
+      isStandaloneEdgePageNumber: isStandaloneEdgePageNumber,
+      isSkipPageNumberOn: isSkipPageNumberOn,
+      setSkipPageNumber: function (on) {
+        state.settings.skipPageNumber = !!on;
+        saveSettings();
+        if ($("settingsSkipPageNumberChk")) $("settingsSkipPageNumberChk").checked = !!on;
+        refreshAfterSkipPageNumberChange();
+      },
+      getSkipPageNumberState: function () {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(SETTINGS_LS) || "null"); } catch (e) { saved = null; }
+        return {
+          on: isSkipPageNumberOn(),
+          saved: !saved || saved.skipPageNumber !== false,
+          chk: $("settingsSkipPageNumberChk") ? !!$("settingsSkipPageNumberChk").checked : null
+        };
+      },
       /* v1.18 ALL CAPS 영단어 소문자화 · 고립 마침표 제거 테스트용 */
       normalizeAllCapsEnglishForTts: normalizeAllCapsEnglishForTts,
       stripIsolatedPeriodNoiseForTts: stripIsolatedPeriodNoiseForTts,

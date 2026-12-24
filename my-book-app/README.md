@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.22
+# 내 책 읽기 · 요약 (my-book-app) v1.23
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -636,3 +636,22 @@
 - **배포 확인**: 커밋 `6eeb26e` → `git push` 후 실서버 `https://sajo2210-star.github.io/my-book-app/` 의 `index.html`(sha256 `911edd1b06a198095d30ac349a020feffd9acc5c1c200832526d739e7973cd8a` · 451,679바이트 · `meta app-version 1.22`) · `sw.js`(sha256 `0b369db3dd5d3ae2a113c4a58a34d5c3a26fe89e8719e2245726b9f80ff54d87` · 9,048바이트 · `CACHE_NAME = "my-book-app-v23"`) 가 로컬과 **sha256 일치**. 실서버 스모크(`live_smoke_v122.py`, GitHub Pages · 390×844) — 버전 `1.22` · `sw v23` · `#ttsAudio` 화면 밖 1px(렌더 · `left -9999` · 가로 넘침 0) · `▶ 미리듣기` 1순위 blob 재생(`audioUnlocked true` · `hasAudioContext true` · `blob:` · `paused false` · `미리듣기 끝` · API 1회) · 2쪽 PDF `▷ 읽기` → 1쪽 재생(`engineActual gcp`) → **2쪽 자동 이어 읽기**(`autoAdvances +1` · `fallbacks 0` · `lastPlaybackError ""`) · `pageerror 0` · 콘솔 오류 0.
  (390×844 — Web Audio 폴백으로 2쪽을 읽는 중 · `■ 중지` · `Chirp 3: HD` 뱃지 · 접힘 한 줄 바 `☆ 북마크` … `▾ 텍스트 펼치기 (3)`).
 - **⑥ 버전·캐시**: `APP_VERSION = "1.22"`, `meta app-version = "1.22"`, 푸터 `v1.22`, `sw.js` `CACHE_NAME = "my-book-app-v23"`. DB 스키마 변경 없음(DB v4 그대로). **`my-toeic-app` 무변경.**
+
+## v1.23 쪽 번호 자동 건너뛰기 (2026-12-24)
+
+- **배경**: 우영님 제보 — 구형 아이패드에서 스캔 책을 읽어 줄 때 **"페이지 번호까지 읽어."** 스캔·OCR 글은 쪽 번호가 줄 하나로 따로 놓여 있어도 이어 붙이기 단계에서 다음 본문과 한 문장으로 합쳐져(`20 오늘은 …`) 소리 내어 읽히곤 했습니다.
+- **① 범용 쪽 번호 필터 `stripEdgePageNumbersForTts(lines, pageNum)`**:
+  - **대상 위치**: 페이지의 **맨 앞(상단) 2줄 이내** 또는 **맨 뒤(하단) 2줄 이내**에 **단독으로 있는 줄**만. 본문 중간의 숫자는 건드리지 않습니다.
+  - **대상 패턴**: 순수 1~4자리 숫자(`20`) · 장식 붙은 숫자(`- 20 -`, `· 20 ·`, `[20]`, `(20)`, `| 20 |`, `‑ 20 ‑`, `— 20 —`, `-19-`) · `20 / 222` · `p. 20` / `p.20` / `page 20` / `Page 20 of 222` · `20쪽` / `20 페이지` / `20페이지` / `20p`.
+  - **안전장치**: 4자리 숫자(`2026`, `1900` 같은 연도)는 **실제 쪽 번호와 같거나 30 이내일 때만** 지웁니다. 목록 번호(`1.`, `2)`)는 쪽 번호로 보지 않습니다. 본문 중간의 `2026년` · `3.14` · `1. 시작하기` · `100%` · `총 12명` · `100` 등은 **100% 보존**합니다.
+- **② 연결 위치 — TTS 문장을 만들기 직전**: `splitSentences(text, pageNum)` 이 줄을 이어 붙이기(`joinWrappedLines`) 전에 필터를 적용합니다. 쪽 번호가 본문 첫 문장과 합쳐져 읽히던 문제가 함께 해결됩니다. 쪽 번호를 넘기는 곳은 4곳(`getPageText` OCR·PDF, `ocrRecInfo`, OCR 작업 결과)입니다. **화면 원문(`info.text`) · PDF 뷰어 · OCR 저장본(IndexedDB `ocr`) · 요약 원문은 그대로** 둡니다(문장 목록·TTS 낭독용 문장에서만 빠집니다).
+- **③ 설정 토글 — 기본 ON**: 설정 탭에 `쪽 번호는 읽지 않고 건너뛰기 (예: 20 · - 20 - · 20 / 222)` 체크 한 줄 + 안내 문구를 추가했습니다. 기본값 **ON**이며 `localStorage` `my_book_settings_v1.skipPageNumber` 에 저장됩니다. **OFF**로 끄면 쪽 번호를 다시 읽습니다 — `cleanTextForTts` 도 설정을 따르며 OFF면 쪽 번호 줄을 버리지 않고 앞뒤 장식만 다듬어(`- 20 -` → `20`) 그대로 읽힙니다. 토글을 바꾸면 캐시된 문장 목록을 새 설정으로 즉시 다시 만들어 현재 쪽 문장 목록·뱃지(`▾ 텍스트 펼치기 (N)`)·다음 쪽 프리페치가 바로 갱신됩니다.
+- **④ 버전·캐시**: `APP_VERSION = "1.23"`, `meta app-version = "1.23"`, 푸터 `v1.23`, `sw.js` `CACHE_NAME = "my-book-app-v24"`. DB 스키마 변경 없음(DB v4 그대로). **`my-toeic-app` 무변경.** 구형 iPadOS Safari 문법 안전(`?.` · `??` · lookbehind · 화살표 함수 **0건**). 진단 API 추가: `stripEdgePageNumbersForTts` · `isStandaloneEdgePageNumber` · `isSkipPageNumberOn` · `setSkipPageNumber(on)` · `getSkipPageNumberState()`.
+- **Playwright 헤드리스 검증**: `verify_v123.py` **77/77 통과** · v1.22 기능 회귀 `verify_v123_v122regress.py` **74/74** · v1.21 회귀 `verify_v123_v121regress.py` **97/97** · v1.20 회귀 `verify_v123_v120regress.py` **178/178** · v1.19 회귀 `verify_v123_v119regress.py` **126/126** · v1.18 회귀 `verify_v123_v118regress.py` **75/75** · v1.17 회귀 `verify_v123_v117regress.py` **86/86** · v1.16 회귀 `verify_v123_v116regress.py` **102/102** · v1.14 GCP 회귀 `verify_v123_v114regress.py` **90/90** · 기본(Safe Area) 회귀 `verify_v123_regress.py` **116/116** (pageerror·콘솔 오류 0).
+  - ① **단위**: 쪽 번호 패턴 20종(`20` · `- 20 -` · `· 20 ·` · `[20]` · `(20)` · `20 / 222` · `p. 20` · `page 20` · `Page 20 of 222` · `20쪽` · `20페이지` · `20p` · `‑ 20 ‑` · `— 20 —` …) 모두 쪽 번호로 판정 · 본문 숫자·연도·수치·목록 번호 17종(`2026` · `1900` · `2026년` · `3.14` · `1. 시작하기` · `100%` · `총 12명` · `1.` · `2)` …) 모두 보존. 상단 2줄·하단 2줄 안만 제거하고 3번째 줄의 단독 숫자는 보존. 4자리 연도 `2026`은 보존(쪽 20) · 4자리 실제 쪽 `1024`·근접 `1023`/`1025`는 제거. `splitSentences(text, 2)`에서 상단 `20`·하단 `- 20 -` 제거, pageNum 없이 부르면 예전 그대로.
+  - ② **OCR 캐시 책(실제 스캔 책 경로)**: IndexedDB `ocr` 캐시에 쪽 번호가 든 OCR 글을 심은 5쪽 책 — 2쪽(상단 `20`·하단 `- 20 -`) → 문장 `['오늘은 책을 읽었다.', '생각보다 재미있었다.']` · TTS 덩어리에도 `20` 없음 · **화면 원문(`info.text`)과 OCR 저장본은 '20'·'- 20 -' 그대로 불변** · 패널 뱃지 `▾ 텍스트 펼치기 (2)`; 3쪽(`· 21 ·`·`21 / 222`) · 4쪽(`p. 22`·`22쪽`) 제거; 5쪽 상단 `23`·하단 `- 23 -` 제거 + 본문 속 `2026년에도`·`3.14`·`1. 시작하기`·`총 12명`·`100` 100% 보존 · 펼친 문장 목록 DOM에도 쪽 번호 없음.
+  - ③ **설정 토글**: 기본 ON(`checked` · state on/saved true · 한 줄) → 설정에서 체크 해제 → localStorage `skipPageNumber false` · **현재 쪽(2쪽) 문장에 `20`·`- 20 -` 즉시 다시 등장** · TTS 덩어리에도 `20` 포함 · 3쪽 `21`·4쪽 `p. 22`/`22쪽` 다시 읽힘 → 새로고침 후 OFF 유지 → 다시 체크 → state on · 4쪽 문장 즉시 필터 → 새로고침 후 ON 유지.
+  - ④ **Google Cloud TTS 모의 재생**: ON 상태 `▷ 읽기` 요청 본문에 `20` 없음 · 본문 2문장 포함(apiCalls 1 · fallbacks 0) / OFF 상태 `▷ 읽기` 요청 본문에 `20 오늘은 …` 다시 포함.
+  - ⑤ **레이아웃·정적**: 390×844 라이트 · 768×1024 · 1280×720 설정 탭에 새 체크 줄 + 안내 표시 · 가로 넘침 0 · 구형 iPadOS 문법(`?.`·`??`·lookbehind·화살표) 0 · `my-toeic-app` 무변경 · v1.21 접힘 한 줄 바(46px) 유지.
+- **스크린샷**: `tool-results/pwa_book_v123_settings_skip_page_390.png`
+- **배포 확인**: (배포 결과 입력 예정)
