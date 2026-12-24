@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.24 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.25 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.24" />
+  <meta name="app-version" content="1.25" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -707,6 +707,29 @@
     }
     .read-aloud-btn:active { transform: scale(0.98); }
     .read-aloud-btn.playing { background: #B91C1C; color: #FFFFFF; }
+    /* v1.25: 멈춤(일시정지) 상태 버튼 · 재생/일시정지 중에만 보이는 ↺(처음부터 읽기) */
+    .read-aloud-btn.paused { background: var(--blue-solid); color: #FFFFFF; }
+    .read-restart-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 34px;
+      min-width: 34px;
+      min-height: 38px;
+      padding: 0;
+      border: none;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 120ms ease-out;
+    }
+    .read-restart-btn:active { transform: scale(0.96); }
     .toggle-chip {
       display: inline-flex;
       align-items: center;
@@ -882,6 +905,7 @@
     .now-line .now-label { display: block; color: var(--blue); font-size: 11.5px; font-weight: 800; margin-bottom: 2px; }
     .now-line.playing { background: var(--blue-bg); box-shadow: inset 3px 0 0 var(--blue); }
     .now-line.playing .now-label { color: var(--blue); }
+    .now-line.paused { opacity: 0.72; }
     .extract-body { margin-top: 8px; min-width: 0; }
     .sentence-list {
       list-style: none;
@@ -1364,6 +1388,8 @@
           <div class="card book-head-card" id="bookHeadCard">
             <div class="main-ctrl-row" id="bookMainCtrlRow">
               <button type="button" class="read-aloud-btn" id="readToggleBtn" aria-pressed="false">▷ 읽기</button>
+              <!-- v1.25: 재생·일시정지 중에만 보이는 '처음부터 읽기' — 대기 상태에서는 숨겨 상단 공간을 쓰지 않는다 -->
+              <button type="button" class="read-restart-btn hidden" id="readRestartBtn" aria-label="처음부터 읽기" title="처음부터 읽기">↺</button>
               <label class="speed-wrap"><select id="speedSelect" class="styled-select gap-select" aria-label="읽기 속도"></select></label>
               <!-- v1.6: 도구 영역이 줄 끝까지 늘어나고, OCR 뱃지는 그 안에서 [▾ 도구] 바로 왼쪽에 정렬 -->
               <div class="tools-zone" id="bookToolsZone">
@@ -1721,7 +1747,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.24</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.25</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1742,7 +1768,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.24";
+    const APP_VERSION = "1.25";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2557,6 +2583,35 @@
     ];
     /* 낱말 첫머리로는 거의 쓰이지 않는 한 글자 조사만(이·가·도·만·에·로 등은 낱말 첫머리와 헷갈려 넣지 않는다) */
     const KO_JOIN_CONT_SAFE_SINGLE = ["는", "을", "를", "랑"];
+    /* ---- v1.25: 다음 줄 첫머리가 앞 낱말에 이어지는 조사·어미·활용 꼬리인지 판정 (koNextIsContinuation) ----
+       만들|어 → 만들어 · 무엇|을 → 무엇을 · 좋|겠다는 → 좋겠다는 · 안내서예|요 → 안내서예요 · 기록이|요 → 기록이요
+       · 한 글자 꼬리(어·아·여·을·를·요·는 …)는 그 뒤가 공백·문장부호·줄 끝일 때만 꼬리로 본다 → '어떤·요즘·서울·다음·게임' 같은 낱말 첫머리 오인 0.
+       · 한 낱말로는 거의 시작하지 않는 활용 꼬리(겠·셨·였·았·었·됐·습니다·네요·더라고요 …)는 접두로 본다.
+       · 구형 iPadOS Safari 호환: lookbehind · optional chaining · 화살표 함수 없음. */
+    const KO_JOIN_NEXT_SINGLE = ["어", "아", "여", "고", "며", "면", "는", "은", "을", "를", "에", "의", "도", "만", "로", "와", "과", "다", "지", "게", "죠", "요", "서", "니", "까", "라", "야", "네", "군", "데", "터", "뿐", "들", "께"];
+    const KO_JOIN_NEXT_TAIL = [
+      "겠", "셨", "였", "았", "었", "됐",
+      "습니다", "습니", "됩니다", "됩니", "입니다", "입니", "합니다", "합니", "하였",
+      "네요", "군요", "거든요", "더라고요", "잖아요", "나요", "까요", "래요", "세요", "에요", "예요", "이요", "어요", "아요", "여요", "지요", "게요",
+      "으며", "으니", "이라도", "이라고", "이라는", "이라면", "이었습니다", "이었고", "이었다",
+      "뿐만", "뿐더러", "보다도", "에서부터", "으로부터", "에서도", "에서는", "에게는", "에게서", "까지는", "부터는", "테니까", "텐데"
+    ];
+    const KO_JOIN_NEXT_STEM_RE = /^[가-힣](?:더라고요|거든요|잖아요|네요|군요|나요|까요|게요|세요|지요|어요|아요|여요|래요)[.!?,]?$/;
+    function koNextIsContinuation(next) {
+      const s = String(next == null ? "" : next);
+      if (!s) return false;
+      for (let i = 0; i < KO_JOIN_NEXT_TAIL.length; i++) {
+        if (s.indexOf(KO_JOIN_NEXT_TAIL[i]) === 0) return true;
+      }
+      const first = s.charAt(0);
+      if (KO_JOIN_NEXT_SINGLE.indexOf(first) >= 0) {
+        const rest = s.slice(1);
+        if (!rest || /^[\s.,!?。！？,;:'"”’)\]}>~·…]/.test(rest)) return true;
+      }
+      const firstTok = s.split(/\s+/)[0] || "";
+      if (KO_JOIN_NEXT_STEM_RE.test(firstTok)) return true;   /* 데려|가더라고요 → 데려가더라고요 */
+      return false;
+    }
     const KO_JOIN_COUNTERS = ["년", "월", "일", "개", "명", "원", "번", "시", "분", "초", "쪽", "장", "권", "편", "배", "층", "호", "살", "세"];
     /* 앞 줄 끝이 이 형태로 끝나면 낱말이 끝난 것으로 본다 */
     const KO_JOIN_CLEAR_ENDINGS = [
@@ -2628,6 +2683,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* 4) 한글–한글 경계 */
       const prevTok = prev.split(/\s+/).pop() || prev;
       if (KO_JOIN_DEPENDENT_NOUNS.indexOf(prevTok) >= 0) return "space";      // 할 수|있습니다
+      /* v1.25: 다음 줄이 이어지는 조사·어미·활용 꼬리로 시작 → 앞 낱말에 붙인다 (만들|어 → 만들어 · 무엇|을 → 무엇을 · 좋|겠다는 → 좋겠다는 · 안내서예|요 → 안내서예요 · 기록이|요 → 기록이요) */
+      if (koNextIsContinuation(next)) return "none";
       if (koEndsWithAnyStr(prev, KO_JOIN_CLEAR_ENDINGS)) return "space";        // 습관이|무엇보다 · 문제를|어떻게
       if (next.length < c.wrappedLen) return "space";                           // 다음 줄이 문단 끝의 짧은 줄
       if (prev.length >= c.fullThreshold) return "none";                        // 줄을 가득 채운 본문 줄 → 낱말 중간 개행
@@ -3590,7 +3647,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
       gcpPrefetchError: "",
       /* v1.17: 다음 쪽 첫 덩어리 미리 받기 — 쪽을 넘기는 순간 대기 0초로 이어 읽는다. 쪽 넘김(stopSpeech)에도 살아남는다. */
       nextPagePrefetch: null,
-      nextPagePrefetchPending: null
+      nextPagePrefetchPending: null,
+      /* v1.25: 읽기 · 멈춤(일시정지) · 이어 읽기 상태 */
+      paused: false,
+      pauseInfo: null,     /* { kind:"audio"|"restart", engine, chunkIdx, sentenceIdx, idx, time, src, stage } */
+      activePlayback: null /* 지금 소리 내는 재생기 { kind:"element"|"webaudio", canPause, pause(), resume(info) } */
     };
     /* 테스트·진단용 통계 (민감정보 없음 — API 키·텍스트 원문은 저장하지 않음) */
     const ttsStats = {
@@ -3603,7 +3664,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       gcpChunks: 0, gcpChunkPlays: 0, gcpPrefetchCalls: 0, gcpPrefetchHits: 0,
       gcpNextPrefetchCalls: 0, gcpNextPrefetchHits: 0, autoAdvances: 0, autoAdvanceErrors: 0,
       /* v1.22: 구형 iPadOS 3단 폴백 진단 — 마지막 재생 단계(blob/data/webaudio/fail/done)와 실패 원인 */
-      audioStage: "", lastPlaybackError: "", webaudioPlays: 0
+      audioStage: "", lastPlaybackError: "", webaudioPlays: 0,
+      /* v1.25: 멈춤·이어 읽기 진단 — pauses(멈춤 횟수) · resumes(이어 읽기 횟수) · resumeDirect(같은 재생기 그대로 재개) · resumeReloads(같은 덩어리 재로드+시크) */
+      pauses: 0, resumes: 0, resumeDirect: 0, resumeReloads: 0, restarts: 0
     };
     function isSpeechSupported() {
       return (typeof window !== "undefined") && ("speechSynthesis" in window) && (typeof window.SpeechSynthesisUtterance !== "undefined");
@@ -3856,9 +3919,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       tts.retryKey = "";
       tts.retryCount = 0;
       tts.fallbackDevice = false;
+      /* v1.25: 멈춤·이어 읽기 상태도 초기화 (쪽 변경 · 다른 책 · ■ 중지 · 새 읽기) */
+      tts.paused = false;
+      tts.pauseInfo = null;
+      tts.activePlayback = null;
       // Gemini AI 음성 재생 중이던 <audio> 정지
       if (tts.audio) {
-        try { tts.audio.onended = null; tts.audio.onerror = null; tts.audio.pause(); } catch (e) { /* 무시 */ }
+        try { tts.audio.onended = null; tts.audio.onerror = null; tts.audio.onplaying = null; tts.audio.onloadedmetadata = null; tts.audio.pause(); } catch (e) { /* 무시 */ }
       }
       /* v1.22: Web Audio 폴백으로 소리 내던 노드도 즉시 끊는다 (■ 중지가 곧바로 먹히게) */
       try { stopTtsWebAudioSource(); } catch (e) { /* 무시 */ }
@@ -4057,7 +4124,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (voice) u.voice = voice;
           const isLast = (ci === chunks.length - 1);
           u.onstart = function () {
-            if (!tts.active || tts.token !== token || gen !== tts.queueGen) return;
+            if (!tts.active || tts.token !== token || gen !== tts.queueGen || tts.paused) return;
             tts.idx = chunk.startIdx;
             ttsStats.queueStarts++;
             ttsStats.lastSpoken = chunk.text;
@@ -4065,7 +4132,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
             if (tts.onIndex) { try { tts.onIndex(chunk.startIdx, tts.sentences[chunk.startIdx]); } catch (e) { /* 무시 */ } }
           };
           u.onend = function () {
-            if (!tts.active || tts.token !== token || gen !== tts.queueGen) return;
+            if (!tts.active || tts.token !== token || gen !== tts.queueGen || tts.paused) return;
             ttsStats.queueEnds++;
             /* 마지막 덩어리의 onend에서만 완료 처리 */
             if (isLast) {
@@ -4075,7 +4142,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
             }
           };
           u.onerror = function (ev) {
-            if (!tts.active || tts.token !== token || gen !== tts.queueGen) return;
+            if (!tts.active || tts.token !== token || gen !== tts.queueGen || tts.paused) return;
             const err = (ev && ev.error) ? String(ev.error) : "error";
             /* canceled·interrupted는 중지·취소·세션 전환 신호 → 즉시 무시 */
             if (err === "canceled" || err === "interrupted") return;
@@ -4135,7 +4202,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         // 목소리가 하나도 없는 환경(헤드리스 등): 소리는 없지만 문장 진행·하이라이트를 그대로 진행
         tts.fallbackTimer = setTimeout(function () {
           tts.fallbackTimer = null;
-          if (!tts.active || tts.token !== token) return;
+          if (!tts.active || tts.token !== token || tts.paused) return;
           tts.idx++;
           speakSentence(token);
         }, estimateDuration(spoken));
@@ -4169,7 +4236,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (done) return;
         done = true;
         detachUtter();
-        if (!tts.active || tts.token !== token) return;
+        if (!tts.active || tts.token !== token || tts.paused) return;
         tts.idx++;
         if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
         // 문장 부호에 따른 자연스러운 호흡(200~320ms)
@@ -4408,6 +4475,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         }
       }
       if (!tts.active || tts.token !== token) return;
+      if (tts.paused) return;   /* v1.25: 멈춤 중이면 재생하지 않는다 */
       tts.engineActual = "gemini";
       playWavBufferForTts(wavBuf, token, s);
     }
@@ -4473,6 +4541,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       try {
         const a = $("ttsAudio");
         if (!a) return;
+        /* v1.25: 멈춰 둔 오디오는 src·currentTime을 유지해야 하므로 무음 WAV로 덮지 않는다 (이어 읽기에서 그대로 재개) */
+        if (tts.paused) return;
         /* v1.22: 지금 소리 나는 중일 때만 건드리지 않는다 — 멈춰 있으면 사용자 탭마다 무음 WAV로 권한을 다시 열어 둔다
            (자동재생 차단으로 한 번 실패한 뒤 다시 누를 때 새 탭의 권한으로 재시도되게) */
         if (a.src && !a.paused) return;
@@ -4529,11 +4599,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const errs = [];
       let settled = false;
       let dataTried = false;
+      const startTime = Math.max(0, Number(o.resumeFrom) || 0);   /* v1.25: 이어 읽기 — 이 초(seconds)부터 재생 */
       ttsStats.lastAudioRate = rate;
       ttsStats.lastWavBytes = byteLen;
       ttsStats.lastCacheUsedAt = Date.now();
       ttsStats.lastPlaybackError = "";
       ttsStats.audioStage = "blob";
+      tts.activePlayback = null;
       stopTtsWebAudioSource();
 
       function alive() { return tts.active && tts.token === token; }
@@ -4544,8 +4616,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       function onEndedShared() {
         if (settled) return;
+        if (tts.paused) return;   /* v1.25: 멈춤 상태에서는 다음 덩어리·다음 쪽 자동 넘김 금지 */
         if (!alive()) { settled = true; return; }
         settled = true;
+        tts.activePlayback = null;
         ttsStats.audioStage = "done";
         if (o.onEnded) { o.onEnded(); return; }
         tts.idx++;
@@ -4554,8 +4628,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       function failShared(stage, err) {
         if (settled) return;
+        if (tts.paused) return;   /* v1.25: 멈춤 상태의 오류로 안내 토스트·폴백을 오작동시키지 않는다 */
         if (!alive()) { settled = true; return; }
         settled = true;
+        tts.activePlayback = null;
         if (err) noteErr(stage, err);   /* 단계 사유는 이미 noteErr 에서 쌓였다 — 중복 표기 방지 */
         const detail = errs.join(" → ");
         ttsStats.lastPlaybackError = detail;
@@ -4607,23 +4683,62 @@ ing 같은 하이픈은 위에서 이미 처리) */
         let startedHere = false;
         let attemptDone = false;
         function detach() {
-          try { audio.onended = null; audio.onerror = null; audio.onplaying = null; } catch (e) { /* 무시 */ }
+          try { audio.onended = null; audio.onerror = null; audio.onplaying = null; audio.onloadedmetadata = null; } catch (e) { /* 무시 */ }
           try { audio.pause(); } catch (e) { /* 무시 */ }
         }
-        audio.onplaying = function () { startedHere = true; };
-        audio.onended = function () {
-          if (attemptDone) return;
-          attemptDone = true;
-          onEndedShared();
-        };
-        audio.onerror = function () {
-          if (attemptDone) return;
-          attemptDone = true;
-          const name = ttsMediaErrorName(audio.error);
-          noteErr(stage, name ? { code: name } : null);
-          detach();
-          if (startedHere && alive()) { failShared(stage, audio.error); return; }
-          next();
+        function bindHandlers() {
+          audio.onplaying = function () { startedHere = true; };
+          audio.onended = function () {
+            if (attemptDone) return;
+            if (tts.paused) return;   /* v1.25: 멈춤 상태 — 다음 덩어리/다음 쪽으로 넘어가지 않는다 */
+            attemptDone = true;
+            onEndedShared();
+          };
+          audio.onerror = function () {
+            if (attemptDone) return;
+            if (tts.paused) return;   /* v1.25: 멈춤 상태의 오류는 무시(이어 읽기 때 같은 덩어리를 다시 불러온다) */
+            attemptDone = true;
+            const name = ttsMediaErrorName(audio.error);
+            noteErr(stage, name ? { code: name } : null);
+            detach();
+            if (startedHere && alive()) { failShared(stage, audio.error); return; }
+            next();
+          };
+          audio.onloadedmetadata = function () {
+            if (startTime > 0) {
+              try { if (Math.abs((Number(audio.currentTime) || 0) - startTime) > 0.05) audio.currentTime = startTime; } catch (e) { /* 무시 */ }
+            }
+          };
+        }
+        bindHandlers();
+        if (startTime > 0) { try { audio.currentTime = startTime; } catch (e) { /* loadedmetadata에서 다시 시도 */ } }
+        /* v1.25: 멈춤·이어 읽기 손잡이 — 같은 <audio>의 src·currentTime을 그대로 둔 채 pause()/play() 한다 */
+        tts.activePlayback = {
+          kind: "element", stage: stage, canPause: true,
+          pause: function () {
+            let t = 0;
+            try { t = Number(audio.currentTime) || 0; } catch (e) { t = 0; }
+            try { audio.onended = null; audio.onerror = null; audio.onplaying = null; audio.onloadedmetadata = null; } catch (e) { /* 무시 */ }
+            try { audio.pause(); } catch (e) { /* 무시 */ }
+            return { time: t };
+          },
+          resume: function (pinfo) {
+            return new Promise(function (resolve) {
+              let sameSrc = false;
+              try { sameSrc = (!!audio.src && audio.src === pinfo.src && Number(audio.readyState) >= 1); } catch (e) { sameSrc = false; }
+              if (!sameSrc) { resolve(false); return; }
+              bindHandlers();
+              try { if (pinfo.time > 0) audio.currentTime = pinfo.time; } catch (e) { /* 무시 */ }
+              let rp = null;
+              try { rp = audio.play(); } catch (e) { resolve(false); return; }
+              if (rp && typeof rp.then === "function") {
+                rp.then(function () { startedHere = true; resolve(true); }, function () {
+                  if (!settled) { settled = true; attemptDone = true; detach(); }
+                  resolve(false);
+                });
+              } else { resolve(true); }
+            });
+          }
         };
         let p = null;
         let threw = null;
@@ -4694,20 +4809,38 @@ ing 같은 하이픈은 위에서 이미 처리) */
           ttsStats.lastAudioSrc = "webaudio:" + byteLen;
           ttsStats.webaudioPlays++;
           let ended = false;
+          let off0 = startTime;
+          try { if (buffer && buffer.duration) off0 = Math.min(Math.max(0, buffer.duration - 0.02), Math.max(0, startTime)); } catch (e) { off0 = startTime; }
+          let startedAt = Number(ctx.currentTime) || 0;
           src.onended = function () {
             if (ended) return;
+            if (tts.paused) return;   /* v1.25: 멈춤 상태에서는 다음으로 넘어가지 않는다 */
             ended = true;
             if (ttsActiveSource === src) { ttsActiveSource = null; tts.audioSource = null; }
             onEndedShared();
           };
+          /* v1.25: Web Audio 폴백의 멈춤·이어 읽기 — 멈출 때 버퍼 위치(초)를 기억하고, 이어 읽기는 같은 덩어리를 다시 디코드해 그 위치부터 */
+          tts.activePlayback = {
+            kind: "webaudio", stage: "webaudio", canPause: true,
+            pause: function () {
+              let off = off0;
+              try { off = off0 + Math.max(0, (Number(ctx.currentTime) || 0) - startedAt) * rate; } catch (e) { /* 무시 */ }
+              try { if (buffer && buffer.duration) off = Math.min(buffer.duration, off); } catch (e) { /* 무시 */ }
+              ended = true;
+              stopTtsWebAudioSource();
+              return { time: Math.max(0, off) };
+            },
+            resume: function () { return Promise.resolve(false); }
+          };
           try {
-            if (typeof src.start === "function") src.start(0);
+            if (typeof src.start === "function") { try { src.start(0, off0); } catch (e0) { src.start(0); } }
             else if (typeof src.noteOn === "function") src.noteOn(0);   /* 아주 옛 webkit */
           } catch (e) {
             noteErr("webaudio", e);
             failShared("webaudio", e);
             return;
           }
+          if (typeof ctx.currentTime === "number") startedAt = ctx.currentTime;
         }
         function onDecoded(buffer) {
           if (decoded) return;
@@ -5048,6 +5181,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         }
       }
       if (!tts.active || tts.token !== token) return;
+      if (tts.paused) return;   /* v1.25: 멈춤 중이면 재생하지 않는다 */
       tts.engineActual = "gcp";
       playAudioBufferForTts(mp3Buf, "audio/mpeg", token, s, 1.0);
     }
@@ -5102,7 +5236,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
       speakSentenceDevice(token, true);
     }
-    async function playGcpChunk(token, chunkIdx) {
+    async function playGcpChunk(token, chunkIdx, opts) {
+      const po = opts || {};
       if (!tts.active || tts.token !== token) return;
       const chunks = tts.gcpChunks || [];
       if (chunkIdx >= chunks.length) { finishSequence(); return; }
@@ -5134,7 +5269,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (pfPending && pfPending.bookId === state.currentBookId && pfPending.page === state.currentPage && pfPending.promise) {
           /* 아직 받는 중이면 잠깐(최대 6초) 기다려 같은 조각을 두 번 요청하지 않는다 */
           try { await Promise.race([pfPending.promise, new Promise(function (r) { setTimeout(r, 6000); })]); } catch (e) { /* 무시 */ }
-          if (!tts.active || tts.token !== token) return;
+          if (!tts.active || tts.token !== token || tts.paused) return;
         }
         const pf = tts.nextPagePrefetch;
         if (pf && pf.bookId === state.currentBookId && pf.page === state.currentPage && pf.key === cacheKey && pf.buf && pf.buf.byteLength > 64) {
@@ -5150,7 +5285,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!mp3Buf) {
         try {
           const rec = await idbGet("tts_cache", cacheKey);
-          if (!tts.active || tts.token !== token) return;
+          if (!tts.active || tts.token !== token || tts.paused) return;
           if (rec && rec.mp3Buffer && rec.mp3Buffer.byteLength > 64) {
             mp3Buf = rec.mp3Buffer;
             ttsStats.cacheHits++;
@@ -5197,10 +5332,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
         }
       }
       if (!tts.active || tts.token !== token) return;
+      if (tts.paused) return;   /* v1.25: 음성을 받는 사이 멈춤을 누르면 재생하지 않는다 (이어 읽기 때 캐시에서 바로) */
       tts.engineActual = "gcp";
       playAudioBufferForTts(mp3Buf, "audio/mpeg", token, cleaned, 1.0, {
+        resumeFrom: Math.max(0, Number(po.resumeTime) || 0),   /* v1.25: 멈추었던 초부터 이어 재생 */
         onEnded: function () {
-          if (!tts.active || tts.token !== token) return;
+          if (!tts.active || tts.token !== token || tts.paused) return;
           const next = chunkIdx + 1;
           if (next >= (tts.gcpChunks || []).length) { finishSequence(); return; }
           playGcpChunk(token, next);
@@ -5232,6 +5369,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
        상한 초과·429 쿨다운·기기 음성 폴백 중에는 하지 않는다. 스캔 쪽(OCR 전)은 미리 받을 글이 없으니 넘기지 않는다. */
     function prefetchNextPageFirstChunk(token) {
       if (!tts.active || tts.token !== token) return;
+      if (tts.paused) return;   /* v1.25: 멈춤 중에는 미리 받지 않는다 */
       if (!state.settings.autoNext || state.settings.ttsEngine !== "gcp") return;
       if (tts.fallbackDevice || isGcpTtsCoolingDown()) return;
       const book = getBook(state.currentBookId);
@@ -5302,6 +5440,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
     async function prefetchGcpChunk(token, chunkIdx) {
       if (!tts.active || tts.token !== token) return;
+      if (tts.paused) return;   /* v1.25: 멈춤 중에는 다음 덩어리를 미리 받지 않는다 */
       const chunks = tts.gcpChunks || [];
       if (chunkIdx < 0 || chunkIdx >= chunks.length) return;
       if (tts.fallbackDevice) return;
@@ -5356,17 +5495,26 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
 
     // ---- 쪽 읽어주기 ----
-    function updatePlayButton(playing) {
+    /* v1.25: 3상태 버튼 — 대기 '▷ 읽기' · 재생 '⏸ 멈춤' · 일시정지 '▷ 이어 읽기' + 재생/일시정지 중에만 보이는 ↺(처음부터 읽기) */
+    function updatePlayButton(mode) {
       const btn = $("readToggleBtn");
-      btn.classList.toggle("playing", !!playing);
+      if (!btn) return;
+      const st = (mode === true) ? "playing" : ((mode === "playing" || mode === "paused") ? mode : "idle");
+      const playing = st === "playing", paused = st === "paused";
+      btn.classList.toggle("playing", playing);
+      btn.classList.toggle("paused", paused);
       btn.setAttribute("aria-pressed", playing ? "true" : "false");
-      btn.textContent = playing ? "■ 중지" : "▷ 읽기";
+      btn.setAttribute("aria-label", playing ? "읽기 멈춤(일시정지)" : (paused ? "이어 읽기" : "읽기 시작"));
+      btn.textContent = playing ? "⏸ 멈춤" : (paused ? "▷ 이어 읽기" : "▷ 읽기");
+      const rb = $("readRestartBtn");
+      if (rb) rb.classList.toggle("hidden", !(playing || paused));
     }
     function resetPageSpeechUI() {
       updatePlayButton(false);
       const el = $("nowLine");
       if (el) {
         el.classList.remove("playing");
+        el.classList.remove("paused");
         resetNowLine();
       }
       const items = $("sentenceList") ? $("sentenceList").querySelectorAll(".sent-item") : [];
@@ -5523,8 +5671,115 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (state.settings.autoNext && state.currentPage >= total) toast("마지막 쪽까지 읽었어요.");
       }
     }
+    /* ---- v1.25: 멈춤(일시정지) · 이어 읽기 · 처음부터 ----
+       ▷ 읽기 → (재생 중) ⏸ 멈춤 → 지금 읽던 자리 그대로 일시정지 → ▷ 이어 읽기 → 그 자리에서 재개.
+       · Google Cloud MP3(#ttsAudio): audio.pause() + currentTime·현재 덩어리(gcpChunkIdx) 유지 → audio.play()로 그대로 이어 재생,
+         구형 Safari에서 play()가 실패하면 같은 덩어리를 다시 불러와 currentTime으로 시크한 뒤 재생(폴백).
+       · 기기 음성(speechSynthesis): speechSynthesis.cancel() + 현재 문장 인덱스(tts.idx) 유지 → 그 문장부터 다시 읽기.
+       · 재생·일시정지 중에만 ↺(처음부터 읽기)가 보이고 누르면 0번 문장/0초부터 다시 시작한다.
+       · 쪽을 바꾸거나 다른 책을 열면 stopSpeech()가 paused·pauseInfo를 자동 초기화한다. */
+    function cancelDeviceSpeechForPause() {
+      if (tts.timer) { clearTimeout(tts.timer); tts.timer = null; }
+      if (tts.fallbackTimer) { clearTimeout(tts.fallbackTimer); tts.fallbackTimer = null; }
+      tts.queueGen = (tts.queueGen || 0) + 1;
+      if (tts.queueUtterList && tts.queueUtterList.length) {
+        for (let qi = 0; qi < tts.queueUtterList.length; qi++) {
+          try { tts.queueUtterList[qi].onend = null; tts.queueUtterList[qi].onerror = null; tts.queueUtterList[qi].onstart = null; } catch (e) { /* 무시 */ }
+        }
+      }
+      tts.queueUtterList = [];
+      const prevUtter = tts.utter;
+      tts.utter = null;
+      if (prevUtter) { try { prevUtter.onend = null; prevUtter.onerror = null; prevUtter.onstart = null; } catch (e) { /* 무시 */ } }
+      try {
+        if (isSpeechSupported()) {
+          const ss = window.speechSynthesis;
+          if (ss.speaking || ss.pending || ss.paused) {
+            try { if (ss.paused && typeof ss.resume === "function") ss.resume(); } catch (e2) { /* 무시 */ }
+            ss.cancel();
+          }
+        }
+      } catch (e) { /* 무시 */ }
+    }
+    function pausePageSpeech() {
+      if (!tts.active || tts.owner !== "page" || tts.paused) return false;
+      let info = null;
+      if (tts.activePlayback && tts.activePlayback.canPause && typeof tts.activePlayback.pause === "function") {
+        const pr = tts.activePlayback.pause() || {};
+        info = {
+          kind: "audio", engine: tts.engineActual || "", chunkIdx: tts.gcpChunkIdx, sentenceIdx: tts.idx,
+          time: Number(pr.time) || 0, src: (tts.audio ? String(tts.audio.src || "") : ""), stage: ttsStats.audioStage
+        };
+      } else {
+        /* 기기 음성(연속 큐·문장별) 또는 다음 덩어리/문장을 준비하는 중 — 현재 문장 인덱스에서 이어 읽는다 */
+        if (tts.timer) { clearTimeout(tts.timer); tts.timer = null; }
+        cancelDeviceSpeechForPause();
+        const len = tts.sentences ? tts.sentences.length : 0;
+        let idx = Number(tts.idx);
+        if (!isFinite(idx) || idx < 0) idx = 0;
+        if (len && idx >= len) idx = len - 1;
+        info = { kind: "restart", engine: tts.engineActual || "", idx: idx };
+      }
+      tts.paused = true;
+      tts.pauseInfo = info;
+      ttsStats.pauses = (ttsStats.pauses || 0) + 1;
+      updatePlayButton("paused");
+      const nl = $("nowLine");
+      if (nl) nl.classList.add("paused");
+      return true;
+    }
+    function resumePageSpeech() {
+      if (!tts.active || tts.owner !== "page" || !tts.paused) return false;
+      const info = tts.pauseInfo || { kind: "restart", idx: Math.max(0, tts.idx) };
+      unlockTtsAudioForIos(); /* 사용자 탭 안에서 오디오 권한 다시 열기 (멈춰 둔 오디오는 건드리지 않는다) */
+      tts.paused = false;
+      tts.pauseInfo = null;
+      ttsStats.resumes = (ttsStats.resumes || 0) + 1;
+      const nl = $("nowLine");
+      if (nl) nl.classList.remove("paused");
+      updatePlayButton("playing");
+      if (info.kind === "audio" && info.engine === "gcp" && info.chunkIdx >= 0 && (tts.gcpChunks || []).length) {
+        const token = tts.token;
+        const fallback = function () {
+          if (!tts.active || tts.token !== token || tts.paused) return;
+          ttsStats.resumeReloads = (ttsStats.resumeReloads || 0) + 1;
+          unlockTtsAudioForIos();
+          playGcpChunk(token, info.chunkIdx, { resumeTime: info.time });
+        };
+        const ap = tts.activePlayback;
+        if (ap && ap.canPause && typeof ap.resume === "function") {
+          let p = null;
+          try { p = ap.resume(info); } catch (e) { p = false; }
+          if (p && typeof p.then === "function") {
+            p.then(function (ok) { if (ok) { ttsStats.resumeDirect = (ttsStats.resumeDirect || 0) + 1; } else fallback(); });
+          } else if (p) { ttsStats.resumeDirect = (ttsStats.resumeDirect || 0) + 1; }
+          else { fallback(); }
+        } else { fallback(); }
+        return true;
+      }
+      /* 기기 음성 · 준비 중이던 덩어리/문장 · Gemini → 현재 문장 인덱스부터 다시 시작 */
+      const slen = (tts.sentences || []).length;
+      let idx = Number(info.idx != null ? info.idx : (info.sentenceIdx != null ? info.sentenceIdx : tts.idx));
+      if (!isFinite(idx) || idx < 0) idx = 0;
+      if (slen && idx >= slen) idx = slen - 1;
+      stopSpeech();
+      unlockTtsAudioForIos();
+      startPageRead(idx);
+      return true;
+    }
+    function restartPageSpeechFromTop() {
+      if (!(tts.active && tts.owner === "page") && !readWait) return false;
+      ttsStats.restarts = (ttsStats.restarts || 0) + 1;
+      stopSpeech();
+      unlockTtsAudioForIos();
+      startPageRead(0);
+      return true;
+    }
     function togglePageRead() {
-      if (tts.active && tts.owner === "page") { stopSpeech(); return; }
+      if (tts.active && tts.owner === "page") {
+        if (tts.paused) resumePageSpeech(); else pausePageSpeech();
+        return;
+      }
       if (readWait) { stopSpeech(); return; } // OCR 완료를 기다리는 중 — 누르면 중단
       unlockTtsAudioForIos(); /* v1.17: 사용자 탭 안에서 오디오 재생 권한을 열어 다음 쪽·다음 덩어리 자동 재생을 이어 간다 */
       startPageRead(0);
@@ -8007,6 +8262,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
 
       // 읽기 컨트롤
       $("readToggleBtn").addEventListener("click", togglePageRead);
+      if ($("readRestartBtn")) $("readRestartBtn").addEventListener("click", restartPageSpeechFromTop); /* v1.25: ↺ 처음부터 읽기 */
       $("bookOcrToggleBtn").addEventListener("click", function () { toggleBookOcr(state.currentBookId); });
       $("settingsOcrAutoChk").addEventListener("change", function () {
         state.settings.ocrAuto = !!this.checked;
@@ -8385,6 +8641,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
           queueGen: tts.queueGen, queueRetried: !!tts.queueRetried,
           /* v1.14: Google Cloud TTS 단락 묶음·프리페치 진단 */
           gcpChunks: tts.gcpChunks ? tts.gcpChunks.length : 0, gcpChunkIdx: tts.gcpChunkIdx,
+          /* v1.25: 멈춤·이어 읽기 진단 */
+          paused: !!tts.paused, pauseKind: tts.pauseInfo ? tts.pauseInfo.kind : "",
+          pauseTime: tts.pauseInfo ? (Number(tts.pauseInfo.time) || 0) : 0,
+          pauseChunkIdx: tts.pauseInfo && tts.pauseInfo.chunkIdx != null ? tts.pauseInfo.chunkIdx : -1,
+          pauseIdx: tts.pauseInfo ? (tts.pauseInfo.idx != null ? tts.pauseInfo.idx : (tts.pauseInfo.sentenceIdx != null ? tts.pauseInfo.sentenceIdx : -1)) : -1,
+          activePlaybackKind: tts.activePlayback ? tts.activePlayback.kind : "",
           gcpPrefetchReady: !!(tts.gcpPrefetch && tts.gcpPrefetch.buf), gcpPrefetchIdx: tts.gcpPrefetch ? tts.gcpPrefetch.idx : -1,
           /* v1.17: 다음 쪽 첫 덩어리 프리페치·자동 넘김 진단 */
           gcpNextPrefetchReady: !!(tts.nextPagePrefetch && tts.nextPagePrefetch.buf), gcpNextPrefetchPage: tts.nextPagePrefetch ? tts.nextPagePrefetch.page : -1,
@@ -8443,6 +8705,16 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.1 TTS 단위 테스트용 */
       splitSentences: splitSentences,
       cleanTextForTts: cleanTextForTts,
+      /* v1.25 줄바꿈 병합·멈춤/이어 읽기 테스트용 */
+      koLineJoinDecision: koLineJoinDecision,
+      joinWrappedLines: joinWrappedLines,
+      koLineJoinContext: koLineJoinContext,
+      koNextIsContinuation: koNextIsContinuation,
+      gcpTtsCacheKey: gcpTtsCacheKey,
+      pausePageSpeech: pausePageSpeech,
+      resumePageSpeech: resumePageSpeech,
+      restartPageSpeechFromTop: restartPageSpeechFromTop,
+      togglePageRead: togglePageRead,
       /* v1.23 쪽 번호 자동 건너뛰기 테스트용 */
       stripEdgePageNumbersForTts: stripEdgePageNumbersForTts,
       isStandaloneEdgePageNumber: isStandaloneEdgePageNumber,
