@@ -8,8 +8,9 @@
    v1.8: iOS 연속 큐 낭독(기본) — 문장을 150~260자 덩어리로 묶어 터치 제스처 안에서 네이티브 큐에 setTimeout 없이 일괄 투입(문장 건너뛰기 방지) · 설정에서 연속 큐↔문장별 전환 · 빈 상태 cancel() 금지 — 앱 셸은 index.html(1.8)로 갱신
    v1.9: [▾ 도구] 패널 위 2줄을 한 줄로 통합 — [☑ 자동] [－] 100% [＋] [맞춤] [✨ 요약] (390px 한 줄, 480px 이상은 자동 넘김·요약하기) — 앱 셸은 index.html(1.9)로 갱신
    v1.10: Gemini 요약·연결 테스트 모델을 gemini-3.5-flash-lite로 교체(옛 텍스트 모델 단종 대응·저장된 옛 모델 자동 이행·모델 단종 안내 한국어 문장) · .toast 둥근 사각형 카드형(14px·max-width 420px·40vh 스크롤) — 앱 셸은 index.html(1.10)로 갱신
-   v1.11: 서재 왼쪽 책표지 썸네일(64×90 · PDF 1쪽 160px JPEG 한 번 렌더해 IndexedDB covers 스토어 영구 캐시 · DB v4) · 책 읽기 120px 우표 축소 버그 영구 수정(최소 240px 보정 + 20px 이상 벌어지면 자동 재렌더·ResizeObserver/회전/리사이즈) · 도구 버튼 '▾ 도구 펼치기'/'▴ 도구 감추기' · 펼친 도구 한 줄 빈틈없이 채움 · iOS 26 '읽기 및 말하기' 음성 안내 — 앱 셸은 index.html(1.11)로 갱신 */
-const CACHE_NAME = "my-book-app-v12";
+   v1.11: 서재 왼쪽 책표지 썸네일(64×90 · PDF 1쪽 160px JPEG 한 번 렌더해 IndexedDB covers 스토어 영구 캐시 · DB v4) · 책 읽기 120px 우표 축소 버그 영구 수정(최소 240px 보정 + 20px 이상 벌어지면 자동 재렌더·ResizeObserver/회전/리사이즈) · 도구 버튼 '▾ 도구 펼치기'/'▴ 도구 감추기' · 펼친 도구 한 줄 빈틈없이 채움 · iOS 26 '읽기 및 말하기' 음성 안내 — 앱 셸은 index.html(1.11)로 갱신
+   v1.12: Google Cloud TTS (Chirp 3: HD) AI 음성 엔진 추가 · 기기별 월 안전 상한(기본 200,000자) · 월 사용량 카운터 · X-Goog-Api-Key 헤더 전용 · 1,500바이트 UTF-8 분할 · IndexedDB tts_cache 재사용 · 429 10분 쿨다운 + 기기 음성 자동 폴백 — 앱 셸은 index.html(1.12)로 갱신 */
+const CACHE_NAME = "my-book-app-v13";
 const APP_SHELL = [
   "./",
   "./index.html",
