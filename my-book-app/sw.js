@@ -10,8 +10,9 @@
    v1.10: Gemini 요약·연결 테스트 모델을 gemini-3.5-flash-lite로 교체(옛 텍스트 모델 단종 대응·저장된 옛 모델 자동 이행·모델 단종 안내 한국어 문장) · .toast 둥근 사각형 카드형(14px·max-width 420px·40vh 스크롤) — 앱 셸은 index.html(1.10)로 갱신
    v1.11: 서재 왼쪽 책표지 썸네일(64×90 · PDF 1쪽 160px JPEG 한 번 렌더해 IndexedDB covers 스토어 영구 캐시 · DB v4) · 책 읽기 120px 우표 축소 버그 영구 수정(최소 240px 보정 + 20px 이상 벌어지면 자동 재렌더·ResizeObserver/회전/리사이즈) · 도구 버튼 '▾ 도구 펼치기'/'▴ 도구 감추기' · 펼친 도구 한 줄 빈틈없이 채움 · iOS 26 '읽기 및 말하기' 음성 안내 — 앱 셸은 index.html(1.11)로 갱신
    v1.12: Google Cloud TTS (Chirp 3: HD) AI 음성 엔진 추가 · 기기별 월 안전 상한(기본 200,000자) · 월 사용량 카운터 · X-Goog-Api-Key 헤더 전용 · 1,500바이트 UTF-8 분할 · IndexedDB tts_cache 재사용 · 429 10분 쿨다운 + 기기 음성 자동 폴백 — 앱 셸은 index.html(1.12)로 갱신
-   v1.13: 아이폰 상단 Safe Area 여백 수정 — --safe-top(env(safe-area-inset-top))을 .app-shell padding-top · 탭 바 sticky top · 책 읽기 고정 띠 top에 반영 · #safeTopScrim(전체 폭 fixed 불투명 --ground 가림막)으로 iOS 26/27 Liquid Glass 상태바 블러 가림 · 탭 패딩 8px(0px 기기 139→141px 초슬림 유지) — 앱 셸은 index.html(1.13)로 갱신 */
-const CACHE_NAME = "my-book-app-v14";
+   v1.13: 아이폰 상단 Safe Area 여백 수정 — --safe-top(env(safe-area-inset-top))을 .app-shell padding-top · 탭 바 sticky top · 책 읽기 고정 띠 top에 반영 · #safeTopScrim(전체 폭 fixed 불투명 --ground 가림막)으로 iOS 26/27 Liquid Glass 상태바 블러 가림 · 탭 패딩 8px(0px 기기 139→141px 초슬림 유지) — 앱 셸은 index.html(1.13)로 갱신
+   v1.14: Google Cloud TTS 단락 묶음 호출 — 문장 1개씩 대신 한 단락(최대 1,400바이트 · 한글 약 450자)씩 묶어 한 번에 요청·캐시·재생(호흡·억양 자연스러움 · 요청 수 대폭 감소) · 다음 덩어리 1개 백그라운드 프리페치 · '지금 읽는 줄'에 덩어리 문장 범위 표시 · 설정에서 Google Cloud 선택 시 쓰지 않는 '읽기 목소리 (기기 음성)' 블록 숨김 · Google Cloud 카드 목소리 옆 ▶ 미리듣기 추가 — 앱 셸은 index.html(1.14)로 갱신 */
+const CACHE_NAME = "my-book-app-v15";
 const APP_SHELL = [
   "./",
   "./index.html",

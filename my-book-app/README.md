@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.13
+# 내 책 읽기 · 요약 (my-book-app) v1.14
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -11,6 +11,7 @@
 
 ## 4개 탭 (초슬림 상단 탭)
 
+- **v1.14 Google Cloud TTS 단락 묶음 · 설정 정리**: 문장 1개씩 호출하는 대신 지금 쪽 문장들을 자연스러운 호흡 순서로 합쳐 **UTF-8 1,400바이트(한글 약 450자) 이내 '단락 묶음'**으로 통째로 요청·캐시·재생합니다(`buildGcpChunks`). 현재 덩어리를 읽는 동안 **다음 덩어리 1개를 백그라운드 프리페치**해 전환 틈이 없고, `지금 읽는 줄`에는 그 덩어리의 문장 범위(`문장 1~8 / 8`)와 덩어리 글을 보여 줍니다. 설정에서 `Google Cloud · Chirp 3: HD`를 고르면 쓰지 않는 **`읽기 목소리 (기기 음성)` 블록을 숨기고**, 대신 Google Cloud 카드의 `목소리` 드롭다운 오른쪽 **`▶ 미리듣기`**로 Chirp 3: HD / Neural2 / WaveNet을 바로 비교해 들을 수 있습니다.
 - **v1.13 아이폰 상단 Safe Area**: `--safe-top: env(safe-area-inset-top, 0px)`을 `.app-shell` padding-top · `.tabs-bar` sticky `top` · `.book-top-sticky` `top: calc(--safe-top + --sticky-top-offset)`에 반영하고, 화면 맨 위에 전체 폭 불투명 `fixed` 가림막 `#safeTopScrim`(높이 = `--safe-top` · 배경 `--ground` · `z-index: 29` · `pointer-events: none`)을 둡니다. 홈 화면 PWA에서 스크롤해도 4개 탭 바는 상태바(시계·배터리) 바로 아래에 머물러 윗부분이 잘리지 않습니다. `--safe-top`이 `0px`인 PC·Android에서는 높이 0 · 기존 초슬림 여백(390×844 상단 3줄 139→141px)을 유지합니다.
 
 ### 1. 책 읽기 (기본 탭)
@@ -51,12 +52,14 @@
   - **빈 상태 `cancel()` 금지(v1.8)**: `cancelSpeechInternal()`은 `speechSynthesis.speaking || pending`일 때만 `cancel()`을 부릅니다(iOS Safari에서 직후 `speak()`를 삼키던 버그 방지).
   - **Gemini AI 음성(선택형 · 기기 내 키 사용)**: Gemini AI 목소리 드롭다운(`my_book_gemini_tts_voice_v1`, 기본 `Kore` — Kore 차분한 여성, Aoede 밝은 여성, Puck 경쾌한 남성, Charon 중후한 남성, Zephyr 부드러운 음성 외 5종). 공식 Gemini TTS API(`gemini-2.5-flash-preview-tts:generateContent`, `responseModalities: ["AUDIO"]`, `speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName`)를 **`x-goog-api-key` 헤더로만** 호출합니다(URL/본문/로그/내보내기 미노출). 응답의 base64 `audio/L16` PCM(24kHz mono 16-bit LE)을 브라우저에서 표준 WAV Blob으로 바꿔 `<audio>`로 재생하며 속도(`playbackRate`)가 연동됩니다. 같은 책·쪽·목소리 결과는 **IndexedDB `tts_cache`**에 저장해 다시 API를 부르지 않고 즉시 재생합니다. 키가 없거나 네트워크 오류·할당량(429) 초과 시 토스트 안내와 함께 자동으로 기기 TTS로 이어 읽습니다. **429를 받으면 10분 세션 쿨다운(`geminiTtsCooldownUntil`)**에 들어가 그동안은 Gemini를 다시 부르지 않고 터치 즉시 기기 음성으로 직행합니다(iOS Safari 제스처 차단 방지). `▶ 미리듣기`도 Gemini 선택 시 Gemini TTS로 샘플을 재생하며 실패하면 상태줄·토스트로 이유를 알려 줍니다.
   - **Google Cloud TTS · Chirp 3: HD (v1.12 · 추천 · 4개 기기 공통 AI 음성)**: `ttsEngine === "gcp"`일 때만 보이는 전용 카드에서 Google Cloud TTS API 키(`my_book_gcp_tts_key_v1`, `type="password"` + 보기 토글 · 이 기기 localStorage 전용 · JSON 백업 미포함 · 하드코딩 0)를 넣고 `키 저장` → `연결 테스트`(실제 `POST https://texttospeech.googleapis.com/v1/text:synthesize` 호출, 키는 **`X-Goog-Api-Key` 헤더로만** — URL 쿼리 키 파라미터 0건). 성공 문구 `✅ 연결 성공 — Chirp 3: HD (ko-KR-Chirp3-HD-Kore) · MP3 N바이트 수신`, 401/403/429/네트워크 실패는 친절한 한국어 오류(키 미노출). 목소리는 `Chirp 3: HD` 여성 6(Kore 기본, Aoede, Leda, Zephyr, Callirrhoe, Autonoe) · 남성 4(Charon, Puck, Fenrir, Orus) + 절약/대체 `Neural2` 3(월 100만 자 무료) · `WaveNet` 3(월 400만 자 무료) = 16종(`my_book_gcp_tts_voice_v1`). 말하기 속도는 상단 기본 속도(0.8x~2.0x)가 `audioConfig.speakingRate`로 자동 연동(재생 배속은 1.0 — 이중 반영 없음). 요청 1건은 UTF-8 1,500바이트 이하로 안전 분할(`splitByUtf8Bytes`, 문장 부호 → 공백 경계 · 글자 손실 0 · Google 5,000바이트 한도 여유). 응답 base64 MP3는 **IndexedDB `tts_cache`**에 `gcp:목소리:속도:해시` 키(`mime: audio/mpeg`, `mp3Buffer`)로 영구 캐시해 같은 문장은 다시 들을 때 **API 호출 0회·0원**. 429/할당량 초과 시 **세션 10분 쿨다운** 후 즉시 `시스템에 따름` 기기 음성으로 자동 폴백, 키 없음/401/403·네트워크 오류도 기기 음성 자동 폴백 + 카드형 토스트 안내. `▶ 미리듣기`도 현재 엔진이 `gcp`면 Chirp 3: HD로 미리듣기(키 없으면 기기 음성으로 미리듣기 + 안내).
+  - **Google Cloud TTS 단락 묶음 호출 · 설정 정리 (v1.14)**: `buildGcpChunks(sentences, 1400)`가 현재 쪽 문장들을 자연스러운 호흡 순서로 `" "`로 이어 붙여 **UTF-8 1,400바이트 이내(한글 약 450자 · 5,000바이트 API 한도 여유)** 덩어리로 묶고, 문장마다였던 `text:synthesize` 호출을 **덩어리 당 1회**로 줄입니다(한국어 8문장 · 약 366자 쪽 → 886바이트 1덩어리 · 1회 호출). 한 문장이 1,400바이트를 넘을 때만 `splitByUtf8Bytes`로 문장 부호·공백에서 나눠 같은 문장 인덱스로 넣습니다(글자 손실 0). IndexedDB `tts_cache` 키도 덩어리 텍스트 기준 `gcp:목소리:속도:해시(chunkText)`로 저장해 **같은 쪽을 다시 들으면 API 호출 0회·0원**. 현재 덩어리를 재생하는 동안 **다음 덩어리 1개를 백그라운드로 미리 받아 캐시**(`prefetchGcpChunk` · `gcpPrefetchCalls/gcpPrefetchHits`)해 덩어리 전환 틈이 없고, 상한 초과·429 쿨다운·폴백 중에는 프리페치하지 않습니다. `지금 읽는 줄`에는 현재 덩어리의 첫~끝 문장 범위(`지금 읽는 줄 · 문장 1~8 / 8 · 묶음 1/3`)와 덩어리 글을 표시하고 문장 목록은 그 범위를 모두 하이라이트합니다. 오류·429·상한 도달 시에는 기존과 똑같이 `시스템에 따름` 기기 음성 자동 폴백 + 카드형 14px 토스트. 기기 음성(`시스템에 따름`)·Gemini AI 음성은 기존 방식을 그대로 둡니다(기기 음성은 `ttsMode: "queue"` 연속 큐 유지).
+  - **설정 정리 (v1.14)**: 읽어주기 방식을 `Google Cloud · Chirp 3: HD`로 고르면 쓰지 않는 **`읽기 목소리 (기기 음성)` 블록**(`#deviceVoiceRow` 드롭다운·미리듣기·`#voicePreviewStatus`, 설명문 `#voiceSystemHint`, 목소리 개수 안내 `#voiceHint`, 접이식 고급 음성 안내 `#voiceAdviceSettings`)을 `hidden`으로 깔끔하게 숨깁니다. `읽기 언어`·`기본 속도`·`자동 넘김`은 그대로 보입니다. `시스템에 따름`으로 되돌리면 기기 음성 블록이 그대로 복원됩니다. Google Cloud 카드의 `목소리` 드롭다운 오른쪽에 **`▶ 미리듣기` 버튼(`#gcpVoicePreviewBtn`)**을 두어 선택한 Chirp 3: HD / Neural2 / WaveNet 목소리로 짧은 한국어 샘플(`안녕하세요. 오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?`)을 바로 재생하고(같은 목소리·속도는 캐시 재사용 · 상태줄 `#gcpVoicePreviewStatus`), 키가 없거나 429 쿨다운 중이면 이유를 한국어로 안내합니다.
   - **Google Cloud TTS 사용량 카운터 · 이 기기의 월 안전 상한 (v1.12)**: Google Cloud 콘솔 Quota에는 월 글자 수 하드 캡이 없고 분당 요청 수 제한(`Chirp3RequestsPerMinutePerProject` 기본 200회/분)만 있으므로, 앱이 기기별 상한을 직접 지킵니다. `localStorage my_book_gcp_usage_v1`에 이번 달(`YYYY-MM`) 전송 글자 수와 캐시 절약 횟수를 조용히 집계해 카드에 `이번 달 사용량(이 기기): 약 12,400 / 200,000자 (캐시 절약 38회)`처럼 표시하고, `my_book_gcp_monthly_cap_v1`(기본 **200,000자** — 4개 기기 합산 80만 자로 월 100만 자 무료 안에 안전 · `0` = 무제한 · 0이 아니면 최소 10,000자)를 숫자 입력으로 바꿀 수 있습니다. 상한의 **80% 도달 시 주황(amber) 경고**, **100% 도달 시 API 호출을 자동 차단**하고 즉시 무료 기기 음성으로 폴백 + `이 기기의 월 안전 상한(200,000자)에 도달해 무료 기기 음성으로 전환했어요.` 카드형 토스트. 캐시에 있는 문장은 상한과 무관하게 0원으로 재생됩니다.
   - **접이식 콘솔 세팅 안내 4줄**: ① `Cloud Text-to-Speech API` 활성화 & 결제 계정 연결 ② API 키 제한(HTTP 리퍼러 `https://sajo2210-star.github.io/*` + `Cloud Text-to-Speech API`만 허용) ③ **`예산 알림($1) + 할당량에서 Chirp3RequestsPerMinutePerProject를 분당 10~20회로 낮추기 (월 글자 수 캡은 앱 안전 상한 사용)`** ④ 발급된 키를 위 칸에 붙여 넣고 `연결 테스트`.
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
 - **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`POST /v1beta/models/gemini-3.5-flash-lite:generateContent`로 키와 지금 고른 모델이 실제로 응답하는지 확인) · 키 삭제 · 모델 선택(`gemini-3.5-flash-lite`). 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화.
-- 하단: 앱 버전 `v1.13` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.14` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
@@ -78,7 +81,7 @@
 | Google Cloud TTS 이번 달 사용량 · 캐시 절약 횟수 (v1.12) | localStorage `my_book_gcp_usage_v1` (`{ month: "YYYY-MM", chars, cacheSaves }` — 월이 바뀌면 자동 0) |
 | Google Cloud TTS 이 기기의 월 안전 상한 (v1.12) | localStorage `my_book_gcp_monthly_cap_v1` (기본 200,000자 · 0 = 무제한 · 최소 10,000자) |
 
-- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v13"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
+- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v15"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
 - **IndexedDB** `my-book-app-db` 버전 4 (v1.11에서 `covers` 스토어 추가 · v1.2에서 `book_files` · v1.1에서 `tts_cache` 추가). 업그레이드는 스토어만 더하고 기존 기록(books·book_files·ocr·marks·summaries·tts_cache)은 그대로 둡니다.
 - **manifest**: `name: "내 책 읽기 · 요약"`, `short_name: "내 책 읽기"`, `start_url: "./"`, `display: "standalone"`, 다크 테마 색 `#101114`. 아이콘 192/512(PIL로 만든 책 아이콘).
 
@@ -393,3 +396,26 @@
   - ⑤ 구형 iPadOS `sticky-fallback` + Safe Area 54/0px, 라이트 테마 scrim 색, 파일·버전·`my-toeic-app` 무변경 검사.
 - 스크린샷: `tool-results/pwa_book_v113_safearea_top_390.png` (390px · `--safe-top: 54px` 시뮬레이션 · 스크롤 상태) · `tool-results/pwa_book_v113_safearea_top_y400_390.png` (y=400 스크롤 상태)
 - **배포 확인**: `git push` 후 실서버 `https://sajo2210-star.github.io/my-book-app/` 의 `index.html`(sha256 `09bb8b68b169d0f1cdbb8ccc2bcc734f727dfac95789e64355a6cdd266f382d8`) · `sw.js` · `README.md` · `manifest.webmanifest` sha256 로컬과 일치, 실서버 페이지 `version 1.13` · `--safe-top: 54px` 주입 시 탭 바 54~103px · 탭 버튼 top 62px · `pageerror 0` 확인.
+
+## v1.14 Google Cloud TTS 단락 묶음 호출 · 설정 정리 (2026-12-24)
+
+- **배경**: 우영님 실사용 피드백 — ① “그냥 들을 만해. 너가 만들어 올린 내부앱 음성보단 못한거 같아” → 문장 1개씩 잘게 쪼개 Google Cloud TTS를 부르던 방식을 **한 단락(최대 UTF-8 1,400바이트 · 한글 약 450자)씩 통째로 묶어 부르도록** 바꿔 호흡·억양을 부드럽게 하고 API 요청 수를 대폭 줄였습니다. ② “맞아, 설정에 사용안하는 음성은 선택에서 삭제하는게 좋아”(IMG_5648) → `Google Cloud · Chirp 3: HD`를 고르면 아래 쓰지 않는 `읽기 목소리 (기기 음성)` 블록을 깔끔하게 숨기고, Google Cloud 카드의 `목소리` 드롭다운 오른쪽에 `▶ 미리듣기` 버튼을 두었습니다.
+- **① `Google Cloud TTS` 단락 묶음 호출 (`index.html`)**
+  - `buildGcpChunks(sentences, maxBytes = 1400)` — 문장들을 자연스러운 호흡 순서로 공백 한 칸으로 이어 붙여 UTF-8 1,400바이트 이내 덩어리로 묶고 `startIdx`/`endIdx`(원래 문장 인덱스)를 유지합니다. 한 문장이 1,400바이트를 넘을 때만 `splitByUtf8Bytes`로 문장 부호·공백 경계에서 나눠 같은 문장 인덱스로 넣습니다(글자 손실 0). `GCP_TTS_CHUNK_BYTES = 1400`.
+  - `startSequence()`가 `gcp` 엔진이면 이 덩어리로 `playGcpChunk()`(덩어리 1개 = `text:synthesize` 1회)를 재생하고, 재생이 끝나면 다음 덩어리로 이어 읽습니다. 기기 음성(`device`, `ttsMode: "queue"` 연속 큐)·Gemini AI 음성 경로는 그대로입니다.
+  - **캐시**: IndexedDB `tts_cache` 키 `gcp:${voiceName}:${rateFixed}:${hash(chunkText)}`(`mime: audio/mpeg`, `mp3Buffer`) — 같은 쪽을 다시 들으면 API 호출 0회·0원, `cacheSaves` 증가.
+  - **다음 덩어리 백그라운드 프리페치**: 현재 덩어리를 재생하는 동안 `prefetchGcpChunk()`가 바로 다음 덩어리 1개를 미리 받아 캐시(`gcpPrefetchCalls`/`gcpPrefetchHits`) → 덩어리 전환 틈 0초. **상한 초과·429 쿨다운·기기 음성 폴백 중에는 프리페치하지 않습니다.** 프리페치가 429를 받으면 쿨다운이 걸리고 다음 덩어리 시작 때 기기 음성 폴백 + 토스트.
+  - **`지금 읽는 줄`**: 덩어리의 첫~끝 문장 범위와 덩어리 글을 표시(예: `지금 읽는 줄 · 문장 1~8 / 8 · 묶음 1/3`), 문장 목록은 그 범위의 문장을 모두 하이라이트. 덩어리 글 표시는 180자(`GCP_TTS_CHUNK_SHOW_CHARS`) 이후 `…`로 줄입니다.
+  - **오류 폴백**: 429·키 오류·상한 도달·네트워크 오류는 기존과 똑같이 `시스템에 따름` 기기 음성으로 자동 폴백(덩어리의 첫 문장부터) + 카드형 14px 토스트.
+  - 진단 API 추가: `buildGcpChunks`, `gcpChunkRangeInfo`, `toggleGcpVoicePreview`, `getTts()`의 `gcpChunks`·`gcpChunkIdx`·`gcpPrefetchReady`·`gcpPrefetchIdx`, `getTtsStats()`의 `gcpChunks`·`gcpChunkPlays`·`gcpPrefetchCalls`·`gcpPrefetchHits`.
+- **② 설정 탭 정리**
+  - `#deviceVoiceRow`(읽기 목소리 (기기 음성) 드롭다운 + `▶ 미리듣기` + `#voicePreviewStatus`), 설명문 `#voiceSystemHint`, 목소리 안내 `#voiceHint`, 고급 음성 안내 `#voiceAdviceSettings`를 `ttsEngine === "gcp"`일 때 `hidden`으로 숨깁니다. `읽기 언어`·`기본 속도`·`자동 넘김`은 그대로 표시. `device`로 되돌리면 그대로 복원됩니다.
+  - Google Cloud 카드 `목소리` 드롭다운 오른쪽 `▶ 미리듣기`(`#gcpVoicePreviewBtn`) + 상태줄 `#gcpVoicePreviewStatus`: 선택한 Chirp 3: HD / Neural2 / WaveNet 목소리로 `안녕하세요. 오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?` 샘플을 바로 재생합니다(같은 목소리·속도는 캐시 재사용, 두 번째부터 호출 0회). 키가 없으면 `❌ Google Cloud TTS API 키가 없어요. 위 키 칸에 먼저 넣어 주세요.` + 토스트, 429 쿨다운 중이면 안내. 재생 중 버튼은 `■ 정지`.
+- **③ 버전·캐시**: `APP_VERSION = "1.14"`, `meta app-version = "1.14"`, 푸터 `v1.14`, `sw.js` `CACHE_NAME = "my-book-app-v15"`. **`my-toeic-app` 무변경.** DB 버전은 4 그대로(새 스토어 없음).
+- **Playwright 헤드리스 검증**: (`verify_v114.py` **90/90 통과** · `verify_v114_regress.py` **116/116 통과** — v1.13 검증 116항목을 v1.14 표기로 실행):
+  - ① **단락 묶음 호출**: 한국어 8문장(366자 · 886바이트) 쪽 `▷ 읽기` → 기존 8회 호출이 **단 1회** `text:synthesize`로 합쳐짐(`input.text` = 8문장을 이은 덩어리 전체 · ≤1,400바이트 · voice `ko-KR-Chirp3-HD-Kore` · MP3 · speakingRate 1.0). `지금 읽는 줄 · 문장 1~8 / 8` + 덩어리 글 표시, 문장 목록 8개 모두 `is-current` 하이라이트, 사용량 증가 = 덩어리 글자 366자, `tts_cache` 키 `gcp:ko-KR-Chirp3-HD-Kore:1.00:<hash(chunkText)>`(`audio/mpeg`, MP3 5,228바이트) 저장.
+  - ② **캐시·프리페치**: 같은 쪽 재재생 → API 호출 0회(총 1건 유지) · `cacheHits +1` · `cacheSaves +1` · 사용량 글자 그대로 · 표시줄 `캐시 절약 N회`. 16문장 → 2덩어리(1,342B · 199B · 범위 0~13 / 14~15), 1번 덩어리 재생 중 2번 덩어리 백그라운드 프리페치(`gcpPrefetchReady` · `gcpPrefetchIdx 1` · `gcpPrefetchCalls +1`) → 2번은 추가 요청 0으로 프리페치 버퍼 재생(`gcpPrefetchHits +1` · `gcpChunkPlays 2` · `gcpRequests 2` · 사용량 +651자). 재재생 시 호출 0회 · `cacheHits +2`.
+  - ② **긴 글 2,500자(7,500바이트)**: `buildGcpChunks` 6덩어리(최대 1,398B ≤ 1,400B) · 공백 제외 이어 붙이면 원문 그대로(손실 0) · 문장 나눈 글은 문장 경계 5덩어리(최대 1,363B · 130문장 전체 포함) · 실제 재생 요청 6건 `input.text` [1,398×5, 510]B 모두 ≤1,400B · 과금 글자 2,500자 그대로.
+  - ③ **설정 UI**: `gcp` 선택 → `#deviceVoiceRow`(기기 음성 드롭다운·미리듣기) `hidden`·`offsetParent` 없음, `#voiceSystemHint`·`#voiceHint`·`#voiceAdviceSettings` 숨김, `읽기 언어`·`기본 속도`·`자동 넘김` 표시. GCP 카드 목소리 드롭다운(205px) 바로 오른쪽 `▶ 미리듣기`(89px · 같은 줄 · 42px) 표시. `device` 선택 → 기기 음성 블록 복원. 미리듣기: 키 없음 `❌ Google Cloud TTS API 키가 없어요…` 호출 0회 → 키 저장 후 Kore로 1회 요청(`input.text` = 미리듣기 문장) · 재생 중 `■ 정지` · 완료 `✅ Google Cloud TTS 미리듣기 끝 — Chirp 3: HD · Kore … (ko-KR-Chirp3-HD-Kore)` · 같은 목소리 다시 → 호출 0회(캐시 절약 1회) · Charon 변경 → 새 요청 · 재생 중 다시 누르면 정지.
+  - ④ **회귀**: 월 안전 상한 — 2번 덩어리가 상한을 넘을 상황에서 프리페치 안 함(요청 1건 · `gcpPrefetchCalls 0`) → 그 덩어리 시작 때 API 호출 0으로 차단(`gcpBlockedByCap +1` · `lastError CAP`) + 기기 음성 폴백 + 카드형 14px 토스트 `이 기기의 월 안전 상한(200,000자)에 도달해 무료 기기 음성으로 전환했어요.` · 사용량 199,990자(≤200,000) · 100% 도달 시 새 문장 API 호출 0회·사용량 증가 0. 429 → 호출 1건에서 멈춤·10분 쿨다운(남은 599,271ms)·기기 음성 폴백·14px 토스트·과금 0·쿨다운 중 재생은 호출 0회로 연속 큐 시작. 키 없음 → 호출 0회·폴백·안내 토스트. v1.13 Safe Area 54px 시뮬레이션(탭 바 54px·탭 버튼 62px·상태바 영역 겹침 0·scrim 0~54px `fixed` 불투명·고정 띠 103px)과 0px 기기 상단 3줄 띠 139~145px, 390/768/1280 가로 넘침 0, `pageerror 0`·콘솔 오류 0.
+- 스크린샷: `tool-results/pwa_book_v114_gcp_clean_settings_390.png` (390×844 다크 · Google Cloud 선택 시 기기 음성 블록이 사라진 설정 + 목소리 옆 ▶ 미리듣기)

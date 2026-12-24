@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.13 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.14 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.13" />
+  <meta name="app-version" content="1.14" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1543,7 +1543,7 @@
         <!-- v1.12: Google Cloud TTS · Chirp 3: HD 전용 설정 카드 (ttsEngine === "gcp"일 때 표시) -->
         <div class="gcp-tts-box hidden" id="gcpTtsCard">
           <div class="gcp-box-title">☁️ Google Cloud TTS · Chirp 3: HD</div>
-          <div class="hint-text">Google Cloud TTS API 키는 이 기기(localStorage)에만 저장되고, JSON 백업·피클 서버에는 담기지 않아요. 같은 문장은 이 기기 캐시에 남아 다시 들을 때 API 호출 0회·0원이에요.</div>
+          <div class="hint-text">Google Cloud TTS API 키는 이 기기(localStorage)에만 저장되고, JSON 백업·피클 서버에는 담기지 않아요. 이제 한 문장씩이 아니라 한 단락(최대 1,400바이트 · 한글 약 450자)씩 묶어 받아 호흡이 자연스럽고 요청 수도 적어요. 같은 단락은 이 기기 캐시에 남아 다시 들을 때 API 호출 0회·0원이에요.</div>
           <div class="setting-row">
             <label class="field-label" for="gcpKeyInput">Google Cloud TTS API 키</label>
             <div class="gcp-key-row">
@@ -1559,7 +1559,11 @@
           <div class="section-status quiet" id="gcpKeyStatus">저장된 키가 없어요.</div>
           <div class="setting-row">
             <label class="field-label" for="gcpVoiceSelect">목소리 (Chirp 3: HD · Neural2 · WaveNet)</label>
-            <select id="gcpVoiceSelect" class="styled-select setting-select"></select>
+            <div class="voice-row">
+              <select id="gcpVoiceSelect" class="styled-select setting-select"></select>
+              <button type="button" class="ghost-btn accent-blue voice-preview-btn" id="gcpVoicePreviewBtn" title="선택한 목소리로 짧은 한국어 샘플을 미리 들어 봐요">▶ 미리듣기</button>
+            </div>
+            <div class="section-status quiet voice-preview-status" id="gcpVoicePreviewStatus" role="status" aria-live="polite"></div>
           </div>
           <div class="hint-text" id="gcpSpeedHint">말하기 속도는 위 기본 속도(0.8x~2.0x)와 자동으로 연동돼요.</div>
           <div class="setting-row">
@@ -1582,8 +1586,9 @@
             </ol>
           </details>
         </div>
-        <div class="hint-text" id="ttsEngineHint">기기 음성은 인터넷 없이 무료로 읽어요. Google Cloud · Chirp 3: HD는 Google Cloud TTS API 키로 고품질 한국어 음성을 받아오며(월 100만 자 무료), 키가 없거나 이 기기의 월 안전 상한·사용량(429)·네트워크 오류가 나면 기기 음성으로 자동으로 이어 읽어요. Gemini AI 음성은 2027-01 종료 예정이에요. 받아온 음성은 이 기기에 캐시돼 같은 문장은 다시 과금되지 않아요.</div>
-        <div class="setting-row">
+        <div class="hint-text" id="ttsEngineHint">기기 음성은 인터넷 없이 무료로 읽어요. Google Cloud · Chirp 3: HD는 Google Cloud TTS API 키로 고품질 한국어 음성을 받아오며(월 100만 자 무료), 한 단락(약 450자)씩 묶어 받아 호흡이 자연스러워요. 키가 없거나 이 기기의 월 안전 상한·사용량(429)·네트워크 오류가 나면 기기 음성으로 자동으로 이어 읽어요. Gemini AI 음성은 2027-01 종료 예정이에요. 받아온 음성은 이 기기에 캐시돼 같은 단락은 다시 과금되지 않아요.</div>
+        <!-- v1.14: 기기 음성 블록 — Google Cloud TTS를 고르면 쓰지 않으므로 통째로 숨긴다 -->
+        <div class="setting-row" id="deviceVoiceRow">
           <label class="field-label" for="voiceSelect">읽기 목소리 (기기 음성)</label>
           <div class="voice-row">
             <select id="voiceSelect" class="styled-select setting-select"></select>
@@ -1649,7 +1654,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.13</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.14</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1669,7 +1674,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.13";
+    const APP_VERSION = "1.14";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -1725,6 +1730,8 @@
     /* v1.12 Google Cloud Text-to-Speech (Chirp 3: HD) — 키는 X-Goog-Api-Key 헤더로만 전송(URL 쿼리 키 파라미터 금지) */
     const GCP_TTS_URL = "https://texttospeech.googleapis.com/v1/text:synthesize";
     const GCP_TTS_SPLIT_BYTES = 1500;        /* 요청 1건 최대 UTF-8 바이트 — Google 한도 5,000바이트에 넉넉한 안전 여유 */
+    const GCP_TTS_CHUNK_BYTES = 1400;        /* v1.14: 단락 묶음 1개 최대 UTF-8 바이트(한글 약 450자 · 5,000바이트 한도에 매우 안전) — 문장 여러 개를 묶어 한 번에 요청 */
+    const GCP_TTS_CHUNK_SHOW_CHARS = 180;    /* v1.14: '지금 읽는 줄'에 보여 줄 덩어리 글자 수 상한 */
     const GCP_TTS_API_MAX_BYTES = 5000;      /* Google Cloud TTS text:synthesize 1건 한도(참고값) */
     const GCP_TTS_COOLDOWN_MS = 10 * 60 * 1000; /* 429·할당량 초과 시 세션 10분 쿨다운 */
     const GCP_TTS_FREE_MONTHLY_CHARS = 1000000; /* Chirp 3: HD 월 무료 100만 자 */
@@ -3056,7 +3063,13 @@
       queueGen: 0,       /* v1.8: 큐 투입 세대 — 재투입·중지 뒤 옛 청크의 지연 이벤트를 무시 */
       queueChunks: [],   /* v1.8: 현재 큐에 투입한 청크 목록 */
       queueUtterList: [],/* v1.8: Chrome GC 방지용 utter 참조 유지 */
-      queueRetried: false
+      queueRetried: false,
+      /* v1.14: Google Cloud TTS 단락 묶음 재생 — 문장 여러 개를 ≤1,400바이트 덩어리로 묶어 통째로 요청·재생 */
+      gcpChunks: [],        /* { text, bytes, startIdx, endIdx } */
+      gcpChunkIdx: -1,
+      gcpPrefetch: null,    /* 다음 덩어리 미리 받기 { idx, key, buf } */
+      gcpPrefetchPending: null,
+      gcpPrefetchError: ""
     };
     /* 테스트·진단용 통계 (민감정보 없음 — API 키·텍스트 원문은 저장하지 않음) */
     const ttsStats = {
@@ -3065,7 +3078,8 @@
       lastAudioSrc: "", lastAudioRate: 1, lastWavBytes: 0, lastCacheKey: "",
       retries: 0, skipped: 0, lastRetryReason: "", lastSkipReason: "",
       queueChunks: 0, queueRetries: 0, queueStarts: 0, queueEnds: 0, queueFinished: 0,
-      gcpRequests: 0, gcpPieces: 0, gcpBytes: 0, gcpBlockedByCap: 0
+      gcpRequests: 0, gcpPieces: 0, gcpBytes: 0, gcpBlockedByCap: 0,
+      gcpChunks: 0, gcpChunkPlays: 0, gcpPrefetchCalls: 0, gcpPrefetchHits: 0
     };
     function isSpeechSupported() {
       return (typeof window !== "undefined") && ("speechSynthesis" in window) && (typeof window.SpeechSynthesisUtterance !== "undefined");
@@ -3238,6 +3252,12 @@
       tts.queueUtterList = [];
       tts.queueChunks = [];
       tts.queueRetried = false;
+      /* v1.14: Google Cloud TTS 단락 묶음·프리페치 상태도 함께 비운다 */
+      tts.gcpChunks = [];
+      tts.gcpChunkIdx = -1;
+      tts.gcpPrefetch = null;
+      tts.gcpPrefetchPending = null;
+      tts.gcpPrefetchError = "";
       tts.retryKey = "";
       tts.retryCount = 0;
       tts.fallbackDevice = false;
@@ -3287,13 +3307,25 @@
       tts.active = true;
       tts.owner = o.owner || "page";
       tts.sentences = sentences.slice();
-      tts.idx = o.startIdx || 0;
+      tts.idx = Math.max(0, Math.min(tts.sentences.length - 1, Number(o.startIdx) || 0));
       tts.onIndex = o.onIndex || null;
       tts.onDone = o.onDone || null;
       tts.fallbackDevice = false;
       tts.queueMode = false;
       tts.engineActual = useGcp ? "gcp" : (useGemini ? "gemini" : "device");
-      if (useAi) {
+      if (useGcp) {
+        /* v1.14: Google Cloud TTS는 문장 1개씩이 아니라 지금 쪽의 문장들을 자연스러운 호흡 순서로 묶은 '단락 묶음'(≤1,400바이트) 단위로 통째로 받아 읽는다 */
+        const startIdx = tts.idx;
+        const rel = buildGcpChunks(tts.sentences.slice(startIdx), GCP_TTS_CHUNK_BYTES);
+        tts.gcpChunks = rel.map(function (c) { return { text: c.text, bytes: c.bytes, startIdx: c.startIdx + startIdx, endIdx: c.endIdx + startIdx }; });
+        tts.gcpChunkIdx = -1;
+        tts.gcpPrefetch = null;
+        tts.gcpPrefetchPending = null;
+        tts.gcpPrefetchError = "";
+        ttsStats.gcpChunks = tts.gcpChunks.length;
+        if (!tts.gcpChunks.length) { finishSequence(); return; }
+        tts.timer = setTimeout(function () { tts.timer = null; startGcpChunkSequence(token); }, 30);
+      } else if (useAi) {
         tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 30);
       } else {
         /* v1.5: 기기 음성은 터치 제스처 안에서 바로 speak해야 iOS Safari에서 차단되지 않는다 (429 쿨다운 시 포함) */
@@ -3785,12 +3817,15 @@
     }
     /* v1.12: WAV(Gemini) · MP3(Google Cloud TTS) 공용 재생기 — playbackRate는 호출자가 정한다
        (Google Cloud TTS는 speakingRate를 API에서 이미 반영하므로 재생 배속 1.0) */
-    function playAudioBufferForTts(audioBuf, mimeType, token, sentence, playbackRate) {
+    function playAudioBufferForTts(audioBuf, mimeType, token, sentence, playbackRate, opts) {
+      const o = opts || {};
       const blob = new Blob([audioBuf], { type: mimeType || "audio/wav" });
       let url = "";
       try { url = URL.createObjectURL(blob); } catch (e) { url = ""; }
       if (!url) {
         if (!tts.active || tts.token !== token) return;
+        /* v1.14: 단락 묶음(GCP) 재생 실패는 호출자가 따로 처리한다 */
+        if (o.onFail) { o.onFail("URL"); return; }
         ttsStats.fallbacks++;
         tts.fallbackDevice = true;
         tts.engineActual = "device";
@@ -3819,9 +3854,11 @@
         if (finished) return;
         finished = true;
         if (!tts.active || tts.token !== token) return;
+        /* v1.14: 단락 묶음(GCP) 재생 실패는 호출자가 따로 처리한다 */
+        if (o.onFail) { o.onFail("AUDIO"); return; }
         if (tts.owner === "preview") {
           stopSpeech();
-          setStatus("voicePreviewStatus", "❌ 음성을 재생하지 못했어요. 다시 시도해 주세요.", "err");
+          setPreviewStatus("❌ 음성을 재생하지 못했어요. 다시 시도해 주세요.", "err");
           toast("음성을 재생하지 못했어요. 다시 시도해 주세요.", 3600);
           return;
         }
@@ -3837,6 +3874,8 @@
         if (finished) return;
         finished = true;
         if (!tts.active || tts.token !== token) return;
+        /* v1.14: 단락 묶음(GCP)은 호출자가 다음 덩어리를 이어 재생한다 */
+        if (o.onEnded) { o.onEnded(); return; }
         tts.idx++;
         if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
         tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, ttsPauseMs(sentence));
@@ -3916,6 +3955,41 @@
         start = cut;
       }
       return out;
+    }
+    /* v1.14: Google Cloud TTS 단락 묶음 만들기 — 문장들을 자연스러운 호흡 순서로 합쳐 UTF-8 maxBytes(기본 1,400바이트 · 한글 약 450자) 이내 덩어리로 만든다.
+       한 번의 text:synthesize로 덩어리 전체를 받아 앞뒤 문맥과 호흡이 이어지고 요청 수가 확 줄어든다.
+       startIdx/endIdx는 원래 문장 인덱스(하이라이트·'지금 읽는 줄' 범위 표시용)이며, 한 문장이 한도를 넘을 때만 문장 부호·공백 경계에서
+       splitByUtf8Bytes로 나눠 같은 문장 인덱스로 넣는다(글자 손실 0). */
+    function buildGcpChunks(sentences, maxBytes) {
+      const limit = Math.max(60, Math.floor(Number(maxBytes) || GCP_TTS_CHUNK_BYTES));
+      const list = Array.isArray(sentences) ? sentences : [];
+      const chunks = [];
+      let cur = null;
+      const flush = function () {
+        if (cur && cur.parts.length) chunks.push({ text: cur.parts.join(" "), bytes: cur.bytes, startIdx: cur.startIdx, endIdx: cur.endIdx });
+        cur = null;
+      };
+      for (let i = 0; i < list.length; i++) {
+        const spoken = cleanTextForTts(list[i]) || String(list[i] == null ? "" : list[i]).trim();
+        if (!spoken) continue;
+        const pieces = utf8ByteLength(spoken) > limit ? splitByUtf8Bytes(spoken, limit) : [spoken];
+        for (let p = 0; p < pieces.length; p++) {
+          const piece = String(pieces[p] == null ? "" : pieces[p]).trim();
+          if (!piece) continue;
+          const pieceBytes = utf8ByteLength(piece);
+          const joinedBytes = (cur && cur.parts.length) ? (cur.bytes + 1 + pieceBytes) : pieceBytes;
+          if (cur && cur.parts.length && joinedBytes <= limit) {
+            cur.parts.push(piece);
+            cur.bytes = joinedBytes;
+            cur.endIdx = i;
+          } else {
+            flush();
+            cur = { parts: [piece], bytes: pieceBytes, startIdx: i, endIdx: i };
+          }
+        }
+      }
+      flush();
+      return chunks;
     }
     /* ---- v1.12 이 기기의 월 사용량 카운터 (localStorage my_book_gcp_usage_v1 · 월 바뀌면 자동 0으로) ---- */
     function gcpUsageMonth() {
@@ -4109,7 +4183,7 @@
           if (tts.owner === "preview") {
             stopSpeech();
             const m = (err && err.code === "CAP") ? gcpFallbackToast(err) : gcpTtsErrorMessage(err);
-            setStatus("voicePreviewStatus", "❌ " + m, "err");
+            setPreviewStatus("❌ " + m, "err");
             toast(m, 4200);
             return;
           }
@@ -4125,6 +4199,215 @@
       if (!tts.active || tts.token !== token) return;
       tts.engineActual = "gcp";
       playAudioBufferForTts(mp3Buf, "audio/mpeg", token, s, 1.0);
+    }
+
+    /* ---- v1.14 Google Cloud TTS 단락 묶음 재생 ----
+       문장 1개씩 호출하면 문장마다 억양이 초기화돼 끊겨 들린다.
+       현재 쪽 문장들을 buildGcpChunks()로 ≤1,400바이트 '단락 묶음'으로 묶어 통째로 요청·캐시·재생하고,
+       현재 덩어리를 읽는 동안 다음 덩어리 1개를 백그라운드로 미리 받아 전환 틈을 없앤다(상한 초과·쿨다운 중엔 프리페치 안 함).
+       실패(429·키·상한·네트워크)는 기존과 똑같이 '시스템에 따름' 기기 음성 자동 폴백 + 카드형 토스트. */
+    function gcpChunkRangeInfo(chunkIdx) {
+      const chunks = tts.gcpChunks || [];
+      const chunk = chunks[chunkIdx];
+      if (!chunk) return null;
+      return {
+        startIdx: chunk.startIdx, endIdx: chunk.endIdx, total: tts.sentences.length,
+        text: chunk.text, chunkIdx: chunkIdx, chunkCount: chunks.length
+      };
+    }
+    function startGcpChunkSequence(token) {
+      if (!tts.active || tts.token !== token) return;
+      tts.engineActual = "gcp";
+      tts.gcpChunkIdx = -1;
+      tts.gcpPrefetch = null;
+      tts.gcpPrefetchPending = null;
+      tts.gcpPrefetchError = "";
+      playGcpChunk(token, 0);
+    }
+    function gcpChunkFallbackToDevice(token, chunkIdx, code, err) {
+      if (!tts.active || tts.token !== token) return;
+      const codeStr = code || (err && err.code) || "ERROR";
+      ttsStats.lastError = codeStr;
+      if (codeStr === "CAP") ttsStats.gcpBlockedByCap++;
+      let e = err;
+      if (!e) { e = new Error(codeStr); e.code = codeStr; }
+      if (tts.owner === "preview") {
+        stopSpeech();
+        const m = (codeStr === "CAP") ? gcpFallbackToast(e) : gcpTtsErrorMessage(e);
+        setPreviewStatus("❌ " + m, "err");
+        toast(m, 4200);
+        return;
+      }
+      /* 자동 폴백: 카드형 안내 토스트 + 무료 기기 음성(시스템에 따름)으로 이 덩어리의 첫 문장부터 이어 읽기 */
+      ttsStats.fallbacks++;
+      tts.fallbackDevice = true;
+      tts.engineActual = "device";
+      tts.gcpPrefetch = null;
+      tts.gcpPrefetchPending = null;
+      toast(gcpFallbackToast(e), 4600);
+      const chunk = (tts.gcpChunks || [])[chunkIdx];
+      const from = chunk ? chunk.startIdx : tts.idx;
+      tts.idx = Math.max(0, Math.min(tts.sentences.length, Number(from) || 0));
+      if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
+      speakSentenceDevice(token, true);
+    }
+    async function playGcpChunk(token, chunkIdx) {
+      if (!tts.active || tts.token !== token) return;
+      const chunks = tts.gcpChunks || [];
+      if (chunkIdx >= chunks.length) { finishSequence(); return; }
+      const chunk = chunks[chunkIdx];
+      tts.gcpChunkIdx = chunkIdx;
+      tts.idx = chunk.startIdx;
+      if (tts.onIndex) { try { tts.onIndex(chunk.startIdx, tts.sentences[chunk.startIdx], gcpChunkRangeInfo(chunkIdx)); } catch (e) { /* 무시 */ } }
+      if (tts.fallbackDevice) { tts.idx = chunk.startIdx; speakSentenceDevice(token, true); return; }
+      if (isGcpTtsCoolingDown()) { gcpChunkFallbackToDevice(token, chunkIdx, "QUOTA"); return; }
+      const voice = gcpTtsVoice();
+      const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
+      const cleaned = chunk.text;
+      const cacheKey = gcpTtsCacheKey(voice, rate, cleaned);
+      ttsStats.lastCacheKey = cacheKey;
+      ttsStats.gcpChunkPlays++;
+      let mp3Buf = null;
+      /* 1) 백그라운드 프리페치로 미리 받아 둔 덩어리 → 호출 0회로 바로 재생 */
+      if (tts.gcpPrefetch && tts.gcpPrefetch.key === cacheKey && tts.gcpPrefetch.buf && tts.gcpPrefetch.buf.byteLength > 64) {
+        mp3Buf = tts.gcpPrefetch.buf;
+        tts.gcpPrefetch = null;
+        ttsStats.gcpPrefetchHits++;
+        ttsStats.cacheHits++;
+        ttsStats.lastCacheUsed = true;
+        noteGcpCacheSave();
+      }
+      /* 2) IndexedDB tts_cache(덩어리 텍스트 기준 키)에 있으면 0원 재생 */
+      if (!mp3Buf) {
+        try {
+          const rec = await idbGet("tts_cache", cacheKey);
+          if (!tts.active || tts.token !== token) return;
+          if (rec && rec.mp3Buffer && rec.mp3Buffer.byteLength > 64) {
+            mp3Buf = rec.mp3Buffer;
+            ttsStats.cacheHits++;
+            ttsStats.lastCacheUsed = true;
+            noteGcpCacheSave();
+          }
+        } catch (e) { /* 캐시를 못 읽으면 API로 간다 */ }
+      }
+      if (!mp3Buf) {
+        ttsStats.lastCacheUsed = false;
+        /* 프리페치가 키 오류로 실패해 둔 오류면 같은 오류를 두 번 부르지 않고 바로 폴백 */
+        if (tts.gcpPrefetchError && tts.gcpPrefetchError !== "QUOTA") {
+          const pfCode = tts.gcpPrefetchError; tts.gcpPrefetchError = "";
+          const pe = new Error(pfCode); pe.code = pfCode;
+          gcpChunkFallbackToDevice(token, chunkIdx, pfCode, pe);
+          return;
+        }
+        tts.gcpPrefetchError = "";
+        try {
+          /* v1.12: 기기별 월 안전 상한 — API 호출 전에 덩어리 글자 수로 먼저 확인해 초과 과금을 막는다 */
+          if (gcpCapBlockedFor(cleaned.length)) { const cerr = new Error("CAP"); cerr.code = "CAP"; cerr.status = 0; throw cerr; }
+          ttsStats.gcpRequests++;
+          ttsStats.apiCalls++;
+          const audio = await callGcpTts(cleaned, voice, { rate: rate });
+          addGcpUsageChars(cleaned.length);
+          ttsStats.gcpPieces++;
+          ttsStats.gcpBytes += audio.bytes.length;
+          mp3Buf = audio.bytes.buffer;
+          try {
+            await idbPut("tts_cache", {
+              key: cacheKey,
+              bookId: tts.owner === "page" ? state.currentBookId : "",
+              page: tts.owner === "page" ? state.currentPage : 0,
+              voice: voice, mime: "audio/mpeg", mp3Buffer: mp3Buf, size: mp3Buf.byteLength,
+              textLen: cleaned.length, rate: rate, createdAt: Date.now()
+            });
+          } catch (e) { /* 저장 공간이 부족해도 재생은 계속 */ }
+          /* 중간에 중지됐어도 이미 받은 음성·과금은 캐시·사용량에 남긴다(다음에 0원 재사용) */
+          if (!tts.active || tts.token !== token) return;
+        } catch (err) {
+          if (!tts.active || tts.token !== token) return;
+          gcpChunkFallbackToDevice(token, chunkIdx, (err && err.code) || "ERROR", err);
+          return;
+        }
+      }
+      if (!tts.active || tts.token !== token) return;
+      tts.engineActual = "gcp";
+      playAudioBufferForTts(mp3Buf, "audio/mpeg", token, cleaned, 1.0, {
+        onEnded: function () {
+          if (!tts.active || tts.token !== token) return;
+          const next = chunkIdx + 1;
+          if (next >= (tts.gcpChunks || []).length) { finishSequence(); return; }
+          playGcpChunk(token, next);
+        },
+        onFail: function () {
+          if (!tts.active || tts.token !== token) return;
+          if (tts.owner === "preview") {
+            stopSpeech();
+            setPreviewStatus("❌ 음성을 재생하지 못했어요. 다시 시도해 주세요.", "err");
+            toast("음성을 재생하지 못했어요. 다시 시도해 주세요.", 3600);
+            return;
+          }
+          ttsStats.fallbacks++;
+          tts.fallbackDevice = true;
+          tts.engineActual = "device";
+          toast("음성을 재생하지 못해 기기 음성으로 이어 읽어요.", 3600);
+          tts.idx = chunk.startIdx;
+          speakSentenceDevice(token, true);
+        }
+      });
+      /* 다음 덩어리 1개를 미리 받아 캐시 → 덩어리 전환 틈 0초 (상한 초과·쿨다운 중엔 프리페치 안 함) */
+      prefetchGcpChunk(token, chunkIdx + 1);
+    }
+    async function prefetchGcpChunk(token, chunkIdx) {
+      if (!tts.active || tts.token !== token) return;
+      const chunks = tts.gcpChunks || [];
+      if (chunkIdx < 0 || chunkIdx >= chunks.length) return;
+      if (tts.fallbackDevice) return;
+      if (isGcpTtsCoolingDown()) return;
+      const chunk = chunks[chunkIdx];
+      const voice = gcpTtsVoice();
+      const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
+      const cleaned = chunk.text;
+      const cacheKey = gcpTtsCacheKey(voice, rate, cleaned);
+      if (tts.gcpPrefetch && tts.gcpPrefetch.key === cacheKey) return;
+      if (tts.gcpPrefetchPending && tts.gcpPrefetchPending.key === cacheKey) return;
+      /* 상한을 넘을 요청·쿨다운 중이면 미리 받지 않는다 (다음 덩어리 시작 때 폴백 안내) */
+      if (gcpCapBlockedFor(cleaned.length)) return;
+      const pending = { idx: chunkIdx, key: cacheKey };
+      tts.gcpPrefetchPending = pending;
+      try {
+        let buf = null;
+        try {
+          const rec = await idbGet("tts_cache", cacheKey);
+          if (!tts.active || tts.token !== token) return;
+          if (rec && rec.mp3Buffer && rec.mp3Buffer.byteLength > 64) buf = rec.mp3Buffer;
+        } catch (e) { /* 캐시를 못 읽으면 API로 */ }
+        if (!buf) {
+          ttsStats.gcpPrefetchCalls++;
+          ttsStats.gcpRequests++;
+          ttsStats.apiCalls++;
+          const audio = await callGcpTts(cleaned, voice, { rate: rate });
+          /* 응답을 받았으면 이미 전송된 글자 — 재생 여부와 상관없이 사용량·캐시에 반영한다 */
+          addGcpUsageChars(cleaned.length);
+          ttsStats.gcpPieces++;
+          ttsStats.gcpBytes += audio.bytes.length;
+          buf = audio.bytes.buffer;
+          try {
+            await idbPut("tts_cache", {
+              key: cacheKey,
+              bookId: tts.owner === "page" ? state.currentBookId : "",
+              page: tts.owner === "page" ? state.currentPage : 0,
+              voice: voice, mime: "audio/mpeg", mp3Buffer: buf, size: buf.byteLength,
+              textLen: cleaned.length, rate: rate, createdAt: Date.now()
+            });
+          } catch (e) { /* 저장 공간이 부족해도 재생은 계속 */ }
+        }
+        if (tts.active && tts.token === token && !tts.gcpPrefetch) {
+          tts.gcpPrefetch = { idx: chunkIdx, key: cacheKey, buf: buf };
+        }
+      } catch (err) {
+        /* 429는 callGcpTts가 쿨다운을 걸어 둔다 — 다음 덩어리 시작 때 기기 음성 폴백 + 토스트 */
+        if (tts.active && tts.token === token) tts.gcpPrefetchError = (err && err.code) || "ERROR";
+      } finally {
+        if (tts.gcpPrefetchPending === pending) tts.gcpPrefetchPending = null;
+      }
     }
 
     // ---- 쪽 읽어주기 ----
@@ -4152,13 +4435,25 @@
       const target = Math.max(0, list.scrollTop + (ir.top - lr.top) - (list.clientHeight - ir.height) / 2);
       try { list.scrollTo({ top: target, behavior: "smooth" }); } catch (e) { list.scrollTop = target; }
     }
-    function onPageSentenceIndex(i, s) {
+    /* v1.14: range(선택) — Google Cloud TTS 단락 묶음 재생 중이면 그 덩어리의 첫~끝 문장 범위를 함께 받는다 */
+    function onPageSentenceIndex(i, s, range) {
       const items = $("sentenceList").querySelectorAll(".sent-item");
-      for (let k = 0; k < items.length; k++) items[k].classList.toggle("is-current", k === i);
-      if (items[i]) scrollListItemIntoView(items[i]);
+      const start = range ? Math.max(0, range.startIdx) : i;
+      const end = range ? Math.max(start, range.endIdx) : i;
+      for (let k = 0; k < items.length; k++) items[k].classList.toggle("is-current", k >= start && k <= end);
+      if (items[start]) scrollListItemIntoView(items[start]);
       const nl = $("nowLine");
       nl.classList.add("playing");
-      nl.innerHTML = '<span class="now-label">지금 읽는 줄</span>' + esc(s);
+      if (range && range.text) {
+        const total = range.total || tts.sentences.length;
+        const label = (end > start)
+          ? ("지금 읽는 줄 · 문장 " + (start + 1) + "~" + (end + 1) + " / " + total + (range.chunkCount > 1 ? (" · 묶음 " + (range.chunkIdx + 1) + "/" + range.chunkCount) : ""))
+          : "지금 읽는 줄";
+        const body = String(range.text);
+        nl.innerHTML = '<span class="now-label">' + esc(label) + '</span>' + esc(body.length > GCP_TTS_CHUNK_SHOW_CHARS ? (body.slice(0, GCP_TTS_CHUNK_SHOW_CHARS) + "…") : body);
+      } else {
+        nl.innerHTML = '<span class="now-label">지금 읽는 줄</span>' + esc(s);
+      }
       updatePlayButton(true);
     }
     /* v1.3: 글자가 준비된 쪽의 낭독 시작 (자동 넘김으로 들어온 경우 포함) */
@@ -4329,16 +4624,27 @@
       btn.setAttribute("aria-pressed", "true");
     }
 
-    // ---- v1.1 목소리 미리듣기 (기기 음성 / Gemini AI 음성) ----
+    // ---- v1.1 목소리 미리듣기 (기기 음성 / Gemini AI 음성 / v1.14 Google Cloud TTS) ----
+    function previewButtons() {
+      return ["voicePreviewBtn", "gcpVoicePreviewBtn"].map(function (id) { return $(id); }).filter(Boolean);
+    }
     function resetVoicePreviewUI() {
-      const btn = $("voicePreviewBtn");
-      if (btn) { btn.classList.remove("playing"); btn.textContent = "▶ 미리듣기"; }
+      previewButtons().forEach(function (btn) { btn.classList.remove("playing"); btn.textContent = "▶ 미리듣기"; });
     }
     function setVoicePreviewPlaying(on) {
-      const btn = $("voicePreviewBtn");
-      if (!btn) return;
-      btn.classList.toggle("playing", !!on);
-      btn.textContent = on ? "■ 정지" : "▶ 미리듣기";
+      previewButtons().forEach(function (btn) {
+        btn.classList.toggle("playing", !!on);
+        btn.textContent = on ? "■ 정지" : "▶ 미리듣기";
+      });
+    }
+    /* v1.14: 미리듣기 상태줄 — 기기 음성 줄(#voicePreviewStatus)과 Google Cloud 카드 안(#gcpVoicePreviewStatus)에 함께 쓴다 */
+    function setPreviewStatus(msg, tone) {
+      ["voicePreviewStatus", "gcpVoicePreviewStatus"].forEach(function (id) {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = msg;
+        el.className = "section-status voice-preview-status" + (tone ? (" " + tone) : "");
+      });
     }
     function toggleVoicePreview() {
       if (tts.active && tts.owner === "preview") {
@@ -4365,7 +4671,7 @@
           });
           if (tts.active && tts.owner === "preview") {
             setVoicePreviewPlaying(true);
-            setStatus("voicePreviewStatus", "Google Cloud TTS API 키가 없어 기기 음성으로 미리듣기해요 — " + label0 + " (위 Google Cloud TTS 카드에서 키를 넣어 주세요)", "warn");
+            setPreviewStatus("Google Cloud TTS API 키가 없어 기기 음성으로 미리듣기해요 — " + label0 + " (위 Google Cloud TTS 카드에서 키를 넣어 주세요)", "warn");
           }
           toast("Google Cloud TTS API 키가 없어 기기 음성으로 미리듣기해요.", 3200);
           return;
@@ -4376,12 +4682,12 @@
           onIndex: null,
           onDone: function () {
             resetVoicePreviewUI();
-            setStatus("voicePreviewStatus", "✅ Google Cloud TTS 미리듣기 끝 — Chirp 3: HD (" + cv + ")", "");
+            setPreviewStatus("✅ Google Cloud TTS 미리듣기 끝 — Chirp 3: HD (" + cv + ")", "");
           }
         });
         if (tts.active && tts.owner === "preview") {
           setVoicePreviewPlaying(true);
-          setStatus("voicePreviewStatus", "Google Cloud TTS 미리듣는 중… (" + gcpVoiceLabel(cv) + ")", "quiet");
+          setPreviewStatus("Google Cloud TTS 미리듣는 중… (" + gcpVoiceLabel(cv) + ")", "quiet");
         }
         return;
       }
@@ -4421,6 +4727,39 @@
       if (tts.active && tts.owner === "preview") {
         setVoicePreviewPlaying(true);
         setStatus("voicePreviewStatus", "기기 음성으로 미리듣는 중… (" + chosenLabel + ")", "quiet");
+      }
+    }
+    /* v1.14: Google Cloud 카드의 '목소리' 드롭다운 옆 ▶ 미리듣기 — 선택한 Chirp 3: HD / Neural2 / WaveNet 목소리로 짧은 한국어 샘플을 바로 재생한다.
+       같은 목소리·속도면 IndexedDB 캐시를 재사용해 두 번째부터는 API 호출 0회·0원. 키가 없거나 429 쿨다운 중이면 이유를 한국어로 안내한다. */
+    function toggleGcpVoicePreview() {
+      if (tts.active && tts.owner === "preview") {
+        stopSpeech();
+        setPreviewStatus("미리듣기를 멈췄어요.", "quiet");
+        return;
+      }
+      if (state.settings.ttsEngine !== "gcp") return;
+      if (isGcpTtsCoolingDown()) {
+        setPreviewStatus("❌ Google Cloud TTS 사용량(429) 쿨다운 중이에요. 잠시 뒤 다시 시도해 주세요.", "err");
+        toast("Google Cloud TTS 사용량(429) 쿨다운 중이에요 — 잠시 뒤 다시 시도해 주세요.", 3200);
+        return;
+      }
+      if (!getGcpKey()) {
+        setPreviewStatus("❌ Google Cloud TTS API 키가 없어요. 위 키 칸에 먼저 넣어 주세요.", "err");
+        toast("Google Cloud TTS API 키가 없어요 — 키를 먼저 넣어 주세요.", 3200);
+        return;
+      }
+      const cv = gcpTtsVoice();
+      startSequence([TTS_PREVIEW_TEXT], {
+        owner: "preview",
+        onIndex: null,
+        onDone: function () {
+          resetVoicePreviewUI();
+          setPreviewStatus("✅ Google Cloud TTS 미리듣기 끝 — " + gcpVoiceLabel(cv) + " (" + cv + ")", "");
+        }
+      });
+      if (tts.active && tts.owner === "preview") {
+        setVoicePreviewPlaying(true);
+        setPreviewStatus("Google Cloud TTS 미리듣는 중… (" + gcpVoiceLabel(cv) + ")", "quiet");
       }
     }
 
@@ -5816,6 +6155,15 @@
       if (row) row.classList.toggle("hidden", eng !== "gemini");
       const gcard = $("gcpTtsCard");
       if (gcard) gcard.classList.toggle("hidden", eng !== "gcp");
+      /* v1.14: Google Cloud TTS를 고르면 쓰지 않는 '읽기 목소리 (기기 음성)' 블록(드롭다운·미리듣기·설명문·고급 음성 안내)을 깔끔하게 숨긴다.
+         읽기 언어·기본 속도·자동 넘김은 그대로 보인다. */
+      const devHidden = (eng === "gcp");
+      const dvr = $("deviceVoiceRow");
+      if (dvr) dvr.classList.toggle("hidden", devHidden);
+      ["voiceSystemHint", "voiceHint"].forEach(function (id) {
+        const el = $(id);
+        if (el) el.classList.toggle("hidden", devHidden);
+      });
       populateGeminiVoices();
       populateGcpVoices();
       refreshGcpKeyUI();
@@ -6546,6 +6894,7 @@
       $("gcpCapInput").addEventListener("change", applyGcpCapInput);
       $("gcpCapInput").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); this.blur(); } });
       $("voicePreviewBtn").addEventListener("click", toggleVoicePreview);
+      if ($("gcpVoicePreviewBtn")) $("gcpVoicePreviewBtn").addEventListener("click", toggleGcpVoicePreview);
       const ttsModeBtns = document.querySelectorAll(".tts-mode-opt");
       for (let i = 0; i < ttsModeBtns.length; i++) {
         ttsModeBtns[i].addEventListener("click", function () {
@@ -6683,7 +7032,10 @@
           cacheUsed: ttsStats.lastCacheUsed, lastError: ttsStats.lastError,
           mode: state.settings.ttsMode === "sentence" ? "sentence" : "queue",
           queueMode: !!tts.queueMode, queueChunks: tts.queueChunks ? tts.queueChunks.length : 0,
-          queueGen: tts.queueGen, queueRetried: !!tts.queueRetried
+          queueGen: tts.queueGen, queueRetried: !!tts.queueRetried,
+          /* v1.14: Google Cloud TTS 단락 묶음·프리페치 진단 */
+          gcpChunks: tts.gcpChunks ? tts.gcpChunks.length : 0, gcpChunkIdx: tts.gcpChunkIdx,
+          gcpPrefetchReady: !!(tts.gcpPrefetch && tts.gcpPrefetch.buf), gcpPrefetchIdx: tts.gcpPrefetch ? tts.gcpPrefetch.idx : -1
         };
       },
       getTtsStats: function () { return Object.assign({}, ttsStats); },
@@ -6756,6 +7108,9 @@
       /* v1.12 Google Cloud TTS (Chirp 3: HD) 진단·테스트용 (키·음성 데이터 없음) */
       splitByUtf8Bytes: splitByUtf8Bytes,
       utf8ByteLength: utf8ByteLength,
+      buildGcpChunks: buildGcpChunks,
+      gcpChunkRangeInfo: gcpChunkRangeInfo,
+      toggleGcpVoicePreview: toggleGcpVoicePreview,
       gcpTtsVoice: gcpTtsVoice,
       gcpVoiceLabel: gcpVoiceLabel,
       gcpTtsCacheKey: gcpTtsCacheKey,
