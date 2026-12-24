@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.4
+# 내 책 읽기 · 요약 (my-book-app) v1.5
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -41,13 +41,13 @@
 - **📷 스캔 쪽 자동 글자 인식 (OCR)** (v1.3): `스캔 쪽 자동 글자 인식(OCR)` 토글 — 기본 ON, `my_book_settings_v1.ocrAuto`에 저장. 끄면 스캔 쪽을 열어도 자동으로 읽지 않고 `🔍 이 쪽 글자 인식(OCR)` 버튼을 눌렀을 때만 인식합니다(`▷ 이 쪽 읽기`는 꺼져 있어도 OCR 후 읽음).
 - **🔊 읽어주기 (TTS) 목소리 & 기본 속도**:
   - **읽어주기 방식** (`my_book_tts_engine_v1`, 기본 `device`): `기기 음성 (무료 · 오프라인)` / `Gemini AI 음성 (자연스러움 · 키 필요)`.
-  - **기기 음성**: 기기에 설치된 한국어·영어 TTS 목소리 목록에 품질 배지(`★ 고급` / `표준`)를 붙여 보여 주고, 사용자가 직접 고르지 않았다면 **가장 자연스러운 고급 한국어 음성**(Premium/Enhanced/고급/향상/Natural/Neural/Online/WaveNet → Google 한국의 · Microsoft · Sora · Yuna 순)을 자동으로 먼저 골라 읽습니다. `▶ 미리듣기` 버튼으로 *“안녕하세요. 오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?”* 샘플을 들어 볼 수 있습니다. 기기에 한국어 기본형만 있고 고급 음성이 없으면 `설정`과 `책 읽기` 하단에 접이식 1줄 안내(*더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기*)가 나타납니다.
+  - **기기 음성**: 기기에 설치된 한국어·영어 TTS 목소리 목록에 품질 배지(`★ 고급` / `표준`)를 붙여 보여 주고, 맨 위에 **`시스템 기본 음성 (아이폰 설정 따름)`** 옵션(기본값 · `__system__`)이 있어 `u.voice`를 지정하지 않고 `u.lang`만으로 **아이폰 설정의 음성(예: 지안(프리미엄))**을 그대로 따릅니다. 그 아래 `자동 — 고급 음성 우선`(`value=""`)을 고르면 **가장 자연스러운 고급 한국어 음성**(Premium/Enhanced/고급/향상/Natural/Neural/Online/WaveNet → Google 한국의 · Microsoft · Sora · Yuna 순)을 자동으로 먼저 골라 읽습니다. `▶ 미리듣기` 버튼으로 *“안녕하세요. 오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?”* 샘플을 들어 볼 수 있습니다. 기기에 한국어 기본형만 있고 고급 음성이 없으면 `설정`과 `책 읽기` 하단에 접이식 1줄 안내(*더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기*)가 나타납니다.
   - **한국어 텍스트 전처리(`cleanTextForTts`)**: 스캔·PDF 추출 텍스트의 줄 중간 강제 개행 병합, 머리글·쪽번호(`- 12 -`, `p. 7`, `3쪽`, `제목 | 45`)·특수 기호(`■`, `▶`, `•`, 연속 `-`/`=`) 제거, 하이픈 줄바꿈 정리, 문장 부호 기준 자연스러운 쉼(150~250ms, `ttsPauseMs`).
-  - **Gemini AI 음성(선택형 · 기기 내 키 사용)**: Gemini AI 목소리 드롭다운(`my_book_gemini_tts_voice_v1`, 기본 `Kore` — Kore 차분한 여성, Aoede 밝은 여성, Puck 경쾌한 남성, Charon 중후한 남성, Zephyr 부드러운 음성 외 5종). 공식 Gemini TTS API(`gemini-2.5-flash-preview-tts:generateContent`, `responseModalities: ["AUDIO"]`, `speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName`)를 **`x-goog-api-key` 헤더로만** 호출합니다(URL/본문/로그/내보내기 미노출). 응답의 base64 `audio/L16` PCM(24kHz mono 16-bit LE)을 브라우저에서 표준 WAV Blob으로 바꿔 `<audio>`로 재생하며 속도(`playbackRate`)가 연동됩니다. 같은 책·쪽·목소리 결과는 **IndexedDB `tts_cache`**에 저장해 다시 API를 부르지 않고 즉시 재생합니다. 키가 없거나 네트워크 오류·할당량(429) 초과 시 토스트 안내와 함께 자동으로 기기 TTS로 이어 읽습니다. `▶ 미리듣기`도 Gemini 선택 시 Gemini TTS로 샘플을 재생하며 실패하면 상태줄·토스트로 이유를 알려 줍니다.
+  - **Gemini AI 음성(선택형 · 기기 내 키 사용)**: Gemini AI 목소리 드롭다운(`my_book_gemini_tts_voice_v1`, 기본 `Kore` — Kore 차분한 여성, Aoede 밝은 여성, Puck 경쾌한 남성, Charon 중후한 남성, Zephyr 부드러운 음성 외 5종). 공식 Gemini TTS API(`gemini-2.5-flash-preview-tts:generateContent`, `responseModalities: ["AUDIO"]`, `speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName`)를 **`x-goog-api-key` 헤더로만** 호출합니다(URL/본문/로그/내보내기 미노출). 응답의 base64 `audio/L16` PCM(24kHz mono 16-bit LE)을 브라우저에서 표준 WAV Blob으로 바꿔 `<audio>`로 재생하며 속도(`playbackRate`)가 연동됩니다. 같은 책·쪽·목소리 결과는 **IndexedDB `tts_cache`**에 저장해 다시 API를 부르지 않고 즉시 재생합니다. 키가 없거나 네트워크 오류·할당량(429) 초과 시 토스트 안내와 함께 자동으로 기기 TTS로 이어 읽습니다. **429를 받으면 10분 세션 쿨다운(`geminiTtsCooldownUntil`)**에 들어가 그동안은 Gemini를 다시 부르지 않고 터치 즉시 기기 음성으로 직행합니다(iOS Safari 제스처 차단 방지). `▶ 미리듣기`도 Gemini 선택 시 Gemini TTS로 샘플을 재생하며 실패하면 상태줄·토스트로 이유를 알려 줍니다.
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
 - **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`GET /v1beta/models`) · 키 삭제 · 모델 선택. 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화.
-- 하단: 앱 버전 `v1.4` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.5` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
@@ -64,7 +64,7 @@
 | 읽어주기 방식 · Gemini AI 목소리 | localStorage `my_book_tts_engine_v1`, `my_book_gemini_tts_voice_v1` |
 | Gemini API 키 | localStorage `my_book_gemini_key_v1` |
 
-- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v4"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
+- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v6"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
 - **IndexedDB** `my-book-app-db` 버전 3 (v1.2에서 `book_files` 스토어 추가 · v1.1에서 `tts_cache` 추가). 업그레이드는 스토어만 더하고 기존 기록(books·ocr·marks·summaries·tts_cache)은 그대로 둡니다.
 - **manifest**: `name: "내 책 읽기 · 요약"`, `short_name: "내 책 읽기"`, `start_url: "./"`, `display: "standalone"`, 다크 테마 색 `#101114`. 아이콘 192/512(PIL로 만든 책 아이콘).
 
@@ -160,3 +160,20 @@
   - 도구 패널: 펼침/접힘 · 자동 넘김 · 줌 125%/맞춤 · 요약하기(요약 탭 이동) · 전체 OCR 시작/일시정지/이어하기 · 진행선·뱃지 갱신
   - 회귀: 텍스트 PDF(자동 OCR 0 · 내장 요약 · 서재 전체 OCR 자동 스킵) · 스캔 PDF 자동 OCR → 캐시 → 리로드 → 2쪽 ▷ 읽기 TTS → ■ 중지 · 백지 쪽 empty · 자동 OCR OFF · 책 전체 OCR 완료 후 캐시 읽기/요약 · 768 폴백 스크롤 좌표 변화 0px · pageerror 0
 - 스크린샷: `tool-results/pwa_book_v14_slim_390.png`, `tool-results/pwa_book_v14_tools_open_390.png`, `tool-results/pwa_book_v14_slim_1280.png`
+
+## v1.5 시스템 기본 음성(아이폰 설정 따름) · Gemini TTS 429 세션 쿨다운 (2026-12-24)
+
+- **배경**: 우영님이 아이폰 설정(`읽기 및 말하기 → 음성 → 한국어`)을 **`지안(프리미엄)`**으로 바꿨는데도 v1.4에서 반영이 안 된다고 스크린샷과 함께 제보. v1.4는 `자동`일 때도 `pickVoiceForLang()`이 iOS Safari에서 `Yuna`만 돌려주는 목소리를 `u.voice`로 강제 지정해 아이폰 시스템 기본 음성을 덮어쓰고 있었습니다.
+- **`시스템 기본 음성 (아이폰 설정 따름)` 옵션·기본값**: `voiceSelect` 맨 위에 `<option value="__system__">시스템 기본 음성 (아이폰 설정 따름)</option>`을 추가하고 `state.settings.voiceURI` 기본값을 `"__system__"`으로 바꿨습니다. `pickVoiceForLang()`은 `voiceURI === "__system__"`이면 **`null`을 반환**해 `u.voice`를 아예 지정하지 않고 `u.lang`(`ko-KR` / `en-US`)만 설정합니다 — `▷ 읽기`와 `▶ 미리듣기` 모두 같습니다.
+- **자동(고급 음성 우선) 유지**: 드롭다운 둘째 줄에 `자동 — 고급 음성 우선 · ★ 고급 …`(`value=""`)을 남겨 두어 언제든 다시 고를 수 있습니다. 사용자가 직접 고른 실제 URI는 그대로 존중하며, v1.4 이하에서 `""`(자동)로 저장돼 있던 값은 로드할 때 `__system__`으로 자동 이행합니다(`saveSettings`에 `settingsVersion: 2`를 넣어 v1.5에서 새로 고른 자동 `""`는 유지).
+- **설정 안내 1줄 추가**: `읽기 목소리 (기기 음성)` 아래에 *아이폰에서 지안·소라·수현 등 프리미엄 목소리는 '시스템 기본 음성'을 고른 뒤 아이폰 설정(읽기 및 말하기 → 음성 → 한국어)에서 선택해 보세요. 일부 iOS 버전에서는 Safari가 기본 유나 목소리만 허용해 화면 말하기가 필요할 수 있어요.*
+- **표시**: `updateTtsEngineBadge()`는 `__system__`일 때 **`시스템 기본 음성`**(title: 아이폰 설정을 따라요), 미리듣기 상태줄도 `시스템 기본 음성`으로 표시합니다.
+- **Gemini TTS 429 세션 쿨다운(10분 · 무음 방지)**: Gemini TTS가 HTTP 429를 반환하면 `geminiTtsCooldownUntil = Date.now() + 10분`을 세팅하고, 그동안 `speakSentence()`·`startSequence()`·미리듣기가 Gemini를 다시 부르지 않고 **터치 즉시 기기 음성으로 직행**합니다. 기기 음성은 `startSequence()`에서 `setTimeout` 없이 동기 `speak()`로 시작해 iOS Safari의 사용자 제스처 안에서 재생되도록 했습니다(429 뒤 비동기 대기 때문에 소리가 차단되던 문제 방지). 10분이 지나면 Gemini 재시도를 다시 허용합니다. `ttsEngineHint`에 `429 초과 시 자동으로 기기 음성으로 전환돼요.` 문구를 유지합니다.
+- 버전: `APP_VERSION = "1.5"`, `meta app-version = "1.5"`, 푸터 `v1.5`, `sw.js` `CACHE_NAME = "my-book-app-v6"`. `my-toeic-app` 무변경.
+- **Playwright 헤드리스 검증 85/85 통과**:
+  - `voiceURI === "__system__"`: `SpeechSynthesisUtterance`의 `u.voice`가 지정되지 않고(`voiceAssigned=false`) `u.lang === "ko-KR"`만 전달 · `pickVoiceForLang` → `null` · `▷ 읽기`·`▶ 미리듣기` 모두 동일
+  - `voiceURI === ""`(자동): `pickBestKoVoice()` → `Yuna (Enhanced)` 정상 유지 · 특정 URI(`Sora`) 저장 시 그 목소리 선택 · 리로드 후 유지 · v1.4 `""` → `__system__` 이행 · v1.5 자동 `""` 유지
+  - 드롭다운 첫 옵션 `시스템 기본 음성 (아이폰 설정 따름)` / 둘째 `자동 — 고급 음성 우선…` · 배지·미리듣기 상태줄 `시스템 기본 음성` · `voiceSystemHint`·`ttsEngineHint` 문구
+  - Gemini 429 모의 응답 → 쿨다운 시작(약 10분) · 토스트 · 429 이후 문장과 다음 `▷ 읽기`·미리듣기에서 **Gemini 네트워크 호출 0**으로 즉시 기기 음성 · 10분 경과 후 Gemini 재시도 재개
+  - 390×844 / 1280×720 가로 넘침 0 · 상단 3줄 초슬림(150px 이하) 유지 · pageerror 0 · console error 0
+- 스크린샷: `tool-results/pwa_book_v15_system_voice_390.png`

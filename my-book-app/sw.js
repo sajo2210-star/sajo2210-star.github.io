@@ -1,8 +1,9 @@
 /* 오프라인 앱 셸 서비스 워커 — 같은 출처만 캐시(네트워크 우선), 외부 CDN(Tesseract.js/언어 모델·CMap)·TTS·Gemini API 요청은 가로채지 않음
    v1.2: pdf.js(3.11.174)를 앱 안 vendor/ 에 함께 두고 앱 셸처럼 캐시한다 → 인터넷이 끊겨도 PDF 읽기 가능
    v1.3: 스캔 쪽 자동 OCR·책 전체 OCR 큐 — 앱 셸은 index.html(1.3)로 갱신
-   v1.4: 상단 고정 3줄 초슬림([▷ 읽기] · 1.0x · [▾ 도구]) · 책 이미지 우선 배치 — 앱 셸은 index.html(1.4)로 갱신 */
-const CACHE_NAME = "my-book-app-v5";
+   v1.4: 상단 고정 3줄 초슬림([▷ 읽기] · 1.0x · [▾ 도구]) · 책 이미지 우선 배치 — 앱 셸은 index.html(1.4)로 갱신
+   v1.5: 시스템 기본 음성(아이폰 설정 따름) 옵션·기본값 · Gemini TTS 429 세션 쿨다운(10분) 즉시 기기 음성 전환 — 앱 셸은 index.html(1.5)로 갱신 */
+const CACHE_NAME = "my-book-app-v6";
 const APP_SHELL = [
   "./",
   "./index.html",

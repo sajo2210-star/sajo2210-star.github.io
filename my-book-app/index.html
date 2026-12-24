@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.3 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.5 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.4" />
+  <meta name="app-version" content="1.5" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1326,7 +1326,7 @@
 
       <div class="card" id="voiceSettingsCard">
         <div class="section-title">🔊 읽어주기 (TTS) 목소리 &amp; 기본 속도</div>
-        <p class="section-desc">기기 내장 음성 중 <b>가장 자연스러운 고급 음성을 자동으로 먼저</b> 골라 읽어요. 설정 아래의 Gemini API 키를 넣으면 더 자연스러운 <b>Gemini AI 음성</b>으로도 들을 수 있어요.</p>
+        <p class="section-desc">기본은 아이폰 설정의 <b>시스템 기본 음성</b>을 그대로 따르고, 목록에서 직접 고르거나 <b>자동(고급 음성 우선)</b>을 선택할 수도 있어요. 설정 아래의 Gemini API 키를 넣으면 더 자연스러운 <b>Gemini AI 음성</b>으로도 들을 수 있어요.</p>
         <div class="setting-row">
           <label class="field-label" for="ttsEngineSelect">읽어주기 방식</label>
           <select id="ttsEngineSelect" class="styled-select setting-select">
@@ -1338,7 +1338,7 @@
           <label class="field-label" for="geminiTtsVoiceSelect">Gemini AI 목소리</label>
           <select id="geminiTtsVoiceSelect" class="styled-select setting-select"></select>
         </div>
-        <div class="hint-text" id="ttsEngineHint">기기 음성은 인터넷 없이 무료로 읽어요. Gemini AI 음성은 Gemini API 키로 Google 서버에서 음성을 받아오며, 키가 없거나 사용량(429)·네트워크 오류가 나면 기기 음성으로 자동으로 이어 읽어요.</div>
+        <div class="hint-text" id="ttsEngineHint">기기 음성은 인터넷 없이 무료로 읽어요. Gemini AI 음성은 Gemini API 키로 Google 서버에서 음성을 받아오며, 키가 없거나 사용량(429)·네트워크 오류가 나면 기기 음성으로 자동으로 이어 읽어요. 429 초과 시 자동으로 기기 음성으로 전환돼요.</div>
         <div class="setting-row">
           <label class="field-label" for="voiceSelect">읽기 목소리 (기기 음성)</label>
           <div class="voice-row">
@@ -1347,6 +1347,7 @@
           </div>
           <div class="section-status quiet voice-preview-status" id="voicePreviewStatus" role="status" aria-live="polite"></div>
         </div>
+        <div class="hint-text" id="voiceSystemHint">아이폰에서 지안·소라·수현 등 프리미엄 목소리는 '시스템 기본 음성'을 고른 뒤 아이폰 설정(읽기 및 말하기 → 음성 → 한국어)에서 선택해 보세요. 일부 iOS 버전에서는 Safari가 기본 유나 목소리만 허용해 화면 말하기가 필요할 수 있어요.</div>
         <div class="setting-row">
           <label class="field-label" for="ttsLangSelect">읽기 언어</label>
           <select id="ttsLangSelect" class="styled-select setting-select">
@@ -1404,7 +1405,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.4</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.5</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1424,7 +1425,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.4";
+    const APP_VERSION = "1.5";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 3; /* v1.2: book_files(PDF 바이트, ArrayBuffer) 스토어 추가 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache"];
@@ -1469,6 +1470,10 @@
       { name: "Sulafat", label: "Sulafat — 따뜻한 여성" }
     ];
     const DEFAULT_GEMINI_TTS_VOICE = "Kore";
+    /* v1.5: 시스템 기본 음성(아이폰 설정 따름) — u.voice를 지정하지 않고 u.lang만 설정한다 */
+    const VOICE_SYSTEM = "__system__";
+    /* v1.5: Gemini TTS가 HTTP 429를 반환하면 10분 동안 재시도를 멈추고 바로 기기 음성으로 읽는다 */
+    const GEMINI_TTS_COOLDOWN_MS = 10 * 60 * 1000;
     const TTS_PREVIEW_TEXT = "안녕하세요. 오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?";
     const TTS_PREVIEW_SENTENCES = ["안녕하세요.", "오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?"];
     const VOICE_ADVICE_TEXT = "더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기";
@@ -1485,7 +1490,7 @@
       marks: [],
       summaries: [],
       settings: {
-        voiceURI: "",
+        voiceURI: VOICE_SYSTEM, /* v1.5: 기본 = 시스템 기본 음성(아이폰 설정 따름) */
         ttsLang: "auto",
         rate: 1.0,
         autoNext: false,
@@ -1650,7 +1655,8 @@
       try { raw = JSON.parse(localStorage.getItem(SETTINGS_LS) || "null"); } catch (e) { raw = null; }
       const s = state.settings;
       if (raw && typeof raw === "object") {
-        if (typeof raw.voiceURI === "string") s.voiceURI = raw.voiceURI;
+        /* v1.5: v1.4 이하의 ""(자동)로 저장돼 있으면 시스템 기본 음성으로 옮긴다. 직접 고른 실제 URI는 그대로 존중. */
+        if (typeof raw.voiceURI === "string") s.voiceURI = (raw.voiceURI === "" && raw.settingsVersion !== 2) ? VOICE_SYSTEM : raw.voiceURI;
         if (raw.ttsLang === "ko" || raw.ttsLang === "en" || raw.ttsLang === "auto") s.ttsLang = raw.ttsLang;
         const r = Number(raw.rate);
         if (isFinite(r) && r >= 0.8 && r <= 2.0) s.rate = RATES.indexOf(r) >= 0 ? r : 1.0;
@@ -1671,6 +1677,7 @@
     function saveSettings() {
       try {
         localStorage.setItem(SETTINGS_LS, JSON.stringify({
+          settingsVersion: 2,
           voiceURI: state.settings.voiceURI,
           ttsLang: state.settings.ttsLang,
           rate: state.settings.rate,
@@ -2758,6 +2765,8 @@
       return koVoicesFrom(voices || getVoicesSafe()).some(isAdvancedVoice);
     }
     function pickVoiceForLang(langTag, voices) {
+      /* v1.5: 시스템 기본 음성이면 null — u.voice를 아예 지정하지 않고 u.lang만으로 아이폰 설정의 음성을 따른다 */
+      if (state.settings.voiceURI === VOICE_SYSTEM) return null;
       const base = langTag.slice(0, 2).toLowerCase();
       let saved = null;
       if (state.settings.voiceURI) {
@@ -2884,13 +2893,20 @@
       tts.onIndex = o.onIndex || null;
       tts.onDone = o.onDone || null;
       tts.fallbackDevice = false;
-      tts.engineActual = (state.settings.ttsEngine === "gemini") ? "gemini" : "device";
-      tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 30);
+      const useGemini = state.settings.ttsEngine === "gemini" && !isGeminiTtsCoolingDown();
+      tts.engineActual = useGemini ? "gemini" : "device";
+      if (useGemini) {
+        tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 30);
+      } else {
+        /* v1.5: 기기 음성은 터치 제스처 안에서 바로 speak해야 iOS Safari에서 차단되지 않는다 (429 쿨다운 시 포함) */
+        speakSentence(token);
+      }
     }
     function speakSentence(token, skipIndex) {
       if (!tts.active || tts.token !== token) return;
       if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
-      const wantGemini = state.settings.ttsEngine === "gemini" && !tts.fallbackDevice;
+      /* v1.5: 429 쿨다운 중에는 Gemini를 다시 부르지 않고 바로 기기 음성으로 읽는다 */
+      const wantGemini = state.settings.ttsEngine === "gemini" && !tts.fallbackDevice && !isGeminiTtsCoolingDown();
       if (wantGemini) {
         tts.engineActual = "gemini";
         speakSentenceGemini(token, !!skipIndex);
@@ -2908,7 +2924,9 @@
       const spoken = cleanTextForTts(s) || String(s || "").trim();
       if (!spoken) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
       const voices = getVoicesSafe();
-      const silent = !isSpeechSupported() || voices.length === 0;
+      const systemVoice = state.settings.voiceURI === VOICE_SYSTEM;
+      /* v1.5: 시스템 기본 음성이면 목소리 목록이 비어 있어도 u.voice 없이 u.lang만으로 읽는다 */
+      const silent = !isSpeechSupported() || (voices.length === 0 && !systemVoice);
       if (silent) {
         // 목소리가 하나도 없는 환경(헤드리스 등): 소리는 없지만 문장 진행·하이라이트를 그대로 진행
         tts.fallbackTimer = setTimeout(function () {
@@ -2928,10 +2946,11 @@
       u.pitch = 1.0;
       u.volume = 1.0;
       const voice = pickVoiceForLang(langTag, voices);
+      /* v1.5: 시스템 기본 음성이면 voice가 null → u.voice를 지정하지 않는다(u.lang만 설정) */
       if (voice) u.voice = voice;
       ttsStats.deviceUtterances++;
       ttsStats.lastSpoken = spoken;
-      ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : "";
+      ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : (systemVoice ? "시스템 기본 음성" : "");
       let done = false;
       const advance = function () {
         if (done) return;
@@ -2975,6 +2994,13 @@
     function ttsCacheKey(prefix, voice, text) {
       return prefix + "|" + voice + "|" + hashTextForCache(text) + "|" + String(text || "").length;
     }
+    /* ---- v1.5 Gemini TTS 429 세션 쿨다운 ----
+       HTTP 429를 받으면 10분 동안 Gemini TTS 재시도를 멈추고 바로 기기 음성으로 읽는다.
+       (iOS Safari에서 비동기 네트워크 대기 뒤 speak가 제스처 밖으로 밀려 무음이 되던 문제 방지) */
+    let geminiTtsCooldownUntil = 0;
+    function isGeminiTtsCoolingDown() { return geminiTtsCooldownUntil > Date.now(); }
+    function noteGeminiTtsQuota() { geminiTtsCooldownUntil = Date.now() + GEMINI_TTS_COOLDOWN_MS; }
+    function geminiTtsCooldownRemainingMs() { return Math.max(0, geminiTtsCooldownUntil - Date.now()); }
     async function callGeminiTts(text, voiceName) {
       const key = getGeminiKey();
       if (!key) { const e = new Error("NO_KEY"); e.code = "NO_KEY"; throw e; }
@@ -3003,7 +3029,7 @@
         let msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
         msg = String(msg).split(key).join("***").slice(0, 160);
         let code = "HTTP";
-        if (res.status === 429) { code = "QUOTA"; msg = "무료 사용량을 넘었어요(429). 잠시 뒤 다시 시도해 주세요."; }
+        if (res.status === 429) { code = "QUOTA"; msg = "무료 사용량을 넘었어요(429). 잠시 뒤 다시 시도해 주세요."; noteGeminiTtsQuota(); }
         else if (res.status === 400 || res.status === 401 || res.status === 403) { code = "KEY"; msg = "API 키를 확인해 주세요. (" + msg + ")"; }
         const err = new Error(msg);
         err.code = code;
@@ -3410,7 +3436,8 @@
         setStatus("voicePreviewStatus", "미리듣기를 멈췄어요.", "quiet");
         return;
       }
-      const engine = state.settings.ttsEngine === "gemini" ? "gemini" : "device";
+      /* v1.5: Gemini 429 쿨다운 중에는 미리듣기도 기기 음성으로 바로 */
+      const engine = (state.settings.ttsEngine === "gemini" && !isGeminiTtsCoolingDown()) ? "gemini" : "device";
       const gVoice = geminiTtsVoice();
       if (engine === "gemini") {
         // Gemini AI 음성: 짧은 한국어 샘플을 Gemini TTS로 받아 재생 (실패 시 상태줄·토스트로 안내)
@@ -3429,13 +3456,14 @@
         return;
       }
       const voices = getVoicesSafe();
-      if (!voices.length) {
+      const systemVoice = state.settings.voiceURI === VOICE_SYSTEM;
+      if (!voices.length && !systemVoice) {
         setStatus("voicePreviewStatus", "이 기기(TTS 엔진)에서 읽기 목소리를 찾지 못했어요.", "warn");
         toast("이 기기에서 읽기 목소리를 찾지 못했어요.", 3200);
         return;
       }
       const chosen = pickVoiceForLang("ko-KR", voices);
-      const chosenLabel = chosen ? (voiceQualityLabel(chosen) + " " + chosen.name) : "기본 음성";
+      const chosenLabel = chosen ? (voiceQualityLabel(chosen) + " " + chosen.name) : (systemVoice ? "시스템 기본 음성" : "기본 음성");
       startSequence(TTS_PREVIEW_SENTENCES, {
         owner: "preview",
         onIndex: null,
@@ -4663,9 +4691,12 @@
         b.title = hasKey ? ("Gemini AI 음성 · " + geminiVoiceLabel(geminiTtsVoice())) : "Gemini AI 음성 · API 키가 없으면 기기 음성으로 읽어요";
       } else {
         const best = pickBestKoVoice(getVoicesSafe());
-        b.textContent = "기기 음성";
+        const sys = state.settings.voiceURI === VOICE_SYSTEM;
+        b.textContent = sys ? "시스템 기본 음성" : "기기 음성";
         b.className = "pill accent engine-badge";
-        b.title = best ? ("기기 음성 · " + voiceQualityLabel(best) + " " + best.name) : "기기 음성 TTS";
+        b.title = sys
+          ? "기기 음성 · 시스템 기본 음성 (아이폰 설정 읽기 및 말하기 → 음성 → 한국어를 따라요)"
+          : (best ? ("기기 음성 · " + voiceQualityLabel(best) + " " + best.name) : "기기 음성 TTS");
       }
     }
     function updateTtsEngineUI() {
@@ -4689,18 +4720,29 @@
         return (ak - bk) || (voiceScore(b) - voiceScore(a)) || String(a.name || "").localeCompare(String(b.name || ""));
       });
       const bestKo = pickBestKoVoice(voices);
-      let autoLabel = "자동 (문장 언어에 맞춤)";
-      if (bestKo) autoLabel = "자동 — " + voiceQualityLabel(bestKo) + " " + (bestKo.name || "목소리");
-      let html = '<option value="">' + esc(autoLabel) + "</option>";
+      let autoLabel = "자동 — 고급 음성 우선";
+      if (bestKo) autoLabel = "자동 — 고급 음성 우선 · " + voiceQualityLabel(bestKo) + " " + (bestKo.name || "목소리");
+      /* v1.5: 맨 위에 시스템 기본 음성(아이폰 설정 따름) 옵션, 그다음 자동(value="")을 남겨 둔다 */
+      let html = '<option value="' + VOICE_SYSTEM + '">시스템 기본 음성 (아이폰 설정 따름)</option>';
+      html += '<option value="">' + esc(autoLabel) + "</option>";
       koEn.forEach(function (v) {
         html += '<option value="' + esc(v.voiceURI) + '">' + esc(voiceQualityLabel(v) + " · " + (v.name || "목소리") + " (" + (v.lang || "") + ")") + "</option>";
       });
       sel.innerHTML = html;
-      const saved = state.settings.voiceURI || "";
+      const saved = state.settings.voiceURI;
       sel.value = saved;
-      if (sel.value !== saved) { state.settings.voiceURI = ""; sel.value = ""; saveSettings(); }
+      if (sel.value !== saved) {
+        if (voices.length === 0 && saved !== VOICE_SYSTEM && saved !== "") {
+          /* 목소리 목록을 아직 못 읽었을 때는 사용자가 고른 URI를 임시 옵션으로 지켜 둔다 */
+          const tmp = document.createElement("option");
+          tmp.value = saved; tmp.textContent = "저장된 목소리 (이 기기에서 확인 중…)";
+          sel.appendChild(tmp); sel.value = saved;
+        } else {
+          state.settings.voiceURI = VOICE_SYSTEM; sel.value = VOICE_SYSTEM; saveSettings();
+        }
+      }
       $("voiceHint").textContent = koEn.length
-        ? ("한국어·영어 목소리 " + koEn.length + "개를 찾았어요." + (bestKo ? (" 가장 자연스러운 한국어 음성: " + voiceQualityLabel(bestKo) + " " + bestKo.name + " — 따로 고르지 않으면 이 음성으로 읽어요.") : "") + " 목록은 이 기기(TTS 엔진)에 있는 목소리만 보여요.")
+        ? ("한국어·영어 목소리 " + koEn.length + "개를 찾았어요." + (bestKo ? (" 가장 자연스러운 한국어 음성: " + voiceQualityLabel(bestKo) + " " + bestKo.name + " — '자동'을 고르면 이 음성으로 읽어요.") : "") + " 목록은 이 기기(TTS 엔진)에 있는 목소리만 보여요.")
         : "이 기기에서 감지된 한국어·영어 목소리가 아직 없어요. (목소리가 없으면 소리 없이 문장 진행만 표시해요.)";
       updateVoiceAdviceUI();
       updateTtsEngineBadge();
@@ -5324,6 +5366,7 @@
         return {
           active: tts.active, owner: tts.owner, idx: tts.idx, len: tts.sentences.length,
           engineActual: tts.engineActual, fallbackDevice: tts.fallbackDevice,
+          coolingDown: isGeminiTtsCoolingDown(), cooldownRemainingMs: geminiTtsCooldownRemainingMs(),
           audioSrc: tts.audio ? tts.audio.src : "", audioRate: tts.audio ? tts.audio.playbackRate : 0,
           cacheUsed: ttsStats.lastCacheUsed, lastError: ttsStats.lastError
         };
@@ -5358,6 +5401,9 @@
       pickBestKoVoice: pickBestKoVoice,
       hasAdvancedKoVoice: hasAdvancedKoVoice,
       pickVoiceForLang: pickVoiceForLang,
+      systemVoiceURI: VOICE_SYSTEM,
+      isGeminiTtsCoolingDown: isGeminiTtsCoolingDown,
+      geminiTtsCooldownRemainingMs: geminiTtsCooldownRemainingMs,
       pcmBase64ToWavArrayBuffer: pcmBase64ToWavArrayBuffer,
       pcmBase64ToWavBlob: pcmBase64ToWavBlob,
       ttsCacheKey: ttsCacheKey
