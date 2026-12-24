@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.0 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.1 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.0" />
+  <meta name="app-version" content="1.1" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -919,6 +919,37 @@
     .footer-app { font-weight: 800; color: var(--quiet); margin-bottom: 2px; }
     .ver-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--fill); font-size: 11px; font-weight: 800; color: var(--quiet); vertical-align: 1px; }
 
+    /* ===== v1.1 읽어주기(TTS) 개선: 미리듣기 · 엔진 배지 · 고급 음성 안내 · Gemini 오디오 ===== */
+    .voice-row { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+    .voice-row .setting-select { flex: 1 1 auto; min-width: 0; }
+    .voice-preview-btn {
+      flex: 0 0 auto; min-height: 42px; padding: 0 12px; border-radius: 12px;
+      font-size: 12.5px; white-space: nowrap; font-weight: 800;
+    }
+    .voice-preview-btn.playing { background: #B91C1C; color: #FFFFFF; }
+    .voice-preview-status { margin-top: 6px; min-height: 0; }
+    .voice-preview-status:empty { display: none; }
+    .voice-advice {
+      margin-top: 10px; padding: 8px 10px; border-radius: 12px;
+      background: var(--amber-bg); color: var(--amber);
+      font-size: 11.5px; font-weight: 700; line-height: 1.5;
+      word-break: keep-all; overflow-wrap: anywhere; min-width: 0;
+    }
+    .voice-advice summary {
+      cursor: pointer; font-weight: 800; list-style: none;
+      word-break: keep-all; overflow-wrap: anywhere;
+    }
+    .voice-advice summary::-webkit-details-marker { display: none; }
+    .voice-advice summary::before { content: "▸ "; }
+    .voice-advice[open] summary::before { content: "▾ "; }
+    .voice-advice-body {
+      margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(180, 83, 9, 0.28);
+      color: var(--text); font-weight: 600; line-height: 1.55;
+    }
+    .voice-advice.hidden { display: none !important; }
+    .tts-audio { display: none; }
+    .engine-badge { flex-shrink: 0; }
+
     /* ===== 구형 WebKit(iPadOS 15 이하 Safari) 안전망 — sticky가 풀리는 환경에만 JS가 한 번 켜는 html.sticky-fallback.
        정상 환경에서는 절대 켜지지 않는다. 폴백에서는 탭 바·고정 띠 모두 순수 CSS position: fixed + 컴포지터 승격으로 고정(스크롤 중 JS 0). */
     html.sticky-fallback .tabs-bar {
@@ -1025,6 +1056,7 @@
             <span class="stage-title" id="stageTitle">책</span>
             <span class="pill blue" id="stagePagePill">1 / 1쪽</span>
             <span class="pill accent hidden" id="ocrUsedPill">OCR 글자</span>
+            <span class="pill accent engine-badge" id="ttsEngineBadge" title="지금 읽어주는 방식">기기 음성</span>
           </div>
           <div class="ocr-strip hidden" id="ocrStrip">
             <span class="ocr-hint" id="ocrHint">글자가 거의 없는 쪽이에요. 스캔 이미지라면 무료 OCR로 글자를 읽어 보세요(처음 1회 인터넷 필요).</span>
@@ -1040,6 +1072,12 @@
             <canvas id="bookCanvas"></canvas>
           </div>
         </div>
+
+        <!-- v1.1: 고급 한국어 음성이 없을 때만 보이는 접이식 안내(한 줄) -->
+        <details class="voice-advice hidden" id="voiceAdviceRead">
+          <summary>더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기</summary>
+          <div class="voice-advice-body">기기에 고급(유나 Enhanced/Premium 등) 음성을 받으면 자동으로 골라 읽어요. 안드로이드: 설정 → 접근성 → 텍스트 음성 변환 → 음성 데이터 설치. 또는 설정의 읽어주기 방식을 <b>Gemini AI 음성</b>으로 바꾸면 목소리를 받지 않아도 자연스럽게 읽어요.</div>
+        </details>
       </div>
     </section>
 
@@ -1153,11 +1191,27 @@
       </div>
 
       <div class="card" id="voiceSettingsCard">
-        <div class="section-title">🔊 읽기 목소리 &amp; 기본 속도</div>
-        <p class="section-desc">기기에 설치된 한국어·영어 읽기 목소리 중에서 고를 수 있어요. 목소리가 없으면 기기 기본 목소리로 읽어요.</p>
+        <div class="section-title">🔊 읽어주기 (TTS) 목소리 &amp; 기본 속도</div>
+        <p class="section-desc">기기 내장 음성 중 <b>가장 자연스러운 고급 음성을 자동으로 먼저</b> 골라 읽어요. 설정 아래의 Gemini API 키를 넣으면 더 자연스러운 <b>Gemini AI 음성</b>으로도 들을 수 있어요.</p>
         <div class="setting-row">
-          <label class="field-label" for="voiceSelect">읽기 목소리</label>
-          <select id="voiceSelect" class="styled-select setting-select"></select>
+          <label class="field-label" for="ttsEngineSelect">읽어주기 방식</label>
+          <select id="ttsEngineSelect" class="styled-select setting-select">
+            <option value="device">기기 음성 (무료 · 오프라인)</option>
+            <option value="gemini">Gemini AI 음성 (자연스러움 · 키 필요)</option>
+          </select>
+        </div>
+        <div class="setting-row hidden" id="geminiVoiceRow">
+          <label class="field-label" for="geminiTtsVoiceSelect">Gemini AI 목소리</label>
+          <select id="geminiTtsVoiceSelect" class="styled-select setting-select"></select>
+        </div>
+        <div class="hint-text" id="ttsEngineHint">기기 음성은 인터넷 없이 무료로 읽어요. Gemini AI 음성은 Gemini API 키로 Google 서버에서 음성을 받아오며, 키가 없거나 사용량(429)·네트워크 오류가 나면 기기 음성으로 자동으로 이어 읽어요.</div>
+        <div class="setting-row">
+          <label class="field-label" for="voiceSelect">읽기 목소리 (기기 음성)</label>
+          <div class="voice-row">
+            <select id="voiceSelect" class="styled-select setting-select"></select>
+            <button type="button" class="ghost-btn accent-blue voice-preview-btn" id="voicePreviewBtn">▶ 미리듣기</button>
+          </div>
+          <div class="section-status quiet voice-preview-status" id="voicePreviewStatus" role="status" aria-live="polite"></div>
         </div>
         <div class="setting-row">
           <label class="field-label" for="ttsLangSelect">읽기 언어</label>
@@ -1173,11 +1227,15 @@
         </div>
         <label class="check-row"><input type="checkbox" id="settingsAutoNextChk" /><span>쪽을 다 읽으면 자동으로 다음 쪽 넘겨 읽기</span></label>
         <div class="hint-text" id="voiceHint">목소리 목록은 이 기기(TTS 엔진)에 있는 목소리만 보여요.</div>
+        <details class="voice-advice hidden" id="voiceAdviceSettings">
+          <summary>더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기</summary>
+          <div class="voice-advice-body">기기에 고급(유나 Enhanced/Premium 등) 음성을 받으면 자동으로 골라 읽어요. 안드로이드: 설정 → 접근성 → 텍스트 음성 변환 → 음성 데이터 설치. 또는 위의 읽어주기 방식을 <b>Gemini AI 음성</b>으로 바꾸면 목소리를 받지 않아도 자연스럽게 읽어요.</div>
+        </details>
       </div>
 
       <div class="card" id="geminiSettingsCard">
         <div class="section-title">✨ Gemini API 키 (선택)</div>
-        <p class="section-desc">요약 탭의 <b>Gemini 깊은 요약</b>에만 쓰는 내 무료 Gemini API 키예요. 키는 이 기기(localStorage)에만 저장되고, 요약할 때만 내 브라우저가 Google 서버로 직접 보내요. 피클 서버·저장소·로그·요약 결과에는 절대 남지 않아요.</p>
+        <p class="section-desc">요약 탭의 <b>Gemini 깊은 요약</b>과 <b>Gemini AI 읽어주기</b>에 함께 쓰는 내 무료 Gemini API 키예요. 키는 이 기기(localStorage)에만 저장되고, 요약하거나 음성을 받을 때만 내 브라우저가 Google 서버로 직접 보내요. 피클 서버·저장소·로그·요약 결과에는 절대 남지 않아요.</p>
         <div class="setting-row">
           <label class="field-label" for="geminiKeyInput">API 키</label>
           <input type="password" id="geminiKeyInput" class="text-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza... (붙여넣기)" />
@@ -1212,7 +1270,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.0</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.1</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1221,6 +1279,8 @@
   <!-- 공용 파일 입력 (책 PDF 여러 권) -->
   <input type="file" id="bookFileInput" accept="application/pdf,.pdf" multiple class="hidden" />
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- v1.1: Gemini AI 음성(TTS) 재생용 — WAV Blob src만 잠시 넣고 재생한다 -->
+  <audio id="ttsAudio" class="tts-audio" preload="auto" playsinline></audio>
 
   <script>
   (function () {
@@ -1229,13 +1289,15 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.0";
+    const APP_VERSION = "1.1";
     const DB_NAME = "my-book-app-db";
-    const DB_VERSION = 1;
-    const STORES = ["books", "ocr", "marks", "summaries"];
+    const DB_VERSION = 2;
+    const STORES = ["books", "ocr", "marks", "summaries", "tts_cache"];
     const THEME_KEY = "my_book_theme_v1";
     const KEY_LS = "my_book_gemini_key_v1";
     const SETTINGS_LS = "my_book_settings_v1";
+    const TTS_ENGINE_LS = "my_book_tts_engine_v1";
+    const GEMINI_TTS_VOICE_LS = "my_book_gemini_tts_voice_v1";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     const OCR_TESSERACT_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -1245,6 +1307,25 @@
     const OCR_LANG = "kor+eng";
     const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
     const DEFAULT_MODEL = "gemini-2.5-flash";
+    /* v1.1 공식 Gemini TTS (공식 문서 확인: responseModalities ["AUDIO"] + speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName) */
+    const GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts";
+    const GEMINI_TTS_URL = GEMINI_API_BASE + "/models/" + GEMINI_TTS_MODEL + ":generateContent";
+    const GEMINI_TTS_VOICES = [
+      { name: "Kore", label: "Kore — 차분한 여성 (추천)" },
+      { name: "Aoede", label: "Aoede — 밝은 여성" },
+      { name: "Puck", label: "Puck — 경쾌한 남성" },
+      { name: "Charon", label: "Charon — 중후한 남성" },
+      { name: "Zephyr", label: "Zephyr — 부드러운 음성" },
+      { name: "Leda", label: "Leda — 앙증맞은 여성" },
+      { name: "Fenrir", label: "Fenrir — 활기찬 남성" },
+      { name: "Orus", label: "Orus — 단단한 남성" },
+      { name: "Achernar", label: "Achernar — 나긋나긋한 여성" },
+      { name: "Sulafat", label: "Sulafat — 따뜻한 여성" }
+    ];
+    const DEFAULT_GEMINI_TTS_VOICE = "Kore";
+    const TTS_PREVIEW_TEXT = "안녕하세요. 오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?";
+    const TTS_PREVIEW_SENTENCES = ["안녕하세요.", "오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?"];
+    const VOICE_ADVICE_TEXT = "더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기";
     const RATES = [0.8, 1.0, 1.2, 1.5, 1.8, 2.0];
     const ZOOMS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0];
     const TABS = ["read", "summary", "library", "settings"];
@@ -1263,6 +1344,8 @@
         rate: 1.0,
         autoNext: false,
         geminiModel: DEFAULT_MODEL,
+        ttsEngine: "device",
+        geminiTtsVoice: DEFAULT_GEMINI_TTS_VOICE,
         lastBookId: ""
       },
       themeMode: "dark",
@@ -1407,6 +1490,14 @@
         if (typeof raw.geminiModel === "string" && raw.geminiModel) s.geminiModel = raw.geminiModel;
         if (typeof raw.lastBookId === "string") s.lastBookId = raw.lastBookId;
       }
+      try {
+        const eng = localStorage.getItem(TTS_ENGINE_LS);
+        if (eng === "gemini" || eng === "device") s.ttsEngine = eng;
+      } catch (e) { /* 무시 */ }
+      try {
+        const gv = localStorage.getItem(GEMINI_TTS_VOICE_LS);
+        if (gv && GEMINI_TTS_VOICES.some(function (x) { return x.name === gv; })) s.geminiTtsVoice = gv;
+      } catch (e) { /* 무시 */ }
     }
     function saveSettings() {
       try {
@@ -1418,6 +1509,8 @@
           geminiModel: state.settings.geminiModel,
           lastBookId: state.settings.lastBookId
         }));
+        localStorage.setItem(TTS_ENGINE_LS, state.settings.ttsEngine === "gemini" ? "gemini" : "device");
+        localStorage.setItem(GEMINI_TTS_VOICE_LS, state.settings.geminiTtsVoice || DEFAULT_GEMINI_TTS_VOICE);
       } catch (e) { /* 무시 */ }
     }
     function populateRateSelects() {
@@ -1467,6 +1560,7 @@
           if (!db.objectStoreNames.contains("ocr")) db.createObjectStore("ocr", { keyPath: "key" });
           if (!db.objectStoreNames.contains("marks")) db.createObjectStore("marks", { keyPath: "id" });
           if (!db.objectStoreNames.contains("summaries")) db.createObjectStore("summaries", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("tts_cache")) db.createObjectStore("tts_cache", { keyPath: "key" });
         };
         req.onsuccess = function () { resolve(req.result); };
         req.onerror = function () { dbPromise = null; reject(req.error || new Error("DB 열기 실패")); };
@@ -2139,7 +2233,17 @@
       fallbackTimer: null,
       utter: null,
       onIndex: null,
-      onDone: null
+      onDone: null,
+      engineActual: "",
+      fallbackDevice: false,
+      audio: null,
+      audioUrl: ""
+    };
+    /* 테스트·진단용 통계 (민감정보 없음 — API 키·텍스트 원문은 저장하지 않음) */
+    const ttsStats = {
+      apiCalls: 0, cacheHits: 0, fallbacks: 0, deviceUtterances: 0,
+      lastCacheUsed: false, lastError: "", lastSpoken: "", lastVoice: "",
+      lastAudioSrc: "", lastAudioRate: 1, lastWavBytes: 0, lastCacheKey: ""
     };
     function isSpeechSupported() {
       return (typeof window !== "undefined") && ("speechSynthesis" in window) && (typeof window.SpeechSynthesisUtterance !== "undefined");
@@ -2161,6 +2265,44 @@
       if (ko === 0 && en === 0) return "ko";
       return ko >= en ? "ko" : "en";
     }
+    /* ---- v1.1 한국어 음성 품질 판별 · 자동 우선 선택 ----
+       premium/enhanced/고급/향상/natural/neural/online/wavenet → 최우선,
+       그다음 Google 한국의 · Microsoft · Sora · Yuna 등 자연스러운 음성 순. */
+    const ADVANCED_VOICE_RE = /(premium|enhanced|natural|neural|online|wavenet|고급|향상)/i;
+    function isAdvancedVoice(v) {
+      if (!v) return false;
+      return ADVANCED_VOICE_RE.test(String(v.name || "") + " " + String(v.voiceURI || ""));
+    }
+    function voiceQualityLabel(v) { return isAdvancedVoice(v) ? "★ 고급" : "표준"; }
+    function voiceScore(v) {
+      const s = (String((v && v.name) || "") + " " + String((v && v.voiceURI) || "")).toLowerCase();
+      let sc = 0;
+      if (/premium|고급/.test(s)) sc += 400;
+      if (/enhanced|향상/.test(s)) sc += 380;
+      if (/wavenet|neural|natural|online/.test(s)) sc += 350;
+      if (/google/.test(s)) sc += 200;
+      if (/microsoft/.test(s)) sc += 150;
+      if (/sora|소라/.test(s)) sc += 120;
+      if (/yuna|유나/.test(s)) sc += 110;
+      if (v && v.localService) sc += 5;
+      return sc;
+    }
+    function koVoicesFrom(voices) {
+      return (voices || []).filter(function (v) { return /^ko([-_]|$)/i.test(String(v.lang || "")); });
+    }
+    function pickBestKoVoice(voices) {
+      const list = koVoicesFrom(voices || getVoicesSafe());
+      if (!list.length) return null;
+      let best = null, bestScore = -1;
+      for (let i = 0; i < list.length; i++) {
+        const sc = voiceScore(list[i]);
+        if (sc > bestScore) { best = list[i]; bestScore = sc; }
+      }
+      return best;
+    }
+    function hasAdvancedKoVoice(voices) {
+      return koVoicesFrom(voices || getVoicesSafe()).some(isAdvancedVoice);
+    }
     function pickVoiceForLang(langTag, voices) {
       const base = langTag.slice(0, 2).toLowerCase();
       let saved = null;
@@ -2168,10 +2310,75 @@
         for (let i = 0; i < voices.length; i++) { if (voices[i].voiceURI === state.settings.voiceURI) { saved = voices[i]; break; } }
       }
       if (saved && String(saved.lang || "").toLowerCase().replace("_", "-").indexOf(base) === 0) return saved;
+      if (base === "ko") {
+        const bestKo = pickBestKoVoice(voices);
+        if (bestKo) return bestKo;
+      }
       const cands = voices.filter(function (v) { return String(v.lang || "").toLowerCase().replace("_", "-").indexOf(base) === 0; });
       if (!cands.length) return saved || null;
-      for (let i = 0; i < cands.length; i++) { if (cands[i].localService) return cands[i]; }
-      return cands[0];
+      // 자동 선택: 고급(향상/프리미엄/자연) 음성을 먼저 고른다
+      let best = cands[0], bestScore = voiceScore(cands[0]);
+      for (let i = 1; i < cands.length; i++) {
+        const sc = voiceScore(cands[i]);
+        if (sc > bestScore) { best = cands[i]; bestScore = sc; }
+      }
+      return best;
+    }
+
+    /* ---- v1.1 한국어 TTS 텍스트 전처리 (cleanTextForTts) ----
+       스캔·PDF 추출 텍스트 특유의 줄 중간 강제 개행을 이어 붙이고,
+       머리글·쪽번호·특수 기호(■ ▶ • 연속 -/=)를 다듬고, 하이픈 줄바꿈을 정리한다. */
+    const TTS_PAGE_LINE_RE = /^[\s\[\](){}<>·•\-–—=_~]*(?:(?:p|pp|page|쪽|페이지)\.?\s*)?\d{1,4}\s*(?:\/\s*\d{1,4})?\s*(?:쪽|페이지|page)?[\s\[\](){}<>·•\-–—=_~]*$/i;
+    function cleanTextForTts(raw) {
+      let t = String(raw == null ? "" : raw).replace(/\r\n?/g, "\n").replace(/\u00A0/g, " ").replace(/[\u200B\uFEFF]/g, "");
+      const srcLines = t.split("\n");
+      const lines = [];
+      for (let i = 0; i < srcLines.length; i++) {
+        let l = srcLines[i].trim();
+        if (!l) { lines.push(""); continue; }
+        // 장식 기호만 있는 줄(====, ----, ~~~~, **** 등)은 버린다
+        if (/^[\s\-–—=_*~·•.]+$/.test(l)) continue;
+        // 줄 끝/앞의 머리글·쪽번호 표기("... | 45", "12 | ...")를 다듬는다
+        l = l.replace(/\s*[|│ㅣ]\s*(?:p\.?\s*)?\d{1,4}\s*(?:쪽|페이지)?\s*$/i, "").trim();
+        l = l.replace(/^\s*(?:p\.?\s*)?\d{1,4}\s*(?:쪽|페이지)?\s*[|│ㅣ]\s*/i, "").trim();
+        // 쪽 번호만 있는 줄("- 3 -", "12", "p. 7", "3쪽", "12 / 300")은 버린다
+        if (!l || TTS_PAGE_LINE_RE.test(l)) continue;
+        // 줄 앞머리 불릿·기호 제거
+        l = l.replace(/^[\s■□▶►▷◀●○◆◇☞☛※★☆✓✔•·‣⁃▪▫▩\-–—]+/, "");
+        // 본문 속 특수 기호를 공백(쉼)으로
+        l = l.replace(/[■□▶►▷◀●○◆◇☞☛※★☆✓✔▪▫▩§¶]/g, " ");
+        l = l.replace(/[•·‣⁃ㆍ]/g, " ");
+        // 연속된 하이픈·등호·밑줄·물결도 공백으로
+        l = l.replace(/[-=_~]{2,}/g, " ");
+        // 화살표·안내 기호는 쉼으로
+        l = l.replace(/[→←⇒⇐➡⬅➔]/g, " ");
+        l = l.replace(/[ \t]+/g, " ").trim();
+        if (l) lines.push(l);
+      }
+      // 줄 중간 강제 개행 병합 · 하이픈 줄바꿈 정리
+      let merged = "";
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        if (!l) { if (merged && !/\n$/.test(merged)) merged += "\n"; continue; }
+        if (!merged || /\n$/.test(merged)) { merged += l; continue; }
+        if (/-$/.test(merged)) { merged = merged.slice(0, -1) + l; continue; }          // 영문 read-ing · 한글 낱말 잇기
+        if (/[–—]$/.test(merged)) { merged = merged.slice(0, -1) + " " + l; continue; } // 줄 끝 대시 → 쉼
+        if (/[.!?。！？:;”’")\]]$/.test(merged)) { merged += "\n" + l; continue; }       // 문장이 끝났으면 새 문장
+        merged += " " + l;                                                             // 줄 중간 강제 개행 → 공백으로 부드럽게
+      }
+      t = merged.replace(/[ \t]+/g, " ").replace(/[ \t]*\n[ \t]*/g, "\n").replace(/\n{2,}/g, "\n").trim();
+      t = t.replace(/\s+([,.!?])/g, "$1").replace(/([,.!?]){3,}/g, "$1$1");
+      return t;
+    }
+    /* 문장 부호에 따른 자연스러운 호흡(150~250ms) */
+    function ttsPauseMs(sentence) {
+      const t = String(sentence || "").trim();
+      if (!t) return 150;
+      if (/(\.\.\.|…)$/.test(t)) return 250;
+      if (/[.!?。！？]["'”’)\]]*$/.test(t)) return 220;
+      if (/[,;:、，]$/.test(t)) return 170;
+      if (/[—\-–]$/.test(t)) return 200;
+      return 150;
     }
     function estimateDuration(sentence) {
       const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
@@ -2186,6 +2393,11 @@
       if (tts.timer) { clearTimeout(tts.timer); tts.timer = null; }
       if (tts.fallbackTimer) { clearTimeout(tts.fallbackTimer); tts.fallbackTimer = null; }
       tts.utter = null;
+      tts.fallbackDevice = false;
+      // Gemini AI 음성 재생 중이던 <audio> 정지
+      if (tts.audio) {
+        try { tts.audio.onended = null; tts.audio.onerror = null; tts.audio.pause(); } catch (e) { /* 무시 */ }
+      }
       try { if (isSpeechSupported()) window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
     }
     function stopSpeech() {
@@ -2195,6 +2407,12 @@
       tts.onDone = null;
       resetPageSpeechUI();
       resetSummarySpeechUI();
+      resetVoicePreviewUI();
+    }
+    function finishSequence() {
+      tts.active = false;
+      const cb = tts.onDone;
+      if (cb) { try { cb(); } catch (e) { /* 무시 */ } }
     }
     function startSequence(sentences, opts) {
       const o = opts || {};
@@ -2207,18 +2425,30 @@
       tts.idx = o.startIdx || 0;
       tts.onIndex = o.onIndex || null;
       tts.onDone = o.onDone || null;
+      tts.fallbackDevice = false;
+      tts.engineActual = (state.settings.ttsEngine === "gemini") ? "gemini" : "device";
       tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 30);
     }
-    function speakSentence(token) {
+    function speakSentence(token, skipIndex) {
       if (!tts.active || tts.token !== token) return;
-      if (tts.idx >= tts.sentences.length) {
-        tts.active = false;
-        const cb = tts.onDone;
-        if (cb) { try { cb(); } catch (e) { /* 무시 */ } }
-        return;
+      if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
+      const wantGemini = state.settings.ttsEngine === "gemini" && !tts.fallbackDevice;
+      if (wantGemini) {
+        tts.engineActual = "gemini";
+        speakSentenceGemini(token, !!skipIndex);
+      } else {
+        tts.engineActual = "device";
+        speakSentenceDevice(token, !!skipIndex);
       }
+    }
+    function speakSentenceDevice(token, skipIndex) {
+      if (!tts.active || tts.token !== token) return;
+      if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
       const s = tts.sentences[tts.idx];
-      if (tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
+      if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
+      // v1.1: 스캔·PDF 추출 텍스트를 TTS용으로 다듬어 읽는다 (원문 화면 표시는 그대로)
+      const spoken = cleanTextForTts(s) || String(s || "").trim();
+      if (!spoken) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
       const voices = getVoicesSafe();
       const silent = !isSpeechSupported() || voices.length === 0;
       if (silent) {
@@ -2228,31 +2458,279 @@
           if (!tts.active || tts.token !== token) return;
           tts.idx++;
           speakSentence(token);
-        }, estimateDuration(s));
+        }, estimateDuration(spoken));
         return;
       }
-      const lang = sentenceLang(s);
+      const lang = sentenceLang(spoken);
       const langTag = lang === "ko" ? "ko-KR" : "en-US";
       let u;
-      try { u = new window.SpeechSynthesisUtterance(s); } catch (e) { tts.idx++; tts.fallbackTimer = setTimeout(function () { speakSentence(token); }, 20); return; }
+      try { u = new window.SpeechSynthesisUtterance(spoken); } catch (e) { tts.idx++; tts.fallbackTimer = setTimeout(function () { speakSentence(token); }, 20); return; }
       u.lang = langTag;
       u.rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
       u.pitch = 1.0;
       u.volume = 1.0;
       const voice = pickVoiceForLang(langTag, voices);
       if (voice) u.voice = voice;
+      ttsStats.deviceUtterances++;
+      ttsStats.lastSpoken = spoken;
+      ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : "";
       let done = false;
       const advance = function () {
         if (done) return;
         done = true;
         if (!tts.active || tts.token !== token) return;
         tts.idx++;
-        speakSentence(token);
+        if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
+        // 문장 부호에 따른 자연스러운 호흡(150~250ms)
+        tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, ttsPauseMs(s));
       };
       u.onend = advance;
       u.onerror = advance;
       tts.utter = u; // Chrome: 참조를 유지해야 onend가 온다
       try { window.speechSynthesis.speak(u); } catch (e) { advance(); }
+    }
+
+    /* ---- v1.1 Gemini AI 음성(TTS) — 기기 내 Gemini 키 · x-goog-api-key 헤더 전용 ---- */
+    function geminiTtsVoice() {
+      const v = state.settings.geminiTtsVoice;
+      return GEMINI_TTS_VOICES.some(function (x) { return x.name === v; }) ? v : DEFAULT_GEMINI_TTS_VOICE;
+    }
+    function geminiVoiceLabel(name) {
+      for (let i = 0; i < GEMINI_TTS_VOICES.length; i++) if (GEMINI_TTS_VOICES[i].name === name) return GEMINI_TTS_VOICES[i].label;
+      return name || DEFAULT_GEMINI_TTS_VOICE;
+    }
+    function hashTextForCache(s) {
+      let h = 5381;
+      const t = String(s || "");
+      for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0;
+      return h.toString(36);
+    }
+    function ttsCachePrefix() {
+      if (tts.owner === "page") return "book:" + state.currentBookId + ":" + state.currentPage;
+      if (tts.owner === "summary") {
+        const s = state.currentSummary;
+        return "sum:" + (s ? (s.bookId + ":" + s.start + "-" + s.end + ":" + s.kind) : "none");
+      }
+      if (tts.owner === "preview") return "preview";
+      return "misc";
+    }
+    function ttsCacheKey(prefix, voice, text) {
+      return prefix + "|" + voice + "|" + hashTextForCache(text) + "|" + String(text || "").length;
+    }
+    async function callGeminiTts(text, voiceName) {
+      const key = getGeminiKey();
+      if (!key) { const e = new Error("NO_KEY"); e.code = "NO_KEY"; throw e; }
+      const voice = voiceName || geminiTtsVoice();
+      let res;
+      try {
+        res = await fetch(GEMINI_TTS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: text }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+            }
+          })
+        });
+      } catch (e) {
+        const err = new Error("네트워크에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.");
+        err.code = "NETWORK";
+        throw err;
+      }
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok) {
+        let msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
+        msg = String(msg).split(key).join("***").slice(0, 160);
+        let code = "HTTP";
+        if (res.status === 429) { code = "QUOTA"; msg = "무료 사용량을 넘었어요(429). 잠시 뒤 다시 시도해 주세요."; }
+        else if (res.status === 400 || res.status === 401 || res.status === 403) { code = "KEY"; msg = "API 키를 확인해 주세요. (" + msg + ")"; }
+        const err = new Error(msg);
+        err.code = code;
+        err.status = res.status;
+        throw err;
+      }
+      const cand = data && data.candidates && data.candidates[0];
+      const parts = (cand && cand.content && cand.content.parts) || [];
+      let inline = null;
+      for (let i = 0; i < parts.length; i++) {
+        if (parts[i] && parts[i].inlineData && parts[i].inlineData.data) { inline = parts[i].inlineData; break; }
+      }
+      if (!inline) { const err = new Error("Gemini가 음성 데이터를 보내지 않았어요."); err.code = "EMPTY"; throw err; }
+      return { base64: inline.data, mimeType: inline.mimeType || "audio/L16;codec=pcm;rate=24000", rate: parsePcmRate(inline.mimeType) };
+    }
+    function parsePcmRate(mimeType) {
+      const m = /\brate=(\d+)/i.exec(String(mimeType || ""));
+      const r = m ? parseInt(m[1], 10) : 24000;
+      return (isFinite(r) && r >= 8000 && r <= 96000) ? r : 24000;
+    }
+    function base64ToPcmBytes(b64) {
+      const clean = String(b64 || "").replace(/\s+/g, "");
+      const bin = atob(clean);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    /* audio/L16 PCM(16-bit signed little-endian, mono) → 표준 WAV ArrayBuffer (24kHz 기본) */
+    function pcm16ToWav(pcm, sampleRate) {
+      const sr = (isFinite(sampleRate) && sampleRate > 0) ? Math.round(sampleRate) : 24000;
+      const len = pcm.length;
+      const pad = len % 2;
+      const buf = new ArrayBuffer(44 + len + pad);
+      const dv = new DataView(buf);
+      const w = function (off, str) { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+      w(0, "RIFF"); dv.setUint32(4, 36 + len + pad, true); w(8, "WAVE");
+      w(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+      w(36, "data"); dv.setUint32(40, len + pad, true);
+      new Uint8Array(buf, 44, len).set(pcm);
+      return buf;
+    }
+    function pcmBase64ToWavArrayBuffer(b64, sampleRate) {
+      return pcm16ToWav(base64ToPcmBytes(b64), sampleRate || 24000);
+    }
+    function pcmBase64ToWavBlob(b64, sampleRate) {
+      const buf = pcmBase64ToWavArrayBuffer(b64, sampleRate);
+      return new Blob([buf], { type: "audio/wav" });
+    }
+    function geminiTtsErrorMessage(err) {
+      const code = err && err.code;
+      if (code === "NO_KEY") return "Gemini API 키가 없어요. 설정 탭의 Gemini API 키를 먼저 넣어 주세요.";
+      if (code === "QUOTA") return "Gemini 음성 무료 사용량을 넘었어요(429). 잠시 뒤 다시 시도해 주세요.";
+      if (code === "KEY") return "Gemini API 키가 맞지 않아요. 설정에서 키를 확인해 주세요.";
+      if (code === "NETWORK") return "Gemini 음성 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
+      return "Gemini 음성을 받지 못했어요: " + ((err && err.message) || "다시 시도해 주세요.");
+    }
+    function geminiFallbackToast(err) {
+      const code = err && err.code;
+      if (code === "NO_KEY") return "Gemini API 키가 없어 기기 음성으로 이어 읽어요. (설정에서 키를 넣어 주세요)";
+      if (code === "QUOTA") return "Gemini 음성 사용량(429)을 넘어 기기 음성으로 이어 읽어요.";
+      if (code === "KEY") return "Gemini API 키를 확인해 주세요 — 기기 음성으로 이어 읽어요.";
+      if (code === "NETWORK") return "Gemini 음성 서버에 연결하지 못해 기기 음성으로 이어 읽어요.";
+      return "Gemini 음성을 쓰지 못해 기기 음성으로 이어 읽어요.";
+    }
+    async function speakSentenceGemini(token, skipIndex) {
+      if (!tts.active || tts.token !== token) return;
+      if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
+      const s = tts.sentences[tts.idx];
+      if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
+      const voice = geminiTtsVoice();
+      const cleaned = cleanTextForTts(s) || String(s || "").trim();
+      if (!cleaned) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
+      const key = ttsCacheKey(ttsCachePrefix(), voice, cleaned);
+      ttsStats.lastCacheKey = key;
+      let wavBuf = null;
+      try {
+        const rec = await idbGet("tts_cache", key);
+        if (!tts.active || tts.token !== token) return;
+        if (rec && rec.wavBuffer && rec.wavBuffer.byteLength > 44) {
+          wavBuf = rec.wavBuffer;
+          ttsStats.cacheHits++;
+          ttsStats.lastCacheUsed = true;
+        }
+      } catch (e) { /* 캐시를 못 읽으면 API로 간다 */ }
+      if (!wavBuf) {
+        ttsStats.lastCacheUsed = false;
+        try {
+          ttsStats.apiCalls++;
+          const audio = await callGeminiTts(cleaned, voice);
+          if (!tts.active || tts.token !== token) return;
+          wavBuf = pcmBase64ToWavArrayBuffer(audio.base64, audio.rate);
+          try {
+            await idbPut("tts_cache", {
+              key: key,
+              bookId: tts.owner === "page" ? state.currentBookId : "",
+              page: tts.owner === "page" ? state.currentPage : 0,
+              voice: voice, mime: "audio/wav", wavBuffer: wavBuf, size: wavBuf.byteLength,
+              textLen: cleaned.length, createdAt: Date.now()
+            });
+          } catch (e) { /* 저장 공간이 부족해도 재생은 계속 */ }
+        } catch (err) {
+          if (!tts.active || tts.token !== token) return;
+          ttsStats.lastError = (err && err.code) || "ERROR";
+          if (tts.owner === "preview") {
+            // 미리듣기는 실패 이유를 친절히 보여 주고 멈춘다
+            stopSpeech();
+            const m = geminiTtsErrorMessage(err);
+            setStatus("voicePreviewStatus", "❌ " + m, "err");
+            toast(m, 4000);
+            return;
+          }
+          // 자동 폴백: 토스트 안내 + 기기 TTS로 이어 읽기
+          ttsStats.fallbacks++;
+          tts.fallbackDevice = true;
+          tts.engineActual = "device";
+          toast(geminiFallbackToast(err), 4200);
+          speakSentenceDevice(token, true);
+          return;
+        }
+      }
+      if (!tts.active || tts.token !== token) return;
+      tts.engineActual = "gemini";
+      playWavBufferForTts(wavBuf, token, s);
+    }
+    function playWavBufferForTts(wavBuf, token, sentence) {
+      const blob = new Blob([wavBuf], { type: "audio/wav" });
+      let url = "";
+      try { url = URL.createObjectURL(blob); } catch (e) { url = ""; }
+      if (!url) {
+        if (!tts.active || tts.token !== token) return;
+        ttsStats.fallbacks++;
+        tts.fallbackDevice = true;
+        tts.engineActual = "device";
+        toast("음성을 준비하지 못해 기기 음성으로 이어 읽어요.", 3600);
+        speakSentenceDevice(token, true);
+        return;
+      }
+      if (tts.audioUrl) { try { URL.revokeObjectURL(tts.audioUrl); } catch (e) { /* 무시 */ } }
+      tts.audioUrl = url;
+      const audio = $("ttsAudio") || new Audio();
+      tts.audio = audio;
+      audio.onended = null;
+      audio.onerror = null;
+      try { audio.pause(); } catch (e) { /* 무시 */ }
+      audio.src = url;
+      // 속도(0.8x~2.0x)를 <audio> playbackRate에 그대로 연동 (음높이 유지)
+      const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
+      try { audio.defaultPlaybackRate = rate; audio.playbackRate = rate; } catch (e) { /* 무시 */ }
+      try { audio.preservesPitch = true; audio.mozPreservesPitch = true; audio.webkitPreservesPitch = true; } catch (e) { /* 무시 */ }
+      ttsStats.lastAudioSrc = url;
+      ttsStats.lastAudioRate = rate;
+      ttsStats.lastWavBytes = wavBuf.byteLength;
+      ttsStats.lastCacheUsedAt = Date.now();
+      let finished = false;
+      const onFail = function () {
+        if (finished) return;
+        finished = true;
+        if (!tts.active || tts.token !== token) return;
+        if (tts.owner === "preview") {
+          stopSpeech();
+          setStatus("voicePreviewStatus", "❌ 음성을 재생하지 못했어요. 다시 시도해 주세요.", "err");
+          toast("음성을 재생하지 못했어요. 다시 시도해 주세요.", 3600);
+          return;
+        }
+        ttsStats.fallbacks++;
+        tts.fallbackDevice = true;
+        tts.engineActual = "device";
+        toast("음성을 재생하지 못해 기기 음성으로 이어 읽어요.", 3600);
+        tts.idx++;
+        if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
+        tts.timer = setTimeout(function () { tts.timer = null; speakSentenceDevice(token); }, 30);
+      };
+      audio.onended = function () {
+        if (finished) return;
+        finished = true;
+        if (!tts.active || tts.token !== token) return;
+        tts.idx++;
+        if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
+        tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, ttsPauseMs(sentence));
+      };
+      audio.onerror = onFail;
+      let p = null;
+      try { p = audio.play(); } catch (e) { onFail(); return; }
+      if (p && typeof p.then === "function") { p.catch(function () { onFail(); }); }
     }
 
     // ---- 쪽 읽어주기 ----
@@ -2361,6 +2839,63 @@
       btn.classList.add("playing");
       btn.textContent = "■ 중지";
       btn.setAttribute("aria-pressed", "true");
+    }
+
+    // ---- v1.1 목소리 미리듣기 (기기 음성 / Gemini AI 음성) ----
+    function resetVoicePreviewUI() {
+      const btn = $("voicePreviewBtn");
+      if (btn) { btn.classList.remove("playing"); btn.textContent = "▶ 미리듣기"; }
+    }
+    function setVoicePreviewPlaying(on) {
+      const btn = $("voicePreviewBtn");
+      if (!btn) return;
+      btn.classList.toggle("playing", !!on);
+      btn.textContent = on ? "■ 정지" : "▶ 미리듣기";
+    }
+    function toggleVoicePreview() {
+      if (tts.active && tts.owner === "preview") {
+        stopSpeech();
+        setStatus("voicePreviewStatus", "미리듣기를 멈췄어요.", "quiet");
+        return;
+      }
+      const engine = state.settings.ttsEngine === "gemini" ? "gemini" : "device";
+      const gVoice = geminiTtsVoice();
+      if (engine === "gemini") {
+        // Gemini AI 음성: 짧은 한국어 샘플을 Gemini TTS로 받아 재생 (실패 시 상태줄·토스트로 안내)
+        startSequence([TTS_PREVIEW_TEXT], {
+          owner: "preview",
+          onIndex: null,
+          onDone: function () {
+            resetVoicePreviewUI();
+            setStatus("voicePreviewStatus", "✅ Gemini AI 음성 미리듣기 끝 — " + geminiVoiceLabel(gVoice), "");
+          }
+        });
+        if (tts.active && tts.owner === "preview") {
+          setVoicePreviewPlaying(true);
+          setStatus("voicePreviewStatus", "Gemini AI 음성 미리듣는 중… (" + geminiVoiceLabel(gVoice) + ")", "quiet");
+        }
+        return;
+      }
+      const voices = getVoicesSafe();
+      if (!voices.length) {
+        setStatus("voicePreviewStatus", "이 기기(TTS 엔진)에서 읽기 목소리를 찾지 못했어요.", "warn");
+        toast("이 기기에서 읽기 목소리를 찾지 못했어요.", 3200);
+        return;
+      }
+      const chosen = pickVoiceForLang("ko-KR", voices);
+      const chosenLabel = chosen ? (voiceQualityLabel(chosen) + " " + chosen.name) : "기본 음성";
+      startSequence(TTS_PREVIEW_SENTENCES, {
+        owner: "preview",
+        onIndex: null,
+        onDone: function () {
+          resetVoicePreviewUI();
+          setStatus("voicePreviewStatus", "✅ 미리듣기 끝 — " + chosenLabel, "");
+        }
+      });
+      if (tts.active && tts.owner === "preview") {
+        setVoicePreviewPlaying(true);
+        setStatus("voicePreviewStatus", "기기 음성으로 미리듣는 중… (" + chosenLabel + ")", "quiet");
+      }
     }
 
     /* ============================================================
@@ -2986,6 +3521,11 @@
         for (let i = 0; i < relSums.length; i++) await idbDelete("summaries", relSums[i].id);
         const okeys = await idbKeys("ocr");
         for (let i = 0; i < okeys.length; i++) { if (String(okeys[i]).indexOf(bookId + ":") === 0) await idbDelete("ocr", okeys[i]); }
+        // v1.1: 이 책의 Gemini 음성 캐시도 함께 삭제 (키 형식: book:<bookId>:<쪽>|...)
+        try {
+          const tkeys = await idbKeys("tts_cache");
+          for (let i = 0; i < tkeys.length; i++) { if (String(tkeys[i]).indexOf("book:" + bookId + ":") === 0) await idbDelete("tts_cache", tkeys[i]); }
+        } catch (e) { /* 무시 */ }
         state.pageTextCache.forEach(function (v, k) { if (k.indexOf(bookId + ":") === 0) state.pageTextCache.delete(k); });
         removeDocCache(bookId);
         state.marks = state.marks.filter(function (m) { return m.bookId !== bookId; });
@@ -3014,27 +3554,76 @@
     /* ============================================================
        설정 탭: 목소리 · Gemini 키 · 데이터 관리
     ============================================================ */
+    /* ---- v1.1 읽어주기 방식 · Gemini AI 목소리 UI ---- */
+    function populateGeminiVoices() {
+      const sel = $("geminiTtsVoiceSelect");
+      if (!sel) return;
+      let html = "";
+      GEMINI_TTS_VOICES.forEach(function (v) { html += '<option value="' + esc(v.name) + '">' + esc(v.label) + "</option>"; });
+      sel.innerHTML = html;
+      sel.value = geminiTtsVoice();
+    }
+    function updateVoiceAdviceUI() {
+      const voices = getVoicesSafe();
+      const ko = koVoicesFrom(voices);
+      // 기기에 한국어 기본형만 있고 고급/Enhanced/Premium 음성이 없을 때만 안내를 띄운다
+      const show = ko.length > 0 && !hasAdvancedKoVoice(voices) && state.settings.ttsEngine !== "gemini";
+      ["voiceAdviceSettings", "voiceAdviceRead"].forEach(function (id) {
+        const el = $(id);
+        if (el) el.classList.toggle("hidden", !show);
+      });
+    }
+    function updateTtsEngineBadge() {
+      const b = $("ttsEngineBadge");
+      if (!b) return;
+      if (state.settings.ttsEngine === "gemini") {
+        const hasKey = !!getGeminiKey();
+        b.textContent = "Gemini AI";
+        b.className = "pill " + (hasKey ? "blue" : "amber") + " engine-badge";
+        b.title = hasKey ? ("Gemini AI 음성 · " + geminiVoiceLabel(geminiTtsVoice())) : "Gemini AI 음성 · API 키가 없으면 기기 음성으로 읽어요";
+      } else {
+        const best = pickBestKoVoice(getVoicesSafe());
+        b.textContent = "기기 음성";
+        b.className = "pill accent engine-badge";
+        b.title = best ? ("기기 음성 · " + voiceQualityLabel(best) + " " + best.name) : "기기 음성 TTS";
+      }
+    }
+    function updateTtsEngineUI() {
+      const sel = $("ttsEngineSelect");
+      if (sel) sel.value = state.settings.ttsEngine === "gemini" ? "gemini" : "device";
+      const row = $("geminiVoiceRow");
+      if (row) row.classList.toggle("hidden", state.settings.ttsEngine !== "gemini");
+      populateGeminiVoices();
+      updateTtsEngineBadge();
+      updateVoiceAdviceUI();
+    }
     function populateVoices() {
       const sel = $("voiceSelect");
       if (!sel) return;
       const voices = getVoicesSafe();
       const koEn = voices.filter(function (v) { return /^ko/i.test(v.lang || "") || /^en/i.test(v.lang || ""); });
+      // 한국어 먼저, 같은 언어 안에서는 ★ 고급 음성이 앞으로 오도록 정렬
       koEn.sort(function (a, b) {
         const ak = /^ko/i.test(a.lang || "") ? 0 : 1;
         const bk = /^ko/i.test(b.lang || "") ? 0 : 1;
-        return ak - bk || String(a.name || "").localeCompare(String(b.name || ""));
+        return (ak - bk) || (voiceScore(b) - voiceScore(a)) || String(a.name || "").localeCompare(String(b.name || ""));
       });
-      let html = '<option value="">자동 (문장 언어에 맞춤)</option>';
+      const bestKo = pickBestKoVoice(voices);
+      let autoLabel = "자동 (문장 언어에 맞춤)";
+      if (bestKo) autoLabel = "자동 — " + voiceQualityLabel(bestKo) + " " + (bestKo.name || "목소리");
+      let html = '<option value="">' + esc(autoLabel) + "</option>";
       koEn.forEach(function (v) {
-        html += '<option value="' + esc(v.voiceURI) + '">' + esc((v.name || "목소리") + " (" + (v.lang || "") + ")") + "</option>";
+        html += '<option value="' + esc(v.voiceURI) + '">' + esc(voiceQualityLabel(v) + " · " + (v.name || "목소리") + " (" + (v.lang || "") + ")") + "</option>";
       });
       sel.innerHTML = html;
       const saved = state.settings.voiceURI || "";
       sel.value = saved;
       if (sel.value !== saved) { state.settings.voiceURI = ""; sel.value = ""; saveSettings(); }
       $("voiceHint").textContent = koEn.length
-        ? ("한국어·영어 목소리 " + koEn.length + "개를 찾았어요. 목록은 이 기기(TTS 엔진)에 있는 목소리만 보여요.")
+        ? ("한국어·영어 목소리 " + koEn.length + "개를 찾았어요." + (bestKo ? (" 가장 자연스러운 한국어 음성: " + voiceQualityLabel(bestKo) + " " + bestKo.name + " — 따로 고르지 않으면 이 음성으로 읽어요.") : "") + " 목록은 이 기기(TTS 엔진)에 있는 목소리만 보여요.")
         : "이 기기에서 감지된 한국어·영어 목소리가 아직 없어요. (목소리가 없으면 소리 없이 문장 진행만 표시해요.)";
+      updateVoiceAdviceUI();
+      updateTtsEngineBadge();
     }
     function refreshGeminiKeyUI() {
       const has = !!getGeminiKey();
@@ -3047,6 +3636,7 @@
         setStatus("geminiKeyStatus", "저장된 키가 없어요. Gemini 깊은 요약을 쓰려면 무료 키를 넣어 주세요.", "quiet");
         $("geminiKeyInput").placeholder = "AIza... (붙여넣기)";
       }
+      updateTtsEngineBadge();
     }
     function saveGeminiKey() {
       const v = String($("geminiKeyInput").value || "").trim();
@@ -3170,6 +3760,8 @@
           localStorage.removeItem(KEY_LS);
           localStorage.removeItem(SETTINGS_LS);
           localStorage.removeItem(THEME_KEY);
+          localStorage.removeItem(TTS_ENGINE_LS);
+          localStorage.removeItem(GEMINI_TTS_VOICE_LS);
         } catch (e) { /* 무시 */ }
         toast("모든 데이터를 지웠어요. 새로 시작해요.");
         setTimeout(function () { try { window.location.reload(); } catch (e) { /* 무시 */ } }, 600);
@@ -3282,7 +3874,7 @@
       if (TABS.indexOf(name) === -1) name = "read";
       const prev = state.currentTab;
       if (prev && prev !== name) {
-        if (prev === "read" || prev === "summary") stopSpeech(); // 화면을 떠나면 읽기 중단
+        if (prev === "read" || prev === "summary" || prev === "settings") stopSpeech(); // 화면을 떠나면 읽기·미리듣기 중단
       }
       state.currentTab = name;
       const btns = document.querySelectorAll(".tab-btn");
@@ -3298,7 +3890,7 @@
       if (!opts || !opts.noScroll) { try { window.scrollTo(0, 0); } catch (e) { /* 무시 */ } }
       if (name === "summary") syncSummaryScopeUI({ prefill: false });
       else if (name === "library") renderLibrary();
-      else if (name === "settings") { syncSettingsUI(); populateVoices(); refreshGeminiKeyUI(); updateDataStatus(); }
+      else if (name === "settings") { syncSettingsUI(); populateVoices(); populateGeminiVoices(); updateTtsEngineUI(); refreshGeminiKeyUI(); updateDataStatus(); }
       refreshStickyLayout();
       setTimeout(refreshStickyLayout, 80);
     }
@@ -3505,7 +4097,22 @@
       $("voiceSelect").addEventListener("change", function () {
         state.settings.voiceURI = this.value || "";
         saveSettings();
+        updateTtsEngineBadge();
       });
+      $("ttsEngineSelect").addEventListener("change", function () {
+        if (tts.active) stopSpeech();
+        state.settings.ttsEngine = this.value === "gemini" ? "gemini" : "device";
+        saveSettings();
+        setStatus("voicePreviewStatus", "", "quiet");
+        updateTtsEngineUI();
+        toast(state.settings.ttsEngine === "gemini" ? "읽어주기 방식: Gemini AI 음성 (키가 없거나 실패하면 기기 음성으로 이어 읽어요)" : "읽어주기 방식: 기기 음성 (무료 · 오프라인)", 2600);
+      });
+      $("geminiTtsVoiceSelect").addEventListener("change", function () {
+        state.settings.geminiTtsVoice = this.value || DEFAULT_GEMINI_TTS_VOICE;
+        saveSettings();
+        updateTtsEngineBadge();
+      });
+      $("voicePreviewBtn").addEventListener("click", toggleVoicePreview);
       $("ttsLangSelect").addEventListener("change", function () {
         state.settings.ttsLang = (this.value === "ko" || this.value === "en") ? this.value : "auto";
         saveSettings();
@@ -3570,6 +4177,8 @@
       refreshGeminiKeyUI();
       updateDataStatus();
       populateVoices();
+      populateGeminiVoices();
+      updateTtsEngineUI();
       updateZoomUI();
 
       let last = getBook(state.settings.lastBookId);
@@ -3589,17 +4198,37 @@
       } catch (e) { /* 무시 */ }
     }
 
-    /* 디버그 API (테스트용 · 민감정보 없음) */
+    /* 디버그 API (테스트용 · 민감정보 없음 — API 키·책 본문·음성 데이터는 넣지 않음) */
     window.__myBookApp = {
       version: APP_VERSION,
       enableStickyFallback: enableStickyFallback,
       refreshStickyLayout: refreshStickyLayout,
       state: state,
       getPageInfo: function () { return { page: state.currentPage, bookId: state.currentBookId, textLen: currentPageInfo.text.length, source: currentPageInfo.source, sentences: currentPageInfo.sentences.slice() }; },
-      getTts: function () { return { active: tts.active, owner: tts.owner, idx: tts.idx, len: tts.sentences.length }; },
+      getTts: function () {
+        return {
+          active: tts.active, owner: tts.owner, idx: tts.idx, len: tts.sentences.length,
+          engineActual: tts.engineActual, fallbackDevice: tts.fallbackDevice,
+          audioSrc: tts.audio ? tts.audio.src : "", audioRate: tts.audio ? tts.audio.playbackRate : 0,
+          cacheUsed: ttsStats.lastCacheUsed, lastError: ttsStats.lastError
+        };
+      },
+      getTtsStats: function () { return Object.assign({}, ttsStats); },
       getLastPromptLength: function () { return lastPromptText.length; },
       getGeminiKeyLength: function () { return getGeminiKey().length; },
-      stickyFallbackOn: function () { return stickyFallbackOn; }
+      stickyFallbackOn: function () { return stickyFallbackOn; },
+      /* v1.1 TTS 단위 테스트용 */
+      cleanTextForTts: cleanTextForTts,
+      ttsPauseMs: ttsPauseMs,
+      isAdvancedVoice: isAdvancedVoice,
+      voiceQualityLabel: voiceQualityLabel,
+      voiceScore: voiceScore,
+      pickBestKoVoice: pickBestKoVoice,
+      hasAdvancedKoVoice: hasAdvancedKoVoice,
+      pickVoiceForLang: pickVoiceForLang,
+      pcmBase64ToWavArrayBuffer: pcmBase64ToWavArrayBuffer,
+      pcmBase64ToWavBlob: pcmBase64ToWavBlob,
+      ttsCacheKey: ttsCacheKey
     };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
