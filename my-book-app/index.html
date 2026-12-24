@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.21 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.22 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.21" />
+  <meta name="app-version" content="1.22" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1259,7 +1259,8 @@
       color: var(--text); font-weight: 600; line-height: 1.55;
     }
     .voice-advice.hidden { display: none !important; }
-    .tts-audio { display: none; }
+    /* v1.22: display:none 대신 화면 밖 1px — 구형 iPadOS Safari가 display:none 미디어를 재생하지 않는 문제 회피 */
+    .tts-audio { display: block !important; position: absolute !important; left: -9999px !important; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; border: 0; }
     .engine-badge { flex-shrink: 0; }
 
     /* ===== v1.12 Google Cloud TTS (Chirp 3: HD) 설정 카드 ===== */
@@ -1718,7 +1719,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.21</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.22</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1728,8 +1729,9 @@
   <input type="file" id="bookFileInput" accept="application/pdf,.pdf" multiple class="hidden" />
   <input type="file" id="bookRelinkInput" accept="application/pdf,.pdf" class="hidden" />
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <!-- v1.1: Gemini AI 음성(TTS) 재생용 — WAV Blob src만 잠시 넣고 재생한다 -->
-  <audio id="ttsAudio" class="tts-audio" preload="auto" playsinline></audio>
+  <!-- v1.1: Gemini AI 음성(TTS) 재생용 — WAV/MP3 Blob·data URL src만 잠시 넣고 재생한다
+       v1.22: controls 를 붙여 UA 기본 규칙(audio:not([controls]){display:none!important})에 숨지 않게 하고 화면 밖 1px 투명으로 둔다 -->
+  <audio id="ttsAudio" class="tts-audio" preload="auto" playsinline controls></audio>
 
   <script>
   (function () {
@@ -1738,7 +1740,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.21";
+    const APP_VERSION = "1.22";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3327,6 +3329,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       fallbackDevice: false,
       audio: null,
       audioUrl: "",
+      audioSource: null,   /* v1.22: Web Audio API 폴백의 AudioBufferSourceNode (지금 소리 내는 노드) */
       retryKey: "",     /* v1.7: 기기 음성 재시도 예산을 문장 단위(token:idx)로 관리 */
       retryCount: 0,
       queueMode: false,  /* v1.8: 지금 세션이 연속 큐(네이티브 큐 일괄 투입)로 돌고 있는지 */
@@ -3354,7 +3357,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       queueChunks: 0, queueRetries: 0, queueStarts: 0, queueEnds: 0, queueFinished: 0,
       gcpRequests: 0, gcpPieces: 0, gcpBytes: 0, gcpBlockedByCap: 0,
       gcpChunks: 0, gcpChunkPlays: 0, gcpPrefetchCalls: 0, gcpPrefetchHits: 0,
-      gcpNextPrefetchCalls: 0, gcpNextPrefetchHits: 0, autoAdvances: 0, autoAdvanceErrors: 0
+      gcpNextPrefetchCalls: 0, gcpNextPrefetchHits: 0, autoAdvances: 0, autoAdvanceErrors: 0,
+      /* v1.22: 구형 iPadOS 3단 폴백 진단 — 마지막 재생 단계(blob/data/webaudio/fail/done)와 실패 원인 */
+      audioStage: "", lastPlaybackError: "", webaudioPlays: 0
     };
     function isSpeechSupported() {
       return (typeof window !== "undefined") && ("speechSynthesis" in window) && (typeof window.SpeechSynthesisUtterance !== "undefined");
@@ -3603,6 +3608,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (tts.audio) {
         try { tts.audio.onended = null; tts.audio.onerror = null; tts.audio.pause(); } catch (e) { /* 무시 */ }
       }
+      /* v1.22: Web Audio 폴백으로 소리 내던 노드도 즉시 끊는다 (■ 중지가 곧바로 먹히게) */
+      try { stopTtsWebAudioSource(); } catch (e) { /* 무시 */ }
       /* v1.8: 빈 상태에서 불필요한 cancel()을 부르지 않는다 — iOS Safari에서 cancel()이 직후 새 speak()를 삼키는 버그 방지 */
       try {
         if (isSpeechSupported()) {
@@ -4159,16 +4166,65 @@ ing 같은 하이픈은 위에서 이미 처리) */
     /* v1.12: WAV(Gemini) · MP3(Google Cloud TTS) 공용 재생기 — playbackRate는 호출자가 정한다
        (Google Cloud TTS는 speakingRate를 API에서 이미 반영하므로 재생 배속 1.0) */
     /* v1.17: iOS Safari 오디오 재생 권한 열기 — 사용자 탭(제스처) 안에서 #ttsAudio로 아주 짧은 무음 WAV를 한 번 재생해 둔다.
-       그러면 이후 비동기(네트워크 응답·쪽 넘김) 뒤의 audio.play()가 차단되지 않고 이어서 읽는다. 실패해도 조용히 넘어간다. */
+       그러면 이후 비동기(네트워크 응답·쪽 넘김) 뒤의 audio.play()가 차단되지 않고 이어서 읽는다. 실패해도 조용히 넘어간다.
+       v1.22: 같은 사용자 탭 안에서 공유 AudioContext(Web Audio API)도 함께 resume·언락해 둔다 — 3순위 폴백이 제스처 밖에서도 소리 나게. */
     const TTS_UNLOCK_SILENT_WAV = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+    const TTS_DATA_URL_MAX_BYTES = 1500000; /* v1.22: 2순위 data: URL 폴백 상한 — 넘으면 3순위 Web Audio로 바로 간다 */
+    const TTS_MEDIA_ERR_NAMES = { 0: "", 1: "MEDIA_ERR_ABORTED", 2: "MEDIA_ERR_NETWORK", 3: "MEDIA_ERR_DECODE", 4: "MEDIA_ERR_SRC_NOT_SUPPORTED" };
     let ttsAudioUnlocked = false;
+    let ttsAudioCtx = null;       /* v1.22: Web Audio API 폴백 공유 AudioContext (사용자 탭 안에서 만든다) */
+    let ttsActiveSource = null;   /* v1.22: 지금 소리 내는 AudioBufferSourceNode (■ 중지·다음 덩어리에서 정리) */
+    function getTtsAudioContext() {
+      if (ttsAudioCtx) return ttsAudioCtx;
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      try { ttsAudioCtx = new Ctor(); } catch (e) { ttsAudioCtx = null; }
+      return ttsAudioCtx;
+    }
+    function resumeTtsAudioContext() {
+      const ctx = getTtsAudioContext();
+      if (!ctx) return;
+      try {
+        if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+          const p = ctx.resume();
+          if (p && typeof p.then === "function") p.catch(function () { /* 무시 */ });
+        }
+      } catch (e) { /* 무시 */ }
+    }
+    /* v1.22: 사용자 탭 안에서 AudioContext를 짧은 무음 버퍼로 한 번 울려 잠금을 푼다 (구형 iPadOS는 이렇게 해 두어야 제스처 밖에서 예약한 소리가 난다) */
+    function unlockTtsAudioContextForIos() {
+      const ctx = getTtsAudioContext();
+      if (!ctx) return;
+      resumeTtsAudioContext();
+      try {
+        const silent = ctx.createBuffer(1, 1, 22050);
+        const node = ctx.createBufferSource();
+        node.buffer = silent;
+        node.connect(ctx.destination);
+        if (typeof node.start === "function") node.start(0);
+        else if (typeof node.noteOn === "function") node.noteOn(0);
+      } catch (e) { /* 무시 */ }
+    }
+    /* v1.22: 지금 소리 내는 Web Audio 노드를 즉시 끊는다 (■ 중지 · 새 덩어리 시작 · 폴백 전환) */
+    function stopTtsWebAudioSource() {
+      const src = ttsActiveSource;
+      ttsActiveSource = null;
+      tts.audioSource = null;
+      if (!src) return;
+      try { src.onended = null; } catch (e) { /* 무시 */ }
+      try { if (typeof src.stop === "function") src.stop(0); } catch (e) { /* 무시 */ }
+      try { if (typeof src.disconnect === "function") src.disconnect(); } catch (e) { /* 무시 */ }
+    }
     function unlockTtsAudioForIos() {
+      unlockTtsAudioContextForIos();
       if (ttsAudioUnlocked) return;
       try {
         const a = $("ttsAudio");
         if (!a) return;
+        /* v1.22: 지금 소리 나는 중일 때만 건드리지 않는다 — 멈춰 있으면 사용자 탭마다 무음 WAV로 권한을 다시 열어 둔다
+           (자동재생 차단으로 한 번 실패한 뒤 다시 누를 때 새 탭의 권한으로 재시도되게) */
+        if (a.src && !a.paused) return;
         ttsAudioUnlocked = true;
-        if (a.src) return; // 이미 재생 중이면 그대로
         a.onended = null; a.onerror = null;
         a.src = TTS_UNLOCK_SILENT_WAV;
         const p = a.play();
@@ -4176,84 +4232,257 @@ ing 같은 하이픈은 위에서 이미 처리) */
         a.onended = function () { try { a.pause(); } catch (e) { /* 무시 */ } };
       } catch (e) { /* 무시 */ }
     }
+    /* v1.22: 실패 원인을 짧게 — 단계(blob/data/webaudio) + err.name 또는 MEDIA_ERR_* 코드 */
+    function ttsPlaybackFailSummary(stage, err) {
+      const bits = [];
+      if (stage) bits.push(String(stage));
+      const name = (err && err.name) ? String(err.name) : "";
+      const code = (err && err.code) ? String(err.code) : "";
+      if (name) bits.push(name);
+      else if (code) bits.push(String(code));
+      return bits.join(" · ");
+    }
+    function ttsPlaybackFailMessage(detail) {
+      const d = String(detail == null ? "" : detail).trim();
+      return "음성을 재생하지 못했어요" + (d ? (" (" + d.slice(0, 140) + ")") : "") + ". 기기 음성으로 전환해 보세요.";
+    }
+    function ttsMediaErrorName(err) {
+      if (!err) return "";
+      const c = Number(err.code) || 0;
+      if (c && TTS_MEDIA_ERR_NAMES[c]) return TTS_MEDIA_ERR_NAMES[c];
+      return c ? ("MEDIA_ERR_" + c) : "";
+    }
+    /* v1.22: ArrayBuffer → base64 (큰 버퍼에서도 인자 한도로 넘치지 않게 32KB씩) */
+    function ttsBytesToBase64(bytes) {
+      let bin = "";
+      const CHUNK = 32768;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        const end = Math.min(bytes.length, i + CHUNK);
+        const part = bytes.subarray ? bytes.subarray(i, end) : bytes.slice(i, end);
+        bin += String.fromCharCode.apply(null, part);
+      }
+      return btoa(bin);
+    }
+    /* v1.12: WAV(Gemini) · MP3(Google Cloud TTS) 공용 재생기 — playbackRate는 호출자가 정한다
+       (Google Cloud TTS는 speakingRate를 API에서 이미 반영하므로 재생 배속 1.0)
+       v1.22: 구형 iPadOS Safari 3단 폴백 —
+         ① 단일 #ttsAudio + Blob URL → ② data:audio/... URL(≤1.5MB) → ③ Web Audio API(AudioContext.decodeAudioData → AudioBufferSourceNode)
+       어느 단계든 재생이 시작되면 끝까지 그대로 이어 가고, 3단계까지 모두 막혔을 때만 안내하며
+       마지막에 어느 단계에서 무엇(err.name · MEDIA_ERR_*) 때문에 막혔는지 함께 보여 준다. */
     function playAudioBufferForTts(audioBuf, mimeType, token, sentence, playbackRate, opts) {
       const o = opts || {};
-      const blob = new Blob([audioBuf], { type: mimeType || "audio/wav" });
-      let url = "";
-      try { url = URL.createObjectURL(blob); } catch (e) { url = ""; }
-      if (!url) {
-        if (!tts.active || tts.token !== token) return;
-        /* v1.14: 단락 묶음(GCP) 재생 실패는 호출자가 따로 처리한다 */
-        if (o.onFail) { o.onFail("URL"); return; }
-        ttsStats.fallbacks++;
-        tts.fallbackDevice = true;
-        tts.engineActual = "device";
-        toast("음성을 준비하지 못해 기기 음성으로 이어 읽어요.", 3600);
-        speakSentenceDevice(token, true);
-        return;
-      }
-      if (tts.audioUrl) { try { URL.revokeObjectURL(tts.audioUrl); } catch (e) { /* 무시 */ } }
-      tts.audioUrl = url;
-      /* v1.17: iOS Safari 오디오 정책 — 덩어리·쪽마다 새 Audio를 만들지 않고 화면에 있는 단일 #ttsAudio를
-         끝까지 재사용한다(사용자 탭으로 한 번 재생 권한을 얻은 엘리먼트가 연속 재생을 이어 간다). */
-      let audio = $("ttsAudio");
-      if (!audio) {
-        audio = document.createElement("audio");
-        audio.id = "ttsAudio";
-        audio.className = "tts-audio";
-        audio.preload = "auto";
-        audio.setAttribute("playsinline", "");
-        audio.setAttribute("webkit-playsinline", "");
-        try { document.body.appendChild(audio); } catch (e) { /* 무시 */ }
-      }
-      tts.audio = audio;
-      audio.onended = null;
-      audio.onerror = null;
-      try { audio.pause(); } catch (e) { /* 무시 */ }
-      audio.src = url;
-      // 속도 연동 (WAV는 0.8x~2.0x 배속, MP3는 API speakingRate 반영이라 1.0) — 음높이 유지
+      const mime = mimeType || "audio/wav";
       const rate = Math.max(0.25, Math.min(2.0, Number(playbackRate) || 1));
-      try { audio.defaultPlaybackRate = rate; audio.playbackRate = rate; } catch (e) { /* 무시 */ }
-      try { audio.preservesPitch = true; audio.mozPreservesPitch = true; audio.webkitPreservesPitch = true; } catch (e) { /* 무시 */ }
-      ttsStats.lastAudioSrc = url;
+      const byteLen = (audioBuf && typeof audioBuf.byteLength === "number") ? audioBuf.byteLength : 0;
+      const errs = [];
+      let settled = false;
+      let dataTried = false;
       ttsStats.lastAudioRate = rate;
-      ttsStats.lastWavBytes = audioBuf.byteLength;
+      ttsStats.lastWavBytes = byteLen;
       ttsStats.lastCacheUsedAt = Date.now();
-      let finished = false;
-      const onFail = function () {
-        if (finished) return;
-        finished = true;
-        if (!tts.active || tts.token !== token) return;
-        /* v1.14: 단락 묶음(GCP) 재생 실패는 호출자가 따로 처리한다 */
-        if (o.onFail) { o.onFail("AUDIO"); return; }
+      ttsStats.lastPlaybackError = "";
+      ttsStats.audioStage = "blob";
+      stopTtsWebAudioSource();
+
+      function alive() { return tts.active && tts.token === token; }
+      function noteErr(stage, err) {
+        const s = ttsPlaybackFailSummary(stage, err);
+        if (s && errs.indexOf(s) < 0) errs.push(s);
+        return s;
+      }
+      function onEndedShared() {
+        if (settled) return;
+        if (!alive()) { settled = true; return; }
+        settled = true;
+        ttsStats.audioStage = "done";
+        if (o.onEnded) { o.onEnded(); return; }
+        tts.idx++;
+        if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
+        tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, ttsPauseMs(sentence));
+      }
+      function failShared(stage, err) {
+        if (settled) return;
+        if (!alive()) { settled = true; return; }
+        settled = true;
+        if (err) noteErr(stage, err);   /* 단계 사유는 이미 noteErr 에서 쌓였다 — 중복 표기 방지 */
+        const detail = errs.join(" → ");
+        ttsStats.lastPlaybackError = detail;
+        ttsStats.lastError = ("AUDIO " + detail).trim();
+        ttsStats.audioStage = "fail";
+        stopTtsWebAudioSource();
+        /* 다음 사용자 탭에서 오디오 권한을 다시 열 수 있게 되돌린다 */
+        ttsAudioUnlocked = false;
+        if (o.onFail) { o.onFail("AUDIO", detail); return; }
         if (tts.owner === "preview") {
           stopSpeech();
-          setPreviewStatus("❌ 음성을 재생하지 못했어요. 다시 시도해 주세요.", "err");
-          toast("음성을 재생하지 못했어요. 다시 시도해 주세요.", 3600);
+          const m = ttsPlaybackFailMessage(detail);
+          setPreviewStatus("❌ " + m, "err");
+          toast(m, 4200);
           return;
         }
         ttsStats.fallbacks++;
         tts.fallbackDevice = true;
         tts.engineActual = "device";
-        toast("음성을 재생하지 못해 기기 음성으로 이어 읽어요.", 3600);
+        toast(ttsPlaybackFailMessage(detail), 4600);
         tts.idx++;
         if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
         tts.timer = setTimeout(function () { tts.timer = null; speakSentenceDevice(token); }, 30);
-      };
-      audio.onended = function () {
-        if (finished) return;
-        finished = true;
-        if (!tts.active || tts.token !== token) return;
-        /* v1.14: 단락 묶음(GCP)은 호출자가 다음 덩어리를 이어 재생한다 */
-        if (o.onEnded) { o.onEnded(); return; }
-        tts.idx++;
-        if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
-        tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, ttsPauseMs(sentence));
-      };
-      audio.onerror = onFail;
-      let p = null;
-      try { p = audio.play(); } catch (e) { onFail(); return; }
-      if (p && typeof p.then === "function") { p.catch(function () { onFail(); }); }
+      }
+      /* #ttsAudio 한 개를 끝까지 재사용한다 — url(blob: 또는 data:)로 재생을 걸고, 시작 전에 막히면 next()로 다음 단계 */
+      function playViaElement(url, stage, next) {
+        let audio = $("ttsAudio");
+        if (!audio) {
+          audio = document.createElement("audio");
+          audio.id = "ttsAudio";
+          audio.className = "tts-audio";
+          audio.preload = "auto";
+          audio.setAttribute("controls", "");   /* v1.22: UA 기본 display:none 규칙 회피 */
+          audio.setAttribute("playsinline", "");
+          audio.setAttribute("webkit-playsinline", "");
+          try { document.body.appendChild(audio); } catch (e) { /* 무시 */ }
+        }
+        tts.audio = audio;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.onplaying = null;
+        try { audio.pause(); } catch (e) { /* 무시 */ }
+        audio.src = url;
+        // 속도 연동 (WAV는 0.8x~2.0x 배속, MP3는 API speakingRate 반영이라 1.0) — 음높이 유지
+        try { audio.defaultPlaybackRate = rate; audio.playbackRate = rate; } catch (e) { /* 무시 */ }
+        try { audio.preservesPitch = true; audio.mozPreservesPitch = true; audio.webkitPreservesPitch = true; } catch (e) { /* 무시 */ }
+        ttsStats.lastAudioSrc = url;
+        ttsStats.audioStage = stage;
+        let startedHere = false;
+        let attemptDone = false;
+        function detach() {
+          try { audio.onended = null; audio.onerror = null; audio.onplaying = null; } catch (e) { /* 무시 */ }
+          try { audio.pause(); } catch (e) { /* 무시 */ }
+        }
+        audio.onplaying = function () { startedHere = true; };
+        audio.onended = function () {
+          if (attemptDone) return;
+          attemptDone = true;
+          onEndedShared();
+        };
+        audio.onerror = function () {
+          if (attemptDone) return;
+          attemptDone = true;
+          const name = ttsMediaErrorName(audio.error);
+          noteErr(stage, name ? { code: name } : null);
+          detach();
+          if (startedHere && alive()) { failShared(stage, audio.error); return; }
+          next();
+        };
+        let p = null;
+        let threw = null;
+        try { p = audio.play(); } catch (e) { threw = e; }
+        if (threw) {
+          if (attemptDone) return;
+          attemptDone = true;
+          noteErr(stage, threw);
+          detach();
+          next();
+          return;
+        }
+        if (p && typeof p.then === "function") {
+          p.then(function () { startedHere = true; }, function (e) {
+            if (attemptDone) return;
+            attemptDone = true;
+            noteErr(stage, e);
+            detach();
+            if (!startedHere) { next(); return; }   /* 시작 전 차단(NotAllowedError)·미지원(NotSupportedError) → 다음 단계 */
+            failShared(stage, e);
+          });
+        }
+      }
+      /* ① 1순위 — 기존 방식: Blob URL + #ttsAudio */
+      function playBlob() {
+        let url = "";
+        try { url = URL.createObjectURL(new Blob([audioBuf], { type: mime })); } catch (e) { url = ""; }
+        if (!url) { noteErr("blob", { code: "createObjectURL 실패" }); playData(); return; }
+        if (tts.audioUrl) { try { URL.revokeObjectURL(tts.audioUrl); } catch (e) { /* 무시 */ } }
+        tts.audioUrl = url;
+        playViaElement(url, "blob", playData);
+      }
+      /* ② 2순위 — data:audio/mpeg;base64,... (Blob URL을 못 읽는 구형 WebKit 대비 · 1.5MB까지만) */
+      function playData() {
+        if (dataTried) { playWebAudio(); return; }
+        dataTried = true;
+        if (!byteLen) { noteErr("data", { code: "빈 음성" }); playWebAudio(); return; }
+        if (byteLen > TTS_DATA_URL_MAX_BYTES) { noteErr("data", { code: "1.5MB 초과" }); playWebAudio(); return; }
+        let dataUrl = "";
+        try { dataUrl = "data:" + mime + ";base64," + ttsBytesToBase64(new Uint8Array(audioBuf)); } catch (e) { dataUrl = ""; }
+        if (!dataUrl) { noteErr("data", { code: "base64 변환 실패" }); playWebAudio(); return; }
+        playViaElement(dataUrl, "data", playWebAudio);
+      }
+      /* ③ 3순위 — Web Audio API: decodeAudioData → AudioBufferSourceNode (iOS 6+ webkitAudioContext) */
+      function playWebAudio() {
+        const ctx = getTtsAudioContext();
+        if (!ctx) { noteErr("webaudio", { code: "AudioContext 없음" }); failShared("webaudio", null); return; }
+        if (!byteLen) { noteErr("webaudio", { code: "빈 음성" }); failShared("webaudio", null); return; }
+        let decoded = false;
+        function startIt(buffer) {
+          if (settled) return;
+          if (!alive()) { settled = true; return; }
+          stopTtsWebAudioSource();
+          let src = null;
+          try {
+            src = ctx.createBufferSource();
+            src.buffer = buffer;
+            try { src.playbackRate.value = rate; } catch (e) { /* 무시 */ }
+            src.connect(ctx.destination);
+          } catch (e) {
+            noteErr("webaudio", e);
+            failShared("webaudio", e);
+            return;
+          }
+          ttsActiveSource = src;
+          tts.audioSource = src;
+          ttsStats.audioStage = "webaudio";
+          ttsStats.lastAudioSrc = "webaudio:" + byteLen;
+          ttsStats.webaudioPlays++;
+          let ended = false;
+          src.onended = function () {
+            if (ended) return;
+            ended = true;
+            if (ttsActiveSource === src) { ttsActiveSource = null; tts.audioSource = null; }
+            onEndedShared();
+          };
+          try {
+            if (typeof src.start === "function") src.start(0);
+            else if (typeof src.noteOn === "function") src.noteOn(0);   /* 아주 옛 webkit */
+          } catch (e) {
+            noteErr("webaudio", e);
+            failShared("webaudio", e);
+            return;
+          }
+        }
+        function onDecoded(buffer) {
+          if (decoded) return;
+          decoded = true;
+          if (!buffer || !buffer.duration) { noteErr("webaudio", { code: "빈 AudioBuffer" }); failShared("webaudio", null); return; }
+          try {
+            if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+              const rp = ctx.resume();
+              if (rp && typeof rp.then === "function") { rp.then(function () { startIt(buffer); }, function () { startIt(buffer); }); return; }
+            }
+          } catch (e) { /* 무시 */ }
+          startIt(buffer);
+        }
+        function onDecodeError(e) {
+          if (decoded) return;
+          decoded = true;
+          noteErr("webaudio", e || { code: "decodeAudioData 실패" });
+          failShared("webaudio", e);
+        }
+        /* decodeAudioData는 넘긴 ArrayBuffer를 비워 버리므로(구형 Safari·Chrome) 캐시 원본은 건드리지 않게 복사본을 넘긴다 */
+        let copy = null;
+        try { copy = audioBuf.slice(0); } catch (e) { copy = audioBuf; }
+        let ret = null;
+        try { ret = ctx.decodeAudioData(copy, onDecoded, onDecodeError); } catch (e) { onDecodeError(e); return; }
+        if (ret && typeof ret.then === "function") { ret.then(onDecoded, onDecodeError); }
+      }
+      playBlob();
     }
 
     /* ---- v1.12 Google Cloud TTS (Chirp 3: HD) — 기기 내 GCP 키 · X-Goog-Api-Key 헤더 전용 · IndexedDB tts_cache 재사용 ---- */
@@ -4724,18 +4953,20 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (next >= (tts.gcpChunks || []).length) { finishSequence(); return; }
           playGcpChunk(token, next);
         },
-        onFail: function () {
+        onFail: function (stage, detail) {
+          /* v1.22: 이 함수는 3단 폴백(blob → data → webaudio)이 모두 막혔을 때만 불린다 — 원인(stage · err.name)을 함께 보여 준다 */
           if (!tts.active || tts.token !== token) return;
+          const m = ttsPlaybackFailMessage(detail || stage || "");
           if (tts.owner === "preview") {
             stopSpeech();
-            setPreviewStatus("❌ 음성을 재생하지 못했어요. 다시 시도해 주세요.", "err");
-            toast("음성을 재생하지 못했어요. 다시 시도해 주세요.", 3600);
+            setPreviewStatus("❌ " + m, "err");
+            toast(m, 4200);
             return;
           }
           ttsStats.fallbacks++;
           tts.fallbackDevice = true;
           tts.engineActual = "device";
-          toast("음성을 재생하지 못해 기기 음성으로 이어 읽어요.", 3600);
+          toast(m, 4600);
           tts.idx = chunk.startIdx;
           speakSentenceDevice(token, true);
         }
@@ -5141,6 +5372,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         setStatus("voicePreviewStatus", "미리듣기를 멈췄어요.", "quiet");
         return;
       }
+      unlockTtsAudioForIos(); /* v1.22: 사용자 탭 안에서 오디오 권한(엘리먼트 + AudioContext)을 먼저 연다 */
       /* v1.5: Gemini 429 쿨다운 중에는 미리듣기도 기기 음성으로 바로 · v1.12: Google Cloud TTS 엔진 지원 */
       const engine = (state.settings.ttsEngine === "gcp" && !isGcpTtsCoolingDown()) ? "gcp"
         : ((state.settings.ttsEngine === "gemini" && !isGeminiTtsCoolingDown()) ? "gemini" : "device");
@@ -5226,6 +5458,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         setPreviewStatus("미리듣기를 멈췄어요.", "quiet");
         return;
       }
+      unlockTtsAudioForIos(); /* v1.22: 사용자 탭 안에서 #ttsAudio · 공유 AudioContext 권한을 먼저 연다 */
       if (state.settings.ttsEngine !== "gcp") return;
       if (isGcpTtsCoolingDown()) {
         setPreviewStatus("❌ Google Cloud TTS 사용량(429) 쿨다운 중이에요. 잠시 뒤 다시 시도해 주세요.", "err");
@@ -7086,6 +7319,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       toast("Google Cloud TTS API 키를 지웠어요.");
     }
     async function testGcpConnection() {
+      unlockTtsAudioForIos(); /* v1.22: 사용자 탭 안에서 오디오 권한을 미리 열어 둔다 (연결 테스트 뒤 바로 미리듣기해도 소리 나게) */
       const key = getGcpKey();
       if (!key) { setStatus("gcpKeyStatus", "먼저 API 키를 저장해 주세요.", "warn"); return; }
       const btn = $("gcpTestBtn");
@@ -7573,7 +7807,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const li = e.target && e.target.closest ? e.target.closest(".sent-item") : null;
         if (!li) return;
         const idx = parseInt(li.getAttribute("data-idx"), 10);
-        if (isFinite(idx)) startPageRead(idx);
+        if (isFinite(idx)) { unlockTtsAudioForIos(); startPageRead(idx); }   /* v1.22: 탭 안에서 오디오 권한 먼저 */
       });
 
       // OCR · 다시 시도 · 파일 다시 연결(v1.2)
@@ -7878,6 +8112,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
           gcpCoolingDown: isGcpTtsCoolingDown(), gcpCooldownRemainingMs: gcpTtsCooldownRemainingMs(),
           gcpCapBlocked: gcpCapBlockedFor(1),
           audioSrc: tts.audio ? tts.audio.src : "", audioRate: tts.audio ? tts.audio.playbackRate : 0,
+          /* v1.22: 3단 폴백(blob → data → webaudio) 진단 */
+          audioStage: ttsStats.audioStage, lastPlaybackError: ttsStats.lastPlaybackError,
+          webaudioActive: !!ttsActiveSource, webaudioPlays: ttsStats.webaudioPlays,
+          audioUnlocked: ttsAudioUnlocked, hasAudioContext: !!getTtsAudioContext(),
           cacheUsed: ttsStats.lastCacheUsed, lastError: ttsStats.lastError,
           mode: state.settings.ttsMode === "sentence" ? "sentence" : "queue",
           queueMode: !!tts.queueMode, queueChunks: tts.queueChunks ? tts.queueChunks.length : 0,
