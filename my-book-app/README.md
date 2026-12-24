@@ -239,7 +239,7 @@
 - **빈 상태 `cancel()` 금지**: `cancelSpeechInternal()`은 `speechSynthesis.speaking || pending`일 때만 `cancel()`을 부릅니다(iOS Safari에서 직후 `speak()`를 삼키던 버그 방지).
 - **설정 탭 「낭독 방식」 세그먼트**: `연속 큐 (안 끊김 · 추천)` ↔ `문장별 (하이라이트 강조)` 두 버튼(`my_book_settings_v1.ttsMode`, 기본 `queue`). `문장별`은 v1.7 문장별 낭독(재시도·조기 `onend` 가드 · 하이라이트 문장별 강조)을 그대로 사용합니다. 전환하면 읽던 낭독은 멈추고 새로 고른 방식으로 다음 읽기부터 적용합니다.
 - 버전: `APP_VERSION = "1.8"`, `meta app-version = "1.8"`, 푸터 `v1.8`, `sw.js` `CACHE_NAME = "my-book-app-v9"`. `my-toeic-app` 무변경. v1.6 상단 3줄 초슬림(139px · 책 제목 220px · 쪽 입력 50px · `[▾ 도구]` 203px)과 v1.7 업로드 직후 캔버스 폭(390px에서 344px)은 그대로입니다.
-- **Playwright 헤드리스 검증** (`scratch/my_book_app/verify_v18.py`):
+- **Playwright 헤드리스 검증 113/113 통과** (`scratch/my_book_app/verify_v18.py`):
   - ① `buildTtsChunks()` 15문장(짧은/긴 문장 + 400자 초장문) → 공백 제외 전 문자 순서 일치(**글자 손실 0**), 덩어리 전부 220자 이하, `startIdx`/`endIdx` 연속(0~14), 초장문은 구두점·공백 경계로만 분할(단어 중간 절단 0)
   - ② `▷ 읽기` 클릭 직후 **setTimeout 없이** 덩어리 수만큼 `speak()`가 같은 시각(±50ms)에 연속 투입 → 각 `onstart` 하이라이트 `startIdx` 일치·`lastSpoken` 갱신 → 마지막 `onend`에서 `finishSequence()` 완주(`queueStarts/Ends=덩어리 수 · queueFinished=1 · 누락 0`)
   - ③ 대기 상태(`speaking=false, pending=false`)에서 `▷ 읽기` → `cancel()` **0회**
