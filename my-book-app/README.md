@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.12
+# 내 책 읽기 · 요약 (my-book-app) v1.13
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -10,6 +10,8 @@
 - **손가락으로 앱 크기가 바뀌지 않게 고정**: `viewport`를 `maximum-scale=1, user-scalable=no, viewport-fit=cover`로 두고, `html, body`에 `touch-action: pan-y; overscroll-behavior-x: none;`을 적용하며 `gesturestart` 이벤트를 취소합니다(세로 스크롤만 허용). `html/body`에는 `overflow-x: hidden`을 두지 않아(구형 iPadOS Safari에서 상단 고정 탭·띠가 스크롤과 함께 사라지던 원인 제거) 가로 넘침은 안쪽 카드에서만 막습니다. 입력 요소는 16px 이상이라 iOS Safari 입력칸 자동 확대가 없습니다.
 
 ## 4개 탭 (초슬림 상단 탭)
+
+- **v1.13 아이폰 상단 Safe Area**: `--safe-top: env(safe-area-inset-top, 0px)`을 `.app-shell` padding-top · `.tabs-bar` sticky `top` · `.book-top-sticky` `top: calc(--safe-top + --sticky-top-offset)`에 반영하고, 화면 맨 위에 전체 폭 불투명 `fixed` 가림막 `#safeTopScrim`(높이 = `--safe-top` · 배경 `--ground` · `z-index: 29` · `pointer-events: none`)을 둡니다. 홈 화면 PWA에서 스크롤해도 4개 탭 바는 상태바(시계·배터리) 바로 아래에 머물러 윗부분이 잘리지 않습니다. `--safe-top`이 `0px`인 PC·Android에서는 높이 0 · 기존 초슬림 여백(390×844 상단 3줄 139→141px)을 유지합니다.
 
 ### 1. 책 읽기 (기본 탭)
 - **상단 고정 띠 맨 위 (my-toeic-app v1.45 스타일)**: `[ 책 선택 ▾ ]` (선명한 블루 솔리드 `#2563EB` + 흰 글씨) `|` (2×22px 구분선) `◀ [ 쪽 입력 ] ▶` (둥근 캡슐 그룹) 네 칸 한 줄. 책을 바꾸면 그 책의 **마지막 읽던 쪽**에서 이어 열립니다.
@@ -54,7 +56,7 @@
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
 - **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`POST /v1beta/models/gemini-3.5-flash-lite:generateContent`로 키와 지금 고른 모델이 실제로 응답하는지 확인) · 키 삭제 · 모델 선택(`gemini-3.5-flash-lite`). 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화.
-- 하단: 앱 버전 `v1.12` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.13` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
@@ -370,3 +372,23 @@
   - ⑤ 설정 UI·영속성: 엔진 옵션 3개 문구 · gcp 카드 토글 · 목소리 16종/4그룹 · 기본 Kore · 콘솔 안내 4줄(3단계 정확 일치) · 키 `password`/보기 토글/저장(입력칸 비움 · DOM 미노출)/삭제 버튼 활성 · 목소리·키·엔진·상한 리로드 후 복원 · **상한 150000 저장 → 0(무제한) → 5000→10000 보정 → 200000** · **80% 경고 주황(`rgb(251, 191, 36)`, 차단 안 함)** · **100% 도달 → 경고 `⛔` + GCP 네트워크 호출 0회 + `gcpBlockedByCap 1` + 기기 음성 폴백(`lastError CAP`) + 카드형 토스트 `이 기기의 월 안전 상한(200,000자)에 도달해 무료 기기 음성으로 전환했어요.` + 사용량 증가 0**. 390/768/1280 가로 넘침 0 · 390/768/1280 `pageerror 0`.
   - ⑥ v1.11 회귀 0: 서재 표지 64×90px · 책 읽기 344px · `▾ 도구 펼치기`/`▴ 도구 감추기` · 도구 패널 한 줄 48px · 상단 3줄 139px · `시스템에 따름` · `gemini-3.5-flash-lite` · `ttsMode queue` · `.toast` 14px · DB v4 (v1.11 186항목 전부 통과).
 - 스크린샷: `tool-results/pwa_book_v112_gcp_tts_settings_390.png` (390×844 다크, Google Cloud TTS 설정 카드 · 콘솔 세팅 4줄 펼침)
+
+## v1.13 아이폰 상단 Safe Area 여백 수정 (2026-12-24)
+
+- **배경**: 아이폰 실기기(`IMG_5646`)에서 맨 위 4개 탭 바(`책 읽기 / 요약 / 서재 / 설정`)가 상단 상태바(시계·와이파이·배터리) 뒤로 올라가 윗부분이 블러 띠에 잘려 보였습니다. iOS 홈 화면 PWA의 Liquid Glass 스크롤 블러가 상태바 아래로 약 35~40px 더 번지는데, 기존 `.tabs-bar`는 `top: 0` + `padding: calc(6px + env(safe-area-inset-top))`이라 탭이 안전 영역 바로 밑(여유 0px)에서 시작해 블러 띠 안에 들어갔습니다.
+- **① `--safe-top` 토큰 (`index.html`)**: `:root { --safe-top: env(safe-area-inset-top, 0px); }` — iOS가 알려 주는 상태바·노치 높이를 그대로 쓰고, 검증에서는 `--safe-top: 54px` 주입으로 시뮬레이션합니다. `env()` 값을 CSS 변수로 한 번 감싸 두면 `getComputedStyle`·테스트 주입이 쉬워집니다.
+- **② 레이아웃 수정**:
+  - `.app-shell { padding-top: var(--safe-top) }` — 페이지 자체가 상태바 아래에서 시작.
+  - `.tabs-bar { top: var(--safe-top); padding: 8px 10px 5px; }` — 스크롤해도 탭 바가 상태바 바로 아래에 고정되고, 탭 버튼은 그 아래 **8px** 여유(기존 6px + 2px)에서 시작합니다. `0px` 기기에서는 상단 3줄이 139px → **141px**(139~145 이내 초슬림 유지).
+  - `.book-top-sticky { top: calc(var(--safe-top) + var(--sticky-top-offset)) }` — 책 읽기 고정 띠(책 선택·쪽 이동·도구 줄)도 상태바 + 탭 바 높이 바로 아래에 고정.
+  - `html.sticky-fallback`(구형 iPadOS 15) 안전망에도 `--safe-top`을 더했습니다: `.tabs-bar { position: fixed; top: var(--safe-top) }`, `.app-shell { padding-top: calc(var(--safe-top) + var(--tabs-fallback-h)) }`, `.book-top-sticky { top: calc(var(--safe-top) + var(--tabs-bar-h)) }`.
+- **③ 상태바 가림막 `#safeTopScrim`**: `<body>` 맨 앞의 전체 폭 `position: fixed; top: 0` · 높이 `var(--safe-top)` · 배경 `var(--ground)`(다크 `rgb(16,17,20)` · 라이트 `rgb(246,247,249)`) · `z-index: 29`(탭 바 30 아래, 책 읽기 고정 띠 26·본문 위) · `pointer-events: none`. 스크롤 중 본문이 상태바 뒤로 지나가는 영역을 불투명하게 덮고, WebKit이 이 전체 폭·불투명 `fixed` 띠를 '상단 색상 확장'으로 인정하면 iOS 26/27의 상태바 블러도 단색으로 바뀝니다. `--safe-top`이 0px이면 높이 0이라 아무 영향이 없습니다.
+- **④ JS (`getSafeTopPx` · `getSafeArea`)**: `#safeTopScrim` 높이를 실측해 `is-stuck` 판정(`getSafeTopPx() + getStickyTopOffset()`)과 구형 WebKit 폴백 판정(`br.top < getSafeTopPx() - 1.5`)에 반영했습니다. 진단용 `window.__myBookApp.getSafeTopPx()` · `getSafeArea()` 추가(민감정보 없음).
+- **⑤ 버전·캐시**: `APP_VERSION = "1.13"`, `meta app-version = "1.13"`, 푸터 `v1.13`, `sw.js` `CACHE_NAME = "my-book-app-v14"`. **`my-toeic-app` 무변경.** DB 버전은 4 그대로.
+- **Playwright 헤드리스 검증** (`verify_v113.py` **전 항목 통과** — 결과 파일 `scratch/my_book_app/verify_v113_result.json`):
+  - ① **iOS Safe Area 시뮬레이션**(`--safe-top: 54px` 주입 · 390×844 및 390×600 y=400): 스크롤 전(y=0)·후(y=400) 모두 탭 바 `top = 54px`, 탭 버튼 `top = 62px ≥ 54px`, 상태바 영역(0~54px)과 겹침 **0px**, 탭 잘림 **0**, 책 읽기 고정 띠 `top = 103px`(54+49)·바닥 `195px`, `#safeTopScrim` 0~54px `fixed` 불투명.
+  - ② **일반 기기 회귀**(safe-top 0px): 390×844 상단 3줄 **141px**(139~145 이내) · 768×1024 **143px** · 1280×720 **143px** · 가로 넘침 0 · `pageerror 0` · scrim 높이 0.
+  - ③ **4개 탭**(책 읽기·요약·서재·설정) 모두 스크롤 시 탭 바 54px·겹침 0·잘림 0·scrim 54px.
+  - ④ v1.6~v1.12 회귀 0: 캔버스 344px(120px 방지) · 서재 표지 64×90px · `▾ 도구 펼치기`/`▴ 도구 감추기` · 도구 패널 한 줄 48px · `시스템에 따름` · `Chirp 3: HD` · GCP 목소리 16종 · `gemini-3.5-flash-lite` · `ttsMode queue` · 카드형 14px 토스트.
+  - ⑤ 구형 iPadOS `sticky-fallback` + Safe Area 54/0px, 라이트 테마 scrim 색, 파일·버전·`my-toeic-app` 무변경 검사.
+- 스크린샷: `tool-results/pwa_book_v113_safearea_top_390.png` (390px · `--safe-top: 54px` 시뮬레이션 · 스크롤 상태)
