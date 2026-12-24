@@ -385,10 +385,11 @@
 - **③ 상태바 가림막 `#safeTopScrim`**: `<body>` 맨 앞의 전체 폭 `position: fixed; top: 0` · 높이 `var(--safe-top)` · 배경 `var(--ground)`(다크 `rgb(16,17,20)` · 라이트 `rgb(246,247,249)`) · `z-index: 29`(탭 바 30 아래, 책 읽기 고정 띠 26·본문 위) · `pointer-events: none`. 스크롤 중 본문이 상태바 뒤로 지나가는 영역을 불투명하게 덮고, WebKit이 이 전체 폭·불투명 `fixed` 띠를 '상단 색상 확장'으로 인정하면 iOS 26/27의 상태바 블러도 단색으로 바뀝니다. `--safe-top`이 0px이면 높이 0이라 아무 영향이 없습니다.
 - **④ JS (`getSafeTopPx` · `getSafeArea`)**: `#safeTopScrim` 높이를 실측해 `is-stuck` 판정(`getSafeTopPx() + getStickyTopOffset()`)과 구형 WebKit 폴백 판정(`br.top < getSafeTopPx() - 1.5`)에 반영했습니다. 진단용 `window.__myBookApp.getSafeTopPx()` · `getSafeArea()` 추가(민감정보 없음).
 - **⑤ 버전·캐시**: `APP_VERSION = "1.13"`, `meta app-version = "1.13"`, 푸터 `v1.13`, `sw.js` `CACHE_NAME = "my-book-app-v14"`. **`my-toeic-app` 무변경.** DB 버전은 4 그대로.
-- **Playwright 헤드리스 검증** (`verify_v113.py` **전 항목 통과** — 결과 파일 `scratch/my_book_app/verify_v113_result.json`):
+- **Playwright 헤드리스 검증** (`verify_v113.py` **116/116 통과** — 결과 파일 `scratch/my_book_app/verify_v113_result.json`):
   - ① **iOS Safe Area 시뮬레이션**(`--safe-top: 54px` 주입 · 390×844 및 390×600 y=400): 스크롤 전(y=0)·후(y=400) 모두 탭 바 `top = 54px`, 탭 버튼 `top = 62px ≥ 54px`, 상태바 영역(0~54px)과 겹침 **0px**, 탭 잘림 **0**, 책 읽기 고정 띠 `top = 103px`(54+49)·바닥 `195px`, `#safeTopScrim` 0~54px `fixed` 불투명.
   - ② **일반 기기 회귀**(safe-top 0px): 390×844 상단 3줄 **141px**(139~145 이내) · 768×1024 **143px** · 1280×720 **143px** · 가로 넘침 0 · `pageerror 0` · scrim 높이 0.
   - ③ **4개 탭**(책 읽기·요약·서재·설정) 모두 스크롤 시 탭 바 54px·겹침 0·잘림 0·scrim 54px.
   - ④ v1.6~v1.12 회귀 0: 캔버스 344px(120px 방지) · 서재 표지 64×90px · `▾ 도구 펼치기`/`▴ 도구 감추기` · 도구 패널 한 줄 48px · `시스템에 따름` · `Chirp 3: HD` · GCP 목소리 16종 · `gemini-3.5-flash-lite` · `ttsMode queue` · 카드형 14px 토스트.
   - ⑤ 구형 iPadOS `sticky-fallback` + Safe Area 54/0px, 라이트 테마 scrim 색, 파일·버전·`my-toeic-app` 무변경 검사.
-- 스크린샷: `tool-results/pwa_book_v113_safearea_top_390.png` (390px · `--safe-top: 54px` 시뮬레이션 · 스크롤 상태)
+- 스크린샷: `tool-results/pwa_book_v113_safearea_top_390.png` (390px · `--safe-top: 54px` 시뮬레이션 · 스크롤 상태) · `tool-results/pwa_book_v113_safearea_top_y400_390.png` (y=400 스크롤 상태)
+- **배포 확인**: `git push` 후 실서버 `https://sajo2210-star.github.io/my-book-app/` 의 `index.html`(sha256 `09bb8b68b169d0f1cdbb8ccc2bcc734f727dfac95789e64355a6cdd266f382d8`) · `sw.js` · `README.md` · `manifest.webmanifest` sha256 로컬과 일치, 실서버 페이지 `version 1.13` · `--safe-top: 54px` 주입 시 탭 바 54~103px · 탭 버튼 top 62px · `pageerror 0` 확인.
