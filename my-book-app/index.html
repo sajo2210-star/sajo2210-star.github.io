@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.8 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.9 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.8" />
+  <meta name="app-version" content="1.9" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -735,6 +735,62 @@
       color: var(--blue);
       font-size: 12.5px;
     }
+    /* v1.9: [▾ 도구] 패널 위 2줄(자동 넘김·요약하기 / 줌)을 한 줄로 통합
+       [☑ 자동]  [－] 100% [＋] [맞춤]  [✨ 요약] — 390px 한 줄(342px), 480px 이상은 긴 이름 표시 */
+    .tools-row-main {
+      flex-wrap: nowrap;
+      gap: 5px;
+      justify-content: flex-start;
+    }
+    .tools-row-main .toggle-chip {
+      min-height: 36px;
+      padding: 0 9px;
+      gap: 4px;
+      font-size: 12.5px;
+      flex: 0 0 auto;
+    }
+    .tools-row-main .zoom-group {
+      gap: 3px;
+      flex: 0 0 auto;
+    }
+    .tools-row-main .zoom-btn {
+      min-width: 30px;
+      width: 30px;
+      min-height: 36px;
+      padding: 0;
+    }
+    .tools-row-main .zoom-btn.wide {
+      width: auto;
+      min-width: 40px;
+      padding: 0 8px;
+      font-size: 12.5px;
+    }
+    .tools-row-main .zoom-label {
+      flex: 0 0 auto;
+      min-width: 38px;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tools-row-main .quick-summary-btn {
+      margin-left: auto;
+      min-height: 36px;
+      padding: 0 9px;
+      font-size: 12.5px;
+      flex: 0 0 auto;
+      line-height: 1.1;
+    }
+    .tools-lbl-short { display: inline; }
+    .tools-lbl-full { display: none; }
+    @media (min-width: 480px) {
+      .tools-lbl-short { display: none; }
+      .tools-lbl-full { display: inline; }
+      .tools-row-main .toggle-chip { padding: 0 10px; }
+      .tools-row-main .quick-summary-btn { padding: 0 11px; }
+    }
+    @media (max-width: 339.98px) {
+      /* 320px 초소형 화면: 넘치지 않게 줄바꿈만 허용 */
+      .tools-row-main { flex-wrap: wrap; row-gap: 6px; }
+    }
     .book-top-sticky.is-stuck .book-head-card {
       box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
     }
@@ -1167,17 +1223,16 @@
             </div>
             <!-- v1.4: [▾ 도구]를 펼쳤을 때만 보이는 도구 패널 (기본 접힘) -->
             <div class="tools-panel hidden" id="toolsPanel">
-              <div class="tools-row">
-                <label class="toggle-chip" id="autoNextChip"><input type="checkbox" id="autoNextChk" /><span>자동 넘김</span></label>
-                <button type="button" class="ghost-btn quick-summary-btn" id="quickSummaryBtn">✨ 요약하기</button>
-              </div>
-              <div class="tools-row">
+              <!-- v1.9: 위 2줄을 한 줄로 통합 — [☑ 자동]  [－] 100% [＋] [맞춤]  [✨ 요약] -->
+              <div class="tools-row tools-row-main" id="toolsRowMain">
+                <label class="toggle-chip" id="autoNextChip"><input type="checkbox" id="autoNextChk" aria-label="자동 넘김" /><span class="tools-lbl-short">자동</span><span class="tools-lbl-full">자동 넘김</span></label>
                 <div class="zoom-group">
                   <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="축소">－</button>
                   <span class="zoom-label" id="zoomLabel">100%</span>
                   <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="확대">＋</button>
                   <button type="button" class="zoom-btn wide" id="zoomResetBtn">맞춤</button>
                 </div>
+                <button type="button" class="ghost-btn quick-summary-btn" id="quickSummaryBtn"><span class="tools-lbl-short">✨ 요약</span><span class="tools-lbl-full">✨ 요약하기</span></button>
               </div>
               <!-- v1.3: 스캔 책 전체 OCR 한 줄 컨트롤 (스캔 쪽이 있고 전체 OCR 미완료일 때만 보임) -->
               <div class="book-ocr-row hidden" id="bookOcrBar">
@@ -1454,7 +1509,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.8</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.9</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1474,7 +1529,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.8";
+    const APP_VERSION = "1.9";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 3; /* v1.2: book_files(PDF 바이트, ArrayBuffer) 스토어 추가 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache"];
