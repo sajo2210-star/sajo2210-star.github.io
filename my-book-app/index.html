@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.2 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.3 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.2" />
+  <meta name="app-version" content="1.3" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -724,6 +724,33 @@
       white-space: normal;
       line-height: 1.25;
     }
+    /* v1.3: 스캔 쪽 자동 OCR 진행(노란 경고 대신 차분한 블루 진행 표시) · 수동/실패 띠 */
+    .ocr-strip.ocr-progress { background: var(--blue-bg); }
+    .ocr-strip.ocr-manual { background: var(--fill); }
+    .ocr-strip.ocr-manual .ocr-hint { color: var(--quiet); font-weight: 600; }
+    .ocr-strip.ocr-failed { background: var(--red-bg); }
+    .ocr-strip.ocr-failed .ocr-hint { color: var(--red); }
+    .ocr-progress-row { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+    .ocr-progress-text { font-size: 12.5px; font-weight: 700; color: var(--blue); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; flex: 1 1 auto; min-width: 0; }
+    .ocr-progress-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(37, 99, 235, 0.18); overflow: hidden; }
+    .ocr-progress-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--blue-solid); transition: width 160ms linear; }
+    .ocr-progress-fill.indeterminate { width: 30%; animation: ocrIndeterminate 1.1s ease-in-out infinite; }
+    @keyframes ocrIndeterminate { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+    /* v1.3: 책 읽기 탭 전체 OCR 한 줄 컨트롤 · 서재 카드 전체 OCR 버튼 */
+    .book-ocr-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 8px;
+      padding: 6px 8px 6px 10px; border-radius: 10px; background: var(--fill); min-width: 0;
+    }
+    .book-ocr-label { font-size: 12px; font-weight: 800; color: var(--text); white-space: nowrap; flex: 0 0 auto; }
+    .book-ocr-track { flex: 1 1 auto; min-width: 32px; height: 6px; border-radius: 999px; background: var(--card-line); overflow: hidden; }
+    .book-ocr-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--blue-solid); transition: width 220ms linear; }
+    .book-ocr-btn {
+      flex: 0 0 auto; min-height: 32px; padding: 0 10px; border: none; border-radius: 8px;
+      background: var(--blue-solid); color: #FFFFFF; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .book-ocr-btn.pause { background: var(--card); color: var(--text); border: 1px solid var(--card-line); }
+    .lib-ocr-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; min-width: 0; }
+    .lib-ocr-btn { min-height: 38px; font-size: 12.5px; }
     .pdf-stage {
       width: 100%;
       min-height: 160px;
@@ -849,6 +876,9 @@
     .lib-book-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
     .lib-book-actions .primary-btn { width: auto; flex: 1 1 120px; min-height: 42px; font-size: 13px; border-radius: 12px; padding: 0 12px; }
     .lib-book-actions .ghost-btn { min-height: 42px; font-size: 12.5px; }
+    .lib-ocr-btn.done { color: var(--green); background: var(--green-bg); opacity: 1; }
+    .lib-ocr-btn.running { color: var(--blue); background: var(--blue-bg); }
+    .lib-ocr-stat { font-size: 11.5px; font-weight: 700; color: var(--quiet); line-height: 1.4; word-break: keep-all; }
     .lib-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--card-line); min-width: 0; }
     .lib-section-title { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--text); }
     .lib-section-empty { font-size: 12px; color: var(--faint); font-weight: 600; margin-top: 6px; }
@@ -1028,6 +1058,12 @@
               </div>
               <button type="button" class="ghost-btn quick-summary-btn" id="quickSummaryBtn">✨ 요약하기</button>
             </div>
+            <!-- v1.3: 스캔 책 전체 OCR 한 줄 컨트롤 (스캔 쪽이 있고 전체 OCR 미완료일 때만 보임) -->
+            <div class="book-ocr-row hidden" id="bookOcrBar">
+              <span class="book-ocr-label" id="bookOcrLabel">전체 OCR 0/0쪽</span>
+              <div class="book-ocr-track" role="progressbar" aria-label="전체 OCR 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bookOcrTrack"><div class="book-ocr-fill" id="bookOcrFill"></div></div>
+              <button type="button" class="book-ocr-btn" id="bookOcrToggleBtn">전체 인식</button>
+            </div>
           </div>
         </div>
 
@@ -1046,7 +1082,7 @@
           <div class="now-line" id="nowLine" aria-live="polite">지금 읽는 줄 — ▷ 이 쪽 읽기를 누르면 여기에 현재 문장이 표시돼요.</div>
           <div class="extract-body" id="extractBody">
             <ol class="sentence-list" id="sentenceList"></ol>
-            <div class="extract-empty hidden" id="extractEmpty">이 쪽에서 글자를 찾지 못했어요. 스캔 이미지라면 아래 <b>이 쪽 글자 인식(OCR)</b>을 눌러 보세요.</div>
+            <div class="extract-empty hidden" id="extractEmpty">이 쪽에서 글자를 찾지 못했어요.</div>
           </div>
         </div>
 
@@ -1058,9 +1094,14 @@
             <span class="pill accent hidden" id="ocrUsedPill">OCR 글자</span>
             <span class="pill accent engine-badge" id="ttsEngineBadge" title="지금 읽어주는 방식">기기 음성</span>
           </div>
+          <!-- v1.3: 자동 OCR 진행(차분한 블루) · 자동이 꺼졌거나 실패/그림만 있는 쪽일 때만 수동 버튼 -->
           <div class="ocr-strip hidden" id="ocrStrip">
-            <span class="ocr-hint" id="ocrHint">글자가 거의 없는 쪽이에요. 스캔 이미지라면 무료 OCR로 글자를 읽어 보세요(처음 1회 인터넷 필요).</span>
-            <button type="button" class="ocr-btn" id="ocrBtn">🔍 이 쪽 글자 인식(OCR)</button>
+            <div class="ocr-progress-row hidden" id="ocrProgressRow">
+              <span class="ocr-progress-text" id="ocrProgressText" role="status" aria-live="polite">스캔 이미지 글자를 자동으로 읽는 중…</span>
+            </div>
+            <div class="ocr-progress-track hidden" id="ocrProgressTrack"><div class="ocr-progress-fill" id="ocrProgressFill"></div></div>
+            <span class="ocr-hint hidden" id="ocrHint">글자가 거의 없는 쪽이에요.</span>
+            <button type="button" class="ocr-btn hidden" id="ocrBtn">🔍 이 쪽 글자 인식(OCR)</button>
           </div>
           <div id="bookCanvasWrap" class="pdf-stage">
             <div class="pdf-loading" id="pdfLoading">쪽을 불러오는 중…</div>
@@ -1193,6 +1234,13 @@
         <div class="hint-text" id="themeHint">다크 화면을 쓰고 있어요.</div>
       </div>
 
+      <!-- v1.3: 스캔 쪽 자동 글자 인식(OCR) 설정 -->
+      <div class="card" id="ocrSettingsCard">
+        <div class="section-title">📷 스캔 쪽 자동 글자 인식 (OCR)</div>
+        <p class="section-desc">글자가 거의 없는 스캔 쪽을 열면 무료 OCR(kor+eng)로 글자를 자동으로 읽어 바로 보여 주고 읽어줄 수 있게 해요. <b>▷ 이 쪽 읽기</b>를 누르면 인식이 끝나는 대로 바로 읽어 줍니다. 꺼 두면 스캔 쪽에서 <b>이 쪽 글자 인식(OCR)</b> 버튼을 눌렀을 때만 인식해요. 처음 한 번만 인터넷 연결이 필요해요.</p>
+        <label class="check-row"><input type="checkbox" id="settingsOcrAutoChk" checked /><span>스캔 쪽 자동 글자 인식(OCR)</span></label>
+      </div>
+
       <div class="card" id="voiceSettingsCard">
         <div class="section-title">🔊 읽어주기 (TTS) 목소리 &amp; 기본 속도</div>
         <p class="section-desc">기기 내장 음성 중 <b>가장 자연스러운 고급 음성을 자동으로 먼저</b> 골라 읽어요. 설정 아래의 Gemini API 키를 넣으면 더 자연스러운 <b>Gemini AI 음성</b>으로도 들을 수 있어요.</p>
@@ -1273,7 +1321,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.2</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.3</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1293,7 +1341,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.2";
+    const APP_VERSION = "1.3";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 3; /* v1.2: book_files(PDF 바이트, ArrayBuffer) 스토어 추가 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache"];
@@ -1317,6 +1365,9 @@
     const OCR_CORE_PATH = "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1";
     const OCR_LANG_PATH = "https://tessdata.projectnaptha.com/4.0.0";
     const OCR_LANG = "kor+eng";
+    /* v1.3: 스캔 판정·빈 쪽 기준 */
+    const OCR_SCAN_MIN_CHARS = 12;   /* 내장 텍스트가 비공백 12자 미만이면 스캔 쪽으로 본다(기존 기준) */
+    const OCR_MIN_RESULT_CHARS = 4;  /* OCR 결과가 비공백 4자 미만이면 그림/백지로 보고 empty 마킹(무한 재시도 방지) */
     const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
     const DEFAULT_MODEL = "gemini-2.5-flash";
     /* v1.1 공식 Gemini TTS (공식 문서 확인: responseModalities ["AUDIO"] + speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName) */
@@ -1355,6 +1406,7 @@
         ttsLang: "auto",
         rate: 1.0,
         autoNext: false,
+        ocrAuto: true, /* v1.3: 스캔 쪽 자동 글자 인식(기본 ON) */
         geminiModel: DEFAULT_MODEL,
         ttsEngine: "device",
         geminiTtsVoice: DEFAULT_GEMINI_TTS_VOICE,
@@ -1375,8 +1427,26 @@
     };
     let currentPageInfo = { text: "", source: "none", sentences: [] };
     let renderToken = 0;
-    let ocrBusy = false;
     let geminiBusy = false;
+    /* v1.3: OCR 엔진 상태 — Tesseract 작업은 언제나 1건만 직렬 실행하고, 현재 쪽 요청을 최우선으로 고른다 */
+    const ocrStats = { ocrRuns: 0, nativeSkips: 0, emptyMarks: 0, failures: 0, cacheHits: 0, prefetchRuns: 0, bookRuns: 0 };
+    let ocrCacheKeys = new Set();  /* 'ocr' 스토어에 캐시된 모든 키(텍스트·empty·native 마커) */
+    let ocrCounts = {};            /* bookId → 완료 쪽 수 */
+    let ocrTaskSeq = 0;
+    let ocrTasks = [];             /* 대기 작업(priority·seq 순) */
+    let ocrCurrent = null;         /* 지금 Tesseract가 처리 중인 작업 */
+    let ocrPumpRunning = false;
+    let ocrProgressPct = -1;
+    let ocrProgressPhase = "";
+    let ocrLoggerSink = null;
+    let tesseractLibPromise = null;
+    let ocrWorker = null;
+    let ocrWorkerPromise = null;
+    const ocrFailByKey = new Map(); /* key → 실패 메시지(세션 동안만 · 쪽을 다시 열면 재시도) */
+    const bookOcr = { bookId: "", active: false, paused: false, total: 0, cursor: 1, startedAt: 0, avgSec: 0, avgBookId: "", error: "" };
+    let readWait = null;           /* ▷ 이 쪽 읽기로 OCR 완료를 기다리는 중이면 { token, renderToken, bookId, page, autoNext } */
+    let readWaitToken = 0;
+    let autoNextTimer = 0;
     let toastTimer = 0;
     let lastPromptText = ""; // 디버그용(메모리에만) — 저장소·로그에 남기지 않음
 
@@ -1502,6 +1572,7 @@
         const r = Number(raw.rate);
         if (isFinite(r) && r >= 0.8 && r <= 2.0) s.rate = RATES.indexOf(r) >= 0 ? r : 1.0;
         s.autoNext = !!raw.autoNext;
+        s.ocrAuto = raw.ocrAuto !== false; /* v1.3: 저장값이 없으면 기본 ON */
         if (typeof raw.geminiModel === "string" && raw.geminiModel) s.geminiModel = raw.geminiModel;
         if (typeof raw.lastBookId === "string") s.lastBookId = raw.lastBookId;
       }
@@ -1521,6 +1592,7 @@
           ttsLang: state.settings.ttsLang,
           rate: state.settings.rate,
           autoNext: state.settings.autoNext,
+          ocrAuto: state.settings.ocrAuto !== false,
           geminiModel: state.settings.geminiModel,
           lastBookId: state.settings.lastBookId
         }));
@@ -1536,6 +1608,7 @@
       $("settingsRateSelect").value = state.settings.rate.toFixed(1);
       $("autoNextChk").checked = !!state.settings.autoNext;
       $("settingsAutoNextChk").checked = !!state.settings.autoNext;
+      $("settingsOcrAutoChk").checked = state.settings.ocrAuto !== false;
       $("ttsLangSelect").value = state.settings.ttsLang;
       const modelSel = $("geminiModelSelect");
       if (modelSel) {
@@ -1555,6 +1628,7 @@
       $("settingsRateSelect").value = state.settings.rate.toFixed(1);
       $("autoNextChk").checked = !!state.settings.autoNext;
       $("settingsAutoNextChk").checked = !!state.settings.autoNext;
+      if ($("settingsOcrAutoChk")) $("settingsOcrAutoChk").checked = state.settings.ocrAuto !== false;
       $("ttsLangSelect").value = state.settings.ttsLang;
       $("geminiModelSelect").value = state.settings.geminiModel;
     }
@@ -2203,16 +2277,24 @@
       await renderPage(page, o);
     }
 
-    async function getPageText(bookId, doc, p) {
+    async function getPageText(bookId, doc, p, opts) {
+      const o = opts || {};
       const key = bookId + ":" + p;
-      if (state.pageTextCache.has(key)) return state.pageTextCache.get(key);
+      if (!o.fresh && state.pageTextCache.has(key)) return state.pageTextCache.get(key);
       let ocrRec = null;
       try { ocrRec = await idbGet("ocr", key); } catch (e) { ocrRec = null; }
+      /* v1.3: 그림만 있는 쪽(empty) — 다시 추출하지 않고 그대로 '그림만 있는 쪽' 안내 */
+      if (ocrRec && ocrRec.empty) {
+        const info = { text: "", source: "empty", sentences: [], empty: true };
+        state.pageTextCache.set(key, info);
+        return info;
+      }
       if (ocrRec && typeof ocrRec.text === "string" && ocrRec.text.trim()) {
         const info = { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text) };
         state.pageTextCache.set(key, info);
         return info;
       }
+      /* native 마커(내장 텍스트 쪽)는 여기서 걸러지지 않고 PDF 텍스트를 그대로 읽는다 */
       let raw = "";
       try { raw = await extractPdfText(doc, p); } catch (e) { raw = ""; }
       const text = normalizeText(raw);
@@ -2229,12 +2311,13 @@
       }
     }
 
-    /* v1.2: PDF를 아직 못 열었거나 쪽 그림을 못 그렸을 때는 "글자가 거의 없는 쪽"이라는 OCR 안내를 띄우지 않는다 */
+    /* v1.3: 쪽을 바꿀 때마다 페이지 OCR 상태에 맞는 화면(진행·수동·실패·완료)을 한곳에서 그린다 */
     function applyPageText(info) {
       currentPageInfo = info;
       const sents = info.sentences || [];
       const isOcr = info.source === "ocr";
-      $("extractMeta").textContent = sents.length ? ("문장 " + sents.length + "개" + (isOcr ? " · OCR" : "")) : "글자 없음";
+      const isEmpty = !!info.empty || info.source === "empty";
+      $("extractMeta").textContent = sents.length ? ("문장 " + sents.length + "개" + (isOcr ? " · OCR" : "")) : (isEmpty ? "그림만 있는 쪽" : "글자 없음");
       const ol = $("sentenceList");
       if (sents.length) {
         ol.innerHTML = sents.map(function (s, i) {
@@ -2244,38 +2327,28 @@
       } else {
         ol.innerHTML = "";
         $("extractEmpty").classList.remove("hidden");
-        if (state.pdfFailed) {
-          $("extractEmpty").innerHTML = "PDF를 먼저 열어야 글자를 읽거나 인식(OCR)할 수 있어요. 위의 <b>↻ 다시 시도</b>를 눌러 주세요.";
-        } else if (state.pageCanvasState === "failed") {
-          $("extractEmpty").innerHTML = "이 쪽 그림을 그리지 못해 글자를 읽거나 인식(OCR)할 수 없어요. <b>↻ 다시 시도</b>를 눌러 주세요.";
-        } else if (state.pageCanvasState === "ok") {
-          $("extractEmpty").innerHTML = "이 쪽에서 글자를 찾지 못했어요. 스캔 이미지라면 아래 <b>이 쪽 글자 인식(OCR)</b>을 눌러 보세요.";
-        } else {
-          $("extractEmpty").innerHTML = "이 쪽에서 글자를 찾지 못했어요. 스캔 이미지라면 아래 <b>이 쪽 글자 인식(OCR)</b>을 눌러 보세요.";
-        }
       }
-      syncOcrStrip();
+      updateOcrUI();
       resetNowLine();
-    }
-    /* OCR 안내 띠는 PDF가 실제로 열려 그림까지 그려진 쪽에서만 보여 준다 */
-    function syncOcrStrip() {
-      const info = currentPageInfo || { text: "", source: "none" };
-      const isOcr = info.source === "ocr";
-      const chars = String(info.text || "").replace(/\s+/g, "").length;
-      const canOcr = !state.pdfFailed && state.pageCanvasState === "ok";
-      const needOcr = canOcr && chars < 12 && !isOcr;
-      $("ocrStrip").classList.toggle("hidden", !needOcr);
-      $("ocrUsedPill").classList.toggle("hidden", !isOcr);
     }
     function resetNowLine() {
       const el = $("nowLine");
       el.classList.remove("playing");
-      if (currentPageInfo && currentPageInfo.sentences && currentPageInfo.sentences.length) {
+      const info = currentPageInfo || {};
+      if (readWait) {
+        el.textContent = "지금 읽는 줄 — 스캔 이미지 글자를 인식한 뒤 바로 읽어요…";
+      } else if (info.sentences && info.sentences.length) {
         el.textContent = "지금 읽는 줄 — ▷ 이 쪽 읽기를 누르면 여기에 현재 문장이 표시돼요.";
       } else if (state.pdfFailed) {
         el.textContent = "지금 읽는 줄 — PDF를 먼저 열어야 글자를 읽을 수 있어요.";
       } else if (state.pageCanvasState === "failed") {
         el.textContent = "지금 읽는 줄 — 이 쪽 그림을 그리지 못해 글자를 읽을 수 없어요.";
+      } else if (info.empty || info.source === "empty") {
+        el.textContent = "지금 읽는 줄 — 그림만 있는 쪽이라 읽을 글자가 없어요.";
+      } else if (currentOcrTask()) {
+        el.textContent = "지금 읽는 줄 — 스캔 이미지 글자를 인식하는 중이에요…";
+      } else if (state.currentBookId && ocrFailByKey.has(ocrKeyOf(state.currentBookId, state.currentPage))) {
+        el.textContent = "지금 읽는 줄 — 글자 인식에 실패했어요. 아래 다시 OCR을 눌러 보세요.";
       } else {
         el.textContent = "지금 읽는 줄 — 이 쪽에서 읽을 글자를 찾지 못했어요.";
       }
@@ -2340,6 +2413,11 @@
       const total = Math.max(1, Number(book.pages) || 1);
       const p = clampInt(pageNum, 1, total, 1);
       state.currentPage = p;
+      /* v1.3: 쪽을 옮기면 더 이상 보지 않는 쪽의 '대기 중' OCR 작업은 거둔다. 진행 중인 작업은 캐시에 남도록 끝까지 두고,
+         새 쪽 요청은 언제나 최우선(priority 0)이라 지금 도는 작업이 끝나는 대로 이어서 처리된다. */
+      const pageKey = ocrKeyOf(book.id, p);
+      ocrFailByKey.delete(pageKey);
+      dropQueuedTasks(function (t) { return (t.tone === "auto" || t.tone === "read" || t.tone === "prefetch") && t.key !== pageKey; });
 
       // 쪽 이동 UI 갱신
       const inp = $("bookPageInput");
@@ -2393,8 +2471,8 @@
         await renderCanvas(doc, p, token);
         if (token !== renderToken) return;
         state.pageCanvasState = "ok";
-        syncOcrStrip();
-        applyPageText(info); // OCR 안내 띠는 그림이 그려진 뒤에만
+        if (isScanInfo(info)) markBookScan(book);
+        applyPageText(info); // OCR 진행·안내 띠는 그림이 그려진 뒤에만
       } catch (e) {
         if (token !== renderToken) return;
         state.pageCanvasState = "failed";
@@ -2408,10 +2486,16 @@
       }
       if (token !== renderToken) return;
 
-      // 3) 자동 넘김으로 들어온 경우 이어서 읽기
+      // 3) v1.3: 스캔 쪽이면 자동 OCR 시작(기본 ON) · 자동 넘김으로 들어온 경우 이어서 읽기
+      const scanLike = isScanInfo(info);
+      if (scanLike && state.settings.ocrAuto !== false) {
+        startAutoOcrForPage(book.id, p);
+      }
       if (o.autoplay) {
-        if (info.sentences && info.sentences.length) startPageRead(0);
-        else { stopSpeech(); toast("다음 쪽에서 글자를 찾지 못했어요. 스캔 쪽이면 OCR을 눌러 주세요."); }
+        if (info.sentences && info.sentences.length) beginPageSequence(0);
+        else if (scanLike) startPageRead(0, { autoNext: true });
+        else if (info.empty || info.source === "empty") handleAutoNextEmpty();
+        else { stopSpeech(); toast("다음 쪽에서 글자를 찾지 못했어요."); }
       }
     }
 
@@ -2425,7 +2509,7 @@
         await renderCanvas(doc, state.currentPage, token);
         if (token !== renderToken) return;
         state.pageCanvasState = "ok";
-        syncOcrStrip();
+        updateOcrUI();
       } catch (e) { /* 무시 */ }
     }
 
@@ -2692,9 +2776,13 @@
       tts.owner = "";
       tts.onIndex = null;
       tts.onDone = null;
+      /* v1.3: OCR 완료를 기다리던 읽기 예약·그림만 있는 쪽 자동 넘김 예약도 함께 멈춘다 */
+      readWait = null;
+      if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = 0; }
       resetPageSpeechUI();
       resetSummarySpeechUI();
       resetVoicePreviewUI();
+      if (state.currentTab === "read") updateOcrUI();
     }
     function finishSequence() {
       tts.active = false;
@@ -3054,12 +3142,11 @@
       nl.innerHTML = '<span class="now-label">지금 읽는 줄</span>' + esc(s);
       updatePlayButton(true);
     }
-    function startPageRead(fromIdx) {
+    /* v1.3: 글자가 준비된 쪽의 낭독 시작 (자동 넘김으로 들어온 경우 포함) */
+    function beginPageSequence(fromIdx) {
       const info = currentPageInfo;
-      if (!info || !info.sentences || !info.sentences.length) {
-        toast("이 쪽에는 읽을 글자가 없어요. 스캔 쪽이면 OCR을 먼저 해 주세요.");
-        return;
-      }
+      if (!info || !info.sentences || !info.sentences.length) return false;
+      readWait = null;
       startSequence(info.sentences, {
         owner: "page",
         startIdx: Math.max(0, fromIdx || 0),
@@ -3067,6 +3154,78 @@
         onDone: onPageSpeechDone
       });
       updatePlayButton(true);
+      /* 자동 넘김 중이면 다음 쪽이 스캔 쪽일 때 미리 조용히 OCR 해 둔다 */
+      maybePrefetchNextPage();
+      return true;
+    }
+    function scheduleAutoNext(delayMs) {
+      if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = 0; }
+      autoNextTimer = setTimeout(function () {
+        autoNextTimer = 0;
+        if (!state.settings.autoNext) return;
+        const book = getBook(state.currentBookId);
+        if (!book) return;
+        const total = Math.max(1, Number(book.pages) || 1);
+        if (state.currentPage >= total) return;
+        renderPage(state.currentPage + 1, { autoplay: true });
+      }, typeof delayMs === "number" ? delayMs : 900);
+    }
+    /* 그림만 있는 쪽: 자동 넘김 중이면 짧게 안내하고 다음 쪽으로, 아니면 멈춤 */
+    function handleAutoNextEmpty() {
+      const book = getBook(state.currentBookId);
+      const total = book ? Math.max(1, Number(book.pages) || 1) : 1;
+      if (state.settings.autoNext && state.currentPage < total) {
+        toast("그림만 있는 쪽이라 건너뛰어요.", 1500);
+        scheduleAutoNext(900);
+      } else {
+        stopSpeech();
+        toast("그림만 있는 쪽이에요 — 읽을 글자가 없어 멈췄어요.", 2800);
+      }
+    }
+    /* v1.3: ▷ 이 쪽 읽기 — 글자가 없고 스캔 쪽이면 자동 OCR(또는 진행 중 OCR 완료 대기) 후 바로 읽는다 */
+    async function startPageRead(fromIdx, opts) {
+      const o = opts || {};
+      const info = currentPageInfo || { text: "", source: "none", sentences: [] };
+      if (info.sentences && info.sentences.length) { beginPageSequence(fromIdx || 0); return "read"; }
+      const book = getBook(state.currentBookId);
+      if (!book || state.pdfFailed || state.pageCanvasState !== "ok") {
+        toast("이 쪽에는 읽을 글자가 없어요.");
+        return "none";
+      }
+      if (info.empty || info.source === "empty") {
+        if (o.autoNext) handleAutoNextEmpty();
+        else toast("이 쪽은 그림만 있어 읽을 글자가 없어요. 다른 쪽을 열어 주세요.", 2800);
+        return "empty";
+      }
+      const rTok = renderToken;
+      const tok = ++readWaitToken;
+      const page = state.currentPage;
+      readWait = { token: tok, renderToken: rTok, bookId: book.id, page: page, autoNext: !!o.autoNext };
+      updatePlayButton(true); // 버튼을 ■ 중지로 — 누르면 대기/읽기를 깔끔히 중단
+      $("nowLine").textContent = "지금 읽는 줄 — 스캔 이미지 글자를 인식한 뒤 바로 읽어요…";
+      updateOcrUI();
+      const res = await requestOcr(book.id, page, { priority: 0, tone: "read" });
+      if (rTok !== renderToken || !readWait || readWait.token !== tok) return "cancelled";
+      readWait = null;
+      if (!res || res.dropped) { updatePlayButton(false); resetNowLine(); updateOcrUI(); return "cancelled"; }
+      if (!res.ok) {
+        ocrFailByKey.set(ocrKeyOf(book.id, page), shortErrText(res.error));
+        updatePlayButton(false); resetNowLine(); updateOcrUI();
+        toast("글자 인식(OCR)에 실패했어요. 처음 한 번은 인터넷 연결이 필요해요.", 3600);
+        return "error";
+      }
+      if (res.info) {
+        currentPageInfo = res.info;
+        state.pageTextCache.set(ocrKeyOf(book.id, page), res.info);
+        applyPageText(res.info);
+        syncSummaryScopeUI();
+      }
+      if (res.info && res.info.sentences && res.info.sentences.length) { beginPageSequence(fromIdx || 0); return "read"; }
+      updatePlayButton(false);
+      resetNowLine();
+      if (o.autoNext) handleAutoNextEmpty();
+      else toast("이 쪽은 그림만 있어 읽을 글자가 없어요.", 2600);
+      return "empty";
     }
     async function onPageSpeechDone() {
       const book = getBook(state.currentBookId);
@@ -3082,7 +3241,30 @@
     }
     function togglePageRead() {
       if (tts.active && tts.owner === "page") { stopSpeech(); return; }
+      if (readWait) { stopSpeech(); return; } // OCR 완료를 기다리는 중 — 누르면 중단
       startPageRead(0);
+    }
+    /* v1.3: 자동 넘김 중 다음 1쪽 미리 OCR — 지금 읽는 동안 조용히 캐시에 저장해 끊김을 줄인다(동시에 최대 1건) */
+    let prefetchBusy = false;
+    async function maybePrefetchNextPage() {
+      if (!state.settings.autoNext || state.settings.ocrAuto === false) return;
+      if (prefetchBusy) return;
+      const book = getBook(state.currentBookId);
+      if (!book) return;
+      const total = Math.max(1, Number(book.pages) || 1);
+      const next = state.currentPage + 1;
+      if (next > total) return;
+      const key = ocrKeyOf(book.id, next);
+      if (findOcrTask(key)) return;
+      prefetchBusy = true;
+      try {
+        dropQueuedTasks(function (t) { return t.tone === "prefetch" && t.key !== key; });
+        const doc = await getDocForBook(book);
+        const info = await getPageText(book.id, doc, next, { fresh: true });
+        if (!isScanInfo(info)) return;
+        requestOcr(book.id, next, { priority: 1, tone: "prefetch" });
+      } catch (e) { /* 프리페치 실패는 조용히 무시(다음 쪽에서 다시 시도) */ }
+      finally { prefetchBusy = false; }
     }
 
     // ---- 요약 읽어주기 ----
@@ -3186,12 +3368,61 @@
     }
 
     /* ============================================================
-       무료 OCR (Tesseract.js kor+eng · CDN 첫 1회 · IndexedDB 캐시)
+       무료 OCR v1.3 (Tesseract.js kor+eng · CDN 첫 1회 · IndexedDB 캐시)
+       - 스캔 쪽을 열면 자동으로 OCR(ocrAuto, 기본 ON) → 끝나는 즉시 추출 텍스트·캐시에 채운다
+       - ▷ 이 쪽 읽기: 글자가 없고 스캔 쪽이면 OCR 완료(진행 중이면 그 완료)를 기다렸다가 바로 낭독
+       - 자동 넘김 중에는 다음 1쪽을 조용히 미리 OCR(프리페치)
+       - 책 전체 OCR 큐: Tesseract 1건 직렬 · 현재 쪽 최우선 · 일시정지/이어하기 · 내장 텍스트 쪽 자동 건너뜀
+       - 'ocr' 캐시 레코드: { key, bookId, page, text, ts } | { ..., empty:true }(그림/백지) | { ..., native:true }(내장 텍스트 쪽)
     ============================================================ */
-    let tesseractLibPromise = null;
-    let ocrWorker = null;
-    let ocrWorkerPromise = null;
-    let ocrLoggerSink = null;
+    function ocrKeyOf(bookId, page) { return bookId + ":" + page; }
+    function charsOfText(t) { return String(t == null ? "" : t).replace(/\s+/g, "").length; }
+    function isScanInfo(info) {
+      if (!info) return false;
+      if (info.source === "ocr" || info.empty || info.source === "empty") return false;
+      return charsOfText(info.text) < OCR_SCAN_MIN_CHARS;
+    }
+    function ocrRecInfo(rec) {
+      if (!rec) return null;
+      if (rec.empty) return { text: "", source: "empty", sentences: [], empty: true };
+      if (typeof rec.text === "string" && rec.text.trim()) return { text: rec.text, source: "ocr", sentences: splitSentences(rec.text) };
+      return null; // native 마커 → PDF 내장 텍스트를 그대로 쓴다
+    }
+    function markBookScan(book) {
+      if (!book || book.hasScan) return;
+      book.hasScan = true;
+      try { idbPut("books", book).catch(function () { /* 무시 */ }); } catch (e) { /* 무시 */ }
+    }
+    async function loadOcrCacheIndex() {
+      let keys = [];
+      try { keys = await idbKeys("ocr"); } catch (e) { keys = []; }
+      ocrCacheKeys = new Set();
+      ocrCounts = {};
+      for (let i = 0; i < keys.length; i++) {
+        const k = String(keys[i]);
+        ocrCacheKeys.add(k);
+        const idx = k.indexOf(":");
+        if (idx > 0) { const bid = k.slice(0, idx); ocrCounts[bid] = (ocrCounts[bid] || 0) + 1; }
+      }
+    }
+    async function putOcrRecord(rec) {
+      await idbPut("ocr", rec);
+      const isNew = !ocrCacheKeys.has(rec.key);
+      ocrCacheKeys.add(rec.key);
+      if (isNew) ocrCounts[rec.bookId] = (ocrCounts[rec.bookId] || 0) + 1;
+      updateBookOcrBar();
+    }
+    async function removeOcrRecord(key, bookId) {
+      try { await idbDelete("ocr", key); } catch (e) { /* 무시 */ }
+      state.pageTextCache.delete(key);
+      if (ocrCacheKeys.delete(key)) {
+        const idx = key.indexOf(":");
+        const bid = bookId || (idx > 0 ? key.slice(0, idx) : "");
+        if (bid && ocrCounts[bid]) ocrCounts[bid] = Math.max(0, ocrCounts[bid] - 1);
+      }
+      updateBookOcrBar();
+    }
+
     function ensureTesseract() {
       if (window.Tesseract && typeof window.Tesseract.createWorker === "function") return Promise.resolve(window.Tesseract);
       if (tesseractLibPromise) return tesseractLibPromise;
@@ -3244,34 +3475,26 @@
       ocrWorkerPromise.catch(function () { ocrWorkerPromise = null; ocrWorker = null; });
       return ocrWorkerPromise;
     }
-    function setOcrBusy(busy, progress) {
-      const btn = $("ocrBtn");
-      if (!btn) return;
-      btn.disabled = !!busy;
-      if (busy) btn.textContent = (progress != null && progress > 0) ? ("글자 인식 중… " + progress + "%") : "글자 인식 준비 중…";
-      else btn.textContent = "🔍 이 쪽 글자 인식(OCR)";
-    }
     function cleanOcrText(raw) {
       return String(raw || "").replace(/\r\n?/g, "\n").split("\n").map(function (l) {
-        return l.replace(/\u00A0/g, " ").replace(/[ \t]+/g, " ").replace(/[|¦]/g, " ").trim();
+        return l.replace(/\u00A0/g, " ").replace(/[ \t]+/g, " ").replace(/[|¦]/g, "").trim();
       }).filter(function (l) { return l && /[\w\uAC00-\uD7A3]/.test(l); }).join("\n");
     }
-    async function runPageOcr() {
-      if (ocrBusy) return;
-      const book = getBook(state.currentBookId);
-      if (!book) return;
-      const pageNum = state.currentPage;
-      const token = renderToken;
-      const key = book.id + ":" + pageNum;
-      ocrBusy = true;
-      setOcrBusy(true, 0);
+    /* 쪽 하나를 2000px 이하 캔버스로 그려 Tesseract로 읽는다. 끝나면 캔버스·쪽 자원을 즉시 해제 */
+    async function recognizePageWithOcr(book, doc, pageNum, onProgress) {
+      let page = null;
+      let canvas = null;
+      ocrLoggerSink = function (m) {
+        if (!m || !m.status) return;
+        if (m.status === "recognizing text" && typeof m.progress === "number") { if (onProgress) onProgress(Math.round(m.progress * 100), "recognizing"); }
+        else if (m.status.indexOf("loading") !== -1 || m.status.indexOf("initializ") !== -1) { if (onProgress) onProgress(-1, "preparing"); }
+      };
       try {
-        const doc = await getDocForBook(book);
-        const page = await doc.getPage(pageNum);
+        page = await doc.getPage(pageNum);
         const base = page.getViewport({ scale: 1 });
         const scale = Math.min(2.0, 2000 / Math.max(1, base.width));
         const vp = page.getViewport({ scale: scale });
-        const canvas = document.createElement("canvas");
+        canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.floor(vp.width));
         canvas.height = Math.max(1, Math.floor(vp.height));
         const ctx = canvas.getContext("2d");
@@ -3279,33 +3502,419 @@
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        ocrLoggerSink = function (m) {
-          if (!m || !m.status) return;
-          if (m.status === "recognizing text" && typeof m.progress === "number") setOcrBusy(true, Math.round(m.progress * 100));
-          else if (m.status.indexOf("loading") !== -1 || m.status.indexOf("initializ") !== -1) setOcrBusy(true, 0);
-        };
+        try { if (page.cleanup) page.cleanup(); } catch (e) { /* 무시 */ }
+        if (onProgress) onProgress(-1, "preparing");
         const worker = await ensureOcrWorker();
         const res = await worker.recognize(canvas);
         const raw = (res && res.data && typeof res.data.text === "string") ? res.data.text : "";
-        const text = cleanOcrText(raw);
-        if (!text) {
-          if (token === renderToken) toast("글자를 인식하지 못했어요. 더 선명한 스캔본이면 잘 읽혀요.", 3600);
+        return cleanOcrText(raw);
+      } finally {
+        ocrLoggerSink = null;
+        /* 메모리 보호: 쪽 캔버스·페이지 자원 즉시 해제 */
+        if (canvas) { try { canvas.width = 0; canvas.height = 0; } catch (e) { /* 무시 */ } }
+        if (page) { try { if (page.cleanup) page.cleanup(); } catch (e) { /* 무시 */ } }
+      }
+    }
+
+    /* ---- OCR 작업 큐: 우선순위 0 현재 쪽·읽기 / 1 프리페치 / 2 책 전체 ---- */
+    function taskOrder(a, b) { return (a.priority - b.priority) || (a.seq - b.seq); }
+    function findOcrTask(key) {
+      if (ocrCurrent && ocrCurrent.key === key) return ocrCurrent;
+      for (let i = 0; i < ocrTasks.length; i++) if (ocrTasks[i].key === key) return ocrTasks[i];
+      return null;
+    }
+    function currentOcrTask() {
+      const book = getBook(state.currentBookId);
+      if (!book) return null;
+      return findOcrTask(ocrKeyOf(book.id, state.currentPage));
+    }
+    function makeOcrTask(bookId, page, priority, tone) {
+      let resolveFn = null;
+      const promise = new Promise(function (r) { resolveFn = r; });
+      return { key: ocrKeyOf(bookId, page), bookId: bookId, page: Number(page), priority: priority, tone: tone || "book", seq: ++ocrTaskSeq, promise: promise, resolve: resolveFn, started: false, done: false };
+    }
+    function requestOcr(bookId, page, opts) {
+      const o = opts || {};
+      const key = ocrKeyOf(bookId, page);
+      const pr = (o.priority == null) ? 2 : o.priority;
+      let t = findOcrTask(key);
+      if (t) {
+        if (!t.started && pr < t.priority) { t.priority = pr; ocrTasks.sort(taskOrder); }
+        if (t.tone !== "read" && o.tone === "read") { t.tone = "read"; updateOcrUI(); }
+        else if (!t.started) updateOcrUI();
+        return t.promise;
+      }
+      const task = makeOcrTask(bookId, page, pr, o.tone || "book");
+      ocrTasks.push(task);
+      ocrTasks.sort(taskOrder);
+      if (o.tone !== "prefetch") updateOcrUI();
+      pumpOcr();
+      return task.promise;
+    }
+    function dropQueuedTasks(pred) {
+      const keep = [];
+      for (let i = 0; i < ocrTasks.length; i++) {
+        const t = ocrTasks[i];
+        if (pred(t)) { try { t.resolve({ ok: false, dropped: true, key: t.key, bookId: t.bookId, page: t.page }); } catch (e) { /* 무시 */ } }
+        else keep.push(t);
+      }
+      ocrTasks = keep;
+    }
+    function nextBookUnfinishedPage() {
+      if (!bookOcr.bookId) return 0;
+      const total = bookOcr.total || 0;
+      let p = Math.max(1, bookOcr.cursor || 1);
+      while (p <= total) {
+        if (!ocrCacheKeys.has(ocrKeyOf(bookOcr.bookId, p))) return p;
+        p++;
+      }
+      return 0;
+    }
+    async function pumpOcr() {
+      if (ocrPumpRunning) return;
+      ocrPumpRunning = true;
+      try {
+        while (true) {
+          ocrTasks.sort(taskOrder);
+          let task = ocrTasks.shift() || null;
+          if (!task) {
+            if (bookOcr.active && bookOcr.bookId) {
+              const p = nextBookUnfinishedPage();
+              if (p) {
+                task = makeOcrTask(bookOcr.bookId, p, 2, "book");
+                bookOcr.cursor = p;
+              } else { finishBookOcr(); break; }
+            } else break;
+          }
+          if (task.dropped) continue;
+          await runOcrTask(task); // Tesseract 작업은 언제나 1건만 직렬 실행
+          if (task.tone === "book" && bookOcr.bookId === task.bookId && bookOcr.cursor === task.page) bookOcr.cursor = task.page + 1;
+        }
+      } finally {
+        ocrPumpRunning = false;
+        if (ocrTasks.length || (bookOcr.active && bookOcr.bookId)) setTimeout(function () { pumpOcr(); }, 0);
+      }
+    }
+    async function runOcrTask(task) {
+      ocrCurrent = task;
+      task.started = true;
+      ocrProgressPct = -1;
+      ocrProgressPhase = "preparing";
+      const t0 = Date.now();
+      let result = null;
+      const book = getBook(task.bookId);
+      updateOcrUI();
+      try {
+        if (!book) throw new Error("책을 찾지 못했습니다");
+        ocrFailByKey.delete(task.key);
+        // 1) 이미 캐시에 있으면 그대로 사용
+        let rec = null;
+        try { rec = await idbGet("ocr", task.key); } catch (e) { rec = null; }
+        if (rec) {
+          ocrStats.cacheHits++;
+          const doc0 = await getDocForBook(book);
+          const cachedInfo = ocrRecInfo(rec) || await getPageText(book.id, doc0, task.page, { fresh: true });
+          result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: cachedInfo, empty: !!(cachedInfo && cachedInfo.empty), fromCache: true, native: !!rec.native };
           return;
         }
-        await idbPut("ocr", { key: key, bookId: book.id, page: pageNum, text: text, ts: Date.now() });
-        if (token !== renderToken) return;
-        const info = { text: text, source: "ocr", sentences: splitSentences(text) };
-        state.pageTextCache.set(key, info);
-        applyPageText(info);
-        syncSummaryScopeUI();
-        toast("이 쪽 글자 인식 완료 — 문장 " + info.sentences.length + "개");
+        const doc = await getDocForBook(book);
+        // 2) 내장 텍스트가 충분한 쪽은 OCR 없이 native 완료 처리(자동 스킵)
+        const info0 = await getPageText(book.id, doc, task.page, { fresh: true });
+        if (info0.source === "pdf" && charsOfText(info0.text) >= OCR_SCAN_MIN_CHARS) {
+          ocrStats.nativeSkips++;
+          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: "", native: true, ts: Date.now() });
+          result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info0, empty: false, native: true };
+          return;
+        }
+        // 3) 실제 OCR
+        if (task.tone === "prefetch") ocrStats.prefetchRuns++;
+        if (task.tone === "book") ocrStats.bookRuns++;
+        ocrStats.ocrRuns++;
+        const text = await recognizePageWithOcr(book, doc, task.page, function (pct, phase) {
+          if (ocrCurrent !== task) return;
+          if (phase === "recognizing" && typeof pct === "number" && pct >= 0) { ocrProgressPhase = "recognizing"; ocrProgressPct = pct; }
+          else { ocrProgressPhase = "preparing"; ocrProgressPct = -1; }
+          updateOcrProgressOnly(task);
+        });
+        const now = Date.now();
+        if (charsOfText(text) < OCR_MIN_RESULT_CHARS) {
+          ocrStats.emptyMarks++;
+          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: "", empty: true, ts: now });
+          const info = { text: "", source: "empty", sentences: [], empty: true };
+          state.pageTextCache.set(task.key, info);
+          result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: true, ocrSec: (now - t0) / 1000 };
+        } else {
+          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: text, ts: now });
+          const info = { text: text, source: "ocr", sentences: splitSentences(text) };
+          state.pageTextCache.set(task.key, info);
+          result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: false, ocrSec: (now - t0) / 1000 };
+        }
       } catch (e) {
-        if (token === renderToken) toast("글자 인식(OCR)에 실패했어요. 처음 한 번은 인터넷 연결이 필요해요.", 3600);
+        ocrStats.failures++;
+        result = { ok: false, dropped: false, key: task.key, bookId: task.bookId, page: task.page, error: e };
       } finally {
-        ocrBusy = false;
-        ocrLoggerSink = null;
-        setOcrBusy(false);
+        ocrCurrent = null;
+        ocrProgressPct = -1;
+        ocrProgressPhase = "";
+        task.done = true;
+        if (result && result.ok && !result.native && !result.fromCache && typeof result.ocrSec === "number" && result.ocrSec > 0.2) {
+          if (bookOcr.avgBookId !== task.bookId) { bookOcr.avgBookId = task.bookId; bookOcr.avgSec = result.ocrSec; }
+          else bookOcr.avgSec = bookOcr.avgSec > 0 ? (bookOcr.avgSec * 0.7 + result.ocrSec * 0.3) : result.ocrSec;
+        }
+        handleOcrTaskDone(task, result);
+        try { task.resolve(result); } catch (e) { /* 무시 */ }
       }
+    }
+    function handleOcrTaskDone(task, result) {
+      const curBook = getBook(state.currentBookId);
+      const isCurrentPage = !!curBook && task.key === ocrKeyOf(curBook.id, state.currentPage);
+      if (!result || !result.ok) {
+        if (task.key) ocrFailByKey.set(task.key, (result && result.error) ? shortErrText(result.error) : "OCR 실패");
+        // 책 전체 큐 작업이 실패하면 같은 쪽을 무한 재시도하지 않도록 일시정지
+        if (task.tone === "book" && bookOcr.active && bookOcr.bookId === task.bookId) {
+          bookOcr.active = false;
+          bookOcr.paused = true;
+          bookOcr.error = "error";
+          dropQueuedTasks(function (t) { return t.tone === "book"; });
+          toast("글자 인식(OCR)에 실패해 일시정지했어요. 처음 한 번은 인터넷 연결이 필요해요.", 4200);
+        }
+        if (isCurrentPage) resetNowLine();
+        updateOcrUI();
+        return;
+      }
+      if (isCurrentPage && result.info) {
+        currentPageInfo = result.info;
+        applyPageText(result.info);
+        syncSummaryScopeUI();
+        if (state.currentTab === "read" && result.fromCache !== true && task.tone !== "read") {
+          if (result.empty) toast("그림만 있는 쪽이에요 — 인식된 글자가 없어요.", 2400);
+          else if (!result.native) toast("이 쪽 글자 인식 완료 — 문장 " + result.info.sentences.length + "개", 2000);
+        }
+      }
+      updateOcrUI();
+    }
+    function updateOcrProgressOnly(task) {
+      const book = getBook(state.currentBookId);
+      if (!book) return;
+      if (task.key !== ocrKeyOf(book.id, state.currentPage)) return;
+      const strip = $("ocrStrip");
+      const textEl = $("ocrProgressText"), fill = $("ocrProgressFill");
+      if (!strip || !textEl || !fill) return;
+      if (strip.classList.contains("hidden") || !strip.classList.contains("ocr-progress")) { updateOcrUI(); return; }
+      textEl.textContent = ocrProgressLabel(task, ocrProgressPct, ocrProgressPhase);
+      if (ocrProgressPhase === "recognizing" && ocrProgressPct >= 0) {
+        fill.classList.remove("indeterminate");
+        fill.style.width = Math.max(3, Math.min(100, ocrProgressPct)) + "%";
+      } else {
+        fill.classList.add("indeterminate");
+        fill.style.width = "30%";
+      }
+    }
+    function ocrProgressLabel(task, pct, phase) {
+      const base = task.tone === "read"
+        ? "스캔 이미지 글자를 인식한 뒤 바로 읽어요…"
+        : (task.tone === "manual" ? "글자를 인식하는 중…" : "스캔 이미지 글자를 자동으로 읽는 중…");
+      if (phase === "recognizing" && typeof pct === "number" && pct >= 0) return base + " " + pct + "%";
+      if (task.started) return base + " 준비 중";
+      return base + " (곧 시작)";
+    }
+    /* v1.3: 쪽 OCR 띠·추출 빈 안내·쪽 배지·전체 OCR 바를 한곳에서 갱신 */
+    function updateOcrUI() {
+      const info = currentPageInfo || { text: "", source: "none", sentences: [] };
+      const book = getBook(state.currentBookId);
+      const key = book ? ocrKeyOf(book.id, state.currentPage) : "";
+      const isOcr = info.source === "ocr";
+      const isEmpty = !!info.empty || info.source === "empty";
+      const canOcr = !!book && !state.pdfFailed && state.pageCanvasState === "ok";
+      const scanLike = canOcr && isScanInfo(info);
+      const task = key ? findOcrTask(key) : null;
+      const failMsg = key ? ocrFailByKey.get(key) : "";
+      const autoOn = state.settings.ocrAuto !== false;
+
+      $("ocrUsedPill").classList.toggle("hidden", !isOcr);
+
+      const ee = $("extractEmpty");
+      if (ee) {
+        if (info.sentences && info.sentences.length) {
+          ee.classList.add("hidden");
+        } else {
+          ee.classList.remove("hidden");
+          if (state.pdfFailed) ee.innerHTML = "PDF를 먼저 열어야 글자를 읽거나 인식(OCR)할 수 있어요. 위의 <b>↻ 다시 시도</b>를 눌러 주세요.";
+          else if (state.pageCanvasState === "failed") ee.innerHTML = "이 쪽 그림을 그리지 못해 글자를 읽거나 인식(OCR)할 수 없어요. <b>↻ 다시 시도</b>를 눌러 주세요.";
+          else if (isEmpty) ee.innerHTML = "그림만 있는 쪽이에요. 글자를 찾지 못했어요.";
+          else if (task) ee.innerHTML = "스캔 이미지 글자를 자동으로 읽는 중이에요…";
+          else if (scanLike && failMsg) ee.innerHTML = "글자 인식(OCR)에 실패했어요. 아래 <b>다시 OCR</b>을 눌러 보세요.";
+          else if (scanLike && autoOn) ee.innerHTML = "스캔 이미지 글자를 자동으로 읽을 준비 중이에요…";
+          else ee.innerHTML = "이 쪽에서 글자를 찾지 못했어요. 스캔 이미지라면 아래 <b>이 쪽 글자 인식(OCR)</b>을 눌러 보세요.";
+        }
+      }
+
+      const strip = $("ocrStrip");
+      const row = $("ocrProgressRow"), track = $("ocrProgressTrack"), fill = $("ocrProgressFill"), textEl = $("ocrProgressText"), hintEl = $("ocrHint"), btn = $("ocrBtn");
+      if (strip) {
+        strip.classList.remove("ocr-progress", "ocr-manual", "ocr-failed");
+        let showStrip = false;
+        if (task) {
+          showStrip = true;
+          strip.classList.add("ocr-progress");
+          row.classList.remove("hidden"); track.classList.remove("hidden"); hintEl.classList.add("hidden"); btn.classList.add("hidden");
+          const running = (ocrCurrent && ocrCurrent.key === key);
+          const pct = running ? ocrProgressPct : -1;
+          textEl.textContent = ocrProgressLabel(task, pct, running ? ocrProgressPhase : "queued");
+          if (running && ocrProgressPhase === "recognizing" && pct >= 0) { fill.classList.remove("indeterminate"); fill.style.width = Math.max(3, Math.min(100, pct)) + "%"; }
+          else { fill.classList.add("indeterminate"); fill.style.width = "30%"; }
+        } else if (isEmpty) {
+          showStrip = true; strip.classList.add("ocr-manual");
+          row.classList.add("hidden"); track.classList.add("hidden"); hintEl.classList.remove("hidden"); btn.classList.remove("hidden");
+          hintEl.textContent = "그림만 있는 쪽이에요. 글자를 찾지 못했어요.";
+          btn.textContent = "🔍 다시 OCR";
+        } else if (scanLike && failMsg) {
+          showStrip = true; strip.classList.add("ocr-failed");
+          row.classList.add("hidden"); track.classList.add("hidden"); hintEl.classList.remove("hidden"); btn.classList.remove("hidden");
+          hintEl.textContent = "글자 인식에 실패했어요. 처음 한 번은 인터넷 연결이 필요해요.";
+          btn.textContent = "↻ 다시 OCR";
+        } else if (scanLike && !autoOn) {
+          showStrip = true; strip.classList.add("ocr-manual");
+          row.classList.add("hidden"); track.classList.add("hidden"); hintEl.classList.remove("hidden"); btn.classList.remove("hidden");
+          hintEl.textContent = "스캔 이미지 쪽이에요. 글자를 인식하면 보여 주고 읽어줄 수 있어요.";
+          btn.textContent = "🔍 이 쪽 글자 인식(OCR)";
+        }
+        strip.classList.toggle("hidden", !showStrip);
+      }
+      updateBookOcrBar();
+    }
+
+    /* ---- 책 전체 OCR 진행 상태 · 컨트롤 ---- */
+    function bookOcrState(bookId) {
+      const book = getBook(bookId);
+      const total = book ? Math.max(1, Number(book.pages) || 1) : 0;
+      const done = book ? Math.min(total, ocrCounts[bookId] || 0) : 0;
+      const complete = !!book && total > 0 && done >= total;
+      const running = bookOcr.active && bookOcr.bookId === bookId;
+      const paused = !running && bookOcr.paused && bookOcr.bookId === bookId;
+      const scanBook = !!book && (!!book.hasScan || done > 0);
+      return { total: total, done: done, complete: complete, running: running, paused: paused, scanBook: scanBook };
+    }
+    function etaText(bookId) {
+      const book = getBook(bookId);
+      if (!(bookOcr.active && bookOcr.bookId === bookId) || !book) return "";
+      const total = Math.max(1, Number(book.pages) || 1);
+      const done = Math.min(total, ocrCounts[bookId] || 0);
+      if (!(bookOcr.avgSec > 0)) return " · 남은 시간 계산 중";
+      const remain = Math.max(0, total - done);
+      const sec = Math.max(1, Math.round(remain * bookOcr.avgSec));
+      if (sec >= 60) return " · 약 " + Math.ceil(sec / 60) + "분 남음";
+      return " · 약 " + sec + "초 남음";
+    }
+    function ocrButtonMeta(bookId) {
+      const st = bookOcrState(bookId);
+      if (st.complete) return { text: "✅ OCR 완료 " + st.done + "/" + st.total, cls: "done", disabled: true, stat: "" };
+      if (st.running) return { text: "⏸ 일시정지", cls: "running", disabled: false, stat: st.done + "/" + st.total + "쪽" + etaText(bookId) };
+      if (st.done > 0) return { text: "▶ 이어서 인식 (" + st.done + "/" + st.total + ")", cls: "", disabled: false, stat: "" };
+      return { text: "📖 전체 글자 인식", cls: "", disabled: false, stat: "" };
+    }
+    function updateLibraryOcrControls() {
+      const list = $("libraryList");
+      if (!list) return;
+      const btns = list.querySelectorAll(".lib-ocr-btn");
+      for (let i = 0; i < btns.length; i++) {
+        const b = btns[i];
+        const bookId = b.getAttribute("data-book-id") || "";
+        const m = ocrButtonMeta(bookId);
+        if (b.textContent !== m.text) b.textContent = m.text;
+        b.disabled = m.disabled;
+        b.classList.toggle("done", m.cls === "done");
+        b.classList.toggle("running", m.cls === "running");
+        const stat = list.querySelector('.lib-ocr-stat[data-book-id="' + bookId + '"]');
+        if (stat) { if (stat.textContent !== m.stat) stat.textContent = m.stat; stat.classList.toggle("hidden", !m.stat); }
+      }
+    }
+    function updateBookOcrBar() {
+      const bar = $("bookOcrBar");
+      if (bar) {
+        const wasHidden = bar.classList.contains("hidden");
+        const book = getBook(state.currentBookId);
+        const st = (book && state.currentTab === "read") ? bookOcrState(book.id) : null;
+        const show = !!st && st.scanBook && !st.complete;
+        bar.classList.toggle("hidden", !show);
+        if (show) {
+          const label = $("bookOcrLabel"), fill = $("bookOcrFill"), btn = $("bookOcrToggleBtn"), track = $("bookOcrTrack");
+          label.textContent = "전체 OCR " + st.done + "/" + st.total + "쪽" + etaText(book.id);
+          const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+          fill.style.width = pct + "%";
+          if (track) track.setAttribute("aria-valuenow", String(pct));
+          btn.textContent = st.running ? "⏸ 일시정지" : (st.done > 0 ? "▶ 이어서 인식" : "전체 인식");
+          btn.classList.toggle("pause", st.running);
+        }
+        if (show !== !wasHidden) { try { scheduleStickyLayoutRefresh(); } catch (e) { /* 무시 */ } }
+      }
+      updateLibraryOcrControls();
+    }
+    function startBookOcr(bookId) {
+      const book = getBook(bookId);
+      if (!book) return;
+      if (bookOcr.active && bookOcr.bookId === bookId) return;
+      if (bookOcr.active && bookOcr.bookId && bookOcr.bookId !== bookId) pauseBookOcr(true);
+      const total = Math.max(1, Number(book.pages) || 1);
+      bookOcr.bookId = bookId;
+      bookOcr.total = total;
+      bookOcr.cursor = 1;
+      bookOcr.active = true;
+      bookOcr.paused = false;
+      bookOcr.error = "";
+      bookOcr.startedAt = Date.now();
+      if (bookOcr.avgBookId !== bookId) { bookOcr.avgBookId = ""; bookOcr.avgSec = 0; }
+      markBookScan(book);
+      updateOcrUI();
+      pumpOcr();
+    }
+    function pauseBookOcr(silent) {
+      if (!bookOcr.active) return;
+      bookOcr.active = false;
+      bookOcr.paused = true;
+      dropQueuedTasks(function (t) { return t.tone === "book"; });
+      if (!silent) toast("전체 글자 인식을 일시정지했어요. 이어서 하려면 다시 눌러 주세요.", 2800);
+      updateOcrUI();
+    }
+    function finishBookOcr() {
+      const b = getBook(bookOcr.bookId);
+      const total = bookOcr.total || (b ? Number(b.pages) : 0) || 0;
+      bookOcr.active = false;
+      bookOcr.paused = false;
+      bookOcr.cursor = 1;
+      bookOcr.error = "";
+      if (b) toast("「" + b.title + "」 전체 글자 인식 완료 — " + total + "/" + total + "쪽", 3600);
+      updateOcrUI();
+    }
+    function toggleBookOcr(bookId) {
+      if (bookOcr.active && bookOcr.bookId === bookId) pauseBookOcr(false);
+      else startBookOcr(bookId);
+    }
+    /* 스캔 쪽 자동 OCR 시작(쪽을 열 때) — 이미 진행 중인 작업이 있으면 그대로 둔다 */
+    function startAutoOcrForPage(bookId, page) {
+      const key = ocrKeyOf(bookId, page);
+      if (findOcrTask(key)) { updateOcrUI(); return; }
+      if (ocrFailByKey.has(key)) return;
+      requestOcr(bookId, page, { priority: 0, tone: "auto" });
+    }
+    /* 수동 버튼(🔍 이 쪽 글자 인식(OCR) · ↻ 다시 OCR · 그림만 있는 쪽의 다시 OCR) */
+    async function runPageOcr() {
+      const book = getBook(state.currentBookId);
+      if (!book) return;
+      if (state.pdfFailed || state.pageCanvasState !== "ok") { toast("이 쪽 그림을 그린 뒤에 글자를 인식할 수 있어요.", 2600); return; }
+      const page = state.currentPage;
+      const key = ocrKeyOf(book.id, page);
+      if (findOcrTask(key)) return;
+      const info = currentPageInfo || {};
+      if (info.empty || info.source === "empty") {
+        try { await removeOcrRecord(key, book.id); } catch (e) { /* 무시 */ }
+        currentPageInfo = { text: "", source: "none", sentences: [] };
+        state.pageTextCache.delete(key);
+        applyPageText(currentPageInfo);
+      }
+      ocrFailByKey.delete(key);
+      updateOcrUI();
+      requestOcr(book.id, page, { priority: 0, tone: "manual" });
     }
 
     /* ============================================================
@@ -3619,6 +4228,7 @@
       const sumsHtml = bSums.length
         ? '<ul class="lib-item-list">' + bSums.map(function (s) { return summaryItemHtml(s); }).join("") + '</ul>'
         : '<div class="lib-section-empty">아직 저장한 요약이 없어요.</div>';
+      const om = ocrButtonMeta(book.id); /* v1.3: 책 전체 글자 인식 버튼 상태 */
       return '<div class="card lib-book" data-book-id="' + esc(book.id) + '">' +
         titleHtml +
         '<div class="lib-book-meta">전체 ' + pages + '쪽 · ' + readState + '</div>' +
@@ -3626,6 +4236,10 @@
         '<div class="lib-book-actions">' +
           '<button type="button" class="primary-btn lib-continue" data-act="open" data-book-id="' + esc(book.id) + '">' + continueLabel + '</button>' +
           '<button type="button" class="ghost-btn small danger" data-act="delete-book" data-book-id="' + esc(book.id) + '">🗑 삭제</button>' +
+        '</div>' +
+        '<div class="lib-ocr-row">' +
+          '<button type="button" class="ghost-btn small lib-ocr-btn' + (om.cls ? (" " + om.cls) : "") + '" data-act="ocr-book" data-book-id="' + esc(book.id) + '"' + (om.disabled ? " disabled" : "") + '>' + esc(om.text) + '</button>' +
+          '<span class="lib-ocr-stat' + (om.stat ? "" : " hidden") + '" data-book-id="' + esc(book.id) + '">' + esc(om.stat) + '</span>' +
         '</div>' +
         '<div class="lib-section">' +
           '<div class="lib-section-title">⭐ 북마크·메모 <span class="pill">' + bMarks.length + '</span></div>' +
@@ -3882,7 +4496,14 @@
         const relSums = state.summaries.filter(function (s) { return s.bookId === bookId; });
         for (let i = 0; i < relSums.length; i++) await idbDelete("summaries", relSums[i].id);
         const okeys = await idbKeys("ocr");
-        for (let i = 0; i < okeys.length; i++) { if (String(okeys[i]).indexOf(bookId + ":") === 0) await idbDelete("ocr", okeys[i]); }
+        for (let i = 0; i < okeys.length; i++) {
+          if (String(okeys[i]).indexOf(bookId + ":") === 0) {
+            await idbDelete("ocr", okeys[i]);
+            ocrCacheKeys.delete(String(okeys[i]));
+          }
+        }
+        delete ocrCounts[bookId];
+        if (bookOcr.bookId === bookId) { bookOcr.active = false; bookOcr.paused = false; bookOcr.bookId = ""; bookOcr.cursor = 1; }
         // v1.1: 이 책의 Gemini 음성 캐시도 함께 삭제 (키 형식: book:<bookId>:<쪽>|...)
         try {
           const tkeys = await idbKeys("tts_cache");
@@ -4253,6 +4874,7 @@
       if (name === "summary") syncSummaryScopeUI({ prefill: false });
       else if (name === "library") renderLibrary();
       else if (name === "settings") { syncSettingsUI(); populateVoices(); populateGeminiVoices(); updateTtsEngineUI(); refreshGeminiKeyUI(); updateDataStatus(); }
+      else if (name === "read") updateOcrUI(); /* v1.3: 전체 OCR 한 줄 컨트롤 표시 갱신 */
       refreshStickyLayout();
       setTimeout(refreshStickyLayout, 80);
     }
@@ -4304,15 +4926,23 @@
 
       // 읽기 컨트롤
       $("readToggleBtn").addEventListener("click", togglePageRead);
+      $("bookOcrToggleBtn").addEventListener("click", function () { toggleBookOcr(state.currentBookId); });
+      $("settingsOcrAutoChk").addEventListener("change", function () {
+        state.settings.ocrAuto = !!this.checked;
+        saveSettings();
+        updateOcrUI();
+      });
       $("autoNextChk").addEventListener("change", function () {
         state.settings.autoNext = !!this.checked;
         saveSettings();
         $("settingsAutoNextChk").checked = state.settings.autoNext;
+        if (state.settings.autoNext && tts.active && tts.owner === "page") maybePrefetchNextPage();
       });
       $("settingsAutoNextChk").addEventListener("change", function () {
         state.settings.autoNext = !!this.checked;
         saveSettings();
         $("autoNextChk").checked = state.settings.autoNext;
+        if (state.settings.autoNext && tts.active && tts.owner === "page") maybePrefetchNextPage();
       });
       $("speedSelect").addEventListener("change", function () {
         const r = parseFloat(this.value);
@@ -4445,6 +5075,8 @@
           deleteMark(btn.getAttribute("data-mark-id"));
         } else if (act === "sum-del") {
           deleteSummary(btn.getAttribute("data-sum-id"));
+        } else if (act === "ocr-book") {
+          toggleBookOcr(bookId); /* v1.3: 책 전체 OCR 시작/일시정지 */
         }
       });
       // 서재: 편집 입력에서 Enter → 저장
@@ -4540,6 +5172,7 @@
       populateRateSelects();
       syncSettingsUI();
       try { await openDB(); } catch (e) { toast("이 브라우저에서는 저장 공간(IndexedDB)을 쓸 수 없어요."); }
+      await loadOcrCacheIndex(); /* v1.3: OCR 캐시 키·책별 완료 쪽 수 (이어하기·진행률) */
       await reloadBooks();
       await reloadMarksSummaries();
       bindEvents();
@@ -4588,6 +5221,23 @@
         };
       },
       getTtsStats: function () { return Object.assign({}, ttsStats); },
+      /* v1.3 OCR 진단·테스트용 (텍스트·음성 데이터는 넣지 않음) */
+      getOcr: function () {
+        return {
+          auto: state.settings.ocrAuto !== false,
+          current: ocrCurrent ? { key: ocrCurrent.key, tone: ocrCurrent.tone, page: ocrCurrent.page, pct: ocrProgressPct, phase: ocrProgressPhase } : null,
+          queued: ocrTasks.map(function (t) { return { key: t.key, tone: t.tone, page: t.page, priority: t.priority }; }),
+          counts: Object.assign({}, ocrCounts),
+          cacheKeys: Array.from(ocrCacheKeys),
+          queue: { bookId: bookOcr.bookId, active: bookOcr.active, paused: bookOcr.paused, total: bookOcr.total, cursor: bookOcr.cursor, avgSec: bookOcr.avgSec, error: bookOcr.error },
+          readWait: readWait ? { token: readWait.token, page: readWait.page, autoNext: readWait.autoNext } : null,
+          failKeys: Array.from(ocrFailByKey.keys()),
+          stats: Object.assign({}, ocrStats)
+        };
+      },
+      ocrBookState: bookOcrState,
+      startBookOcr: startBookOcr,
+      pauseBookOcr: pauseBookOcr,
       getLastPromptLength: function () { return lastPromptText.length; },
       getGeminiKeyLength: function () { return getGeminiKey().length; },
       stickyFallbackOn: function () { return stickyFallbackOn; },
