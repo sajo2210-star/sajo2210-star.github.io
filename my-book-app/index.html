@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.20 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.21 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.20" />
+  <meta name="app-version" content="1.21" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -848,13 +848,24 @@
         html[data-theme="dark"] .book-top-sticky.is-stuck::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0)); }
 
     /* ===== 추출 텍스트 & 지금 읽는 줄 카드 ===== */
-    .extract-card { padding: 12px 14px; margin-top: 10px; }
+    /* v1.21: 기본 접힘 초슬림 한 줄 바 — 왼쪽 [☆ 북마크] · 오른쪽 [▾ 텍스트 펼치기 (N)] / 펼치면 [▴ 텍스트 감추기] */
+    .extract-card { padding: 8px 10px 8px 10px; margin-top: 10px; }
+    .extract-card.extract-collapsed { padding-top: 7px; padding-bottom: 7px; }
     .extract-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; min-width: 0;
     }
-    .extract-head-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-    .extract-head-left .section-title { font-size: 13.5px; }
-    .extract-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .extract-head .ghost-btn.small { min-height: 32px; padding: 0 10px; font-size: 12px; line-height: 1.2; }
+    .extract-bookmark-btn { flex: 0 0 auto; }
+    .extract-toggle-btn { margin-left: auto; min-width: 0; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .extract-panel { margin-top: 8px; min-width: 0; }
+    .extract-panel-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; padding: 0 2px 2px; }
+    .extract-panel-head .section-title { font-size: 12.5px; }
+    /* v1.21: 접힌 상태에서는 '지금 읽는 줄' 상자·문장 목록·안내 문구 모두 display:none (패널 .hidden 과 이중으로 보장) */
+    .extract-card.extract-collapsed .extract-panel-head,
+    .extract-card.extract-collapsed .now-line,
+    .extract-card.extract-collapsed .extract-body,
+    .extract-card.extract-collapsed .sentence-list,
+    .extract-card.extract-collapsed .extract-empty { display: none !important; }
     .now-line {
       margin-top: 8px;
       padding: 8px 10px;
@@ -1416,21 +1427,23 @@
         </div>
 
         <!-- v1.4: 책 이미지 아래 — 접이식: 추출 텍스트 & 지금 읽는 줄 -->
-        <div class="card extract-card" id="extractCard">
+        <!-- v1.21: 기본 접힘 초슬림 한 줄 바 — 왼쪽 [☆ 북마크] · 오른쪽 [▾ 텍스트 펼치기 (N)] (펼치면 [▴ 텍스트 감추기])
+             접혀 있을 때는 지금 읽는 줄·문장 목록·안내 문구를 전부 display:none 으로 숨긴다(#extractPanel) -->
+        <div class="card extract-card extract-collapsed" id="extractCard" role="group" aria-label="추출 텍스트 &amp; 지금 읽는 줄">
           <div class="extract-head">
-            <div class="extract-head-left">
+            <button type="button" class="ghost-btn small extract-bookmark-btn" id="bookmarkBtn">☆ 북마크</button>
+            <button type="button" class="ghost-btn small extract-toggle-btn" id="extractToggleBtn" aria-expanded="false" aria-controls="extractPanel">▾ 텍스트 펼치기 (0)</button>
+          </div>
+          <div class="extract-panel hidden" id="extractPanel">
+            <div class="extract-panel-head">
               <span class="section-title">추출 텍스트 &amp; 지금 읽는 줄</span>
               <span class="pill" id="extractMeta">문장 0개</span>
             </div>
-            <div class="extract-head-actions">
-              <button type="button" class="ghost-btn small" id="bookmarkBtn">☆ 북마크</button>
-              <button type="button" class="ghost-btn small" id="extractToggleBtn" aria-expanded="true" aria-controls="extractBody">▾ 접기</button>
+            <div class="now-line" id="nowLine" aria-live="polite">지금 읽는 줄 — ▷ 읽기를 누르면 여기에 현재 문장이 표시돼요.</div>
+            <div class="extract-body" id="extractBody">
+              <ol class="sentence-list" id="sentenceList"></ol>
+              <div class="extract-empty hidden" id="extractEmpty">이 쪽에서 글자를 찾지 못했어요.</div>
             </div>
-          </div>
-          <div class="now-line" id="nowLine" aria-live="polite">지금 읽는 줄 — ▷ 읽기를 누르면 여기에 현재 문장이 표시돼요.</div>
-          <div class="extract-body" id="extractBody">
-            <ol class="sentence-list" id="sentenceList"></ol>
-            <div class="extract-empty hidden" id="extractEmpty">이 쪽에서 글자를 찾지 못했어요.</div>
           </div>
         </div>
 
@@ -1705,7 +1718,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.20</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.21</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1725,7 +1738,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.20";
+    const APP_VERSION = "1.21";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -1739,6 +1752,8 @@
     const GCP_TTS_VOICE_LS = "my_book_gcp_tts_voice_v1";
     const GCP_TTS_USAGE_LS = "my_book_gcp_usage_v1";
     const GCP_TTS_CAP_LS = "my_book_gcp_monthly_cap_v1";
+    /* v1.21: 하단 '추출 텍스트 & 지금 읽는 줄' 패널 펼침 상태 — "1"=펼침 · 그 외·없음="0"=기본 접힘 */
+    const TEXT_PANEL_OPEN_LS = "my_book_text_panel_open_v1";
     /* v1.2: pdf.js 3.11.174를 앱 안(vendor/)에 함께 넣어 같은 출처에서 먼저 불러온다 — CDN·오프라인 문제로 PDF가 안 열리던 경우를 줄임.
        같은 출처 로딩이 실패할 때만 cdnjs로 폴백. CMap·표준 폰트는 필요할 때만 jsdelivr에서 가져온다. */
     const PDFJS_VER = "3.11.174";
@@ -1856,6 +1871,9 @@
       pageTextCache: new Map() // key "bookId:page" → { text, source, sentences }
     };
     let currentPageInfo = { text: "", source: "none", sentences: [] };
+    /* v1.21: 하단 '추출 텍스트 & 지금 읽는 줄' 패널 — 기본 접힘(extractPanelOpen=false) · 펼침은 localStorage 기억 */
+    let extractPanelOpen = false;
+    let extractLoading = false;
     let renderToken = 0;
     let geminiBusy = false;
     /* v1.3: OCR 엔진 상태 — Tesseract 작업은 언제나 1건만 직렬 실행하고, 현재 쪽 요청을 최우선으로 고른다 */
@@ -2914,21 +2932,61 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return info;
     }
 
+    /* v1.21: 하단 '추출 텍스트 & 지금 읽는 줄' — 기본 접힘 초슬림 한 줄 바
+       왼쪽 [☆ 북마크] · 오른쪽 [▾ 텍스트 펼치기 (N)] (펼치면 [▴ 텍스트 감추기]).
+       접힌 상태(localStorage my_book_text_panel_open_v1 = "0" 또는 없음)에서는 #extractPanel 이 display:none 이라
+       '지금 읽는 줄' 상자·문장 목록·안내 문구가 모두 숨는다. 그래도 백그라운드 낭독·북마크·요약·OCR 은 그대로 동작한다. */
+    function readExtractPanelPref() {
+      try { return localStorage.getItem(TEXT_PANEL_OPEN_LS) === "1"; } catch (e) { return false; }
+    }
+    function extractPanelSentenceCount() {
+      return currentPageInfo && currentPageInfo.sentences ? currentPageInfo.sentences.length : 0;
+    }
+    function updateExtractToggleLabel() {
+      const btn = $("extractToggleBtn");
+      if (!btn) return;
+      if (extractPanelOpen) { btn.textContent = "▴ 텍스트 감추기"; return; }
+      const n = extractPanelSentenceCount();
+      btn.textContent = "▾ 텍스트 펼치기 (" + (extractLoading && !n ? "…" : n) + ")";
+    }
+    function setExtractPanelOpen(open, opts) {
+      const o = opts || {};
+      extractPanelOpen = !!open;
+      const panel = $("extractPanel"), card = $("extractCard"), btn = $("extractToggleBtn");
+      if (panel) panel.classList.toggle("hidden", !extractPanelOpen);
+      if (card) card.classList.toggle("extract-collapsed", !extractPanelOpen);
+      if (btn) btn.setAttribute("aria-expanded", extractPanelOpen ? "true" : "false");
+      updateExtractToggleLabel();
+      if (o.persist !== false) {
+        try { localStorage.setItem(TEXT_PANEL_OPEN_LS, extractPanelOpen ? "1" : "0"); } catch (e) { /* 무시 */ }
+      }
+    }
+    function initExtractPanelState() {
+      /* v1.21: 첫 방문(키 없음)에는 기본값 "0"(접힘)을 저장하고, 저장된 "1"이면 펼친 채로 이어 간다 */
+      let hasKey = true;
+      try { hasKey = localStorage.getItem(TEXT_PANEL_OPEN_LS) !== null; } catch (e) { hasKey = true; }
+      setExtractPanelOpen(readExtractPanelPref(), { persist: !hasKey });
+    }
+
     function setExtractLoading(on) {
+      extractLoading = !!on;
       if (on) {
         $("extractMeta").textContent = "불러오는 중…";
         $("sentenceList").innerHTML = "";
         $("extractEmpty").classList.add("hidden");
       }
+      updateExtractToggleLabel();
     }
 
     /* v1.3: 쪽을 바꿀 때마다 페이지 OCR 상태에 맞는 화면(진행·수동·실패·완료)을 한곳에서 그린다 */
     function applyPageText(info) {
       currentPageInfo = info;
+      extractLoading = false;
       const sents = info.sentences || [];
       const isOcr = info.source === "ocr";
       const isEmpty = !!info.empty || info.source === "empty";
       $("extractMeta").textContent = sents.length ? ("문장 " + sents.length + "개" + (isOcr ? " · OCR" : "")) : (isEmpty ? "그림만 있는 쪽" : "글자 없음");
+      updateExtractToggleLabel(); /* v1.21: 접힌 한 줄 바의 문장 개수 (N) 갱신 */
       const ol = $("sentenceList");
       if (sents.length) {
         ol.innerHTML = sents.map(function (s, i) {
@@ -4834,6 +4892,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function scrollListItemIntoView(item) {
       const list = $("sentenceList");
       if (!list || !item) return;
+      if (list.getClientRects().length === 0) return; /* v1.21: 접힌 패널(display:none)에서는 스크롤할 필요 없음 */
       const lr = list.getBoundingClientRect();
       const ir = item.getBoundingClientRect();
       const target = Math.max(0, list.scrollTop + (ir.top - lr.top) - (list.clientHeight - ir.height) / 2);
@@ -7261,6 +7320,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           localStorage.removeItem(GCP_TTS_VOICE_LS);
           localStorage.removeItem(GCP_TTS_USAGE_LS);
           localStorage.removeItem(GCP_TTS_CAP_LS);
+          localStorage.removeItem(TEXT_PANEL_OPEN_LS); /* v1.21: 추출 텍스트 패널 펼침 상태 */
         } catch (e) { /* 무시 */ }
         toast("모든 데이터를 지웠어요. 새로 시작해요.");
         setTimeout(function () { try { window.location.reload(); } catch (e) { /* 무시 */ } }, 600);
@@ -7503,13 +7563,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
         });
       }
 
-      // 추출 텍스트 카드 접기/펼치기
+      // v1.21: 추출 텍스트 카드 펼치기/감추기 — 기본 접힘 · 누를 때마다 localStorage에 기억
       $("extractToggleBtn").addEventListener("click", function () {
-        const body = $("extractBody");
-        const open = body.classList.contains("hidden");
-        body.classList.toggle("hidden", !open);
-        this.setAttribute("aria-expanded", open ? "true" : "false");
-        this.textContent = open ? "▾ 접기" : "▸ 펼치기";
+        setExtractPanelOpen(!extractPanelOpen);
       });
       $("bookmarkBtn").addEventListener("click", toggleBookmark);
       // 문장 클릭 → 그 문장부터 읽기
@@ -7766,6 +7822,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     async function init() {
       state.themeMode = getStoredThemeMode();
       applyThemeMode(state.themeMode);
+      initExtractPanelState(); /* v1.21: 추출 텍스트 패널 펼침 상태 복원 (기본 접힘) */
       loadSettings();
       populateRateSelects();
       syncSettingsUI();
@@ -7997,6 +8054,41 @@ ing 같은 하이픈은 위에서 이미 처리) */
           currentSavedId: state.currentSummary ? (state.currentSummary.savedId || "") : ""
         };
       },
+      /* v1.21 하단 추출 텍스트 패널(기본 접힘 한 줄 바) 진단·테스트용 (책 본문 없음) */
+      getExtractPanelState: function () {
+        const panel = $("extractPanel"), card = $("extractCard"), btn = $("extractToggleBtn"), head = card ? card.querySelector(".extract-head") : null;
+        const rect = function (el) {
+          if (!el) return null;
+          const b = el.getBoundingClientRect();
+          return { top: Math.round(b.top * 10) / 10, bottom: Math.round(b.bottom * 10) / 10, left: Math.round(b.left * 10) / 10, right: Math.round(b.right * 10) / 10, width: Math.round(b.width * 10) / 10, height: Math.round(b.height * 10) / 10 };
+        };
+        let stored = null;
+        try { stored = localStorage.getItem(TEXT_PANEL_OPEN_LS); } catch (e) { stored = null; }
+        const nl = $("nowLine");
+        return {
+          open: extractPanelOpen, panelHidden: panel ? panel.classList.contains("hidden") : null,
+          cardCollapsed: card ? card.classList.contains("extract-collapsed") : null,
+          btnText: btn ? btn.textContent : "", ariaExpanded: btn ? btn.getAttribute("aria-expanded") : "",
+          btnControls: btn ? btn.getAttribute("aria-controls") : "",
+          stored: stored, count: extractPanelSentenceCount(), loading: extractLoading,
+          meta: $("extractMeta") ? $("extractMeta").textContent : "",
+          bookmarkText: $("bookmarkBtn") ? $("bookmarkBtn").textContent : "",
+          panelDisplay: panel ? getComputedStyle(panel).display : "",
+          nowLineDisplay: nl ? getComputedStyle(nl).display : "",
+          bodyDisplay: $("extractBody") ? getComputedStyle($("extractBody")).display : "",
+          emptyDisplay: $("extractEmpty") ? getComputedStyle($("extractEmpty")).display : "",
+          listDisplay: $("sentenceList") ? getComputedStyle($("sentenceList")).display : "",
+          nowLineRendered: !!(nl && nl.getClientRects().length > 0),
+          listRendered: !!($("sentenceList") && $("sentenceList").getClientRects().length > 0),
+          panelRendered: !!(panel && panel.getClientRects().length > 0),
+          nowLineText: nl ? nl.textContent : "", nowLinePlaying: nl ? nl.classList.contains("playing") : false,
+          sentenceItems: $("sentenceList") ? $("sentenceList").querySelectorAll(".sent-item").length : 0,
+          cardRect: rect(card), headRect: rect(head), panelRect: rect(panel), nowLineRect: rect(nl),
+          bookmarkRect: rect($("bookmarkBtn")), toggleRect: rect(btn),
+          pageSW: document.documentElement.scrollWidth, bodySW: document.body.scrollWidth, vw: window.innerWidth
+        };
+      },
+      setExtractPanelOpen: function (open) { setExtractPanelOpen(open); return extractPanelOpen; },
       pcmBase64ToWavArrayBuffer: pcmBase64ToWavArrayBuffer,
       pcmBase64ToWavBlob: pcmBase64ToWavBlob,
       ttsCacheKey: ttsCacheKey
