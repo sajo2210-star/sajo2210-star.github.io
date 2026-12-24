@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.19 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.20 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.19" />
+  <meta name="app-version" content="1.20" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1006,22 +1006,35 @@
       touch-action: manipulation;
     }
     .scope-opt.active { background: var(--key); color: var(--on-key); }
-    /* v1.15: 지정 범위 펼침 메뉴 — [ 9쪽 ▾ ] ~ [ 11쪽 ▾ ] 한 줄 · 높이 42px · min-width 0 · flex 1 */
-    .range-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: nowrap; min-width: 0; }
+    /* v1.15: 지정 범위 펼침 메뉴 — [ 9쪽 ▾ ] ~ [ 11쪽 ▾ ] 한 줄 · 높이 42px · min-width 0 · flex 1
+       v1.20: 각 드롭다운 위에 작은 라벨 '시작 쪽' / '끝 쪽' · 옵션에 쪽 제목 미리보기("88쪽 · 제2장 에이전트 워크…") — 긴 라벨은 오른쪽만 잘리도록 왼쪽 정렬 */
+    .range-row { display: flex; align-items: flex-end; gap: 6px; margin-top: 8px; flex-wrap: nowrap; min-width: 0; }
+    .range-field { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .range-label {
+      display: block;
+      padding: 0 2px 0 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--quiet);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .range-select {
-      flex: 1 1 0;
-      width: auto;
+      flex: 0 0 auto;
+      width: 100%;
       min-width: 0;
       height: 42px;
       min-height: 42px;
-      padding: 0 30px;
+      padding: 0 24px 0 10px;
       font-weight: 800;
-      text-align: center;
-      text-align-last: center;
-      --sel-arrow-r: 11px;
+      text-align: left;
+      text-align-last: left;
+      --sel-arrow-r: 8px;
       --sel-arrow-y: 18px;
     }
-    .range-tilde { flex: 0 0 auto; font-weight: 800; color: var(--quiet); font-size: 13px; }
+    .range-tilde { flex: 0 0 auto; display: flex; align-items: center; height: 42px; font-weight: 800; color: var(--quiet); font-size: 13px; }
     .scope-info { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--blue); line-height: 1.45; overflow-wrap: anywhere; }
     .sum-action-row {
       display: grid;
@@ -1454,9 +1467,16 @@
           </div>
           <div class="range-row hidden" id="rangeRow">
             <!-- v1.15: 지정 범위는 숫자 입력칸 대신 펼침 메뉴(<select>) 2개 — 책의 전체 쪽(1~totalPages)이 보이고, 바꾸는 즉시 반영 -->
-            <select class="styled-select range-select" id="sumRangeStartSelect" aria-label="시작 쪽"></select>
-            <span class="range-tilde">~</span>
-            <select class="styled-select range-select" id="sumRangeEndSelect" aria-label="끝 쪽"></select>
+            <!-- v1.20: 드롭다운 위 작은 라벨 '시작 쪽' / '끝 쪽' + 옵션에 그 쪽 제목 미리보기(기기 캐시 글만 · 없으면 '88쪽') -->
+            <div class="range-field">
+              <label class="range-label" for="sumRangeStartSelect">시작 쪽</label>
+              <select class="styled-select range-select" id="sumRangeStartSelect" aria-label="시작 쪽"></select>
+            </div>
+            <span class="range-tilde" aria-hidden="true">~</span>
+            <div class="range-field">
+              <label class="range-label" for="sumRangeEndSelect">끝 쪽</label>
+              <select class="styled-select range-select" id="sumRangeEndSelect" aria-label="끝 쪽"></select>
+            </div>
           </div>
           <div class="scope-info" id="scopeInfo">요약할 범위: 1쪽</div>
           <div class="sum-action-row">
@@ -1685,7 +1705,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.19</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.20</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1705,7 +1725,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.19";
+    const APP_VERSION = "1.20";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2875,11 +2895,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (ocrRec && ocrRec.empty) {
         const info = { text: "", source: "empty", sentences: [], empty: true };
         state.pageTextCache.set(key, info);
+        notePageTitlePreview(bookId, p, ""); /* v1.20: 그림만 있는 쪽은 미리보기 없음("3쪽") */
         return info;
       }
       if (ocrRec && typeof ocrRec.text === "string" && ocrRec.text.trim()) {
         const info = { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text) };
         state.pageTextCache.set(key, info);
+        notePageTitlePreview(bookId, p, ocrRec.text); /* v1.20: 쪽 제목 미리보기 갱신 */
         return info;
       }
       /* native 마커(내장 텍스트 쪽)는 여기서 걸러지지 않고 PDF 텍스트를 그대로 읽는다 */
@@ -2888,6 +2910,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const text = normalizeText(raw);
       const info = { text: text, source: text ? "pdf" : "none", sentences: splitSentences(text) };
       state.pageTextCache.set(key, info);
+      notePageTitlePreview(bookId, p, text); /* v1.20: 쪽 제목 미리보기 갱신 */
       return info;
     }
 
@@ -5218,6 +5241,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
     async function removeOcrRecord(key, bookId) {
       try { await idbDelete("ocr", key); } catch (e) { /* 무시 */ }
       state.pageTextCache.delete(key);
+      /* v1.20: OCR 기록을 지우면 쪽 제목 미리보기도 지운다 */
+      if (pageTitlePreviewCache.has(key)) {
+        const ci = key.indexOf(":");
+        const cb = bookId || (ci > 0 ? key.slice(0, ci) : "");
+        const cp = ci > 0 ? Number(key.slice(ci + 1)) : 0;
+        pageTitlePreviewCache.delete(key);
+        pageTitlePreviewRev++;
+        if (cb && cp) patchRangeOptionLabel(cb, cp, "");
+      }
       if (ocrCacheKeys.delete(key)) {
         const idx = key.indexOf(":");
         const bid = bookId || (idx > 0 ? key.slice(0, idx) : "");
@@ -5471,6 +5503,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function handleOcrTaskDone(task, result) {
       const curBook = getBook(state.currentBookId);
       const isCurrentPage = !!curBook && task.key === ocrKeyOf(curBook.id, state.currentPage);
+      /* v1.20: OCR·내장 텍스트 추출이 끝난 쪽의 제목 미리보기를 캐시하고 요약 범위 옵션 라벨을 바로 바꾼다 */
+      if (result && result.ok && result.info && task.bookId && task.page) notePageTitlePreview(task.bookId, task.page, result.info.text || "");
       if (!result || !result.ok) {
         if (task.key) ocrFailByKey.set(task.key, (result && result.error) ? shortErrText(result.error) : "OCR 실패");
         // 책 전체 큐 작업이 실패하면 같은 쪽을 무한 재시도하지 않도록 일시정지
@@ -5771,29 +5805,219 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       return { start: start, end: end, cur: cur, total: total, mode: mode };
     }
-    /* v1.15: 지정 범위 펼침 메뉴 옵션(1쪽~전체 쪽) — DocumentFragment로 한 번에 생성하고, 같은 쪽수(같은 책)면 재생성 스킵 */
-    function ensureSummaryRangeOptions(total) {
+    /* ============================================================
+       v1.20: 요약 범위 드롭다운 옵션 — 쪽 제목 미리보기
+       - 저작권 0% · 외부 호출 0: 이 기기에 이미 있는 글(메모리 state.pageTextCache · IndexedDB ocr 캐시)만 써서 즉시(0ms) 만든다.
+       - 옵션 표시: "88쪽 · 제2장 에이전트 워크…" (미리보기가 없으면 기존처럼 "88쪽")
+       - 361쪽 대용량 책도 DocumentFragment 한 번에 + 미리보기는 "bookId:page" 맵 캐시로 O(1) 조회.
+    ============================================================ */
+    const RANGE_PREVIEW_MAX = 14; /* 미리보기 최대 글자 수(… 제외) — iOS 네이티브 select 팝업에서 잘리지 않게 짧게 */
+    const pageTitlePreviewCache = new Map(); /* "bookId:page" → 제목 미리보기(빈 문자열 = 미리보기 없음) */
+    let pageTitlePreviewRev = 0;              /* 미리보기 캐시가 바뀔 때마다 +1 — 옵션 재생성 판단용 */
+    const rangePreviewOcrWarmed = {};         /* bookId → true: IndexedDB ocr 캐시에서 이 책 미리보기를 한 번 읽음 */
+    let lastRangeOptionsBuildMs = 0;          /* 마지막 옵션 생성 시간(ms) — 진단용 */
+    let lastRangeOptionsBuildCount = 0;
+    /* 쪽번호·장식 기호·워터마크처럼 제목이 아닌 줄 */
+    function isPageChromeLine(line) {
+      const s = String(line == null ? "" : line).trim();
+      if (!s) return true;
+      const compact = s.replace(/\s+/g, "");
+      if (compact.length < 2) return true; /* 한 글자(기호·숫자)만 있는 줄 */
+      if (/^[\d\.,·•\-–—_:;~*=+|/\\()\[\]{}<>«»"'“”‘’]+$/.test(compact)) return true; /* 숫자·기호만 */
+      if (/^(.)\1{2,}$/.test(compact)) return true; /* 같은 글자 반복 장식 줄 (ㅡㅡㅡ, ....) */
+      if (/^[-–—]?\d{1,4}[-–—]?$/.test(s)) return true; /* "14", "- 14 -" */
+      if (/^(?:page|p\.?)\s*\d{1,4}(?:\s*(?:of|\/)\s*\d{1,4})?$/i.test(s)) return true; /* "Page 14", "p.14" */
+      if (/^\d{1,4}\s*(?:\/|of)\s*\d{1,4}$/i.test(s)) return true; /* "14 / 361", "14 of 361" */
+      if (/^[-–—]?\s*\d{1,4}\s*쪽\s*[-–—]?$/.test(s)) return true; /* "14쪽", "- 14쪽 -" */
+      /* 스캔·전자책 워터마크·뷰어 문구 (줄 전체가 그 문구일 때만) */
+      if (/^(?:kyobo|ebook|kyoboebook|교보|교보문고|교보ebook|yes24|알라딘|aladin|ridi|리디|ridibooks|밀리|밀리의서재|mille|scannedby\w*|scanned\w*|camscanner|adobe|acrobat|poweredby\w*|www\.[a-z0-9.\-]+|https?:\/\/\S+)$/i.test(compact)) return true;
+      return false;
+    }
+    function cleanPreviewCandidate(line) {
+      let s = String(line == null ? "" : line).replace(/\s+/g, " ").trim();
+      if (!s) return "";
+      if (isPageChromeLine(s)) return "";
+      /* 앞머리 글머리 기호·장식 제거: "• 제1장 …" → "제1장 …" */
+      s = s.replace(/^[\s•·▪■□◆◇▶▷►◀●○※★☆☞☛‣⁃\-–—*]+/, "").trim();
+      if (!s) return "";
+      if (isPageChromeLine(s)) return "";
+      return s;
+    }
+    /* 장·절·프롤로그처럼 제목임이 분명한 줄 */
+    const PREVIEW_HEADING_RE = /^(?:제\s*\d+\s*[장절부편화강과]|chapter\s*\d+|part\s*\d+|unit\s*\d+|section\s*\d+|프롤로그|서문|머리말|들어가며|들어가는\s*말|에필로그|결론|서론|나가며|마치며|부록|목차|추천사|감사의\s*글|prologue|epilogue|preface|introduction|conclusion|contents)/i;
+    function looksLikeTitleLine(line) {
+      const s = String(line == null ? "" : line).trim();
+      if (!s) return false;
+      if (PREVIEW_HEADING_RE.test(s)) return true;
+      /* 짧고 문장 끝 부호·서술형 어미로 끝나지 않는 줄 → 제목·소제목으로 본다 */
+      return s.length <= 24 && !/[.!?。！？,，]$/.test(s) && !/(?:다|요|죠|까|니다)$/.test(s);
+    }
+    function truncatePageTitlePreview(s) {
+      const t = String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+      if (!t) return "";
+      if (t.length <= RANGE_PREVIEW_MAX) return t;
+      let cut = t.slice(0, RANGE_PREVIEW_MAX);
+      /* 낱말 중간이면 마지막 공백까지 되돌린다 (앞부분을 너무 많이 잃으면 그대로 자름) */
+      const sp = cut.lastIndexOf(" ");
+      if (sp >= Math.floor(RANGE_PREVIEW_MAX * 0.7)) cut = cut.slice(0, sp);
+      cut = cut.replace(/[\s,:;·\-–—]+$/, "");
+      return cut ? (cut + "…") : "";
+    }
+    /* 페이지 글 → 짧은 대표 제목 한 줄 (장식·쪽번호·워터마크 줄은 건너뛰고, 앞 4줄 안의 제목·소제목을 우선) */
+    function extractPageTitlePreview(text) {
+      const raw = String(text == null ? "" : text);
+      if (!raw.trim()) return "";
+      const lines = raw.split(/\r?\n/);
+      const candidates = [];
+      for (let i = 0; i < lines.length && candidates.length < 6; i++) {
+        const c = cleanPreviewCandidate(lines[i]);
+        if (c) candidates.push(c);
+      }
+      if (!candidates.length) return "";
+      let pick = candidates[0];
+      const scanN = Math.min(candidates.length, 4);
+      for (let i = 0; i < scanN; i++) {
+        if (PREVIEW_HEADING_RE.test(candidates[i])) { pick = candidates[i]; break; }
+      }
+      if (pick === candidates[0]) {
+        for (let i = 0; i < scanN; i++) {
+          if (looksLikeTitleLine(candidates[i])) { pick = candidates[i]; break; }
+        }
+      }
+      return truncatePageTitlePreview(pick);
+    }
+    function computePageTitlePreview(bookId, pageNo, text) {
+      if (!bookId || !pageNo) return "";
+      const key = ocrKeyOf(bookId, pageNo);
+      const preview = extractPageTitlePreview(text);
+      if (pageTitlePreviewCache.get(key) !== preview) {
+        pageTitlePreviewCache.set(key, preview);
+        pageTitlePreviewRev++;
+      }
+      return preview;
+    }
+    function getPageTitlePreview(book, pageNo) {
+      if (!book) return "";
+      const key = ocrKeyOf(book.id, pageNo);
+      if (pageTitlePreviewCache.has(key)) return pageTitlePreviewCache.get(key);
+      const info = state.pageTextCache.get(key);
+      if (info) return computePageTitlePreview(book.id, pageNo, info.text || "");
+      return "";
+    }
+    function rangeOptionLabel(book, pageNo) {
+      const preview = getPageTitlePreview(book, pageNo);
+      return preview ? (pageNo + "쪽 · " + preview) : (pageNo + "쪽");
+    }
+    /* 이미 그려진 드롭다운 옵션 한 쪽 라벨만 바로 바꾼다 (O(1) · OCR 완료·쪽 열기 직후) */
+    function patchRangeOptionLabel(bookId, pageNo, preview) {
+      if (!bookId || !pageNo || state.currentBookId !== bookId) return;
+      const s1 = $("sumRangeStartSelect"), s2 = $("sumRangeEndSelect");
+      if (!s1 || !s2) return;
+      if (s1.getAttribute("data-range-book") !== bookId || s1.options.length !== s2.options.length) return;
+      const i = pageNo - 1;
+      if (!s1.options[i] || !s2.options[i]) return;
+      const label = preview ? (pageNo + "쪽 · " + preview) : (pageNo + "쪽");
+      if (s1.options[i].textContent !== label) s1.options[i].textContent = label;
+      if (s2.options[i].textContent !== label) s2.options[i].textContent = label;
+      s1.setAttribute("data-range-rev", String(pageTitlePreviewRev));
+      s2.setAttribute("data-range-rev", String(pageTitlePreviewRev));
+    }
+    /* 쪽 글을 새로 알게 됐을 때(쪽 열기 · OCR 완료) 미리보기 캐시에 기록하고 옵션 라벨도 바로 바꾼다 */
+    function notePageTitlePreview(bookId, pageNo, text) {
+      if (!bookId || !pageNo) return "";
+      const key = ocrKeyOf(bookId, pageNo);
+      const preview = extractPageTitlePreview(text);
+      if (pageTitlePreviewCache.get(key) === preview) return preview;
+      pageTitlePreviewCache.set(key, preview);
+      pageTitlePreviewRev++;
+      patchRangeOptionLabel(bookId, pageNo, preview);
+      return preview;
+    }
+    function clearPageTitlePreviewsForBook(bookId) {
+      if (!bookId) return;
+      const prefix = bookId + ":";
+      pageTitlePreviewCache.forEach(function (v, k) { if (k.indexOf(prefix) === 0) pageTitlePreviewCache.delete(k); });
+      delete rangePreviewOcrWarmed[bookId];
+      pageTitlePreviewRev++;
+    }
+    function refreshRangeOptionLabels(bookId, total) {
+      const book = getBook(state.currentBookId);
+      if (!book || book.id !== bookId) return;
+      const s1 = $("sumRangeStartSelect"), s2 = $("sumRangeEndSelect");
+      if (!s1 || !s2) return;
+      if (s1.getAttribute("data-range-book") !== bookId || s1.options.length !== total || s2.options.length !== total) return;
+      for (let i = 1; i <= total; i++) {
+        const label = rangeOptionLabel(book, i);
+        if (s1.options[i - 1].textContent !== label) s1.options[i - 1].textContent = label;
+        if (s2.options[i - 1].textContent !== label) s2.options[i - 1].textContent = label;
+      }
+      s1.setAttribute("data-range-rev", String(pageTitlePreviewRev));
+      s2.setAttribute("data-range-rev", String(pageTitlePreviewRev));
+    }
+    /* 요약 탭 → 지정 범위를 열 때, 이 기기 IndexedDB 'ocr' 캐시에 이미 저장된 글(지난 OCR 결과)만 비동기로 읽어 미리보기를 채운다.
+       PDF를 다시 스캔하거나 외부로 나가지 않는다 — 전체 361쪽 추출을 기다리지 않고 화면은 먼저 뜬다. */
+    async function warmPageTitlePreviewsFromOcr(book) {
+      if (!book || !book.id) return;
+      const bookId = book.id;
+      if (rangePreviewOcrWarmed[bookId]) return;
+      rangePreviewOcrWarmed[bookId] = true;
+      const total = Math.max(1, Number(book.pages) || 1);
+      let recs = [];
+      try { recs = await idbGetAll("ocr"); } catch (e) { delete rangePreviewOcrWarmed[bookId]; return; }
+      if (!Array.isArray(recs) || !recs.length) return;
+      let added = 0;
+      for (let i = 0; i < recs.length; i++) {
+        const r = recs[i];
+        if (!r || r.bookId !== bookId) continue;
+        if (r.empty || r.native) continue;
+        if (typeof r.text !== "string" || !r.text.trim()) continue;
+        const p = Number(r.page);
+        if (!p || p < 1 || p > total) continue;
+        const key = ocrKeyOf(bookId, p);
+        if (pageTitlePreviewCache.has(key)) continue;
+        computePageTitlePreview(bookId, p, r.text);
+        added++;
+      }
+      if (added && state.currentBookId === bookId) refreshRangeOptionLabels(bookId, total);
+    }
+    /* v1.15: 지정 범위 펼침 메뉴 옵션(1쪽~전체 쪽) — DocumentFragment로 한 번에 생성하고, 같은 쪽수(같은 책)면 재생성 스킵
+       v1.20: 옵션 라벨에 쪽 제목 미리보기("88쪽 · 제2장 에이전트 워크…") — 책이 바뀌거나 미리보기가 새로 생기면 다시 만든다 */
+    function ensureSummaryRangeOptions(total) { ensureSummaryRangeOptionsFor(total, state.currentBookId || "", false); }
+    function ensureSummaryRangeOptionsFor(total, bookId, force) {
       const s1 = $("sumRangeStartSelect"), s2 = $("sumRangeEndSelect");
       if (!s1 || !s2) return;
       const key = String(total);
-      if (s1.getAttribute("data-range-total") === key && s2.getAttribute("data-range-total") === key && s1.options.length === total && s2.options.length === total) return;
+      const bid = bookId || state.currentBookId || "";
+      const book = getBook(bid);
+      const rev = String(pageTitlePreviewRev);
+      if (!force && s1.getAttribute("data-range-total") === key && s1.getAttribute("data-range-book") === bid && s1.getAttribute("data-range-rev") === rev && s2.getAttribute("data-range-total") === key && s2.getAttribute("data-range-book") === bid && s2.getAttribute("data-range-rev") === rev && s1.options.length === total && s2.options.length === total) return;
+      const t0 = (typeof performance !== "undefined" && performance.now) ? performance.now() : 0;
       const f1 = document.createDocumentFragment(), f2 = document.createDocumentFragment();
+      const labels = new Array(total + 1);
+      for (let i = 1; i <= total; i++) labels[i] = rangeOptionLabel(book, i);
       for (let i = 1; i <= total; i++) {
         const o1 = document.createElement("option");
         o1.value = String(i);
-        o1.textContent = i + "쪽";
+        o1.textContent = labels[i];
         f1.appendChild(o1);
         const o2 = document.createElement("option");
         o2.value = String(i);
-        o2.textContent = i + "쪽";
+        o2.textContent = labels[i];
         f2.appendChild(o2);
       }
       s1.textContent = "";
       s2.textContent = "";
       s1.appendChild(f1);
       s2.appendChild(f2);
+      const revAfter = String(pageTitlePreviewRev);
       s1.setAttribute("data-range-total", key);
       s2.setAttribute("data-range-total", key);
+      s1.setAttribute("data-range-book", bid);
+      s2.setAttribute("data-range-book", bid);
+      s1.setAttribute("data-range-rev", revAfter);
+      s2.setAttribute("data-range-rev", revAfter);
+      lastRangeOptionsBuildMs = (typeof performance !== "undefined" && performance.now) ? (performance.now() - t0) : 0;
+      lastRangeOptionsBuildCount = total;
     }
     function syncSummaryScopeUI(opts) {
       const o = opts || {};
@@ -5806,16 +6030,19 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const cur = clampInt(state.currentPage, 1, total, 1);
       $("sumBookInfo").textContent = "「" + book.title + "」 · 전체 " + total + "쪽";
       $("sumNowPagePill").textContent = "현재 " + cur + "쪽";
-      ensureSummaryRangeOptions(total);
+      /* v1.20: 옵션을 다시 만들면 선택이 첫 옵션으로 돌아가므로, 다시 만들기 전에 고른 값을 기억해 둔다 */
       const ri1 = $("sumRangeStartSelect"), ri2 = $("sumRangeEndSelect");
+      const prevStartVal = ri1 ? ri1.value : "";
+      const prevEndVal = ri2 ? ri2.value : "";
+      ensureSummaryRangeOptions(total);
       if (state.summaryScope.bookId !== book.id || o.prefill) {
         ri1.value = String(cur);
         ri2.value = String(Math.min(total, cur + 2));
         state.summaryScope.bookId = book.id;
       } else {
         /* v1.15: 현재 쪽·책이 바뀌어도 1~전체 쪽 안전 클램핑 · 시작 ≤ 끝 유지 */
-        const sv = clampInt(ri1.value, 1, total, cur);
-        const ev = clampInt(ri2.value, 1, total, cur);
+        const sv = clampInt(prevStartVal, 1, total, cur);
+        const ev = clampInt(prevEndVal, 1, total, cur);
         ri1.value = String(sv);
         ri2.value = String(ev < sv ? sv : ev);
       }
@@ -5827,6 +6054,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         btns[i].setAttribute("aria-pressed", on ? "true" : "false");
       }
       $("rangeRow").classList.toggle("hidden", mode !== "range");
+      /* v1.20: 지정 범위를 볼 때 이미 캐시된 OCR 글만 조용히 읽어 미리보기를 채운다 */
+      if (mode === "range") { try { setTimeout(function () { warmPageTitlePreviewsFromOcr(book); }, 0); } catch (e) { /* 무시 */ } }
       const r = getSummaryRange();
       state.summaryScope.start = r.start;
       state.summaryScope.end = r.end;
@@ -6437,6 +6666,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         await idbPut("books", copy);
         if (idx >= 0) state.books[idx] = copy;
         state.pageTextCache.forEach(function (v, k) { if (k.indexOf(book.id + ":") === 0) state.pageTextCache.delete(k); });
+        clearPageTitlePreviewsForBook(book.id); /* v1.20: 다시 연결하면 쪽 제목 미리보기도 새로 읽는다 */
         renderLibrary();
         fillBookSelect();
         toast("「" + copy.title + "」 파일을 다시 연결했어요. 북마크·메모·요약은 그대로예요.", 3600);
@@ -6611,6 +6841,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           for (let i = 0; i < tkeys.length; i++) { if (String(tkeys[i]).indexOf("book:" + bookId + ":") === 0) await idbDelete("tts_cache", tkeys[i]); }
         } catch (e) { /* 무시 */ }
         state.pageTextCache.forEach(function (v, k) { if (k.indexOf(bookId + ":") === 0) state.pageTextCache.delete(k); });
+        clearPageTitlePreviewsForBook(bookId); /* v1.20: 삭제한 책의 쪽 제목 미리보기 캐시 정리 */
         removeDocCache(bookId);
         state.marks = state.marks.filter(function (m) { return m.bookId !== bookId; });
         /* v1.16: state.summaries는 그대로 둔다 — 방금 지운 책의 요약은 '보관된 요약'으로 이동해 보인다 */
@@ -7710,6 +7941,40 @@ ing 같은 하이픈은 위에서 이미 처리) */
           total: total, scopeInfo: $("scopeInfo") ? $("scopeInfo").textContent : "",
           range: getSummaryRange(), bookId: state.summaryScope.bookId
         };
+      },
+      /* v1.20 요약 범위 쪽 제목 미리보기 진단·테스트용 (책 본문 전체는 넣지 않고 드롭다운 옵션 라벨만) */
+      extractPageTitlePreview: extractPageTitlePreview,
+      truncatePageTitlePreview: truncatePageTitlePreview,
+      isPageChromeLine: isPageChromeLine,
+      getSummaryRangePreviewState: function () {
+        const book = getBook(state.currentBookId);
+        const s1 = $("sumRangeStartSelect"), s2 = $("sumRangeEndSelect");
+        const labels1 = s1 ? Array.prototype.map.call(s1.options, function (o) { return o.textContent; }) : [];
+        const labels2 = s2 ? Array.prototype.map.call(s2.options, function (o) { return o.textContent; }) : [];
+        const cached = [];
+        pageTitlePreviewCache.forEach(function (v, k) {
+          if (book && k.indexOf(book.id + ":") === 0) cached.push({ page: Number(k.slice(book.id.length + 1)), preview: v });
+        });
+        cached.sort(function (a, b) { return a.page - b.page; });
+        return {
+          bookId: book ? book.id : "", total: book ? Math.max(1, Number(book.pages) || 1) : 0,
+          labels1: labels1, labels2: labels2, cached: cached, cacheSize: pageTitlePreviewCache.size,
+          rev: pageTitlePreviewRev, lastBuildMs: lastRangeOptionsBuildMs, lastBuildCount: lastRangeOptionsBuildCount,
+          ocrWarmed: book ? !!rangePreviewOcrWarmed[book.id] : false,
+          sameLabels: labels1.length === labels2.length && labels1.every(function (x, i) { return x === labels2[i]; }),
+          labels: $("rangeRow") && $("rangeRow").querySelectorAll(".range-label") ? Array.prototype.map.call($("rangeRow").querySelectorAll(".range-label"), function (l) { return l.textContent; }) : []
+        };
+      },
+      measureSummaryRangeOptionsBuild: function () {
+        const book = getBook(state.currentBookId);
+        if (!book) return -1;
+        const total = Math.max(1, Number(book.pages) || 1);
+        const s1 = $("sumRangeStartSelect"), s2 = $("sumRangeEndSelect");
+        const v1 = s1 ? s1.value : "", v2 = s2 ? s2.value : "";
+        ensureSummaryRangeOptionsFor(total, book.id, true);
+        if (s1) s1.value = v1;
+        if (s2) s2.value = v2;
+        return lastRangeOptionsBuildMs;
       },
       /* v1.16 요약 자동 저장 · 보관된 요약 진단·테스트용 (본문·키 없음) */
       getSummariesState: function () {
