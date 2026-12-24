@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.7 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.8 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.7" />
+  <meta name="app-version" content="1.8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -359,6 +359,40 @@
       background: var(--key);
       color: var(--on-key);
     }
+    /* v1.8: 낭독 방식 세그먼트 (연속 큐 ↔ 문장별) */
+    .tts-mode-segment {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--fill);
+      border: 1px solid var(--card-line);
+    }
+    .tts-mode-opt {
+      min-height: 44px;
+      min-width: 0;
+      padding: 4px 6px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--quiet);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: normal;
+      word-break: keep-all;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .tts-mode-opt:active { transform: scale(0.97); }
+    .tts-mode-opt[aria-pressed="true"] {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .tts-mode-sub { display: block; font-size: 11px; font-weight: 700; opacity: 0.85; }
 
     /* ===== Select / inputs ===== */
     .styled-select {
@@ -1335,6 +1369,14 @@
         <div class="section-title">🔊 읽어주기 (TTS) 목소리 &amp; 기본 속도</div>
         <p class="section-desc">기본은 아이폰 설정의 <b>시스템 기본 음성</b>을 그대로 따르고, 목록에서 직접 고르거나 <b>자동(고급 음성 우선)</b>을 선택할 수도 있어요. 설정 아래의 Gemini API 키를 넣으면 더 자연스러운 <b>Gemini AI 음성</b>으로도 들을 수 있어요.</p>
         <div class="setting-row">
+          <span class="field-label" id="ttsModeLabel">낭독 방식</span>
+          <div class="tts-mode-segment" id="ttsModeSegment" role="group" aria-labelledby="ttsModeLabel">
+            <button type="button" class="tts-mode-opt" id="ttsModeQueue" data-tts-mode="queue" aria-pressed="true">연속 큐 <span class="tts-mode-sub">(안 끊김 · 추천)</span></button>
+            <button type="button" class="tts-mode-opt" id="ttsModeSentence" data-tts-mode="sentence" aria-pressed="false">문장별 <span class="tts-mode-sub">(하이라이트 강조)</span></button>
+          </div>
+          <div class="hint-text" id="ttsModeHint">연속 큐는 문장을 건너뛰지 않고 이어 읽어요.</div>
+        </div>
+        <div class="setting-row">
           <label class="field-label" for="ttsEngineSelect">읽어주기 방식</label>
           <select id="ttsEngineSelect" class="styled-select setting-select">
             <option value="device">기기 음성 (무료 · 오프라인)</option>
@@ -1412,7 +1454,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.7</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.8</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1432,7 +1474,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.7";
+    const APP_VERSION = "1.8";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 3; /* v1.2: book_files(PDF 바이트, ArrayBuffer) 스토어 추가 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache"];
@@ -1504,6 +1546,7 @@
         ocrAuto: true, /* v1.3: 스캔 쪽 자동 글자 인식(기본 ON) */
         geminiModel: DEFAULT_MODEL,
         ttsEngine: "device",
+        ttsMode: "queue", /* v1.8: 기본 = 연속 큐(안 끊김) · "sentence" = 문장별(하이라이트 강조) */
         geminiTtsVoice: DEFAULT_GEMINI_TTS_VOICE,
         lastBookId: ""
       },
@@ -1671,6 +1714,8 @@
         s.ocrAuto = raw.ocrAuto !== false; /* v1.3: 저장값이 없으면 기본 ON */
         if (typeof raw.geminiModel === "string" && raw.geminiModel) s.geminiModel = raw.geminiModel;
         if (typeof raw.lastBookId === "string") s.lastBookId = raw.lastBookId;
+        /* v1.8: 낭독 방식 — 저장값이 없으면 기본 연속 큐 */
+        s.ttsMode = (raw.ttsMode === "sentence") ? "sentence" : "queue";
       }
       try {
         const eng = localStorage.getItem(TTS_ENGINE_LS);
@@ -1691,6 +1736,7 @@
           autoNext: state.settings.autoNext,
           ocrAuto: state.settings.ocrAuto !== false,
           geminiModel: state.settings.geminiModel,
+          ttsMode: state.settings.ttsMode === "sentence" ? "sentence" : "queue",
           lastBookId: state.settings.lastBookId
         }));
         localStorage.setItem(TTS_ENGINE_LS, state.settings.ttsEngine === "gemini" ? "gemini" : "device");
@@ -2730,14 +2776,21 @@
       audio: null,
       audioUrl: "",
       retryKey: "",     /* v1.7: 기기 음성 재시도 예산을 문장 단위(token:idx)로 관리 */
-      retryCount: 0
+      retryCount: 0,
+      queueMode: false,  /* v1.8: 지금 세션이 연속 큐(네이티브 큐 일괄 투입)로 돌고 있는지 */
+      queueToken: 0,     /* v1.8: 지금 큐가 속한 세션 토큰 */
+      queueGen: 0,       /* v1.8: 큐 투입 세대 — 재투입·중지 뒤 옛 청크의 지연 이벤트를 무시 */
+      queueChunks: [],   /* v1.8: 현재 큐에 투입한 청크 목록 */
+      queueUtterList: [],/* v1.8: Chrome GC 방지용 utter 참조 유지 */
+      queueRetried: false
     };
     /* 테스트·진단용 통계 (민감정보 없음 — API 키·텍스트 원문은 저장하지 않음) */
     const ttsStats = {
       apiCalls: 0, cacheHits: 0, fallbacks: 0, deviceUtterances: 0,
       lastCacheUsed: false, lastError: "", lastSpoken: "", lastVoice: "",
       lastAudioSrc: "", lastAudioRate: 1, lastWavBytes: 0, lastCacheKey: "",
-      retries: 0, skipped: 0, lastRetryReason: "", lastSkipReason: ""
+      retries: 0, skipped: 0, lastRetryReason: "", lastSkipReason: "",
+      queueChunks: 0, queueRetries: 0, queueStarts: 0, queueEnds: 0, queueFinished: 0
     };
     function isSpeechSupported() {
       return (typeof window !== "undefined") && ("speechSynthesis" in window) && (typeof window.SpeechSynthesisUtterance !== "undefined");
@@ -2893,12 +2946,23 @@
       tts.active = false;
       tts.idx = -1;
       tts.sentences = [];
+      tts.queueMode = false;
       if (tts.timer) { clearTimeout(tts.timer); tts.timer = null; }
       if (tts.fallbackTimer) { clearTimeout(tts.fallbackTimer); tts.fallbackTimer = null; }
       /* v1.7: 취소할 옛 utter의 핸들러를 먼저 끊어, cancel() 뒤에 지연 도착하는 onend/onerror가 새 세션을 건드리지 못하게 한다 */
       const prevUtter = tts.utter;
       tts.utter = null;
       if (prevUtter) { try { prevUtter.onend = null; prevUtter.onerror = null; prevUtter.onstart = null; } catch (e) { /* 무시 */ } }
+      /* v1.8: 연속 큐로 넣어 둔 옛 청크의 핸들러도 모두 끊고 세대를 올려 지연 이벤트를 무시한다 */
+      tts.queueGen = (tts.queueGen || 0) + 1;
+      if (tts.queueUtterList && tts.queueUtterList.length) {
+        for (let qi = 0; qi < tts.queueUtterList.length; qi++) {
+          try { tts.queueUtterList[qi].onend = null; tts.queueUtterList[qi].onerror = null; tts.queueUtterList[qi].onstart = null; } catch (e) { /* 무시 */ }
+        }
+      }
+      tts.queueUtterList = [];
+      tts.queueChunks = [];
+      tts.queueRetried = false;
       tts.retryKey = "";
       tts.retryCount = 0;
       tts.fallbackDevice = false;
@@ -2906,7 +2970,13 @@
       if (tts.audio) {
         try { tts.audio.onended = null; tts.audio.onerror = null; tts.audio.pause(); } catch (e) { /* 무시 */ }
       }
-      try { if (isSpeechSupported()) window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ }
+      /* v1.8: 빈 상태에서 불필요한 cancel()을 부르지 않는다 — iOS Safari에서 cancel()이 직후 새 speak()를 삼키는 버그 방지 */
+      try {
+        if (isSpeechSupported()) {
+          const ss = window.speechSynthesis;
+          if (ss.speaking || ss.pending) ss.cancel();
+        }
+      } catch (e) { /* 무시 */ }
     }
     function stopSpeech() {
       cancelSpeechInternal();
@@ -2930,6 +3000,12 @@
       const o = opts || {};
       stopSpeech();
       if (!sentences || !sentences.length) return;
+      const useGemini = state.settings.ttsEngine === "gemini" && !isGeminiTtsCoolingDown();
+      /* v1.8: 기본값 연속 큐 — 기기 음성일 때는 문장 덩어리를 네이티브 큐에 setTimeout 없이 한꺼번에 넣는다 */
+      if (!useGemini && state.settings.ttsMode !== "sentence") {
+        startDeviceQueue(sentences, o);
+        return;
+      }
       const token = ++tts.token;
       tts.active = true;
       tts.owner = o.owner || "page";
@@ -2938,7 +3014,7 @@
       tts.onIndex = o.onIndex || null;
       tts.onDone = o.onDone || null;
       tts.fallbackDevice = false;
-      const useGemini = state.settings.ttsEngine === "gemini" && !isGeminiTtsCoolingDown();
+      tts.queueMode = false;
       tts.engineActual = useGemini ? "gemini" : "device";
       if (useGemini) {
         tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 30);
@@ -2946,6 +3022,176 @@
         /* v1.5: 기기 음성은 터치 제스처 안에서 바로 speak해야 iOS Safari에서 차단되지 않는다 (429 쿨다운 시 포함) */
         speakSentence(token);
       }
+    }
+
+    /* ---- v1.8 연속 큐(Queue) 낭독 — iOS Safari 문장 건너뛰기(씹힘) 방지 ----
+       문장을 150~260자 안팎의 자연스러운 덩어리(문단·문장 경계)로 묶어,
+       터치 제스처 안에서 speechSynthesis.speak() 네이티브 큐에 setTimeout 없이 한꺼번에 넣는다.
+       iOS 음성 엔진이 JS 타이머 개입 없이 스스로 이어 읽어 문장이 씹히지 않는다. */
+    const TTS_QUEUE_MAX_CHARS = 220;   /* 덩어리 목표 길이 */
+    const TTS_LONG_SENTENCE = 260;     /* 이 길이를 넘는 단일 문장은 쉼표·세미콜론·공백에서 나눈다 */
+    function splitLongForTts(text, maxChars) {
+      const limit = Math.max(60, Math.floor(Number(maxChars) || TTS_QUEUE_MAX_CHARS));
+      let rest = String(text == null ? "" : text).trim();
+      const out = [];
+      if (!rest) return out;
+      const brk = function (re, lo, hi) {
+        for (let i = Math.min(hi, rest.length - 1); i >= lo; i--) {
+          if (re.test(rest.charAt(i - 1))) return i;
+        }
+        return -1;
+      };
+      let guard = 0;
+      while (rest.length > limit && guard++ < 500) {
+        const half = Math.floor(limit * 0.5);
+        /* 1) 쉼표·세미콜론·콜론·가운뎃점(뒤쪽 우선, 절반 이후) 2) 공백 3) 앞쪽 구간의 쉼표 4) 앞쪽 공백 5) 쉼·공백이 전혀 없는 특수 문자열만 마지막 수단으로 자름 */
+        let cut = brk(/[,;:、，；：·]/, half, limit);
+        if (cut < 0) cut = brk(/\s/, half, limit);
+        if (cut < 0) cut = brk(/[,;:、，；：·]/, 1, half);
+        if (cut < 0) cut = brk(/\s/, 1, half);
+        if (cut < 1) cut = limit;
+        const left = rest.slice(0, cut).trim();
+        if (left) out.push(left);
+        rest = rest.slice(cut).replace(/^\s+/, "");
+      }
+      if (rest) out.push(rest);
+      return out;
+    }
+    /* 문장을 순서대로 합치되 maxChars(기본 220자, 최소 1문장 보장)를 넘지 않는 덩어리로 묶고 startIdx/endIdx 매핑을 유지한다.
+       한국어·영어가 섞인 책에서 한 덩어리에 두 언어가 섞여 엉뚱한 목소리로 읽히지 않도록, 문장 언어가 바뀌는 곳에서는 덩어리를 나눈다. */
+    function buildTtsChunks(sentences, maxChars) {
+      const limit = Math.max(60, Math.floor(Number(maxChars) || TTS_QUEUE_MAX_CHARS));
+      const list = Array.isArray(sentences) ? sentences : [];
+      const chunks = [];
+      let cur = null;
+      const flush = function () {
+        if (cur && cur.parts.length) {
+          chunks.push({ text: cur.parts.join(" "), startIdx: cur.startIdx, endIdx: cur.endIdx });
+        }
+        cur = null;
+      };
+      for (let i = 0; i < list.length; i++) {
+        const spoken = cleanTextForTts(list[i]) || String(list[i] == null ? "" : list[i]).trim();
+        if (!spoken) continue;
+        const lang = sentenceLang(spoken);
+        const pieces = spoken.length > TTS_LONG_SENTENCE ? splitLongForTts(spoken, limit) : [spoken];
+        for (let p = 0; p < pieces.length; p++) {
+          const piece = pieces[p];
+          if (!piece) continue;
+          if (cur && cur.parts.length && cur.lang === lang && (cur.len + 1 + piece.length) <= limit) {
+            cur.parts.push(piece);
+            cur.len += 1 + piece.length;
+            cur.endIdx = i;
+          } else {
+            flush();
+            cur = { parts: [piece], len: piece.length, startIdx: i, endIdx: i, lang: lang };
+          }
+        }
+      }
+      flush();
+      return chunks;
+    }
+    function startDeviceQueue(sentences, opts) {
+      const o = opts || {};
+      const list = Array.isArray(sentences) ? sentences : [];
+      if (!list.length) return false;
+      const token = ++tts.token;
+      tts.active = true;
+      tts.owner = o.owner || "page";
+      tts.sentences = list.slice();
+      tts.idx = Math.max(0, Math.min(tts.sentences.length - 1, Number(o.startIdx) || 0));
+      tts.onIndex = o.onIndex || null;
+      tts.onDone = o.onDone || null;
+      tts.fallbackDevice = false;
+      tts.engineActual = "device";
+      tts.queueMode = true;
+      tts.queueToken = token;
+      tts.queueRetried = false;
+      tts.retryKey = "";
+      tts.retryCount = 0;
+      const startIdx = tts.idx;
+      const voices = getVoicesSafe();
+      const systemVoice = state.settings.voiceURI === VOICE_SYSTEM;
+      const silent = !isSpeechSupported() || (voices.length === 0 && !systemVoice);
+      if (silent) {
+        /* 소리 없는 환경(헤드리스 등): v1.7과 같은 문장별 타이머 진행·하이라이트로 폴백 */
+        tts.queueMode = false;
+        speakSentenceDevice(token, false);
+        return true;
+      }
+      const relative = buildTtsChunks(tts.sentences.slice(startIdx), TTS_QUEUE_MAX_CHARS);
+      const chunks = [];
+      for (let i = 0; i < relative.length; i++) {
+        chunks.push({ text: relative[i].text, startIdx: relative[i].startIdx + startIdx, endIdx: relative[i].endIdx + startIdx });
+      }
+      if (!chunks.length) { tts.idx = tts.sentences.length; finishSequence(); return true; }
+      tts.queueChunks = chunks;
+      ttsStats.queueChunks = chunks.length;
+      const synth = window.speechSynthesis;
+      const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
+      /* speechSynthesis.paused 가드: 시작 전 paused면 resume() 1회 */
+      resumeSpeechIfPaused();
+      const inject = function (from) {
+        const gen = ++tts.queueGen;
+        tts.queueUtterList = [];
+        for (let ci = from; ci < chunks.length; ci++) {
+          const chunk = chunks[ci];
+          let u;
+          try { u = new window.SpeechSynthesisUtterance(chunk.text); }
+          catch (e) { ttsStats.lastError = "utter"; break; }
+          const langTag = sentenceLang(chunk.text) === "ko" ? "ko-KR" : "en-US";
+          u.lang = langTag;
+          u.rate = rate;
+          u.pitch = 1.0;
+          u.volume = 1.0;
+          const voice = pickVoiceForLang(langTag, voices);
+          /* v1.5 유지: 시스템 기본 음성이면 voice가 null → u.voice를 지정하지 않는다(u.lang만 설정) */
+          if (voice) u.voice = voice;
+          const isLast = (ci === chunks.length - 1);
+          u.onstart = function () {
+            if (!tts.active || tts.token !== token || gen !== tts.queueGen) return;
+            tts.idx = chunk.startIdx;
+            ttsStats.queueStarts++;
+            ttsStats.lastSpoken = chunk.text;
+            ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : (systemVoice ? "시스템 기본 음성" : "");
+            if (tts.onIndex) { try { tts.onIndex(chunk.startIdx, tts.sentences[chunk.startIdx]); } catch (e) { /* 무시 */ } }
+          };
+          u.onend = function () {
+            if (!tts.active || tts.token !== token || gen !== tts.queueGen) return;
+            ttsStats.queueEnds++;
+            /* 마지막 덩어리의 onend에서만 완료 처리 */
+            if (isLast) {
+              ttsStats.queueFinished++;
+              tts.idx = tts.sentences.length;
+              finishSequence();
+            }
+          };
+          u.onerror = function (ev) {
+            if (!tts.active || tts.token !== token || gen !== tts.queueGen) return;
+            const err = (ev && ev.error) ? String(ev.error) : "error";
+            /* canceled·interrupted는 중지·취소·세션 전환 신호 → 즉시 무시 */
+            if (err === "canceled" || err === "interrupted") return;
+            if (tts.queueRetried) {
+              /* 재투입은 1회만 — 다시 실패하면 멈추지 않도록 마지막 덩어리는 완료로 본다 */
+              ttsStats.skipped++;
+              ttsStats.lastSkipReason = "queue-error:" + err + "-after-retry";
+              if (isLast) { tts.idx = tts.sentences.length; finishSequence(); }
+              return;
+            }
+            tts.queueRetried = true;
+            ttsStats.queueRetries++;
+            ttsStats.lastRetryReason = "queue-error:" + err;
+            /* 남은 덩어리(현재 포함)만 1회 다시 투입 */
+            try { if (synth.speaking || synth.pending) synth.cancel(); } catch (e) { /* 무시 */ }
+            inject(ci);
+          };
+          tts.queueUtterList.push(u);
+          ttsStats.deviceUtterances++;
+          try { synth.speak(u); } catch (e) { ttsStats.lastError = "speak"; }
+        }
+      };
+      inject(0);
+      return true;
     }
     function speakSentence(token, skipIndex) {
       if (!tts.active || tts.token !== token) return;
@@ -4805,6 +5051,14 @@
       updateTtsEngineBadge();
       updateVoiceAdviceUI();
     }
+    /* v1.8: 낭독 방식 세그먼트 (연속 큐 ↔ 문장별) */
+    function updateTtsModeUI() {
+      const btns = document.querySelectorAll(".tts-mode-opt");
+      const cur = state.settings.ttsMode === "sentence" ? "sentence" : "queue";
+      for (let i = 0; i < btns.length; i++) {
+        btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-tts-mode") === cur ? "true" : "false");
+      }
+    }
     function populateVoices() {
       const sel = $("voiceSelect");
       if (!sel) return;
@@ -5363,6 +5617,17 @@
         updateTtsEngineBadge();
       });
       $("voicePreviewBtn").addEventListener("click", toggleVoicePreview);
+      const ttsModeBtns = document.querySelectorAll(".tts-mode-opt");
+      for (let i = 0; i < ttsModeBtns.length; i++) {
+        ttsModeBtns[i].addEventListener("click", function () {
+          const mode = this.getAttribute("data-tts-mode") === "sentence" ? "sentence" : "queue";
+          if (tts.active) stopSpeech();
+          state.settings.ttsMode = mode;
+          saveSettings();
+          updateTtsModeUI();
+          toast(mode === "queue" ? "낭독 방식: 연속 큐 (안 끊김 · 추천)" : "낭독 방식: 문장별 (하이라이트 강조)", 2200);
+        });
+      }
       $("ttsLangSelect").addEventListener("change", function () {
         state.settings.ttsLang = (this.value === "ko" || this.value === "en") ? this.value : "auto";
         saveSettings();
@@ -5430,6 +5695,7 @@
       populateVoices();
       populateGeminiVoices();
       updateTtsEngineUI();
+      updateTtsModeUI();
       updateZoomUI();
 
       let last = getBook(state.settings.lastBookId);
@@ -5465,7 +5731,10 @@
           engineActual: tts.engineActual, fallbackDevice: tts.fallbackDevice,
           coolingDown: isGeminiTtsCoolingDown(), cooldownRemainingMs: geminiTtsCooldownRemainingMs(),
           audioSrc: tts.audio ? tts.audio.src : "", audioRate: tts.audio ? tts.audio.playbackRate : 0,
-          cacheUsed: ttsStats.lastCacheUsed, lastError: ttsStats.lastError
+          cacheUsed: ttsStats.lastCacheUsed, lastError: ttsStats.lastError,
+          mode: state.settings.ttsMode === "sentence" ? "sentence" : "queue",
+          queueMode: !!tts.queueMode, queueChunks: tts.queueChunks ? tts.queueChunks.length : 0,
+          queueGen: tts.queueGen, queueRetried: !!tts.queueRetried
         };
       },
       getTtsStats: function () { return Object.assign({}, ttsStats); },
@@ -5492,6 +5761,12 @@
       /* v1.1 TTS 단위 테스트용 */
       splitSentences: splitSentences,
       cleanTextForTts: cleanTextForTts,
+      /* v1.8 연속 큐 낭독 테스트용 */
+      buildTtsChunks: buildTtsChunks,
+      splitLongForTts: splitLongForTts,
+      startDeviceQueue: startDeviceQueue,
+      startSequence: startSequence,
+      stopSpeech: stopSpeech,
       ttsPauseMs: ttsPauseMs,
       resumeSpeechIfPaused: resumeSpeechIfPaused,
       isAdvancedVoice: isAdvancedVoice,

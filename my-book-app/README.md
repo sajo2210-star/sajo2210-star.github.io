@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.7
+# 내 책 읽기 · 요약 (my-book-app) v1.8
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -44,11 +44,13 @@
   - **기기 음성**: 기기에 설치된 한국어·영어 TTS 목소리 목록에 품질 배지(`★ 고급` / `표준`)를 붙여 보여 주고, 맨 위에 **`시스템 기본 음성 (아이폰 설정 따름)`** 옵션(기본값 · `__system__`)이 있어 `u.voice`를 지정하지 않고 `u.lang`만으로 **아이폰 설정의 음성(예: 지안(프리미엄))**을 그대로 따릅니다. 그 아래 `자동 — 고급 음성 우선`(`value=""`)을 고르면 **가장 자연스러운 고급 한국어 음성**(Premium/Enhanced/고급/향상/Natural/Neural/Online/WaveNet → Google 한국의 · Microsoft · Sora · Yuna 순)을 자동으로 먼저 골라 읽습니다. `▶ 미리듣기` 버튼으로 *“안녕하세요. 오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?”* 샘플을 들어 볼 수 있습니다. 기기에 한국어 기본형만 있고 고급 음성이 없으면 `설정`과 `책 읽기` 하단에 접이식 1줄 안내(*더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기*)가 나타납니다.
   - **한국어 텍스트 전처리(`cleanTextForTts`)**: 스캔·PDF 추출 텍스트의 줄 중간 강제 개행 병합, 머리글·쪽번호(`- 12 -`, `p. 7`, `3쪽`, `제목 | 45`)·특수 기호(`■`, `▶`, `•`, 연속 `-`/`=`) 제거, 하이픈 줄바꿈 정리, 문장 부호 기준 자연스러운 쉼(200~320ms, `ttsPauseMs` — v1.7). **문장 나누기(`splitSentences`)**는 소수(`1.1`, `3.5MB`)·복점 약어(`U.S.`, `e.g.`, `Ph.D.`)·닫는 따옴표(`”`, `’`)·PDF 줄바꿈을 이어 붙이고, `“…”라고 말했다` 같은 화자 표시는 따로 쪼개지 않습니다(v1.7).
   - **문장 건너뛰기 방지(v1.7)**: 기기 음성 낭독 중 iOS Safari가 일시적 오류(`interrupted`·`audio-busy`·`synthesis-failed` 등)를 내거나 12자 이상 문장이 220ms 안에 `onend`로 꺼지면 **건너뛰지 않고 같은 문장을 300ms 뒤 1회 자동 재시도**합니다(재시도까지 실패한 문장만 다음 문장으로 넘어가고 `ttsStats.retries/skipped`에 조용히 기록). 중지·새 읽기 때는 옛 utter의 `onstart/onend/onerror`를 먼저 끊어 지연 이벤트가 새 세션을 건드리지 못하게 하고, `speechSynthesis.paused`면 `resume()`을 한 번 부릅니다.
+  - **연속 큐 낭독 (v1.8 · 기본값)**: `낭독 방식`을 `연속 큐 (안 끊김 · 추천)`(`ttsMode: "queue"`)으로 두면 `buildTtsChunks()`가 문장을 150~260자 안팎의 덩어리(문단·문장 경계, `maxChars` 220자)로 묶고, `startDeviceQueue()`가 **터치 제스처 안에서 `speechSynthesis.speak()` 네이티브 큐에 `setTimeout` 없이 한꺼번에 투입**합니다(iOS 음성 엔진이 스스로 이어 읽어 문장이 씹히는 문제 방지). 260자를 넘는 단일 문장은 쉼표·세미콜론·공백 기준으로 나누며(글자 손실 0), 덩어리마다 `startIdx`/`endIdx`를 유지해 하이라이트가 맞춰집니다. 중간 덩어리 `onerror`는 남은 덩어리(현재 포함)만 1회 재투입하고 `canceled`/`interrupted`는 즉시 무시합니다. `문장별 (하이라이트 강조)`(`ttsMode: "sentence"`)을 고르면 v1.7 문장별 낭독(재시도·조기 onend 가드)을 그대로 사용합니다.
+  - **빈 상태 `cancel()` 금지(v1.8)**: `cancelSpeechInternal()`은 `speechSynthesis.speaking || pending`일 때만 `cancel()`을 부릅니다(iOS Safari에서 직후 `speak()`를 삼키던 버그 방지).
   - **Gemini AI 음성(선택형 · 기기 내 키 사용)**: Gemini AI 목소리 드롭다운(`my_book_gemini_tts_voice_v1`, 기본 `Kore` — Kore 차분한 여성, Aoede 밝은 여성, Puck 경쾌한 남성, Charon 중후한 남성, Zephyr 부드러운 음성 외 5종). 공식 Gemini TTS API(`gemini-2.5-flash-preview-tts:generateContent`, `responseModalities: ["AUDIO"]`, `speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName`)를 **`x-goog-api-key` 헤더로만** 호출합니다(URL/본문/로그/내보내기 미노출). 응답의 base64 `audio/L16` PCM(24kHz mono 16-bit LE)을 브라우저에서 표준 WAV Blob으로 바꿔 `<audio>`로 재생하며 속도(`playbackRate`)가 연동됩니다. 같은 책·쪽·목소리 결과는 **IndexedDB `tts_cache`**에 저장해 다시 API를 부르지 않고 즉시 재생합니다. 키가 없거나 네트워크 오류·할당량(429) 초과 시 토스트 안내와 함께 자동으로 기기 TTS로 이어 읽습니다. **429를 받으면 10분 세션 쿨다운(`geminiTtsCooldownUntil`)**에 들어가 그동안은 Gemini를 다시 부르지 않고 터치 즉시 기기 음성으로 직행합니다(iOS Safari 제스처 차단 방지). `▶ 미리듣기`도 Gemini 선택 시 Gemini TTS로 샘플을 재생하며 실패하면 상태줄·토스트로 이유를 알려 줍니다.
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
 - **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`GET /v1beta/models`) · 키 삭제 · 모델 선택. 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화.
-- 하단: 앱 버전 `v1.7` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.8` · 저작권 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
@@ -61,11 +63,11 @@
 | 북마크·메모 | IndexedDB › `marks` |
 | 저장한 요약 | IndexedDB › `summaries` |
 | 테마 | localStorage `my_book_theme_v1` |
-| 읽기 목소리·속도·자동 넘김·자동 OCR·모델 | localStorage `my_book_settings_v1` |
+| 읽기 목소리·속도·자동 넘김·자동 OCR·모델·낭독 방식(`ttsMode`) | localStorage `my_book_settings_v1` |
 | 읽어주기 방식 · Gemini AI 목소리 | localStorage `my_book_tts_engine_v1`, `my_book_gemini_tts_voice_v1` |
 | Gemini API 키 | localStorage `my_book_gemini_key_v1` |
 
-- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v6"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
+- **서비스 워커** `sw.js`: `CACHE_NAME = "my-book-app-v9"`, 같은 출처 앱 셸(`index.html`·아이콘·`vendor/pdfjs/3.11.174/pdf.min.js`·`pdf.worker.min.js`)만 네트워크 우선 캐시. 외부 CDN(Tesseract.js/언어 모델·CMap, pdf.js 폴백)·TTS·Gemini API 요청은 가로채지 않습니다.
 - **IndexedDB** `my-book-app-db` 버전 3 (v1.2에서 `book_files` 스토어 추가 · v1.1에서 `tts_cache` 추가). 업그레이드는 스토어만 더하고 기존 기록(books·ocr·marks·summaries·tts_cache)은 그대로 둡니다.
 - **manifest**: `name: "내 책 읽기 · 요약"`, `short_name: "내 책 읽기"`, `start_url: "./"`, `display: "standalone"`, 다크 테마 색 `#101114`. 아이콘 192/512(PIL로 만든 책 아이콘).
 
@@ -223,3 +225,25 @@
   - ⑥ `splitSentences()` 한국어 산문·닫는 따옴표·`1.1`·`3.5MB`·`Dr.`·`e.g.`·`U.S.`·`Ph.D.`·`1. 제목`·PDF 줄바꿈·`1장.` 머리글 12케이스
   - ⑦ v1.5(시스템 기본 음성·Gemini 429 10분 쿨다운·429 뒤 Gemini 호출 0) + v1.6(상단 3줄 139px·쪽 입력 50px·`[▾ 도구]` 203px·드롭다운 220px) 회귀 0, 390/768/1280 가로 넘침 0, `pageerror 0`
 - 스크린샷: `tool-results/pwa_book_v17_tts_safe_390.png`
+
+## v1.8 iOS 연속 큐(Queue) 낭독 — 문장 건너뛰기 개편 (2026-12-24)
+
+- **배경**: 우영님이 v1.7 배포 직후(13:59) 아이폰 실사용에서 **"문장을 뛰어넘어서 읽고있다. 수정부탁해"**라고 다시 제보. v1.7은 문장 하나가 끝날 때마다 `setTimeout(200~320ms)` 뒤 `speechSynthesis.speak()`를 다시 부르는 **문장별 타이머 방식**이었다. iOS Safari(특히 iOS 26 · 프리미엄 음성 `지안`/`유나`)에서는 ① 문장마다 타이머 → `speak()`를 수십 번 반복하면 오디오 세션 전환 중 다음 문장이 씹히거나 건너뛰어지고, ② 빈 상태에서 부른 `cancel()`이 직후 `speak()`를 삼키는 버그가 있으며, ③ 한 번에 너무 긴(500~1000자) utter는 iOS가 도중에 끊을 수 있다.
+- **연속 큐(Queue) 낭독 모드 — 기본값 (`ttsMode: "queue"`)**:
+  - `buildTtsChunks(sentences, maxChars=220)`: 문장을 순서대로 합쳐 **220자 안팎(최소 1문장 보장, 최대 260자)** 덩어리로 묶고 `startIdx`/`endIdx` 매핑을 유지합니다. 한국어·영어가 섞인 책에서 엉뚱한 목소리로 읽히지 않도록 **문장 언어가 바뀌는 곳에서는 덩어리를 나눕니다**. 260자를 넘는 단일 문장은 `splitLongForTts()`가 **쉼표·세미콜론·콜론·가운뎃점 → 공백** 기준으로 안전하게 분할합니다(단어 중간 절단 0, 글자 손실 0).
+  - `startDeviceQueue(sentences, opts)`: **터치 제스처 동기 흐름 안에서 `for` 루프로 덩어리 전체를 `speechSynthesis.speak(u)`에 연속 투입**합니다(`setTimeout` 0회). iOS 음성 엔진이 JS 타이머 개입 없이 스스로 이어 읽어 문장 건너뛰기가 줄고, 화면 꺼짐·저전력에서도 안정적입니다.
+  - 각 `u`는 `token`·세대(`tts.queueGen`) 가드로 보호하고, `u.onstart`에서 `onIndex(chunk.startIdx)`로 하이라이트를 옮기며 `ttsStats.queueChunks`·`lastSpoken`을 기록합니다. **마지막 덩어리 `onend`에서만 `finishSequence()`**를 부릅니다.
+  - **오류 보호**: 사용자가 멈추지 않았는데(`tts.active && tts.token === token`) 덩어리에서 `onerror`가 나면 **남은 덩어리(현재 포함)만 1회 재투입**합니다(`ttsStats.queueRetries`·`lastRetryReason`, 재투입 뒤 옛 utter의 지연 이벤트는 세대 가드로 무시). `canceled`/`interrupted` 및 `!tts.active`는 즉시 무시합니다.
+  - 시작 전 `speechSynthesis.paused`면 `resume()` 1회. `__system__`은 `u.voice` 미지정 + `u.lang`(`ko-KR`/`en-US`), **Gemini 429 10분 쿨다운**과 Gemini 문장별 재생 경로는 그대로 유지합니다.
+  - 소리 없는 헤드리스 환경(`voices.length === 0 && !systemVoice`)은 v1.7처럼 타이머 기반 문장 진행·하이라이트로 폴백합니다.
+- **빈 상태 `cancel()` 금지**: `cancelSpeechInternal()`은 `speechSynthesis.speaking || pending`일 때만 `cancel()`을 부릅니다(iOS Safari에서 직후 `speak()`를 삼키던 버그 방지).
+- **설정 탭 「낭독 방식」 세그먼트**: `연속 큐 (안 끊김 · 추천)` ↔ `문장별 (하이라이트 강조)` 두 버튼(`my_book_settings_v1.ttsMode`, 기본 `queue`). `문장별`은 v1.7 문장별 낭독(재시도·조기 `onend` 가드 · 하이라이트 문장별 강조)을 그대로 사용합니다. 전환하면 읽던 낭독은 멈추고 새로 고른 방식으로 다음 읽기부터 적용합니다.
+- 버전: `APP_VERSION = "1.8"`, `meta app-version = "1.8"`, 푸터 `v1.8`, `sw.js` `CACHE_NAME = "my-book-app-v9"`. `my-toeic-app` 무변경. v1.6 상단 3줄 초슬림(139px · 책 제목 220px · 쪽 입력 50px · `[▾ 도구]` 203px)과 v1.7 업로드 직후 캔버스 폭(390px에서 344px)은 그대로입니다.
+- **Playwright 헤드리스 검증** (`scratch/my_book_app/verify_v18.py`):
+  - ① `buildTtsChunks()` 15문장(짧은/긴 문장 + 400자 초장문) → 공백 제외 전 문자 순서 일치(**글자 손실 0**), 덩어리 전부 220자 이하, `startIdx`/`endIdx` 연속(0~14), 초장문은 구두점·공백 경계로만 분할(단어 중간 절단 0)
+  - ② `▷ 읽기` 클릭 직후 **setTimeout 없이** 덩어리 수만큼 `speak()`가 같은 시각(±50ms)에 연속 투입 → 각 `onstart` 하이라이트 `startIdx` 일치·`lastSpoken` 갱신 → 마지막 `onend`에서 `finishSequence()` 완주(`queueStarts/Ends=덩어리 수 · queueFinished=1 · 누락 0`)
+  - ③ 대기 상태(`speaking=false, pending=false`)에서 `▷ 읽기` → `cancel()` **0회**
+  - ④ 재생 중 `■ 중지` → `cancel()` 1회 · 정지 뒤 옛 청크의 지연 `onend/onerror/onstart` → 상태·통계 변화 0
+  - ⑤ 설정 탭 `연속 큐` ↔ `문장별` 전환·새로고침 영속성, 구버전 설정(ttsMode 없음) → 기본 `queue`, `문장별`에서 v1.7 재시도 경로 회귀 0, `__system__`(u.voice 미지정 + ko-KR/en-US), `paused`면 `resume()` 1회, 중간 덩어리 `onerror` → 남은 덩어리만 1회 재투입·두 번째 오류엔 재투입 0, `canceled`/`interrupted` 즉시 무시
+  - ⑥ Gemini 429 → 10분 쿨다운 · 추가 Gemini 요청 0 · 즉시 기기 음성 폴백 회귀 0, v1.6 상단 3줄(높이 139px · 책 제목 220px · 쪽 입력 50px · `[▾ 도구]` 203px)·v1.7 업로드 직후 캔버스 폭(344px) 회귀 0, 390/768/1280 가로 넘침 0, `pageerror 0`
+- 스크린샷: `tool-results/pwa_book_v18_tts_queue_390.png` (설정 탭 「낭독 방식」 선택 포함)
