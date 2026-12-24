@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.5 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.6 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.5" />
+  <meta name="app-version" content="1.6" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -435,8 +435,9 @@
       flex-wrap: nowrap;
       min-width: 0;
     }
+    /* v1.6: 2줄 비율 조정 — [책 선택]이 남는 가로폭을 전부 가져가고, 쪽 이동 그룹은 슬림하게 고정 폭 */
     #bookTopSticky .book-page-nav .book-select {
-      flex: 1 1 0;
+      flex: 1 1 auto;
       min-width: 0;
       width: auto;
       min-height: 40px;
@@ -470,7 +471,7 @@
       display: flex;
       align-items: center;
       gap: 2px;
-      flex: 1.3 1 0;
+      flex: 0 0 auto;
       min-width: 0;
       padding: 2px;
       border-radius: calc(var(--radius-inner) + 4px);
@@ -502,17 +503,19 @@
       line-height: 1;
       text-align: center;
     }
+    /* v1.6: 쪽 입력 칸(1~9999)에 딱 맞게 슬림화 — 줄어든 폭 전부 왼쪽 [책 선택] 드롭다운으로 */
     #bookTopSticky .book-page-nav .book-page-input {
-      flex: 1 1 0;
-      width: auto;
+      flex: 0 0 auto;
+      width: 60px;
       max-width: none;
       min-width: 0;
       min-height: 36px;
-      padding: 0 8px;
+      padding: 0 5px;
       text-align: center;
       font-size: 16px;
       font-weight: 800;
       border-radius: var(--radius-inner);
+      font-variant-numeric: tabular-nums;
     }
     #bookTopSticky .book-page-input::-webkit-outer-spin-button,
     #bookTopSticky .book-page-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -520,7 +523,7 @@
       #bookTopSticky .book-page-nav { margin-bottom: 4px; gap: 5px; }
       #bookTopSticky .book-page-nav .book-select { min-height: 36px; padding: 0 22px 0 8px; --sel-arrow-r: 8px; --sel-arrow-y: 15px; }
       #bookTopSticky .book-page-nav .book-step-btn { flex: 0 0 34px; width: 34px; min-width: 34px; min-height: 34px; font-size: 12px; }
-      #bookTopSticky .book-page-nav .book-page-input { min-height: 34px; }
+      #bookTopSticky .book-page-nav .book-page-input { min-height: 34px; width: 50px; padding: 0 3px; }
     }
 
     /* ===== v1.4: 3줄 초슬림 컨트롤 바 (고정 띠 안 카드) ===== */
@@ -540,7 +543,8 @@
       min-width: 0;
       min-height: 38px;
     }
-    .ctrl-spacer { flex: 1 1 0; min-width: 0; }
+    /* v1.6: 3줄 오른쪽 도구 영역 — [▾ 도구]가 빈 여백 없이 줄 끝까지 가로로 늘어난다 */
+    .tools-zone { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
     .ocr-mini-badge {
       display: inline-flex;
       align-items: center;
@@ -573,7 +577,8 @@
       font-weight: 800;
       white-space: nowrap;
       cursor: pointer;
-      flex: 0 0 auto;
+      flex: 1 1 auto;
+      min-width: 0;
       transition: transform 120ms ease-out;
     }
     .tools-toggle-btn:active { transform: scale(0.97); }
@@ -1120,9 +1125,11 @@
             <div class="main-ctrl-row" id="bookMainCtrlRow">
               <button type="button" class="read-aloud-btn" id="readToggleBtn" aria-pressed="false">▷ 읽기</button>
               <label class="speed-wrap"><select id="speedSelect" class="styled-select gap-select" aria-label="읽기 속도"></select></label>
-              <span class="ctrl-spacer" aria-hidden="true"></span>
-              <span class="ocr-mini-badge hidden" id="bookOcrBadge" aria-hidden="true">0/0</span>
-              <button type="button" class="tools-toggle-btn" id="toolsToggleBtn" aria-expanded="false" aria-controls="toolsPanel">▾ 도구</button>
+              <!-- v1.6: 도구 영역이 줄 끝까지 늘어나고, OCR 뱃지는 그 안에서 [▾ 도구] 바로 왼쪽에 정렬 -->
+              <div class="tools-zone" id="bookToolsZone">
+                <span class="ocr-mini-badge hidden" id="bookOcrBadge" aria-hidden="true">0/0</span>
+                <button type="button" class="tools-toggle-btn" id="toolsToggleBtn" aria-expanded="false" aria-controls="toolsPanel">▾ 도구</button>
+              </div>
             </div>
             <!-- v1.4: [▾ 도구]를 펼쳤을 때만 보이는 도구 패널 (기본 접힘) -->
             <div class="tools-panel hidden" id="toolsPanel">
@@ -1405,7 +1412,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.5</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.6</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1425,7 +1432,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.5";
+    const APP_VERSION = "1.6";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 3; /* v1.2: book_files(PDF 바이트, ArrayBuffer) 스토어 추가 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache"];
