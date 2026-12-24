@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.23 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.24 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.23" />
+  <meta name="app-version" content="1.24" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1721,7 +1721,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.23</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.24</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1742,7 +1742,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.23";
+    const APP_VERSION = "1.24";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -1867,6 +1867,8 @@
       currentBookId: "",
       currentPage: 1,
       zoom: 1,
+      fitMode: "page",   /* v1.24: "page" = 화면 전체 맞춤(상하·좌우 contain) · "manual" = −/+ 로 직접 확대·축소한 배율 */
+      fitZoom: 0,        /* v1.24: 전체 맞춤일 때 실제 가로폭 대비 배율(renderCanvas가 계산 · 0이면 zoom 사용) */
       summaryScope: { mode: "page", start: 1, end: 1, bookId: "" },
       currentSummary: null,
       editingBookId: "",
@@ -2751,6 +2753,56 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (m) return isReasonablePageNumber(m[1], pageNum);
       return false;
     }
+    /* ---- v1.24: 숫자 + 짧은 머리글/꼬리글 ("6 프롤로그" · "프롤로그 6" · "24 | 제1장 시작하기" · "CHAPTER 1  15") ----
+       쪽 맨 위·맨 아래 2줄 안에서만, 숫자가 실제 쪽 번호로 타당하고(isReasonablePageNumber),
+       함께 붙은 제목 부분이 '짧은 머리글'일 때만 지운다.
+       · 앞쪽 번호형: ^\d{1,4}[\s·•∙|｜\-–—―]+(.+)$ · 뒤쪽 번호형: ^(.+?)[\s·•∙|｜\-–—―]+\d{1,4}$
+       · 안전장치: 문장 종결부호(. ? !)로 끝나면 제외 · 공백 포함 1~28자 · 1~6어절 · 글자(한글/영문) 필수 ·
+         숫자 비율 40% 초과 제외 · 수량 단위(명·개·원·년·월·일·%·배·GB·MB·초·분·시간) 붙은 글 제외 ·
+         목록 번호("1. 시작하기" · "2) 요약") 제외. 특정 책·단어 하드코딩 없음.
+       · 구형 iPadOS Safari 호환: lookbehind · optional chaining · 화살표 함수 없음. */
+    const EDGE_HEADER_FRONT_RE = /^(\d{1,4})[\s·•∙|｜\-–—―]+(.+)$/;
+    const EDGE_HEADER_REAR_RE = /^(.+?)[\s·•∙|｜\-–—―]+(\d{1,4})$/;
+    const EDGE_HEADER_LIST_RE = /^\d{1,4}[.)]/;
+    const EDGE_HEADER_END_RE = /[.!?。！？]["'”’)\]}\]]*$/;
+    const EDGE_HEADER_UNIT_RE = /\d\s*(?:명|개|원|년|월|일|%|％|배|GB|MB|KB|초|분|시간)/i;
+    const EDGE_HEADER_UNIT_HEAD_RE = /^(?:명|개|원|년|월|일|%|％|배|GB|MB|KB|초|분|시간)/i;
+    function isShortEdgeHeaderText(txt) {
+      const raw = String(txt == null ? "" : txt).replace(/\u00A0/g, " ").trim();
+      if (!raw) return false;
+      if (!/[가-힣A-Za-z]/.test(raw)) return false;        /* 글자 없는 숫자·기호 나열 제외 */
+      if (EDGE_HEADER_END_RE.test(raw)) return false;     /* 문장 종결부호(. ? ! · 다. 요. 죠.)로 끝나면 본문 문장 */
+      if (raw.length > 28) return false;                   /* 공백 포함 1~28자 */
+      if (raw.split(/\s+/).length > 6) return false;       /* 1~6어절 */
+      if (EDGE_HEADER_UNIT_RE.test(raw)) return false;     /* 수량 단위 붙은 글 제외 */
+      if (EDGE_HEADER_UNIT_HEAD_RE.test(raw)) return false; /* 숫자 바로 뒤 단위로 시작하면("12 GB"의 GB · "12 명") 수치 글 제외 */
+      const compact = raw.replace(/\s+/g, "");
+      if (compact.length < 2) return false;                /* 한 글자 머리글("총 12"의 총) 제외 */
+      let digits = 0;
+      for (let i = 0; i < compact.length; i++) {
+        const c = compact.charCodeAt(i);
+        if (c >= 48 && c <= 57) digits++;
+      }
+      if (!compact.length || digits / compact.length > 0.4) return false;   /* 숫자 비율 과다 제외 */
+      return true;
+    }
+    function isEdgeHeaderFooterWithPageNumber(line, pageNum) {
+      const s = String(line == null ? "" : line).replace(/\u00A0/g, " ").trim();
+      if (!s) return false;
+      if (EDGE_HEADER_LIST_RE.test(s)) return false;        /* "1. 시작하기" · "2) 요약" 목록 번호 제외 */
+      const variants = [s];
+      const core = s.replace(PAGE_EDGE_DECOR_TRIM_RE, "").trim();
+      if (core && core !== s) variants.push(core);
+      for (let vi = 0; vi < variants.length; vi++) {
+        const v = variants[vi];
+        if (!v || EDGE_HEADER_LIST_RE.test(v)) continue;
+        let m = EDGE_HEADER_FRONT_RE.exec(v);
+        if (m && isReasonablePageNumber(m[1], pageNum) && isShortEdgeHeaderText(m[2])) return true;
+        m = EDGE_HEADER_REAR_RE.exec(v);
+        if (m && isReasonablePageNumber(m[2], pageNum) && isShortEdgeHeaderText(m[1])) return true;
+      }
+      return false;
+    }
     function stripEdgePageNumbersForTts(lines, pageNum) {
       const src = Array.isArray(lines) ? lines.slice() : String(lines == null ? "" : lines).split(/\r?\n/);
       const nonEmpty = [];
@@ -2764,7 +2816,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (nonEmpty.length > 1) { edge[nonEmpty[1]] = true; edge[nonEmpty[nonEmpty.length - 2]] = true; }
       const out = [];
       for (let i = 0; i < src.length; i++) {
-        if (edge[i] && isStandaloneEdgePageNumber(src[i], pageNum)) continue;
+        if (edge[i] && (isStandaloneEdgePageNumber(src[i], pageNum) || isEdgeHeaderFooterWithPageNumber(src[i], pageNum))) continue;
         out.push(src[i]);
       }
       return out;
@@ -2945,11 +2997,30 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const cur = getBook(state.currentBookId);
       if (cur) sel.setAttribute("title", cur.title);
     }
+    /* v1.24: 전체 맞춤(fitMode "page")일 때는 실제 표시 배율(fitZoom · 가로폭 대비), 수동이면 state.zoom */
+    function getEffectiveZoom() {
+      if (state.fitMode === "page" && state.fitZoom > 0) return state.fitZoom;
+      return state.zoom;
+    }
+    function findZoomStep(cur, dir) {
+      let best = null;
+      for (let i = 0; i < ZOOMS.length; i++) {
+        if (dir < 0 && ZOOMS[i] < cur - 0.005) { if (best === null || ZOOMS[i] > best) best = ZOOMS[i]; }
+        else if (dir > 0 && ZOOMS[i] > cur + 0.005) { if (best === null || ZOOMS[i] < best) best = ZOOMS[i]; }
+      }
+      return best;
+    }
+    function canZoomOut(cur) {
+      if (findZoomStep(cur, -1) !== null) return true;
+      /* v1.24: 수동 배율이 최저 단계(50%)인데 전체 맞춤이 그보다 작으면(넓은 화면) − 로 전체 맞춤에 돌아간다 */
+      if (state.fitMode === "manual" && lastFitPageZoom > 0 && lastFitPageZoom < cur - 0.005) return true;
+      return false;
+    }
     function updateZoomUI() {
-      $("zoomLabel").textContent = Math.round(state.zoom * 100) + "%";
-      const idx = ZOOMS.indexOf(state.zoom);
-      $("zoomOutBtn").disabled = idx <= 0;
-      $("zoomInBtn").disabled = idx === ZOOMS.length - 1;
+      const ez = getEffectiveZoom();
+      $("zoomLabel").textContent = Math.round(ez * 100) + "%";
+      $("zoomOutBtn").disabled = !canZoomOut(ez);
+      $("zoomInBtn").disabled = findZoomStep(ez, 1) === null;
     }
     function persistBookPage(book) {
       book.lastPage = state.currentPage;
@@ -2967,6 +3038,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (state.currentBookId !== bookId) { tts.nextPagePrefetch = null; tts.nextPagePrefetchPending = null; } /* v1.17: 다른 책으로 바뀌면 미리 받은 다음 쪽 덩어리를 버린다 */
       state.currentBookId = bookId;
       state.zoom = 1;
+      state.fitMode = "page";   /* v1.24: 책을 열면 화면 전체 맞춤(contain)으로 시작 */
+      state.fitZoom = 0;
       updateZoomUI();
       state.settings.lastBookId = bookId;
       saveSettings();
@@ -3136,7 +3209,17 @@ ing 같은 하이픈은 위에서 이미 처리) */
        현재 쪽을 자동으로 다시 그려 항상 꽉 찬 크기를 유지한다. */
     const STAGE_MIN_W = 240;
     const STAGE_FIT_TOLERANCE = 20;
+    const STAGE_MIN_H = 260;             /* v1.24: 전체 맞춤 남은 높이 안전 하한 */
+    const STAGE_FIT_HEIGHT_TOLERANCE = 12; /* v1.24: 남은 높이가 12px 이상 바뀌면 자동 재렌더 */
     let lastCanvasFitWidth = 0;
+    let lastCanvasFitHeight = 0;
+    let lastCanvasFitMode = "";
+    let lastFitPageZoom = 0;   /* v1.24: 지금 화면에서 전체 맞춤이 몇 %인지(수동 배율에서 − 로 돌아갈 때 비교) */
+    let fitCheckTimer = 0;
+    function scheduleFitCheck(delay) {
+      clearTimeout(fitCheckTimer);
+      fitCheckTimer = setTimeout(function () { fitCheckTimer = 0; ensureCanvasFit(); }, delay || 80);
+    }
     function measureStageWidth() {
       const wrap = $("bookCanvasWrap");
       let w = 0;
@@ -3149,6 +3232,46 @@ ing 같은 하이픈은 위에서 이미 처리) */
       } catch (e) { /* 무시 */ }
       return Math.max(STAGE_MIN_W, fb);
     }
+    /* v1.24: 전체 맞춤(상하·좌우 contain)에 쓸 '남은 가시 높이' 실측 —
+       화면 높이 − (상태바 + 탭 바 + 상단 고정 띠 + 쪽 카드 머리·여백) − (하단 추출 바·간격) − 여백.
+       쪽 카드 맨 위(#bookCanvasWrap)의 문서상 위치(rect.top + scrollY)를 재서 머리글·OCR 띠·여백을 모두 반영한다.
+       숨은 탭·레이아웃 전에는 탭·띠 높이 기반 어림값으로 보정하고, 최소 260px 안전 하한을 둔다. */
+    function measureStageHeight() {
+      let ih = window.innerHeight || document.documentElement.clientHeight || 844;
+      let safeTop = 0;
+      let tabsH = 0;
+      let bandH = 0;
+      try { safeTop = getSafeTopPx(); } catch (e) { safeTop = 0; }
+      try {
+        const bar = document.querySelector(".tabs-bar");
+        tabsH = bar ? Math.max(0, bar.getBoundingClientRect().height) : 0;
+        const band = $("bookTopSticky");
+        bandH = (band && isVisibleBox(band)) ? Math.max(0, band.getBoundingClientRect().height) : 0;
+      } catch (e) { /* 무시 */ }
+      let topUsed = safeTop + tabsH + bandH + 36;
+      let below = 62;
+      try {
+        const wrap = $("bookCanvasWrap");
+        const card = $("bookStageCard");
+        const extract = $("extractCard");
+        const wr = wrap ? wrap.getBoundingClientRect() : null;
+        const cr = card ? card.getBoundingClientRect() : null;
+        const er = (extract && isVisibleBox(extract)) ? extract.getBoundingClientRect() : null;
+        const sy = window.scrollY || window.pageYOffset || 0;
+        if (wr && wrap.clientWidth >= STAGE_MIN_W && (wr.top + sy) > 0) topUsed = wr.top + sy;
+        below = 0;
+        if (wr && cr) below += Math.max(0, cr.bottom - wr.bottom);
+        if (cr && er) {
+          below += Math.max(0, er.top - cr.bottom);
+          below += Math.max(0, er.height);
+        } else if (er) {
+          below += Math.max(0, er.height) + 10;
+        }
+      } catch (e) { /* 어림값 유지 */ }
+      const avail = ih - topUsed - below - 12;
+      if (!isFinite(avail)) return STAGE_MIN_H;
+      return Math.max(STAGE_MIN_H, Math.floor(avail));
+    }
     function ensureCanvasFit() {
       try {
         if (state.currentTab !== "read" || !state.currentBookId) return;
@@ -3156,8 +3279,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const canvas = $("bookCanvas");
         if (!canvas || canvas.style.display === "none") return;
         const measured = measureStageWidth();
-        if (!lastCanvasFitWidth || Math.abs(measured - lastCanvasFitWidth) < STAGE_FIT_TOLERANCE) return;
-        rerenderCanvasOnly();
+        let need = false;
+        if (state.fitMode !== lastCanvasFitMode) need = true;
+        else if (!lastCanvasFitWidth || Math.abs(measured - lastCanvasFitWidth) >= STAGE_FIT_TOLERANCE) need = true;
+        else if (state.fitMode === "page") {
+          const measuredH = measureStageHeight();
+          if (!lastCanvasFitHeight || Math.abs(measuredH - lastCanvasFitHeight) >= STAGE_FIT_HEIGHT_TOLERANCE) need = true;
+        }
+        if (need) rerenderCanvasOnly();
       } catch (e) { /* 무시 */ }
     }
     async function renderCanvas(doc, p, token) {
@@ -3168,7 +3297,18 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const wrap = $("bookCanvasWrap");
       const avail = measureStageWidth();
       const fitScale = avail / Math.max(1, base.width);
-      const scale = fitScale * state.zoom;
+      let scale;
+      let availH = measureStageHeight();
+      const fitScalePage = Math.min(avail / Math.max(1, base.width), availH / Math.max(1, base.height));
+      lastFitPageZoom = fitScalePage / Math.max(0.0001, fitScale);
+      if (state.fitMode === "page") {
+        /* v1.24: 전체 맞춤(contain) — 남은 가시 높이와 컨테이너 가용 너비 둘 다에 맞는 최대 배율 */
+        scale = Math.max(0.05, fitScalePage);
+        state.fitZoom = scale / Math.max(0.0001, fitScale);
+      } else {
+        state.fitZoom = 0;
+        scale = fitScale * state.zoom;
+      }
       const viewport = page.getViewport({ scale: scale });
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       // 화면 캔버스(#bookCanvas)에는 한 번에 하나만 그린다: 임시 캔버스에 그린 뒤 다 됐을 때 복사
@@ -3190,6 +3330,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       canvas.style.width = Math.floor(viewport.width) + "px";
       canvas.style.height = Math.floor(viewport.height) + "px";
       lastCanvasFitWidth = avail; /* v1.11: 지금 그린 기준 폭(나중에 폭이 20px 이상 바뀌면 자동 재렌더) */
+      lastCanvasFitHeight = availH; /* v1.24: 전체 맞춤 기준 높이 */
+      lastCanvasFitMode = state.fitMode;
       const ctx = canvas.getContext("2d");
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(off, 0, 0);
@@ -3197,6 +3339,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       $("pdfError").classList.add("hidden");
       canvas.style.display = "block";
       wrap.scrollLeft = 0;
+      wrap.scrollTop = 0;
+      updateZoomUI();
     }
 
     async function renderPage(pageNum, opts) {
@@ -3340,16 +3484,31 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
     function setZoom(z) {
       const v = ZOOMS.indexOf(z) >= 0 ? z : 1.0;
-      if (v === state.zoom) return;
+      const wasManualSame = state.fitMode === "manual" && state.zoom === v;
+      state.fitMode = "manual";   /* v1.24: −/+ 로 직접 바꾸면 수동 배율 */
+      state.fitZoom = 0;
+      if (wasManualSame) return;
       state.zoom = v;
       updateZoomUI();
       rerenderCanvasOnly();
     }
     function zoomStep(dir) {
-      let idx = ZOOMS.indexOf(state.zoom);
-      if (idx < 0) idx = ZOOMS.indexOf(1.0);
-      const next = Math.max(0, Math.min(ZOOMS.length - 1, idx + dir));
-      setZoom(ZOOMS[next]);
+      /* v1.24: 지금 실제 표시 배율(전체 맞춤이면 fitZoom) 기준으로 다음 단계 배율로 이동하며 수동 전환.
+         수동 최저 단계(50%)에서 − 를 누르면 전체 맞춤이 그보다 작을 때(넓은 화면) 전체 맞춤으로 돌아간다. */
+      const cur = getEffectiveZoom();
+      const next = findZoomStep(cur, dir);
+      if (next === null) {
+        if (dir < 0 && state.fitMode === "manual" && lastFitPageZoom > 0 && lastFitPageZoom < cur - 0.005) fitToPage();
+        return;
+      }
+      setZoom(next);
+    }
+    function fitToPage() {
+      /* v1.24: 맞춤 버튼 — 화면 전체(상하·좌우 contain) 맞춤으로 복귀 */
+      state.fitMode = "page";
+      state.fitZoom = 0;
+      updateZoomUI();
+      rerenderCanvasOnly();
     }
 
     /* ============================================================
@@ -6007,6 +6166,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         strip.classList.toggle("hidden", !showStrip);
       }
       updateBookOcrBar();
+      if (state.fitMode === "page") scheduleFitCheck(80);   /* v1.24: OCR 진행 띠가 생기고 사라질 때 남은 높이 재계산 */
     }
 
     /* ---- 책 전체 OCR 진행 상태 · 컨트롤 ---- */
@@ -7884,7 +8044,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       });
       $("zoomOutBtn").addEventListener("click", function () { zoomStep(-1); });
       $("zoomInBtn").addEventListener("click", function () { zoomStep(1); });
-      $("zoomResetBtn").addEventListener("click", function () { setZoom(1.0); });
+      $("zoomResetBtn").addEventListener("click", function () { fitToPage(); });
       $("quickSummaryBtn").addEventListener("click", function () { switchTab("summary"); });
       // v1.4: [▾ 도구] 접이식 패널 (자동 넘김 · 줌 · 요약하기 · 전체 OCR)
       const toolsBtn = $("toolsToggleBtn"), toolsPanel = $("toolsPanel");
@@ -7895,12 +8055,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
           toolsBtn.setAttribute("aria-expanded", opening ? "true" : "false");
           toolsBtn.textContent = opening ? "▴ 도구 감추기" : "▾ 도구 펼치기";
           scheduleStickyLayoutRefresh();
+          setTimeout(function () { ensureCanvasFit(); }, 60);   /* v1.24: 도구 패널이 열리고 닫힐 때 전체 맞춤 재계산 */
         });
       }
 
       // v1.21: 추출 텍스트 카드 펼치기/감추기 — 기본 접힘 · 누를 때마다 localStorage에 기억
       $("extractToggleBtn").addEventListener("click", function () {
         setExtractPanelOpen(!extractPanelOpen);
+        setTimeout(function () { ensureCanvasFit(); }, 60);   /* v1.24: 하단 바 높이가 바뀌면 전체 맞춤 재계산 */
       });
       $("bookmarkBtn").addEventListener("click", toggleBookmark);
       // 문장 클릭 → 그 문장부터 읽기
@@ -8264,7 +8426,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return {
           lastFitWidth: lastCanvasFitWidth, measured: measureStageWidth(), wrapClientWidth: wrap ? wrap.clientWidth : 0,
           canvasCssWidth: canvas ? (parseFloat(canvas.style.width) || 0) : 0, canvasWidth: canvas ? canvas.width : 0,
-          canvasDisplay: canvas ? canvas.style.display : "", zoom: state.zoom, pageCanvasState: state.pageCanvasState, tab: state.currentTab
+          canvasCssHeight: canvas ? (parseFloat(canvas.style.height) || 0) : 0, canvasHeight: canvas ? canvas.height : 0,
+          canvasDisplay: canvas ? canvas.style.display : "", zoom: state.zoom, pageCanvasState: state.pageCanvasState, tab: state.currentTab,
+          /* v1.24: 전체 맞춤(contain) 진단 */
+          fitMode: state.fitMode, fitZoom: state.fitZoom, effectiveZoom: getEffectiveZoom(),
+          availableWidth: measureStageWidth(), availableHeight: measureStageHeight(),
+          lastFitHeight: lastCanvasFitHeight, lastFitMode: lastCanvasFitMode, lastFitPageZoom: lastFitPageZoom,
+          zoomLabel: $("zoomLabel") ? $("zoomLabel").textContent : "",
+          zoomOutDisabled: $("zoomOutBtn") ? !!$("zoomOutBtn").disabled : null,
+          zoomInDisabled: $("zoomInBtn") ? !!$("zoomInBtn").disabled : null
         };
       },
       renderPage: renderPage,
@@ -8277,6 +8447,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       stripEdgePageNumbersForTts: stripEdgePageNumbersForTts,
       isStandaloneEdgePageNumber: isStandaloneEdgePageNumber,
       isSkipPageNumberOn: isSkipPageNumberOn,
+      /* v1.24 머리글·꼬리글 쪽 번호 확장 · 전체 맞춤 테스트용 */
+      isEdgeHeaderFooterWithPageNumber: isEdgeHeaderFooterWithPageNumber,
+      isShortEdgeHeaderText: isShortEdgeHeaderText,
+      fitToPage: fitToPage,
+      setZoom: setZoom,
+      getEffectiveZoom: getEffectiveZoom,
+      measureStageHeight: measureStageHeight,
       setSkipPageNumber: function (on) {
         state.settings.skipPageNumber = !!on;
         saveSettings();

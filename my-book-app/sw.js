@@ -20,8 +20,9 @@
    v1.20: 요약 범위 드롭다운 옵션에 쪽 제목 미리보기(기기 캐시 글만 · "88쪽 · 제2장 에이전트 워크…") · 드롭다운 위 라벨 '시작 쪽'/'끝 쪽' — 앱 셸은 index.html(1.20)로 갱신
    v1.21: 하단 '추출 텍스트 & 지금 읽는 줄' 카드 기본 접힘 초슬림 한 줄 바([☆ 북마크] … [▾ 텍스트 펼치기 (N)] / 펼치면 [▴ 텍스트 감추기]) · 지금 읽는 줄·문장 목록·안내 문구는 접힘 시 display:none · 펼침 상태는 localStorage(my_book_text_panel_open_v1) 기억 · 접혀도 백그라운드 낭독·자동 넘김·북마크·요약·OCR 그대로 — 앱 셸은 index.html(1.21)로 갱신
    v1.22: 구형 iPadOS Safari MP3 재생 3단 폴백 — ① 단일 #ttsAudio + Blob URL → ② data:audio/mpeg;base64(≤1.5MB) → ③ Web Audio API(AudioContext.decodeAudioData → AudioBufferSourceNode · playbackRate · ■ 중지 즉시 정지 · onended로 다음 덩어리 이어 읽기) · 사용자 탭(미리듣기·연결 테스트·▷ 읽기·문장 탭)에서 #ttsAudio와 공유 AudioContext를 함께 언락 · 재생 <audio>는 display:none 대신 화면 밖 1px · 3단 모두 실패할 때만 원인(단계 · err.name/MEDIA_ERR_*)을 함께 안내 — 앱 셸은 index.html(1.22)로 갱신
-   v1.23: 쪽 번호 자동 건너뛰기 — 쪽 맨 위·맨 아래 2줄 안의 단독 쪽 번호(20 · - 20 - · · 20 · · 20 / 222 · p. 20 · 20쪽 …)를 TTS 낭독용 문장에서 건너뜀(stripEdgePageNumbersForTts · 설정 탭 토글 기본 ON · 본문 속 연도·수치·목록 번호는 보존 · 화면 원문·OCR 저장본 불변) — 앱 셸은 index.html(1.23)로 갱신 */
-const CACHE_NAME = "my-book-app-v24";
+   v1.23: 쪽 번호 자동 건너뛰기 — 쪽 맨 위·맨 아래 2줄 안의 단독 쪽 번호(20 · - 20 - · · 20 · · 20 / 222 · p. 20 · 20쪽 …)를 TTS 낭독용 문장에서 건너뜀(stripEdgePageNumbersForTts · 설정 탭 토글 기본 ON · 본문 속 연도·수치·목록 번호는 보존 · 화면 원문·OCR 저장본 불변) — 앱 셸은 index.html(1.23)로 갱신
+   v1.24: 머리글·꼬리글 쪽 번호 확장("6 프롤로그" · "프롤로그 6" · "24 | 제1장 시작하기" · "CHAPTER 1 15" 같은 짧은 머리글·꼬리글도 맨 위·맨 아래 2줄 안에서 TTS에서 건너뜀 · 문장 종결·길이·단위·숫자 비율 안전장치) · 맞춤 버튼을 화면 전체 맞춤(상하·좌우 contain: fitMode "page")으로 — 남은 가시 높이와 가용 너비 둘 다에 맞는 최대 배율, 도구 패널·리사이즈·회전·책 열기 때 자동 재계산, −/+는 수동 배율로 전환 — 앱 셸은 index.html(1.24)로 갱신 */
+const CACHE_NAME = "my-book-app-v25";
 const APP_SHELL = [
   "./",
   "./index.html",
