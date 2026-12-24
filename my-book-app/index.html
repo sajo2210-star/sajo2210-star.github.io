@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.15 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.16 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.15" />
+  <meta name="app-version" content="1.16" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1076,6 +1076,21 @@
     .sum-text p:last-child { margin-bottom: 0; }
     .sum-result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .sum-result-actions .ghost-btn { min-height: 42px; padding: 0 14px; font-size: 13px; }
+    /* v1.16: '✓ 자동 저장됨' 배지 — 비활성이지만 흐려지지 않는 초록 배지 */
+    .sum-result-actions .sum-saved-badge:disabled { opacity: 1; background: var(--green-bg); color: var(--green); cursor: default; }
+    /* v1.16: 서재 맨 아래 '📝 보관된 요약' (책을 삭제해도 남는 요약) */
+    .lib-archived { margin-top: 12px; }
+    .lib-archived .lib-archived-title { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; line-height: 1.4; }
+    .lib-archived .section-sub { margin-top: 2px; }
+    .lib-arch-item { border-radius: 10px; background: var(--fill); padding: 8px 10px; min-width: 0; }
+    .lib-arch-book { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .lib-arch-book-title { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 800; line-height: 1.4; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+    .lib-arch-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+    .lib-arch-body { margin-top: 6px; min-width: 0; }
+    .lib-arch-body .sum-sents { margin-top: 2px; }
+    .lib-arch-body .sum-sents li { font-size: 13px; }
+    .lib-arch-body .sum-text { margin-top: 2px; font-size: 13px; }
+    .lib-arch-body .kw-wrap { margin-top: 0; margin-bottom: 6px; }
     .sum-guide-card { text-align: center; padding: 20px 16px; }
     .gemini-notice-card { border: 1.5px solid var(--amber); }
     .gemini-notice-title { font-size: 13.5px; font-weight: 800; color: var(--amber); line-height: 1.4; }
@@ -1464,7 +1479,9 @@
           <div id="sumResultBody"></div>
           <div class="sum-result-actions">
             <button type="button" class="ghost-btn accent-blue" id="sumSpeakBtn" aria-pressed="false">▷ 요약 읽어주기</button>
-            <button type="button" class="ghost-btn" id="sumSaveBtn">💾 이 요약 저장</button>
+            <button type="button" class="ghost-btn" id="sumCopyBtn">📋 요약 복사</button>
+            <!-- v1.16: 요약은 만들자마자 서재에 자동 저장된다 — 저장 버튼 대신 '✓ 자동 저장됨' 배지(기록을 지웠을 때만 다시 저장 가능) -->
+            <button type="button" class="ghost-btn sum-saved-badge" id="sumSaveBtn" disabled>✓ 자동 저장됨</button>
           </div>
         </div>
 
@@ -1507,6 +1524,8 @@
       </div>
       <div id="libraryList" class="lib-list"></div>
       <div id="libraryOrphan"></div>
+      <!-- v1.16: 서재에서 삭제한 책의 요약도 영구 보존 — 맨 아래 '📝 보관된 요약' (0개면 숨김) -->
+      <div id="libraryArchived"></div>
     </section>
 
     <!-- ================= TAB 4: 설정 ================= -->
@@ -1666,7 +1685,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.15</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.16</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1686,7 +1705,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.15";
+    const APP_VERSION = "1.16";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -5550,8 +5569,18 @@
       $("sumKeywords").innerHTML = kw.map(function (k) { return '<span class="kw-chip">' + esc(k) + "</span>"; }).join("");
       $("sumResultBody").innerHTML = summaryBodyHtml(s);
       const saveBtn = $("sumSaveBtn");
-      if (s.savedId) { saveBtn.textContent = "✅ 저장됨"; saveBtn.disabled = true; }
-      else { saveBtn.textContent = "💾 이 요약 저장"; saveBtn.disabled = false; }
+      /* v1.16: 만든 요약은 즉시 자동 저장된다 — 저장된 기록이 있으면 '✓ 자동 저장됨' 비활성 배지,
+         저장 중에는 '자동 저장 중…', 기록을 지워 savedId가 없으면 다시 저장 버튼으로 돌아온다 */
+      if (s.savedId) {
+        saveBtn.textContent = "✓ 자동 저장됨";
+        saveBtn.disabled = true;
+      } else if (s.saving) {
+        saveBtn.textContent = "자동 저장 중…";
+        saveBtn.disabled = true;
+      } else {
+        saveBtn.textContent = "💾 서재에 저장";
+        saveBtn.disabled = false;
+      }
       const sp = $("sumSpeakBtn");
       sp.classList.remove("playing");
       sp.textContent = "▷ 요약 읽어주기";
@@ -5566,10 +5595,11 @@
         bookId: input.book.id, bookTitle: input.book.title,
         start: input.start, end: input.end, kind: "builtin",
         sentences: res.sentences, keywords: res.keywords, text: "",
-        createdAt: Date.now(), savedId: ""
+        createdAt: Date.now(), savedId: "", saving: true
       };
       renderSummaryResult();
-      toast("내장 핵심 요약을 만들었어요.");
+      /* v1.16: 버튼을 누르지 않아도 바로 서재(summaries)에 자동 저장 */
+      await autoSaveSummary(state.currentSummary);
     }
     async function runGeminiSummary() {
       if (geminiBusy) return;
@@ -5601,10 +5631,11 @@
           bookId: input.book.id, bookTitle: input.book.title,
           start: input.start, end: input.end, kind: "gemini",
           sentences: [], keywords: kws, text: body,
-          createdAt: Date.now(), savedId: ""
+          createdAt: Date.now(), savedId: "", saving: true
         };
         renderSummaryResult();
-        toast("Gemini 깊은 요약을 만들었어요.");
+        /* v1.16: Gemini 깊은 요약이 만들어지면 바로 서재에 자동 저장 */
+        await autoSaveSummary(state.currentSummary);
       } catch (e) {
         toast("Gemini 요약에 실패했어요: " + (e && e.message ? e.message : "다시 시도해 주세요."), 4600);
       } finally {
@@ -5623,25 +5654,96 @@
       if (ok) toast("요약 프롬프트를 복사했어요. 제미나이·AI이솦에 붙여넣어 보세요.", 3200);
       else toast("복사하지 못했어요. 다시 눌러 주세요.");
     }
-    async function saveCurrentSummary() {
-      const s = state.currentSummary;
-      if (!s || s.savedId) return;
-      const rec = {
-        id: "sum_" + uid(),
-        bookId: s.bookId, bookTitle: s.bookTitle,
-        start: s.start, end: s.end, kind: s.kind,
-        sentences: s.sentences || [], keywords: s.keywords || [], text: s.text || "",
-        createdAt: Date.now()
-      };
+    /* v1.16: 요약 자동 저장 — 내장·Gemini 요약이 만들어지는 즉시 IndexedDB summaries에 저장한다.
+       중복 방지: 같은 (bookId · start · end · kind) 자리가 이미 있으면
+         · 본문이 같으면 그 기록을 그대로 쓰고(새로 쓰지 않음)
+         · 본문이 달라졌으면 그 기록을 최신 내용으로 덮어쓴다 (lease 중복 폭탄 0)
+       bookTitle(저장 당시 책 제목 스냅샷)을 함께 저장해 두어 책을 나중에 삭제해도 제목을 정확히 보여 준다. */
+    function findSameSummarySlot(s) {
+      for (let i = 0; i < state.summaries.length; i++) {
+        const x = state.summaries[i];
+        if (x && x.bookId === s.bookId && Number(x.start) === Number(s.start) && Number(x.end) === Number(s.end) && x.kind === s.kind) return x;
+      }
+      return null;
+    }
+    function summaryContentSig(s) {
+      if (s.kind === "gemini") return "gemini:" + String(s.text || "").trim();
+      return "builtin:" + JSON.stringify(s.sentences || []);
+    }
+    function summaryPlainText(s) {
+      if (!s) return "";
+      const out = [];
+      if (s.kind === "gemini") {
+        const t = String(s.text || "").trim();
+        if (t) out.push(t);
+      } else {
+        const list = (s.sentences || []).filter(Boolean);
+        if (list.length) out.push(list.join("\n"));
+      }
+      const kw = (s.keywords || []).filter(Boolean);
+      if (kw.length) out.push("핵심 키워드: " + kw.join(", "));
+      return out.join("\n\n");
+    }
+    async function autoSaveSummary(s, opts) {
+      const o = opts || {};
+      if (!s) return "";
+      if (s.savedId) return s.savedId;
+      const slot = findSameSummarySlot(s);
+      const sig = summaryContentSig(s);
+      if (slot && summaryContentSig(slot) === sig) {
+        /* 같은 자리·같은 본문 → 이미 저장된 기록을 그대로 쓴다 (중복 0) */
+        s.savedId = slot.id;
+        s.saving = false;
+        renderSummaryResult();
+        if (!o.silent) toast("이미 서재에 저장된 요약이에요.");
+        return slot.id;
+      }
+      const rec = slot ? Object.assign({}, slot) : { id: "sum_" + uid(), bookId: s.bookId, start: s.start, end: s.end, kind: s.kind };
+      rec.bookId = s.bookId;
+      rec.bookTitle = s.bookTitle || rec.bookTitle || "삭제된 책";
+      rec.start = s.start; rec.end = s.end; rec.kind = s.kind;
+      rec.sentences = s.sentences || []; rec.keywords = s.keywords || []; rec.text = s.text || "";
+      rec.createdAt = Date.now();
       try {
         await idbPut("summaries", rec);
+        state.summaries = state.summaries.filter(function (x) { return x.id !== rec.id; });
         state.summaries.unshift(rec);
         s.savedId = rec.id;
+        s.saving = false;
         renderSummaryResult();
         renderLibrary();
         updateDataStatus();
-        toast("요약을 서재에 저장했어요.");
-      } catch (e) { toast("저장하지 못했어요. 저장 공간을 확인해 주세요."); }
+        if (!o.silent) toast("요약을 서재에 자동 저장했어요.");
+        return rec.id;
+      } catch (e) {
+        s.saving = false;
+        renderSummaryResult();
+        toast("요약을 자동 저장하지 못했어요. 저장 공간을 확인해 주세요.", 3600);
+        return "";
+      }
+    }
+    async function saveCurrentSummary() {
+      const s = state.currentSummary;
+      if (!s || s.savedId) return;
+      await autoSaveSummary(s);
+    }
+    async function copyCurrentSummary() {
+      const s = state.currentSummary;
+      if (!s) return;
+      const txt = summaryPlainText(s);
+      if (!txt) { toast("복사할 요약 내용이 없어요."); return; }
+      const ok = await copyText(txt);
+      if (ok) toast("요약을 복사했어요.", 2200);
+      else toast("복사하지 못했어요. 다시 눌러 주세요.");
+    }
+    async function copyArchivedSummary(sumId) {
+      const rec = state.summaries.find(function (x) { return x.id === sumId; });
+      if (!rec) return;
+      const txt = summaryPlainText(rec);
+      if (!txt) { toast("복사할 요약 내용이 없어요."); return; }
+      const ok = await copyText(txt);
+      if (ok) toast("요약을 복사했어요.", 2200);
+      else toast("복사하지 못했어요. 다시 눌러 주세요.");
     }
 
     /* ============================================================
@@ -5681,6 +5783,27 @@
         '<div class="lib-sum-preview">' + esc(summaryPreviewText(s)) + '</div>' +
         '<details class="lib-sum-details"><summary>' + sumText + '</summary>' +
         '<div class="lib-sum-body">' + kwHtml + summaryBodyHtml(s) + '</div></details></li>';
+    }
+    /* v1.16: 서재 맨 아래 '📝 보관된 요약' 항목 — 서재에 없는(삭제된) 책의 요약을 제목 스냅샷·범위·모드·날짜·본문·복사·삭제와 함께 보여 준다 */
+    function archivedSummaryHtml(s) {
+      const kindLabel = s.kind === "gemini" ? "Gemini 요약" : "내장 요약";
+      const kindCls = s.kind === "gemini" ? "blue" : "accent";
+      const title = s.bookTitle || "삭제된 책";
+      const kw = s.keywords || [];
+      const kwHtml = kw.length
+        ? '<div class="lib-kw-inline">' + kw.map(function (k) { return '<span class="kw-chip">' + esc(k) + '</span>'; }).join("") + '</div>'
+        : "";
+      return '<li class="lib-arch-item" data-sum-id="' + esc(s.id) + '" data-book-id="' + esc(s.bookId || "") + '">' +
+        '<div class="lib-arch-book"><span class="lib-arch-book-title">📕 「' + esc(title) + '」</span>' +
+        '<span class="lib-arch-actions">' +
+        '<button type="button" class="mini-btn open" data-act="sum-copy" data-sum-id="' + esc(s.id) + '" aria-label="요약 복사">복사</button>' +
+        '<button type="button" class="mini-btn del" data-act="sum-del" data-sum-id="' + esc(s.id) + '" aria-label="요약 삭제">삭제</button>' +
+        '</span></div>' +
+        '<div class="lib-sum-head" style="margin-top:6px">' +
+        '<span class="pill ' + kindCls + '">' + kindLabel + '</span>' +
+        '<span class="lib-sum-scope">' + esc(scopeLabelOf(s)) + ' · ' + fmtDate(s.createdAt) + '</span>' +
+        '</div>' +
+        '<div class="lib-arch-body lib-sum-body">' + kwHtml + summaryBodyHtml(s) + '</div></li>';
     }
     /* ============================================================
        v1.11 서재 책표지 썸네일 (기기 IndexedDB covers 스토어에만 · 외부 전송 0)
@@ -5856,32 +5979,39 @@
       const localIds = {};
       for (let i = 0; i < books.length; i++) localIds[books[i].id] = true;
       const orphanMarks = state.marks.filter(function (m) { return !localIds[m.bookId]; });
-      const orphanSums = state.summaries.filter(function (s) { return !localIds[s.bookId]; });
+      /* v1.16: 서재에 없는 책(삭제된 책)의 요약 — 지우지 않고 보관한다 */
+      const archivedSums = state.summaries.filter(function (s) { return !localIds[s.bookId]; });
       $("libraryCounts").textContent = "총 " + books.length + "권 · 북마크·메모 " + state.marks.length + "개 · 저장한 요약 " + state.summaries.length + "개";
       $("libraryList").innerHTML = books.map(renderBookCard).join("");
-      // 다른 기기에서 가져온 기록(이 기기에 책 PDF가 없는 기록) — 제목별로 모아서 보여 준다
+      // 다른 기기에서 가져온 기록(이 기기에 책 PDF가 없는 북마크·메모) — 제목별로 모아서 보여 준다
       const orphanHtml = [];
-      if (orphanMarks.length || orphanSums.length) {
+      if (orphanMarks.length) {
         const groups = {};
         const order = [];
         const addGroup = function (bookId, bookTitle) {
           const key = bookId || ("title:" + bookTitle);
-          if (!groups[key]) { groups[key] = { bookTitle: bookTitle || "가져온 책", marks: [], sums: [] }; order.push(key); }
+          if (!groups[key]) { groups[key] = { bookTitle: bookTitle || "가져온 책", marks: [] }; order.push(key); }
           return groups[key];
         };
         orphanMarks.forEach(function (m) { addGroup(m.bookId, m.bookTitle).marks.push(m); });
-        orphanSums.forEach(function (s) { addGroup(s.bookId, s.bookTitle).sums.push(s); });
         order.forEach(function (k) {
           const g = groups[k];
           const marksHtml = g.marks.length ? ('<ul class="lib-item-list">' + g.marks.map(function (m) { return markItemHtml(m, ""); }).join("") + '</ul>') : "";
-          const sumsHtml = g.sums.length ? ('<ul class="lib-item-list">' + g.sums.map(function (s) { return summaryItemHtml(s); }).join("") + '</ul>') : "";
           orphanHtml.push('<div class="card lib-book"><div class="lib-book-title-row"><div class="lib-book-title">📦 ' + esc(g.bookTitle) + ' <span class="pill">책 PDF 없음 · 가져온 기록</span></div></div>' +
             (marksHtml ? ('<div class="lib-section"><div class="lib-section-title">⭐ 북마크·메모 <span class="pill">' + g.marks.length + '</span></div>' + marksHtml + '</div>') : "") +
-            (sumsHtml ? ('<div class="lib-section"><div class="lib-section-title">📝 저장한 요약 <span class="pill">' + g.sums.length + '</span></div>' + sumsHtml + '</div>') : "") +
             '</div>');
         });
       }
       $("libraryOrphan").innerHTML = orphanHtml.join("");
+      /* v1.16: 서재 맨 아래 '📝 보관된 요약' — 현재 서재에 없는 책의 요약만. 0개면 통째로 숨겨 화면을 깔끔하게 유지 */
+      if (archivedSums.length) {
+        $("libraryArchived").innerHTML = '<div class="card lib-archived" id="libraryArchivedCard">' +
+          '<div class="lib-archived-title">📝 보관된 요약 <span class="pill" id="archivedSumCount">' + archivedSums.length + '</span></div>' +
+          '<div class="section-sub">서재에서 삭제한 책의 요약도 여기 남아 있어요.</div>' +
+          '<ul class="lib-item-list">' + archivedSums.map(archivedSummaryHtml).join("") + '</ul></div>';
+      } else {
+        $("libraryArchived").innerHTML = "";
+      }
       updateDataStatus();
     }
     function updateDataStatus() {
@@ -6041,7 +6171,7 @@
       try {
         await idbDelete("summaries", sumId);
         state.summaries = state.summaries.filter(function (s) { return s.id !== sumId; });
-        if (state.currentSummary && state.currentSummary.savedId === sumId) { state.currentSummary.savedId = ""; renderSummaryResult(); }
+        if (state.currentSummary && state.currentSummary.savedId === sumId) { state.currentSummary.savedId = ""; state.currentSummary.saving = false; renderSummaryResult(); }
         renderLibrary();
         toast("요약을 삭제했어요.");
       } catch (e) { toast("삭제하지 못했어요."); }
@@ -6077,7 +6207,10 @@
     async function deleteBook(bookId) {
       const book = getBook(bookId);
       if (!book) return;
-      const ok = window.confirm("「" + book.title + "」과(와) 이 책의 북마크·메모·요약·OCR 캐시를 이 기기에서 지울까요?\n되돌릴 수 없어요.");
+      /* v1.16: 책 PDF·메타·표지·OCR 캐시·북마크만 지우고, 저장한 요약(summaries)은 절대 지우지 않는다.
+         요약은 서재 맨 아래 '📝 보관된 요약'에 제목 스냅숏(bookTitle)과 함께 그대로 남는다.
+         요약을 지우고 싶을 때만 보관된 요약 카드의 개별 삭제 버튼을 쓴다. */
+      const ok = window.confirm("이 책 PDF를 서재에서 삭제할까요? 저장된 요약은 보관함에 남아요.");
       if (!ok) return;
       try {
         stopSpeech();
@@ -6086,8 +6219,7 @@
         try { await removeBookCover(bookId); } catch (e) { /* 무시 */ }
         const relMarks = state.marks.filter(function (m) { return m.bookId === bookId; });
         for (let i = 0; i < relMarks.length; i++) await idbDelete("marks", relMarks[i].id);
-        const relSums = state.summaries.filter(function (s) { return s.bookId === bookId; });
-        for (let i = 0; i < relSums.length; i++) await idbDelete("summaries", relSums[i].id);
+        /* v1.16: state.summaries · IndexedDB summaries의 이 책 요약은 그대로 보존한다 (삭제 금지) */
         const okeys = await idbKeys("ocr");
         for (let i = 0; i < okeys.length; i++) {
           if (String(okeys[i]).indexOf(bookId + ":") === 0) {
@@ -6105,8 +6237,7 @@
         state.pageTextCache.forEach(function (v, k) { if (k.indexOf(bookId + ":") === 0) state.pageTextCache.delete(k); });
         removeDocCache(bookId);
         state.marks = state.marks.filter(function (m) { return m.bookId !== bookId; });
-        state.summaries = state.summaries.filter(function (s) { return s.bookId !== bookId; });
-        if (state.currentSummary && state.currentSummary.bookId === bookId) { state.currentSummary = null; renderSummaryResult(); }
+        /* v1.16: state.summaries는 그대로 둔다 — 방금 지운 책의 요약은 '보관된 요약'으로 이동해 보인다 */
         await reloadBooks();
         renderLibrary();
         if (state.currentBookId === bookId) {
@@ -6123,7 +6254,8 @@
         } else {
           fillBookSelect();
         }
-        toast("책과 관련 기록을 지웠어요.");
+        const kept = state.summaries.filter(function (s) { return s.bookId === bookId; }).length;
+        toast(kept ? ("책 PDF를 서재에서 삭제했어요. 저장한 요약 " + kept + "개는 보관함에 남아 있어요.") : "책 PDF를 서재에서 삭제했어요.", 3200);
       } catch (e) { toast("지우지 못했어요. 다시 시도해 주세요."); }
     }
 
@@ -6823,6 +6955,7 @@
       $("geminiSummaryBtn").addEventListener("click", runGeminiSummary);
       $("copyPromptBtn").addEventListener("click", copySummaryPrompt);
       $("sumSpeakBtn").addEventListener("click", toggleSummarySpeech);
+      $("sumCopyBtn").addEventListener("click", copyCurrentSummary);
       $("sumSaveBtn").addEventListener("click", saveCurrentSummary);
       $("goSettingsForKeyBtn").addEventListener("click", function () {
         switchTab("settings");
@@ -6898,6 +7031,15 @@
         const act = btn.getAttribute("data-act");
         if (act === "mark-del") deleteMark(btn.getAttribute("data-mark-id"));
         else if (act === "sum-del") deleteSummary(btn.getAttribute("data-sum-id"));
+        else if (act === "sum-copy") copyArchivedSummary(btn.getAttribute("data-sum-id"));
+      });
+      // v1.16: 서재 맨 아래 '📝 보관된 요약' — 복사 · 삭제 위임 이벤트
+      $("libraryArchived").addEventListener("click", function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+        if (!btn) return;
+        const act = btn.getAttribute("data-act");
+        if (act === "sum-del") deleteSummary(btn.getAttribute("data-sum-id"));
+        else if (act === "sum-copy") copyArchivedSummary(btn.getAttribute("data-sum-id"));
       });
 
       // 설정: 목소리·언어·모델
@@ -7182,6 +7324,27 @@
           startOptions: s1 ? s1.options.length : 0, endOptions: s2 ? s2.options.length : 0,
           total: total, scopeInfo: $("scopeInfo") ? $("scopeInfo").textContent : "",
           range: getSummaryRange(), bookId: state.summaryScope.bookId
+        };
+      },
+      /* v1.16 요약 자동 저장 · 보관된 요약 진단·테스트용 (본문·키 없음) */
+      getSummariesState: function () {
+        const localIds = {};
+        for (let i = 0; i < state.books.length; i++) localIds[state.books[i].id] = true;
+        const items = state.summaries.map(function (s) {
+          return {
+            id: s.id, bookId: s.bookId, bookTitle: s.bookTitle || "", start: s.start, end: s.end,
+            kind: s.kind, createdAt: s.createdAt, archived: !localIds[s.bookId],
+            sentenceCount: (s.sentences || []).length, textLength: String(s.text || "").length,
+            savedId: state.currentSummary ? state.currentSummary.savedId : ""
+          };
+        });
+        return {
+          total: items.length, archivedCount: items.filter(function (x) { return x.archived; }).length,
+          items: items,
+          countsText: $("libraryCounts") ? $("libraryCounts").textContent : "",
+          archivedSectionVisible: !!document.getElementById("libraryArchivedCard"),
+          archivedCountBadge: $("archivedSumCount") ? $("archivedSumCount").textContent : "",
+          currentSavedId: state.currentSummary ? (state.currentSummary.savedId || "") : ""
         };
       },
       pcmBase64ToWavArrayBuffer: pcmBase64ToWavArrayBuffer,

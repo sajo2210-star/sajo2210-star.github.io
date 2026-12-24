@@ -12,8 +12,9 @@
    v1.12: Google Cloud TTS (Chirp 3: HD) AI 음성 엔진 추가 · 기기별 월 안전 상한(기본 200,000자) · 월 사용량 카운터 · X-Goog-Api-Key 헤더 전용 · 1,500바이트 UTF-8 분할 · IndexedDB tts_cache 재사용 · 429 10분 쿨다운 + 기기 음성 자동 폴백 — 앱 셸은 index.html(1.12)로 갱신
    v1.13: 아이폰 상단 Safe Area 여백 수정 — --safe-top(env(safe-area-inset-top))을 .app-shell padding-top · 탭 바 sticky top · 책 읽기 고정 띠 top에 반영 · #safeTopScrim(전체 폭 fixed 불투명 --ground 가림막)으로 iOS 26/27 Liquid Glass 상태바 블러 가림 · 탭 패딩 8px(0px 기기 139→141px 초슬림 유지) — 앱 셸은 index.html(1.13)로 갱신
    v1.14: Google Cloud TTS 단락 묶음 호출 — 문장 1개씩 대신 한 단락(최대 1,400바이트 · 한글 약 450자)씩 묶어 한 번에 요청·캐시·재생(호흡·억양 자연스러움 · 요청 수 대폭 감소) · 다음 덩어리 1개 백그라운드 프리페치 · '지금 읽는 줄'에 덩어리 문장 범위 표시 · 설정에서 Google Cloud 선택 시 쓰지 않는 '읽기 목소리 (기기 음성)' 블록 숨김 · Google Cloud 카드 목소리 옆 ▶ 미리듣기 추가 — 앱 셸은 index.html(1.14)로 갱신
-   v1.15: 요약 탭 '지정 범위'를 숫자 입력칸+적용 버튼 대신 펼침 메뉴(<select>) 2개 [#sumRangeStartSelect 1쪽~전체 쪽] ~ [#sumRangeEndSelect 1쪽~전체 쪽]로 교체(바꾸는 즉시 반영 · 자동 보정 · DocumentFragment 일괄 생성·같은 책 재생성 스킵) — 앱 셸은 index.html(1.15)로 갱신 */
-const CACHE_NAME = "my-book-app-v16";
+   v1.15: 요약 탭 '지정 범위'를 숫자 입력칸+적용 버튼 대신 펼침 메뉴(<select>) 2개 [#sumRangeStartSelect 1쪽~전체 쪽] ~ [#sumRangeEndSelect 1쪽~전체 쪽]로 교체(바꾸는 즉시 반영 · 자동 보정 · DocumentFragment 일괄 생성·같은 책 재생성 스킵) — 앱 셸은 index.html(1.15)로 갱신
+   v1.16: 요약 자동 저장(내장 핵심 요약·Gemini 깊은 요약이 만들어지면 바로 IndexedDB summaries 저장 · 같은 (bookId·start·end·kind)는 중복 없이 재사용/덮어쓰기 · bookTitle 스냅샷 저장 · 결과 카드 '✓ 자동 저장됨' 배지 · 요약 복사) · 서재에서 책을 삭제해도 저장한 요약은 영구 보존(서재 맨 아래 '📝 보관된 요약' 섹션 · 책 삭제는 PDF·메타·표지·OCR·북마크만) — 앱 셸은 index.html(1.16)로 갱신 */
+const CACHE_NAME = "my-book-app-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
