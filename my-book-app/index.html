@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.10 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.11 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.10" />
+  <meta name="app-version" content="1.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -608,18 +608,24 @@
       justify-content: center;
       gap: 3px;
       min-height: 38px;
-      padding: 0 12px;
+      padding: 0 10px;
       border: none;
       border-radius: var(--radius-inner);
       background: var(--fill);
       color: var(--text);
       font-size: 13px;
       font-weight: 800;
+      letter-spacing: -0.01em;
       white-space: nowrap;
       cursor: pointer;
       flex: 1 1 auto;
       min-width: 0;
       transition: transform 120ms ease-out;
+    }
+    @media (max-width: 380px) {
+      /* v1.11: 좁은 화면에서 [191/222] 뱃지 + '▾ 도구 펼치기'가 한 줄에 들어가게 미세 조정 */
+      .tools-toggle-btn { padding: 0 7px; font-size: 12.5px; letter-spacing: -0.02em; }
+      .tools-zone { gap: 4px; }
     }
     .tools-toggle-btn:active { transform: scale(0.97); }
     .tools-toggle-btn[aria-expanded="true"] { background: var(--blue-bg); color: var(--blue); }
@@ -742,22 +748,27 @@
       font-size: 12.5px;
     }
     /* v1.9: [▾ 도구] 패널 위 2줄(자동 넘김·요약하기 / 줌)을 한 줄로 통합
-       [☑ 자동]  [－] 100% [＋] [맞춤]  [✨ 요약] — 390px 한 줄(342px), 480px 이상은 긴 이름 표시 */
+       [☑ 자동]  [－] 100% [＋] [맞춤]  [✨ 요약] — 390px 한 줄(342px), 480px 이상은 긴 이름 표시
+       v1.11: 남는 폭을 세 블록(자동·줌·요약)에 고르게 배분(flex: 1 1 auto)해 왼쪽 끝→오른쪽 끝 빈틈없이 채운다 */
     .tools-row-main {
       flex-wrap: nowrap;
-      gap: 5px;
-      justify-content: flex-start;
+      gap: 6px;
+      justify-content: space-between;
     }
     .tools-row-main .toggle-chip {
       min-height: 36px;
       padding: 0 9px;
       gap: 4px;
       font-size: 12.5px;
-      flex: 0 0 auto;
+      flex: 1 1 auto;
+      justify-content: center;
+      min-width: 0;
     }
     .tools-row-main .zoom-group {
       gap: 3px;
-      flex: 0 0 auto;
+      flex: 1 1 auto;
+      justify-content: space-between;
+      min-width: 0;
     }
     .tools-row-main .zoom-btn {
       min-width: 30px;
@@ -778,11 +789,15 @@
       font-variant-numeric: tabular-nums;
     }
     .tools-row-main .quick-summary-btn {
-      margin-left: auto;
+      margin-left: 0;
       min-height: 36px;
       padding: 0 9px;
       font-size: 12.5px;
-      flex: 0 0 auto;
+      flex: 1 1 auto;
+      justify-content: center;
+      align-items: center;
+      display: inline-flex;
+      min-width: 0;
       line-height: 1.1;
     }
     .tools-lbl-short { display: inline; }
@@ -1039,6 +1054,26 @@
     .lib-upload-btn { width: auto; min-height: 42px; padding: 0 14px; font-size: 13.5px; border-radius: 12px; white-space: nowrap; }
     .lib-list { display: flex; flex-direction: column; gap: 12px; }
     .lib-book { padding: 14px 16px; }
+    /* ===== v1.11 서재: 왼쪽 책표지 썸네일(64×90) + 오른쪽 내용 ===== */
+    .lib-book-head { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+    .lib-cover {
+      flex: 0 0 64px; width: 64px; height: 90px; border-radius: 8px; overflow: hidden; position: relative;
+      background: linear-gradient(160deg, var(--fill), var(--card));
+      border: 1px solid var(--ring);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.20), 0 0 0 1px var(--card-line);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lib-cover.has-cover { background: #FFFFFF; }
+    .lib-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+    .lib-cover-ph { display: block; width: 30px; height: 30px; color: var(--faint); opacity: 0.85; }
+    .lib-cover.loading::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(100deg, transparent 25%, var(--card-line) 48%, transparent 72%);
+      background-size: 220% 100%; animation: libCoverShimmer 1.5s linear infinite;
+    }
+    @keyframes libCoverShimmer { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+    @media (prefers-reduced-motion: reduce) { .lib-cover.loading::after { animation: none; } }
+    .lib-book-main { flex: 1 1 auto; min-width: 0; }
     .lib-book-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .lib-book-title { font-size: 15px; font-weight: 800; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; flex: 1 1 auto; }
     .lib-edit-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -1216,7 +1251,7 @@
               <button type="button" class="nav-step-btn book-step-btn" id="bookNextBtn" aria-label="다음 쪽">▶</button>
             </div>
           </div>
-          <!-- v1.4: 3줄 초슬림 컨트롤 — [▷ 읽기] [1.0x ▾] … [70/222] [▾ 도구] (기본 접힘) -->
+          <!-- v1.4: 3줄 초슬림 컨트롤 — [▷ 읽기] [1.0x ▾] … [70/222] [▾ 도구 펼치기] (기본 접힘, v1.11 문구 변경) -->
           <div class="card book-head-card" id="bookHeadCard">
             <div class="main-ctrl-row" id="bookMainCtrlRow">
               <button type="button" class="read-aloud-btn" id="readToggleBtn" aria-pressed="false">▷ 읽기</button>
@@ -1224,7 +1259,7 @@
               <!-- v1.6: 도구 영역이 줄 끝까지 늘어나고, OCR 뱃지는 그 안에서 [▾ 도구] 바로 왼쪽에 정렬 -->
               <div class="tools-zone" id="bookToolsZone">
                 <span class="ocr-mini-badge hidden" id="bookOcrBadge" aria-hidden="true">0/0</span>
-                <button type="button" class="tools-toggle-btn" id="toolsToggleBtn" aria-expanded="false" aria-controls="toolsPanel">▾ 도구</button>
+                <button type="button" class="tools-toggle-btn" id="toolsToggleBtn" aria-expanded="false" aria-controls="toolsPanel">▾ 도구 펼치기</button>
               </div>
             </div>
             <!-- v1.4: [▾ 도구]를 펼쳤을 때만 보이는 도구 패널 (기본 접힘) -->
@@ -1304,7 +1339,7 @@
 
         <!-- v1.1: 고급 한국어 음성이 없을 때만 보이는 접이식 안내(한 줄) -->
         <details class="voice-advice hidden" id="voiceAdviceRead">
-          <summary>더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기</summary>
+          <summary>더 자연스러운 목소리: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어 → 유나(고급) 받기 (구 iOS: 콘텐츠 말하기)</summary>
           <div class="voice-advice-body">기기에 고급(유나 Enhanced/Premium 등) 음성을 받으면 자동으로 골라 읽어요. 안드로이드: 설정 → 접근성 → 텍스트 음성 변환 → 음성 데이터 설치. 또는 설정의 읽어주기 방식을 <b>Gemini AI 음성</b>으로 바꾸면 목소리를 받지 않아도 자연스럽게 읽어요.</div>
         </details>
       </div>
@@ -1428,7 +1463,7 @@
 
       <div class="card" id="voiceSettingsCard">
         <div class="section-title">🔊 읽어주기 (TTS) 목소리 &amp; 기본 속도</div>
-        <p class="section-desc">기본은 아이폰 설정의 <b>시스템 기본 음성</b>을 그대로 따르고, 목록에서 직접 고르거나 <b>자동(고급 음성 우선)</b>을 선택할 수도 있어요. 설정 아래의 Gemini API 키를 넣으면 더 자연스러운 <b>Gemini AI 음성</b>으로도 들을 수 있어요.</p>
+        <p class="section-desc">기본은 기기의 음성 설정을 그대로 따르는 <b>시스템에 따름</b>이고, 목록에서 직접 고르거나 <b>자동(고급 음성 우선)</b>을 선택할 수도 있어요. 설정 아래의 Gemini API 키를 넣으면 더 자연스러운 <b>Gemini AI 음성</b>으로도 들을 수 있어요.</p>
         <div class="setting-row">
           <span class="field-label" id="ttsModeLabel">낭독 방식</span>
           <div class="tts-mode-segment" id="ttsModeSegment" role="group" aria-labelledby="ttsModeLabel">
@@ -1457,7 +1492,7 @@
           </div>
           <div class="section-status quiet voice-preview-status" id="voicePreviewStatus" role="status" aria-live="polite"></div>
         </div>
-        <div class="hint-text" id="voiceSystemHint">아이폰에서 지안·소라·수현 등 프리미엄 목소리는 '시스템 기본 음성'을 고른 뒤 아이폰 설정(읽기 및 말하기 → 음성 → 한국어)에서 선택해 보세요. 일부 iOS 버전에서는 Safari가 기본 유나 목소리만 허용해 화면 말하기가 필요할 수 있어요.</div>
+        <div class="hint-text" id="voiceSystemHint">지안·소라·수현 등 프리미엄 목소리는 '시스템에 따름'을 고른 뒤 기기 설정(아이폰·아이패드: 읽기 및 말하기 → 음성 → 한국어)에서 선택해 보세요. 일부 iOS 버전에서는 Safari가 기본 유나 목소리만 허용해 화면 말하기가 필요할 수 있어요.</div>
         <div class="setting-row">
           <label class="field-label" for="ttsLangSelect">읽기 언어</label>
           <select id="ttsLangSelect" class="styled-select setting-select">
@@ -1473,7 +1508,7 @@
         <label class="check-row"><input type="checkbox" id="settingsAutoNextChk" /><span>쪽을 다 읽으면 자동으로 다음 쪽 넘겨 읽기</span></label>
         <div class="hint-text" id="voiceHint">목소리 목록은 이 기기(TTS 엔진)에 있는 목소리만 보여요.</div>
         <details class="voice-advice hidden" id="voiceAdviceSettings">
-          <summary>더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기</summary>
+          <summary>더 자연스러운 목소리: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어 → 유나(고급) 받기 (구 iOS: 콘텐츠 말하기)</summary>
           <div class="voice-advice-body">기기에 고급(유나 Enhanced/Premium 등) 음성을 받으면 자동으로 골라 읽어요. 안드로이드: 설정 → 접근성 → 텍스트 음성 변환 → 음성 데이터 설치. 또는 위의 읽어주기 방식을 <b>Gemini AI 음성</b>으로 바꾸면 목소리를 받지 않아도 자연스럽게 읽어요.</div>
         </details>
       </div>
@@ -1515,7 +1550,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.10</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.11</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1535,10 +1570,10 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.10";
+    const APP_VERSION = "1.11";
     const DB_NAME = "my-book-app-db";
-    const DB_VERSION = 3; /* v1.2: book_files(PDF 바이트, ArrayBuffer) 스토어 추가 */
-    const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache"];
+    const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
+    const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
     const THEME_KEY = "my_book_theme_v1";
     const KEY_LS = "my_book_gemini_key_v1";
     const SETTINGS_LS = "my_book_settings_v1";
@@ -1583,13 +1618,14 @@
       { name: "Sulafat", label: "Sulafat — 따뜻한 여성" }
     ];
     const DEFAULT_GEMINI_TTS_VOICE = "Kore";
-    /* v1.5: 시스템 기본 음성(아이폰 설정 따름) — u.voice를 지정하지 않고 u.lang만 설정한다 */
+    /* v1.5: 시스템 기본 음성(v1.11부터 표시 이름 '시스템에 따름') — u.voice를 지정하지 않고 u.lang만 설정한다 */
     const VOICE_SYSTEM = "__system__";
     /* v1.5: Gemini TTS가 HTTP 429를 반환하면 10분 동안 재시도를 멈추고 바로 기기 음성으로 읽는다 */
     const GEMINI_TTS_COOLDOWN_MS = 10 * 60 * 1000;
     const TTS_PREVIEW_TEXT = "안녕하세요. 오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?";
     const TTS_PREVIEW_SENTENCES = ["안녕하세요.", "오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?"];
-    const VOICE_ADVICE_TEXT = "더 자연스러운 목소리: 아이폰 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 한국어 → 유나(고급) 받기";
+    /* v1.11: iOS 26은 '콘텐츠 말하기'가 '읽기 및 말하기'로 바뀜 — 새 경로를 앞에, 옛 경로는 괄호 안에 */
+    const VOICE_ADVICE_TEXT = "더 자연스러운 목소리: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어 → 유나(고급) 받기 (구 iOS: 콘텐츠 말하기)";
     const RATES = [0.8, 1.0, 1.2, 1.5, 1.8, 2.0];
     const ZOOMS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0];
     const TABS = ["read", "summary", "library", "settings"];
@@ -1603,7 +1639,7 @@
       marks: [],
       summaries: [],
       settings: {
-        voiceURI: VOICE_SYSTEM, /* v1.5: 기본 = 시스템 기본 음성(아이폰 설정 따름) */
+        voiceURI: VOICE_SYSTEM, /* v1.5: 기본 = 시스템에 따름(시스템 기본 음성) */
         ttsLang: "auto",
         rate: 1.0,
         autoNext: false,
@@ -1862,6 +1898,8 @@
           if (!db.objectStoreNames.contains("marks")) db.createObjectStore("marks", { keyPath: "id" });
           if (!db.objectStoreNames.contains("summaries")) db.createObjectStore("summaries", { keyPath: "id" });
           if (!db.objectStoreNames.contains("tts_cache")) db.createObjectStore("tts_cache", { keyPath: "key" });
+          /* v1.11: 서재 왼쪽 표지 썸네일 캐시(기기 IndexedDB에만) — 새 스토어만 추가하고 기존 데이터는 건드리지 않는다 */
+          if (!db.objectStoreNames.contains("covers")) db.createObjectStore("covers", { keyPath: "id" });
         };
         req.onsuccess = function () {
           const db = req.result;
@@ -2597,13 +2635,44 @@
     }
 
     let canvasSeq = 0;
+    /* v1.11: 120px 우표 축소 버그 영구 수정 —
+       숨겨진 탭·레이아웃 전에는 #bookCanvasWrap.clientWidth가 0이라 캔버스가 120px로 굳었다.
+       측정 폭이 240px 미만이면 화면 폭 기준(Math.max(240, innerWidth - 48), 앱 폭 상한)으로 보정해
+       절대 120px로 그리지 않고, 나중에 실제 폭과 20px 이상 벌어지면(보임·회전·리사이즈·ResizeObserver)
+       현재 쪽을 자동으로 다시 그려 항상 꽉 찬 크기를 유지한다. */
+    const STAGE_MIN_W = 240;
+    const STAGE_FIT_TOLERANCE = 20;
+    let lastCanvasFitWidth = 0;
+    function measureStageWidth() {
+      const wrap = $("bookCanvasWrap");
+      let w = 0;
+      try { w = wrap ? wrap.clientWidth : 0; } catch (e) { w = 0; }
+      if (w >= STAGE_MIN_W) return w;
+      let fb = Math.max(STAGE_MIN_W, (window.innerWidth || 390) - 48);
+      try {
+        const shell = document.querySelector(".app-shell");
+        if (shell && shell.clientWidth > 0) fb = Math.min(fb, Math.max(STAGE_MIN_W, shell.clientWidth - 46));
+      } catch (e) { /* 무시 */ }
+      return Math.max(STAGE_MIN_W, fb);
+    }
+    function ensureCanvasFit() {
+      try {
+        if (state.currentTab !== "read" || !state.currentBookId) return;
+        if (state.pageCanvasState !== "ok") return;
+        const canvas = $("bookCanvas");
+        if (!canvas || canvas.style.display === "none") return;
+        const measured = measureStageWidth();
+        if (!lastCanvasFitWidth || Math.abs(measured - lastCanvasFitWidth) < STAGE_FIT_TOLERANCE) return;
+        rerenderCanvasOnly();
+      } catch (e) { /* 무시 */ }
+    }
     async function renderCanvas(doc, p, token) {
       const seq = ++canvasSeq;
       const page = await doc.getPage(p);
       if (token !== renderToken || seq !== canvasSeq) return;
       const base = page.getViewport({ scale: 1 });
       const wrap = $("bookCanvasWrap");
-      const avail = Math.max(120, wrap.clientWidth - 0);
+      const avail = measureStageWidth();
       const fitScale = avail / Math.max(1, base.width);
       const scale = fitScale * state.zoom;
       const viewport = page.getViewport({ scale: scale });
@@ -2626,6 +2695,7 @@
       canvas.height = off.height;
       canvas.style.width = Math.floor(viewport.width) + "px";
       canvas.style.height = Math.floor(viewport.height) + "px";
+      lastCanvasFitWidth = avail; /* v1.11: 지금 그린 기준 폭(나중에 폭이 20px 이상 바뀌면 자동 재렌더) */
       const ctx = canvas.getContext("2d");
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(off, 0, 0);
@@ -3218,7 +3288,7 @@
             tts.idx = chunk.startIdx;
             ttsStats.queueStarts++;
             ttsStats.lastSpoken = chunk.text;
-            ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : (systemVoice ? "시스템 기본 음성" : "");
+            ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : (systemVoice ? "시스템에 따름" : "");
             if (tts.onIndex) { try { tts.onIndex(chunk.startIdx, tts.sentences[chunk.startIdx]); } catch (e) { /* 무시 */ } }
           };
           u.onend = function () {
@@ -3306,7 +3376,7 @@
       if (voice) u.voice = voice;
       ttsStats.deviceUtterances++;
       ttsStats.lastSpoken = spoken;
-      ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : (systemVoice ? "시스템 기본 음성" : "");
+      ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : (systemVoice ? "시스템에 따름" : "");
       /* v1.7: 같은 문장 재시도 예산은 문장마다 1회 (token·idx가 바뀌면 초기화) */
       const retryKey = token + ":" + tts.idx;
       if (tts.retryKey !== retryKey) { tts.retryKey = retryKey; tts.retryCount = 0; }
@@ -3871,7 +3941,7 @@
         return;
       }
       const chosen = pickVoiceForLang("ko-KR", voices);
-      const chosenLabel = chosen ? (voiceQualityLabel(chosen) + " " + chosen.name) : (systemVoice ? "시스템 기본 음성" : "기본 음성");
+      const chosenLabel = chosen ? (voiceQualityLabel(chosen) + " " + chosen.name) : (systemVoice ? "시스템에 따름" : "기본 음성");
       startSequence(TTS_PREVIEW_SENTENCES, {
         owner: "preview",
         onIndex: null,
@@ -4763,6 +4833,121 @@
         '<details class="lib-sum-details"><summary>' + sumText + '</summary>' +
         '<div class="lib-sum-body">' + kwHtml + summaryBodyHtml(s) + '</div></details></li>';
     }
+    /* ============================================================
+       v1.11 서재 책표지 썸네일 (기기 IndexedDB covers 스토어에만 · 외부 전송 0)
+       - PDF 1쪽을 폭 160px JPEG(quality 0.72, 보통 10~20KB)로 한 번만 렌더해서 영구 캐시
+       - 이미 올라가 있는 책도 서재 탭을 열면 백그라운드에서 한 권씩 순차 생성해서 카드에 바로 반영
+       - 실패하면 깔끔한 책 아이콘 플레이스홀더 유지 (에러 표시 없음)
+    ============================================================ */
+    const coverState = { map: new Map(), failed: new Set(), queue: [], running: false };
+    const COVER_W = 160;
+    const COVER_JPEG_QUALITY = 0.72;
+    const COVER_BOOK_SVG = '<svg class="lib-cover-ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5z"></path><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"></path><path d="M9 7.5h6"></path></svg>';
+    async function reloadCovers() {
+      let list = [];
+      try { list = await idbGetAll("covers"); } catch (e) { list = []; }
+      const next = new Map();
+      (list || []).forEach(function (c) { if (c && c.id && typeof c.dataUrl === "string" && c.dataUrl) next.set(c.id, c.dataUrl); });
+      coverState.map = next;
+    }
+    function coverHtml(book) {
+      const url = coverState.map.get(book.id);
+      if (url) {
+        return '<div class="lib-cover has-cover" data-role="cover" aria-hidden="true"><img class="lib-cover-img" alt="" draggable="false" src="' + esc(url) + '" /></div>';
+      }
+      const pending = !coverState.failed.has(book.id) && (coverState.running || coverState.queue.indexOf(book.id) >= 0);
+      return '<div class="lib-cover' + (pending ? ' loading' : '') + '" data-role="cover" aria-hidden="true">' + COVER_BOOK_SVG + '</div>';
+    }
+    async function generateBookCover(book) {
+      const lib = await ensurePdfJs();
+      let doc = null;
+      try {
+        doc = await openBookDocument(book);
+        const total = Math.max(1, Number(doc.numPages) || 1);
+        const page = await doc.getPage(Math.min(1, total));
+        const base = page.getViewport({ scale: 1 });
+        const scale = COVER_W / Math.max(1, base.width);
+        const vp = page.getViewport({ scale: scale });
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(vp.width));
+        cv.height = Math.max(1, Math.round(vp.height));
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        try { if (page.cleanup) page.cleanup(); } catch (e) { /* 무시 */ }
+        let url = "";
+        try { url = cv.toDataURL("image/jpeg", COVER_JPEG_QUALITY); } catch (e) { url = ""; }
+        if (!url || url.indexOf("data:image/jpeg") !== 0) url = cv.toDataURL("image/png");
+        if (!url || url.indexOf("data:image/") !== 0) throw new Error("cover empty");
+        return url;
+      } finally {
+        try { if (doc && doc.destroy) doc.destroy(); } catch (e) { /* 무시 */ }
+      }
+    }
+    function applyCoverToCard(bookId, dataUrl) {
+      const list = $("libraryList");
+      if (!list) return;
+      const cards = list.querySelectorAll(".lib-book");
+      for (let i = 0; i < cards.length; i++) {
+        if (cards[i].getAttribute("data-book-id") !== bookId) continue;
+        const box = cards[i].querySelector('[data-role="cover"]');
+        if (!box) return;
+        box.classList.remove("loading");
+        box.classList.add("has-cover");
+        box.innerHTML = '<img class="lib-cover-img" alt="" draggable="false" src="' + esc(dataUrl) + '" />';
+        return;
+      }
+    }
+    async function pumpCoverQueue() {
+      if (coverState.running) return;
+      coverState.running = true;
+      try {
+        while (coverState.queue.length) {
+          /* 서재 탭을 보고 있을 때만 한 권씩 생성(읽기 중 메모리 보호) — 남은 책은 다음에 서재를 열 때 이어서 */
+          if (state.currentTab !== "library") break;
+          const id = coverState.queue.shift();
+          if (!id || coverState.map.has(id) || coverState.failed.has(id)) continue;
+          const book = getBook(id);
+          if (!book) continue;
+          try {
+            const dataUrl = await generateBookCover(book);
+            if (!getBook(id)) continue; /* 생성 도중 삭제된 책은 버린다 */
+            await idbPut("covers", { id: id, dataUrl: dataUrl, ts: Date.now() });
+            coverState.map.set(id, dataUrl);
+            applyCoverToCard(id, dataUrl);
+          } catch (e) {
+            coverState.failed.add(id); /* 이번 세션에서는 다시 시도하지 않고 책 아이콘 유지 */
+            const card = $("libraryList") ? $("libraryList").querySelector('.lib-book[data-book-id="' + id + '"]') : null;
+            const box = card ? card.querySelector('[data-role="cover"]') : null;
+            if (box) box.classList.remove("loading");
+          }
+          await new Promise(function (r) { setTimeout(r, 40); });
+        }
+      } finally { coverState.running = false; }
+    }
+    function queueMissingCovers() {
+      if (!state.books || !state.books.length) return;
+      let added = false;
+      for (let i = 0; i < state.books.length; i++) {
+        const b = state.books[i];
+        if (!b || coverState.map.has(b.id) || coverState.failed.has(b.id)) continue;
+        if (coverState.queue.indexOf(b.id) >= 0) continue;
+        coverState.queue.push(b.id);
+        added = true;
+        const card = $("libraryList") ? $("libraryList").querySelector('.lib-book[data-book-id="' + b.id + '"]') : null;
+        const box = card ? card.querySelector('[data-role="cover"]') : null;
+        if (box && !box.classList.contains("has-cover")) box.classList.add("loading");
+      }
+      if (added) pumpCoverQueue();
+    }
+    async function removeBookCover(bookId) {
+      coverState.map.delete(bookId);
+      coverState.failed.delete(bookId);
+      const qi = coverState.queue.indexOf(bookId);
+      if (qi >= 0) coverState.queue.splice(qi, 1);
+      try { await idbDelete("covers", bookId); } catch (e) { /* 무시 */ }
+    }
     function renderBookCard(book) {
       const pages = Math.max(1, Number(book.pages) || 1);
       const lastPage = clampInt(book.lastPage, 1, pages, 1);
@@ -4783,16 +4968,21 @@
         : '<div class="lib-section-empty">아직 저장한 요약이 없어요.</div>';
       const om = ocrButtonMeta(book.id); /* v1.3: 책 전체 글자 인식 버튼 상태 */
       return '<div class="card lib-book" data-book-id="' + esc(book.id) + '">' +
-        titleHtml +
-        '<div class="lib-book-meta">전체 ' + pages + '쪽 · ' + readState + '</div>' +
-        '<div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><div class="progress-fill" style="width:' + progress + '%"></div></div>' +
-        '<div class="lib-book-actions">' +
-          '<button type="button" class="primary-btn lib-continue" data-act="open" data-book-id="' + esc(book.id) + '">' + continueLabel + '</button>' +
-          '<button type="button" class="ghost-btn small danger" data-act="delete-book" data-book-id="' + esc(book.id) + '">🗑 삭제</button>' +
-        '</div>' +
-        '<div class="lib-ocr-row">' +
-          '<button type="button" class="ghost-btn small lib-ocr-btn' + (om.cls ? (" " + om.cls) : "") + '" data-act="ocr-book" data-book-id="' + esc(book.id) + '"' + (om.disabled ? " disabled" : "") + '>' + esc(om.text) + '</button>' +
-          '<span class="lib-ocr-stat' + (om.stat ? "" : " hidden") + '" data-book-id="' + esc(book.id) + '">' + esc(om.stat) + '</span>' +
+        '<div class="lib-book-head">' +
+          coverHtml(book) +
+          '<div class="lib-book-main">' +
+            titleHtml +
+            '<div class="lib-book-meta">전체 ' + pages + '쪽 · ' + readState + '</div>' +
+            '<div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><div class="progress-fill" style="width:' + progress + '%"></div></div>' +
+            '<div class="lib-book-actions">' +
+              '<button type="button" class="primary-btn lib-continue" data-act="open" data-book-id="' + esc(book.id) + '">' + continueLabel + '</button>' +
+              '<button type="button" class="ghost-btn small danger" data-act="delete-book" data-book-id="' + esc(book.id) + '">🗑 삭제</button>' +
+            '</div>' +
+            '<div class="lib-ocr-row">' +
+              '<button type="button" class="ghost-btn small lib-ocr-btn' + (om.cls ? (" " + om.cls) : "") + '" data-act="ocr-book" data-book-id="' + esc(book.id) + '"' + (om.disabled ? " disabled" : "") + '>' + esc(om.text) + '</button>' +
+              '<span class="lib-ocr-stat' + (om.stat ? "" : " hidden") + '" data-book-id="' + esc(book.id) + '">' + esc(om.stat) + '</span>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
         '<div class="lib-section">' +
           '<div class="lib-section-title">⭐ 북마크·메모 <span class="pill">' + bMarks.length + '</span></div>' +
@@ -5044,6 +5234,7 @@
         stopSpeech();
         await idbDelete("books", bookId);
         try { await idbDelete("book_files", bookId); } catch (e) { /* 무시 */ }
+        try { await removeBookCover(bookId); } catch (e) { /* 무시 */ }
         const relMarks = state.marks.filter(function (m) { return m.bookId === bookId; });
         for (let i = 0; i < relMarks.length; i++) await idbDelete("marks", relMarks[i].id);
         const relSums = state.summaries.filter(function (s) { return s.bookId === bookId; });
@@ -5120,10 +5311,10 @@
       } else {
         const best = pickBestKoVoice(getVoicesSafe());
         const sys = state.settings.voiceURI === VOICE_SYSTEM;
-        b.textContent = sys ? "시스템 기본 음성" : "기기 음성";
+        b.textContent = sys ? "시스템에 따름" : "기기 음성";
         b.className = "pill accent engine-badge";
         b.title = sys
-          ? "기기 음성 · 시스템 기본 음성 (아이폰 설정 읽기 및 말하기 → 음성 → 한국어를 따라요)"
+          ? "기기 음성 · 시스템에 따름 (기기 음성 설정을 그대로 따름 — 아이폰·아이패드: 읽기 및 말하기 → 음성 → 한국어)"
           : (best ? ("기기 음성 · " + voiceQualityLabel(best) + " " + best.name) : "기기 음성 TTS");
       }
     }
@@ -5158,8 +5349,8 @@
       const bestKo = pickBestKoVoice(voices);
       let autoLabel = "자동 — 고급 음성 우선";
       if (bestKo) autoLabel = "자동 — 고급 음성 우선 · " + voiceQualityLabel(bestKo) + " " + (bestKo.name || "목소리");
-      /* v1.5: 맨 위에 시스템 기본 음성(아이폰 설정 따름) 옵션, 그다음 자동(value="")을 남겨 둔다 */
-      let html = '<option value="' + VOICE_SYSTEM + '">시스템 기본 음성 (아이폰 설정 따름)</option>';
+      /* v1.5: 맨 위에 시스템에 따름(value __system__) 옵션, 그다음 자동(value="")을 남겨 둔다 — v1.11: 문구를 '시스템에 따름'으로 짧고 범용적으로 */
+      let html = '<option value="' + VOICE_SYSTEM + '">시스템에 따름</option>';
       html += '<option value="">' + esc(autoLabel) + "</option>";
       koEn.forEach(function (v) {
         html += '<option value="' + esc(v.voiceURI) + '">' + esc(voiceQualityLabel(v) + " · " + (v.name || "목소리") + " (" + (v.lang || "") + ")") + "</option>";
@@ -5458,9 +5649,17 @@
       }
       if (!opts || !opts.noScroll) { try { window.scrollTo(0, 0); } catch (e) { /* 무시 */ } }
       if (name === "summary") syncSummaryScopeUI({ prefill: false });
-      else if (name === "library") renderLibrary();
+      else if (name === "library") {
+        renderLibrary();
+        /* v1.11: 표지가 없는 책은 서재를 열 때 백그라운드에서 한 권씩 순차 생성 */
+        setTimeout(queueMissingCovers, 80);
+      }
       else if (name === "settings") { syncSettingsUI(); populateVoices(); populateGeminiVoices(); updateTtsEngineUI(); refreshGeminiKeyUI(); updateDataStatus(); }
-      else if (name === "read") updateOcrUI(); /* v1.3: 전체 OCR 한 줄 컨트롤 표시 갱신 */
+      else if (name === "read") { updateOcrUI(); /* v1.3: 전체 OCR 한 줄 컨트롤 표시 갱신 */
+        /* v1.11: 숨김 상태에서 그려진 쪽(우표처럼 작게 굳은 것)을 보이는 즉시 꽉 찬 폭으로 다시 그린다 */
+        setTimeout(function () { ensureCanvasFit(); }, 0);
+        setTimeout(function () { ensureCanvasFit(); }, 120);
+      }
       refreshStickyLayout();
       setTimeout(refreshStickyLayout, 80);
     }
@@ -5553,7 +5752,7 @@
           const opening = toolsPanel.classList.contains("hidden");
           toolsPanel.classList.toggle("hidden", !opening);
           toolsBtn.setAttribute("aria-expanded", opening ? "true" : "false");
-          toolsBtn.textContent = opening ? "▴ 도구" : "▾ 도구";
+          toolsBtn.textContent = opening ? "▴ 도구 감추기" : "▾ 도구 펼치기";
           scheduleStickyLayoutRefresh();
         });
       }
@@ -5762,10 +5961,26 @@
         scheduleStickyLayoutRefresh();
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
-          if (state.currentTab === "read" && state.currentBookId) rerenderCanvasOnly();
+          if (state.currentTab === "read" && state.currentBookId) ensureCanvasFit();
           refreshStickyLayout();
         }, 140);
       });
+      /* v1.11: 화면 회전·컨테이너 폭 변화에도 현재 쪽 폭을 자동으로 맞춘다 */
+      window.addEventListener("orientationchange", function () {
+        setTimeout(function () { ensureCanvasFit(); }, 120);
+        setTimeout(function () { ensureCanvasFit(); }, 420);
+      });
+      if (typeof ResizeObserver === "function") {
+        try {
+          let roTimer = 0;
+          const ro = new ResizeObserver(function () {
+            clearTimeout(roTimer);
+            roTimer = setTimeout(function () { ensureCanvasFit(); }, 60);
+          });
+          const wrapEl = $("bookCanvasWrap");
+          if (wrapEl) ro.observe(wrapEl);
+        } catch (e) { /* 무시 */ }
+      }
       // 핀치 줌으로 앱 크기가 바뀌지 않게
       document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
     }
@@ -5783,6 +5998,7 @@
       await loadOcrCacheIndex(); /* v1.3: OCR 캐시 키·책별 완료 쪽 수 (이어하기·진행률) */
       await reloadBooks();
       await reloadMarksSummaries();
+      await reloadCovers();
       bindEvents();
       renderLibrary();
       renderSummaryResult();
@@ -5856,6 +6072,23 @@
       /* v1.10 Gemini 모델 교체·오류 안내 테스트용 */
       geminiModelName: geminiModel,
       geminiModelGuidance: geminiModelGuidance,
+      /* v1.11 서재 표지 썸네일·책 읽기 캔버스 폭 진단·테스트용 (본문·음성 데이터 없음) */
+      getCovers: function () {
+        const items = [];
+        coverState.map.forEach(function (v, k) { items.push({ id: k, len: v.length, jpeg: v.indexOf("data:image/jpeg") === 0, dataUrl: v }); });
+        return { count: coverState.map.size, items: items.map(function (x) { return { id: x.id, len: x.len, jpeg: x.jpeg }; }), queued: coverState.queue.slice(), failed: Array.from(coverState.failed), running: coverState.running };
+      },
+      getCanvasFit: function () {
+        const canvas = $("bookCanvas");
+        const wrap = $("bookCanvasWrap");
+        return {
+          lastFitWidth: lastCanvasFitWidth, measured: measureStageWidth(), wrapClientWidth: wrap ? wrap.clientWidth : 0,
+          canvasCssWidth: canvas ? (parseFloat(canvas.style.width) || 0) : 0, canvasWidth: canvas ? canvas.width : 0,
+          canvasDisplay: canvas ? canvas.style.display : "", zoom: state.zoom, pageCanvasState: state.pageCanvasState, tab: state.currentTab
+        };
+      },
+      renderPage: renderPage,
+      ensureCanvasFit: ensureCanvasFit,
       stickyFallbackOn: function () { return stickyFallbackOn; },
       /* v1.1 TTS 단위 테스트용 */
       splitSentences: splitSentences,
