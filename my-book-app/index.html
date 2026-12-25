@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.41 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.42 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.41" />
+  <meta name="app-version" content="1.42" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1111,6 +1111,14 @@
     .sleep-opt.selected { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
     .sleep-opt.sleep-opt-off { text-align: center; background: var(--red-bg); border-color: transparent; color: var(--red); }
     .sleep-opt[disabled] { opacity: 0.42; cursor: default; }
+    /* v1.42: 🎧 책별 읽기 속도·목소리 기억 — 설정 탭 TTS 카드 맨 아래 상태 한 줄(#bookAudioMemoryRow) + [기본값으로](#bookAudioResetBtn) */
+    .book-audio-memory { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--fill); min-width: 0; }
+    .book-audio-memory.hidden { display: none; }
+    .book-audio-memory-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    .book-audio-memory-text { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 800; line-height: 1.5; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+    .book-audio-memory-text.remembered { color: var(--blue); }
+    .book-audio-reset-btn { flex: 0 0 auto; }
+    .book-audio-reset-btn.hidden { display: none; }
 
     /* ===== 책 쪽(캔버스) 카드 ===== */
     .book-stage-card { padding: 7px 7px 6px; margin-top: 0; }
@@ -1909,6 +1917,13 @@
           <summary>더 자연스러운 목소리: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어 → 유나(고급) 받기 (구 iOS: 콘텐츠 말하기)</summary>
           <div class="voice-advice-body">기기에 고급(유나 Enhanced/Premium 등) 음성을 받으면 자동으로 골라 읽어요. 안드로이드: 설정 → 접근성 → 텍스트 음성 변환 → 음성 데이터 설치. 또는 위의 읽어주기 방식을 <b>Google Cloud · Chirp 3: HD</b>로 바꾸면 목소리를 받지 않아도 자연스럽게 읽어요.</div>
         </details>
+        <!-- v1.42: 🎧 책별 읽기 속도·목소리 기억 — 현재 책이 열려 있을 때만 보이는 상태 한 줄 + [기본값으로] 버튼 (3번째 줄 도구 바·책 화면 세로 높이 무변경) -->
+        <div class="book-audio-memory hidden" id="bookAudioMemoryRow">
+          <div class="book-audio-memory-line">
+            <span class="book-audio-memory-text" id="bookAudioMemoryText" role="status" aria-live="polite">🎧 이 책은 기본 속도·목소리를 쓰고 있어요.</span>
+            <button type="button" class="ghost-btn small accent-blue book-audio-reset-btn hidden" id="bookAudioResetBtn" title="이 책의 속도·목소리 기억을 지우고 기본값으로 돌아가기">기본값으로</button>
+          </div>
+        </div>
       </div>
 
       <div class="card" id="geminiSettingsCard">
@@ -1960,7 +1975,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.41</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.42</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2042,7 +2057,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.41";
+    const APP_VERSION = "1.42";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2146,7 +2161,8 @@
     const TTS_PREVIEW_SENTENCES = ["안녕하세요.", "오늘도 좋은 책 한 쪽을 함께 읽어 볼까요?"];
     /* v1.11: iOS 26은 '콘텐츠 말하기'가 '읽기 및 말하기'로 바뀜 — 새 경로를 앞에, 옛 경로는 괄호 안에 */
     const VOICE_ADVICE_TEXT = "더 자연스러운 목소리: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어 → 유나(고급) 받기 (구 iOS: 콘텐츠 말하기)";
-    const RATES = [0.8, 1.0, 1.2, 1.5, 1.8, 2.0];
+    /* v1.42: 1.3x 추가 — 수험서·기술서처럼 '조금 빠르고 또릿하게' 듣는 속도(1.0x·1.2x·1.5x 사이) */
+    const RATES = [0.8, 1.0, 1.2, 1.3, 1.5, 1.8, 2.0];
     const ZOOMS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0];
     const TABS = ["read", "summary", "library", "settings"];
     const THEME_COLORS = { dark: "#101114", light: "#FFFFFF" };
@@ -2377,14 +2393,21 @@
         const cv = localStorage.getItem(GCP_TTS_VOICE_LS);
         if (cv && GCP_TTS_VOICES.some(function (x) { return x.name === cv; })) s.gcpVoice = cv;
       } catch (e) { /* 무시 */ }
+      /* v1.42: 지금 읽어 들인 값 = 책별 기억이 없는 책에 쓰는 전역 기본값(globalAudioDefaults) */
+      globalAudioDefaults.rate = s.rate;
+      globalAudioDefaults.ttsEngine = s.ttsEngine;
+      globalAudioDefaults.gcpVoice = s.gcpVoice;
+      globalAudioDefaults.deviceVoiceURI = s.voiceURI;
     }
     function saveSettings() {
       try {
+        /* v1.42: 속도·엔진·목소리의 전역 기본값은 globalAudioDefaults 에서만 쓴다.
+           (state.settings 는 지금 책의 기억이 덮어쓴 '현재 적용값'이라 그대로 저장하면 책별 값이 전역으로 샐 수 있다) */
         localStorage.setItem(SETTINGS_LS, JSON.stringify({
           settingsVersion: 2,
-          voiceURI: state.settings.voiceURI,
+          voiceURI: globalAudioDefaults.deviceVoiceURI,
           ttsLang: state.settings.ttsLang,
-          rate: state.settings.rate,
+          rate: globalAudioDefaults.rate,
           autoNext: state.settings.autoNext,
           ocrAuto: state.settings.ocrAuto !== false,
           skipPageNumber: state.settings.skipPageNumber !== false,
@@ -2392,9 +2415,9 @@
           ttsMode: state.settings.ttsMode === "sentence" ? "sentence" : "queue",
           lastBookId: state.settings.lastBookId
         }));
-        localStorage.setItem(TTS_ENGINE_LS, state.settings.ttsEngine === "gemini" ? "gemini" : (state.settings.ttsEngine === "gcp" ? "gcp" : "device"));
+        localStorage.setItem(TTS_ENGINE_LS, globalAudioDefaults.ttsEngine === "gemini" ? "gemini" : (globalAudioDefaults.ttsEngine === "gcp" ? "gcp" : "device"));
         localStorage.setItem(GEMINI_TTS_VOICE_LS, state.settings.geminiTtsVoice || DEFAULT_GEMINI_TTS_VOICE);
-        localStorage.setItem(GCP_TTS_VOICE_LS, state.settings.gcpVoice || DEFAULT_GCP_TTS_VOICE);
+        localStorage.setItem(GCP_TTS_VOICE_LS, globalAudioDefaults.gcpVoice || DEFAULT_GCP_TTS_VOICE);
       } catch (e) { /* 무시 */ }
     }
     function populateRateSelects() {
@@ -2431,6 +2454,7 @@
       $("ttsLangSelect").value = state.settings.ttsLang;
       $("geminiModelSelect").value = state.settings.geminiModel;
       syncAutoProofreadUI(); /* v1.39: 자동 오타 다듬기 스위치 상태 반영 (myBookApp.autoProofread.v1) */
+      updateBookAudioMemoryUI(); /* v1.42: 🎧 책별 읽기 속도·목소리 기억 상태 한 줄 (책이 열려 있을 때만) */
     }
 
     /* ============================================================
@@ -3815,6 +3839,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (state.currentTab !== "read") switchTab("read");
       if (state.currentBookId !== bookId) { tts.nextPagePrefetch = null; tts.nextPagePrefetchPending = null; tts.nextPageTextPrep = null; } /* v1.17: 다른 책으로 바뀌면 미리 받은 다음 쪽 덩어리를 버린다 */
       state.currentBookId = bookId;
+      /* v1.42: 🎧 이 책의 속도·목소리 기억이 있으면 즉시 적용, 없으면 전역 기본값 — 책을 열 때마다 다시 계산해 이전 책 값이 새지 않는다 */
+      applyBookAudioPrefs(book);
       state.zoom = 1;
       state.fitMode = "page";   /* v1.24: 책을 열면 화면 전체 맞춤(contain)으로 시작 */
       state.fitZoom = 0;
@@ -5192,6 +5218,221 @@ ing 같은 하이픈은 위에서 이미 처리) */
         hideSentenceEditBar();
       }
       updateExtractToggleLabel();
+    }
+
+    /* ============================================================
+       v1.42: 🎧 책별 읽기 속도·목소리 기억 — 이 기기 localStorage 전용(다른 기기·서버로 안 보냄).
+       · 저장소: myBookApp.bookAudioPrefs.v1 = { schema: 1, books: { 책 키(bookKeyOf): { rate, ttsEngine, gcpVoice, deviceVoiceURI, updatedAt } } }
+         — 그 책에서 직접 바꾼 필드만 담는다(없는 필드는 전역 기본값을 그대로 쓴다).
+       · 3번째 줄 속도 드롭다운(#speedSelect)을 바꾸면 → 현재 책의 기억에만 저장(전역 기본값 rate 는 설정 탭의 '기본 속도'에서만 바뀐다)
+         → 책 A 를 1.3x 로 바꿔도 기억 없는 책 B 는 전역 기본값 1.0x 그대로.
+       · 설정 탭에서 목소리·엔진·기본 속도를 바꾸면 → 전역 기본값을 바꾸고, 책이 열려 있으면 그 책에도 함께 기억한다.
+       · openBook: 그 책의 기억이 있으면 즉시 적용(속도 드롭다운 + 설정 셀렉트 + 실제 TTS 파라미터) · 없으면 전역 기본값.
+       · deleteBook: 그 책의 기억도 깔끔하게 정리.
+       · 설정 탭 TTS 카드 맨 아래 #bookAudioMemoryRow — '🎧 이 책 기억됨: 1.3x · {목소리명}' + [기본값으로] / '🎧 이 책은 기본 속도·목소리를 쓰고 있어요.'
+       · 3번째 줄 도구 바·도구 패널 닫힘 상태 책 화면 세로 높이·extract-head 무변경.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
+    const BOOK_AUDIO_PREFS_LS = "myBookApp.bookAudioPrefs.v1";
+    const BOOK_AUDIO_TEXT_DEFAULT = "🎧 이 책은 기본 속도·목소리를 쓰고 있어요.";
+    const BOOK_AUDIO_TEXT_REMEMBERED = "🎧 이 책 기억됨: ";
+    const BOOK_AUDIO_RESET_TOAST = "이 책의 속도·목소리 기억을 지웠어요.";
+    /* 전역 기본값 — 책별 기억이 없는 책에 쓰는 속도·엔진·목소리. loadSettings() 가 저장값으로 채우고,
+       책을 열 때 state.settings 에 이 값을 깔아 둔 뒤 그 책의 기억(있는 필드만)을 덮어씌운다. */
+    const globalAudioDefaults = { rate: 1.0, ttsEngine: "device", gcpVoice: DEFAULT_GCP_TTS_VOICE, deviceVoiceURI: VOICE_SYSTEM };
+    let bookAudioPrefsState = loadBookAudioPrefs();
+
+    function normalizeBookAudioPref(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const out = {};
+      if (typeof raw.rate === "number" && isFinite(raw.rate) && RATES.indexOf(raw.rate) >= 0) out.rate = raw.rate;
+      if (raw.ttsEngine === "device" || raw.ttsEngine === "gcp" || raw.ttsEngine === "gemini") out.ttsEngine = raw.ttsEngine;
+      if (typeof raw.gcpVoice === "string" && GCP_TTS_VOICES.some(function (x) { return x.name === raw.gcpVoice; })) out.gcpVoice = raw.gcpVoice;
+      if (typeof raw.deviceVoiceURI === "string") out.deviceVoiceURI = raw.deviceVoiceURI;
+      if (typeof raw.updatedAt === "number" && isFinite(raw.updatedAt)) out.updatedAt = raw.updatedAt;
+      /* 유효한 속도·목소리 필드가 하나도 없으면(updatedAt 만 있는 깨진 기록 등) 버린다 */
+      const hasField = (typeof out.rate === "number") || !!out.ttsEngine || !!out.gcpVoice || (typeof out.deviceVoiceURI === "string");
+      return hasField ? out : null;
+    }
+    function loadBookAudioPrefs() {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(BOOK_AUDIO_PREFS_LS) || "null"); } catch (e) { raw = null; }
+      const books = {};
+      if (raw && typeof raw === "object" && raw.books && typeof raw.books === "object") {
+        const keys = Object.keys(raw.books);
+        for (let i = 0; i < keys.length; i++) {
+          const rec = normalizeBookAudioPref(raw.books[keys[i]]);
+          if (rec) books[keys[i]] = rec;
+        }
+      }
+      return { schema: 1, books: books };
+    }
+    function saveBookAudioPrefs() {
+      try { localStorage.setItem(BOOK_AUDIO_PREFS_LS, JSON.stringify({ schema: 1, books: bookAudioPrefsState.books })); } catch (e) { /* 무시 */ }
+    }
+    function bookAudioPrefFieldCount(rec) {
+      if (!rec || typeof rec !== "object") return 0;
+      let n = 0;
+      if (typeof rec.rate === "number") n++;
+      if (rec.ttsEngine) n++;
+      if (rec.gcpVoice) n++;
+      if (typeof rec.deviceVoiceURI === "string") n++;
+      return n;
+    }
+    /* 지금 책에 실제로 적용할 값 — 전역 기본값 위에 그 책의 기억(있는 필드만)을 덮어쓴다 */
+    function computeEffectiveAudioPrefs(book) {
+      const g = globalAudioDefaults;
+      const out = {
+        bookKey: "", remembered: false, source: "global",
+        rate: g.rate, ttsEngine: g.ttsEngine, gcpVoice: g.gcpVoice, deviceVoiceURI: g.deviceVoiceURI
+      };
+      const b = book || null;
+      if (!b) return out;
+      out.bookKey = bookKeyOf(b);
+      const rec = bookAudioPrefsState.books[out.bookKey];
+      if (!rec) return out;
+      if (typeof rec.rate === "number") out.rate = rec.rate;
+      if (rec.ttsEngine) out.ttsEngine = rec.ttsEngine;
+      if (rec.gcpVoice) out.gcpVoice = rec.gcpVoice;
+      if (typeof rec.deviceVoiceURI === "string") out.deviceVoiceURI = rec.deviceVoiceURI;
+      out.remembered = bookAudioPrefFieldCount(rec) > 0;
+      if (out.remembered) out.source = "book";
+      return out;
+    }
+    function bookAudioVoiceName(eff) {
+      const eng = eff.ttsEngine === "gemini" ? "gemini" : (eff.ttsEngine === "gcp" ? "gcp" : "device");
+      if (eng === "gcp") {
+        let label = String(gcpVoiceLabel(eff.gcpVoice) || "");
+        const cut = label.indexOf(" — ");
+        if (cut > 0) label = label.slice(0, cut);
+        return label || "Google Cloud TTS";
+      }
+      if (eng === "gemini") {
+        let label = String(geminiVoiceLabel(state.settings.geminiTtsVoice) || "");
+        const cut = label.indexOf(" — ");
+        if (cut > 0) label = label.slice(0, cut);
+        return "Gemini · " + (label || "Kore");
+      }
+      if (eff.deviceVoiceURI === VOICE_SYSTEM) return "시스템에 따름";
+      if (eff.deviceVoiceURI === "") return "자동(고급 음성 우선)";
+      const voices = getVoicesSafe();
+      for (let i = 0; i < voices.length; i++) {
+        if (voices[i].voiceURI === eff.deviceVoiceURI) return String(voices[i].name || "기기 음성");
+      }
+      return "기기 음성";
+    }
+    function updateBookAudioMemoryUI() {
+      const row = $("bookAudioMemoryRow");
+      if (!row) return;
+      const book = getBook(state.currentBookId);
+      const textEl = $("bookAudioMemoryText"), resetBtn = $("bookAudioResetBtn");
+      if (!book) {
+        row.classList.add("hidden");
+        if (textEl) { textEl.classList.remove("remembered"); }
+        if (resetBtn) resetBtn.classList.add("hidden");
+        return;
+      }
+      row.classList.remove("hidden");
+      const eff = computeEffectiveAudioPrefs(book);
+      if (textEl) {
+        textEl.textContent = eff.remembered
+          ? (BOOK_AUDIO_TEXT_REMEMBERED + eff.rate.toFixed(1) + "x · " + bookAudioVoiceName(eff))
+          : BOOK_AUDIO_TEXT_DEFAULT;
+        textEl.classList.toggle("remembered", eff.remembered);
+      }
+      if (resetBtn) resetBtn.classList.toggle("hidden", !eff.remembered);
+    }
+    /* 지금 책의 기억에 필드 하나 저장 — 설정하지 않은 필드는 그대로 비워 둔다(전역 기본값 사용) */
+    function rememberCurrentBookAudioPref(field, value) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const key = bookKeyOf(book);
+      let rec = bookAudioPrefsState.books[key];
+      if (!rec || typeof rec !== "object") rec = {};
+      if (field === "rate") {
+        const r = Number(value);
+        if (!isFinite(r) || RATES.indexOf(r) < 0) return false;
+        rec.rate = r;
+      } else if (field === "ttsEngine") {
+        if (value !== "device" && value !== "gcp" && value !== "gemini") return false;
+        rec.ttsEngine = value;
+      } else if (field === "gcpVoice") {
+        if (typeof value !== "string" || !GCP_TTS_VOICES.some(function (x) { return x.name === value; })) return false;
+        rec.gcpVoice = value;
+      } else if (field === "deviceVoiceURI") {
+        if (typeof value !== "string") return false;
+        rec.deviceVoiceURI = value;
+      } else {
+        return false;
+      }
+      rec.updatedAt = Date.now();
+      bookAudioPrefsState.books[key] = rec;
+      saveBookAudioPrefs();
+      updateBookAudioMemoryUI();
+      return true;
+    }
+    function syncAudioPrefsUI() {
+      const r = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
+      const rv = RATES.indexOf(r) >= 0 ? r : 1.0;
+      if ($("speedSelect")) $("speedSelect").value = rv.toFixed(1);
+      if ($("settingsRateSelect")) $("settingsRateSelect").value = rv.toFixed(1);
+      updateTtsEngineUI();
+      populateVoices();
+      updateBookAudioMemoryUI();
+    }
+    /* 책을 열면(또는 기억을 지우면) 그 책의 기억을 즉시 적용하고 UI를 맞춘다 */
+    function applyBookAudioPrefs(book) {
+      const eff = computeEffectiveAudioPrefs(book || getBook(state.currentBookId));
+      state.settings.rate = eff.rate;
+      state.settings.ttsEngine = eff.ttsEngine;
+      state.settings.gcpVoice = eff.gcpVoice;
+      state.settings.voiceURI = eff.deviceVoiceURI;
+      syncAudioPrefsUI();
+      return eff;
+    }
+    function getBookAudioPrefs(bookId) {
+      const b = getBook(bookId || state.currentBookId);
+      if (!b) return null;
+      const rec = bookAudioPrefsState.books[bookKeyOf(b)];
+      return rec ? Object.assign({}, rec) : null;
+    }
+    function getBookAudioPrefsState() {
+      const b = getBook(state.currentBookId);
+      const copy = {};
+      const keys = Object.keys(bookAudioPrefsState.books);
+      for (let i = 0; i < keys.length; i++) copy[keys[i]] = Object.assign({}, bookAudioPrefsState.books[keys[i]]);
+      return {
+        lsKey: BOOK_AUDIO_PREFS_LS, schema: bookAudioPrefsState.schema, books: copy, count: keys.length,
+        currentBookKey: b ? bookKeyOf(b) : "", currentPref: getBookAudioPrefs()
+      };
+    }
+    function getEffectiveAudioPrefs() {
+      const b = getBook(state.currentBookId);
+      const eff = computeEffectiveAudioPrefs(b);
+      const out = Object.assign({}, eff);
+      out.bookTitle = b ? (b.title || "") : "";
+      out.voiceName = bookAudioVoiceName(eff);
+      out.hasBook = !!b;
+      out.global = Object.assign({}, globalAudioDefaults);
+      return out;
+    }
+    function clearCurrentBookAudioPrefs() {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const key = bookKeyOf(book);
+      if (!bookAudioPrefsState.books[key]) { applyBookAudioPrefs(book); return false; }
+      delete bookAudioPrefsState.books[key];
+      saveBookAudioPrefs();
+      applyBookAudioPrefs(book);
+      toast(BOOK_AUDIO_RESET_TOAST);
+      return true;
+    }
+    function removeBookAudioPrefsForBook(book) {
+      if (!book) return false;
+      const key = bookKeyOf(book);
+      if (!bookAudioPrefsState.books[key]) return false;
+      delete bookAudioPrefsState.books[key];
+      saveBookAudioPrefs();
+      return true;
     }
 
     /* ============================================================
@@ -10246,6 +10487,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         state.marks = state.marks.filter(function (m) { return m.bookId !== bookId; });
         /* v1.16: state.summaries는 그대로 둔다 — 방금 지운 책의 요약은 '보관된 요약'으로 이동해 보인다 */
         await reloadBooks();
+        removeBookAudioPrefsForBook(book); /* v1.42: 🎧 지운 책의 속도·목소리 기억도 깔끔하게 정리(책 삭제가 끝난 뒤) */
         renderLibrary();
         if (state.currentBookId === bookId) {
           const next = state.books[0];
@@ -10254,6 +10496,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
             state.currentBookId = "";
             state.settings.lastBookId = "";
             saveSettings();
+            applyBookAudioPrefs(null); /* v1.42: 🎧 책이 하나도 안 남았으면 전역 기본 속도·목소리로 복귀 */
             fillBookSelect();
             showReaderEmpty();
             syncSummaryScopeUI();
@@ -10504,7 +10747,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
           tmp.value = saved; tmp.textContent = "저장된 목소리 (이 기기에서 확인 중…)";
           sel.appendChild(tmp); sel.value = saved;
         } else {
-          state.settings.voiceURI = VOICE_SYSTEM; sel.value = VOICE_SYSTEM; saveSettings();
+          state.settings.voiceURI = VOICE_SYSTEM; globalAudioDefaults.deviceVoiceURI = VOICE_SYSTEM; sel.value = VOICE_SYSTEM; saveSettings();
+          /* v1.42: 이 기기에 없는 목소리면 '시스템에 따름'으로 바꾸고 그 책의 기억에도 반영 */
+          if (state.currentBookId) rememberCurrentBookAudioPref("deviceVoiceURI", VOICE_SYSTEM);
         }
       }
       $("voiceHint").textContent = koEn.length
@@ -10891,14 +11136,20 @@ ing 같은 하이픈은 위에서 이미 처리) */
       $("speedSelect").addEventListener("change", function () {
         const r = parseFloat(this.value);
         state.settings.rate = RATES.indexOf(r) >= 0 ? r : 1.0;
-        saveSettings();
+        /* v1.42: 🎧 3번째 줄 속도 드롭다운은 '이 책'의 기억에만 저장한다(전역 기본 속도는 설정 탭에서만 바뀜 → 다른 책에 새지 않음) */
+        rememberCurrentBookAudioPref("rate", state.settings.rate);
         $("settingsRateSelect").value = state.settings.rate.toFixed(1);
+        updateBookAudioMemoryUI();
       });
       $("settingsRateSelect").addEventListener("change", function () {
         const r = parseFloat(this.value);
         state.settings.rate = RATES.indexOf(r) >= 0 ? r : 1.0;
+        /* v1.42: 🎧 설정 탭의 '기본 속도'는 전역 기본값을 바꾸고(기존 동작), 책이 열려 있으면 그 책에도 기억한다 */
+        globalAudioDefaults.rate = state.settings.rate;
         saveSettings();
+        if (state.currentBookId) rememberCurrentBookAudioPref("rate", state.settings.rate);
         $("speedSelect").value = state.settings.rate.toFixed(1);
+        updateBookAudioMemoryUI();
       });
       $("zoomOutBtn").addEventListener("click", function () { zoomStep(-1); });
       $("zoomInBtn").addEventListener("click", function () { zoomStep(1); });
@@ -11269,13 +11520,17 @@ ing 같은 하이픈은 위에서 이미 처리) */
       // 설정: 목소리·언어·모델
       $("voiceSelect").addEventListener("change", function () {
         state.settings.voiceURI = this.value || "";
+        globalAudioDefaults.deviceVoiceURI = state.settings.voiceURI; /* v1.42: 전역 기본값 갱신 */
         saveSettings();
+        if (state.currentBookId) rememberCurrentBookAudioPref("deviceVoiceURI", state.settings.voiceURI); /* v1.42: 🎧 책이 열려 있으면 이 책에도 기억 */
         updateTtsEngineBadge();
       });
       $("ttsEngineSelect").addEventListener("change", function () {
         if (tts.active) stopSpeech();
         state.settings.ttsEngine = (this.value === "gemini" || this.value === "gcp") ? this.value : "device";
+        globalAudioDefaults.ttsEngine = state.settings.ttsEngine; /* v1.42: 전역 기본값 갱신 */
         saveSettings();
+        if (state.currentBookId) rememberCurrentBookAudioPref("ttsEngine", state.settings.ttsEngine); /* v1.42: 🎧 책이 열려 있으면 이 책에도 기억 */
         setStatus("voicePreviewStatus", "", "quiet");
         updateTtsEngineUI();
         toast(state.settings.ttsEngine === "gcp" ? "읽어주기 방식: Google Cloud · Chirp 3: HD (키가 없거나 실패하면 기기 음성으로 이어 읽어요)" : (state.settings.ttsEngine === "gemini" ? "읽어주기 방식: Gemini AI 음성 (키가 없거나 실패하면 기기 음성으로 이어 읽어요)" : "읽어주기 방식: 시스템에 따름 (무료 · 오프라인)"), 2600);
@@ -11289,9 +11544,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       $("gcpVoiceSelect").addEventListener("change", function () {
         state.settings.gcpVoice = this.value || DEFAULT_GCP_TTS_VOICE;
         if (!GCP_TTS_VOICES.some(function (x) { return x.name === state.settings.gcpVoice; })) state.settings.gcpVoice = DEFAULT_GCP_TTS_VOICE;
+        globalAudioDefaults.gcpVoice = state.settings.gcpVoice; /* v1.42: 전역 기본값 갱신 */
         saveSettings();
+        if (state.currentBookId) rememberCurrentBookAudioPref("gcpVoice", state.settings.gcpVoice); /* v1.42: 🎧 책이 열려 있으면 이 책에도 기억 */
         updateTtsEngineBadge();
       });
+      /* v1.42: 🎧 책별 읽기 속도·목소리 기억 — [기본값으로] 이 책의 기억 삭제 + 전역 기본값 즉시 복원 */
+      if ($("bookAudioResetBtn")) $("bookAudioResetBtn").addEventListener("click", function () { clearCurrentBookAudioPrefs(); });
       $("gcpSaveBtn").addEventListener("click", saveGcpKey);
       $("gcpKeyInput").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); saveGcpKey(); } });
       $("gcpDeleteBtn").addEventListener("click", deleteGcpKey);
@@ -11868,6 +12127,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       openSleepTimerSheet: openSleepTimerSheet,
       closeSleepTimerSheet: closeSleepTimerSheet,
       formatSleepCountdown: formatSleepCountdown,
+      /* v1.42 🎧 책별 읽기 속도·목소리 기억 진단·테스트용 */
+      getBookAudioPrefs: getBookAudioPrefs,
+      clearCurrentBookAudioPrefs: clearCurrentBookAudioPrefs,
+      getEffectiveAudioPrefs: getEffectiveAudioPrefs,
+      getBookAudioPrefsState: getBookAudioPrefsState,
+      getGlobalAudioDefaults: function () { return Object.assign({}, globalAudioDefaults); },
       /* v1.37 문장 삭제(빈칸 저장·[삭제]·[복원]) 진단·테스트용 */
       applyCorrectionsToSentences: applyCorrectionsToSentences,
       deleteSentenceEdit: deleteSentenceEdit,
