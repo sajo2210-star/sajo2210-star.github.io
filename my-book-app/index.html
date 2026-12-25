@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.43 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.44 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.43" />
+  <meta name="app-version" content="1.44" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -632,19 +632,21 @@
       gap: 3px;
       min-height: 38px;
       padding: 0 8px;   /* v1.28: '▾ 도구' 짧은 이름 — 3번째 줄에 [✨ 요약]이 함께 들어가게 패딩 축소 */
-      border: none;
+      border: 2px solid rgba(17, 18, 20, 0.36);   /* v1.44: 뚜렷한 테두리(박스 사이징 border-box → 38px 높이 그대로 · 크롬은 1.5px 를 1px 로 그려서 2px) */
       border-radius: var(--radius-inner);
       background: var(--fill);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 800;
+      color: #111214;
+      font-size: 14px;      /* v1.44: 13 → 14px · 굵기 900 · 또렷한 색 · 글자 획 살짝 두껍게 */
+      font-weight: 900;
       letter-spacing: -0.01em;
+      -webkit-text-stroke: 0.3px currentColor;
       white-space: nowrap;
       cursor: pointer;
       flex: 1 1 auto;
       min-width: 0;
       transition: transform 120ms ease-out;
     }
+    html[data-theme="dark"] .tools-toggle-btn { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.50); color: #F8FAFC; }
     @media (max-width: 380px) {
       /* v1.11: 좁은 화면에서 [191/222] 뱃지 + 도구 버튼이 한 줄에 들어가게 미세 조정 */
       /* v1.29: [▾ 도구]가 왼쪽 끝 · [▷ 읽기]가 오른쪽 끝 — 320px에서도 네 컨트롤이 한 줄에 들어가게 간격·패딩 조정 */
@@ -652,7 +654,7 @@
       .main-ctrl-row .read-aloud-btn { padding: 0 10px; font-size: 13px; }
       .main-ctrl-row .gap-select { min-width: 60px; padding: 0 20px 0 8px; --sel-arrow-r: 6px; --sel-arrow-y: 16px; }
       .main-ctrl-row .quick-summary-btn { padding: 0 8px; font-size: 12.5px; }
-      .tools-toggle-btn { padding: 0 7px; font-size: 12.5px; letter-spacing: -0.02em; }
+      .tools-toggle-btn { padding: 0 7px; font-size: 13.5px; letter-spacing: -0.02em; }
       .tools-zone { gap: 4px; }
     }
     @media (max-width: 430px) {
@@ -666,11 +668,12 @@
       .main-ctrl-row .gap-select { min-width: 56px; padding: 0 18px 0 6px; --sel-arrow-r: 5px; --sel-arrow-y: 16px; }
       .main-ctrl-row .quick-summary-btn { padding: 0 6px; font-size: 12px; }
       .tools-zone { gap: 3px; }
-      .tools-toggle-btn { padding: 0 5px; font-size: 12px; }
+      .tools-toggle-btn { padding: 0 5px; font-size: 13px; }
       .ocr-mini-badge { padding: 0 4px; font-size: 9.5px; min-height: 20px; }   /* 전체 OCR 중에도 한 줄 유지 */
     }
     .tools-toggle-btn:active { transform: scale(0.97); }
-    .tools-toggle-btn[aria-expanded="true"] { background: var(--blue-bg); color: var(--blue); }
+    .tools-toggle-btn[aria-expanded="true"] { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.62); color: #1D4ED8; }
+    html[data-theme="dark"] .tools-toggle-btn[aria-expanded="true"] { background: rgba(96, 165, 250, 0.30); border-color: rgba(147, 197, 253, 0.80); color: #E0F2FE; }
     .tools-panel {
       display: flex;
       flex-direction: column;
@@ -963,30 +966,48 @@
     .sent-item.is-current { background: var(--blue-bg); box-shadow: inset 3px 0 0 var(--blue); font-weight: 800; }
     .sent-item.is-current .sent-num { color: var(--blue); }
         html[data-theme="dark"] .sent-item.is-current { background: rgba(59, 130, 246, 0.28); }
-    /* v1.31: 문장 1줄 간편 수정 — 줄 오른쪽 아주 작은 ✎ · 교정된 줄은 작은 파란 점만 살짝 */
-    .sent-edit-btn {
-      flex: 0 0 auto; margin-left: auto; align-self: flex-start;
-      width: 26px; height: 24px; padding: 0; border: none; border-radius: 6px;
-      background: transparent; color: var(--faint); font-size: 13px; line-height: 1;
+    /* v1.31: 문장 1줄 간편 수정 — 줄 오른쪽 ✎ 버튼 · 교정된 줄은 작은 파란 점으로 표시
+       v1.44: ☆/★(형광펜)·✎(수정) 아이콘을 인라인 SVG(18px)로 바꾸고 버튼을 32×30px 로 키우고 은은한 배경·테두리를 준다 —
+              폰·태블릿 어디서나 크고 또렷하게 보이고 손가락으로 누르기 쉽게.
+              라이트: ☆ #B45309 · 활성 ★ #F59E0B · ✎ #1E40AF / 다크: ☆ #FEF08A · 활성 ★ #FACC15 · ✎ #E0F2FE (반투명 흰 배경·테두리 → 파란 활성 줄 위에서도 잘 보임) */
+    .sent-edit-btn, .sent-hl-btn {
+      flex: 0 0 auto; align-self: flex-start;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 30px; padding: 0;
+      border: 2px solid rgba(30, 64, 175, 0.55);
+      border-radius: 9px;
+      background: rgba(30, 64, 175, 0.10);
+      color: #1E40AF;
+      line-height: 1;
       cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
-    .sent-edit-btn:active { background: var(--fill); color: var(--blue); }
-    .sent-item.is-corrected .sent-edit-btn { color: var(--blue); }
-    /* v1.40: 문장별 형광펜(☆/★) — ✎ 왼쪽 작은 별 버튼 · 누르면 즉시 노란 형광펜 + localStorage(myBookApp.highlights.v1) 저장 */
+    /* v1.40: 문장별 형광펜(☆/★) — ✎ 왼쪽 별 버튼 · 누르면 즉시 노란 형광펜 + localStorage(myBookApp.highlights.v1) 저장 */
     .sent-hl-btn {
-      flex: 0 0 auto; margin-left: auto; align-self: flex-start;
-      width: 26px; height: 24px; padding: 0; border: none; border-radius: 6px;
-      background: transparent; color: var(--faint); font-size: 14px; line-height: 1;
-      cursor: pointer;
+      margin-left: auto;
+      border-color: rgba(180, 83, 9, 0.55);
+      background: rgba(180, 83, 9, 0.10);
+      color: #B45309;
     }
-    .sent-hl-btn:active { background: var(--fill); color: #B45309; }
     .sent-hl-btn + .sent-edit-btn { margin-left: 0; }
+    .sent-hl-btn:active { background: rgba(180, 83, 9, 0.24); color: #92400E; }
+    .sent-edit-btn:active { background: rgba(30, 64, 175, 0.24); color: #1E3A8A; }
+    .sent-item.is-corrected .sent-edit-btn { color: #1E40AF; border-color: rgba(30, 64, 175, 0.75); background: rgba(30, 64, 175, 0.16); }
+    .sent-ico { display: block; width: 18px; height: 18px; pointer-events: none; }
+    .sent-hl-btn .sent-ico path { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linejoin: round; }
+    .sent-edit-btn .sent-ico path { fill: currentColor; }
     .sent-item.is-highlighted { background: rgba(250, 204, 21, 0.26); box-shadow: inset 3px 0 0 #F59E0B; }
     .sent-item.is-highlighted .sent-num { color: #B45309; }
-    .sent-item.is-highlighted .sent-hl-btn { color: #B45309; }
+    .sent-item.is-highlighted .sent-hl-btn { color: #F59E0B; border-color: #B45309; background: rgba(245, 158, 11, 0.20); }
+    .sent-item.is-highlighted .sent-hl-btn .sent-ico path { fill: currentColor; stroke: #B45309; stroke-width: 1.5; }   /* 라이트: 쨍한 노랑 낱알 + 진한 호박색 테두리로 또렷하게 */
+    html[data-theme="dark"] .sent-edit-btn { color: #E0F2FE; border-color: rgba(255, 255, 255, 0.42); background: rgba(255, 255, 255, 0.16); }
+    html[data-theme="dark"] .sent-hl-btn { color: #FEF08A; border-color: rgba(255, 255, 255, 0.42); background: rgba(255, 255, 255, 0.16); }
+    html[data-theme="dark"] .sent-item.is-corrected .sent-edit-btn { color: #FFFFFF; border-color: rgba(224, 242, 254, 0.80); background: rgba(255, 255, 255, 0.24); }
     html[data-theme="dark"] .sent-item.is-highlighted { background: rgba(250, 204, 21, 0.20); }
-    html[data-theme="dark"] .sent-item.is-highlighted .sent-num,
-    html[data-theme="dark"] .sent-item.is-highlighted .sent-hl-btn { color: #FBBF24; }
+    html[data-theme="dark"] .sent-item.is-highlighted .sent-num { color: #FBBF24; }
+    html[data-theme="dark"] .sent-item.is-highlighted .sent-hl-btn { color: #FACC15; border-color: rgba(250, 204, 21, 0.85); background: rgba(250, 204, 21, 0.26); }
+    html[data-theme="dark"] .sent-item.is-highlighted .sent-hl-btn .sent-ico path { stroke: #FACC15; stroke-width: 1.2; }
     .sent-item.is-current.is-highlighted { background: rgba(250, 204, 21, 0.34); box-shadow: inset 3px 0 0 var(--blue); }
     html[data-theme="dark"] .sent-item.is-current.is-highlighted { background: rgba(250, 204, 21, 0.24); }
     .sent-fix-dot { display: block; margin-top: 1px; font-size: 7px; line-height: 1; color: var(--blue); text-align: center; }
@@ -2016,7 +2037,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.43</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.44</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2122,7 +2143,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.43";
+    const APP_VERSION = "1.44";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -4058,6 +4079,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const sents = info.sentences || [];
       ol.innerHTML = sents.length ? sentenceListHtml(info) : "";
     }
+    /* v1.44: 문장 행 ☆/★(형광펜)·✎(수정) 아이콘 — 기기·OS마다 글꼴 모양이 달라 얇고 흐리게 보이던 문자 기호(☆ ✎)를
+       인라인 SVG(18px · currentColor)로 바꿔 어떤 기기에서도 굵고 또렷하게 보이게 한다. 별은 빈 별(테두리)로 그리고,
+       형광펜이 켜진 줄(is-highlighted)에서 CSS가 낱알을 채운다(.sent-hl-btn .sent-ico path). */
+    const SENT_STAR_ICON_SVG = '<svg class="sent-ico sent-ico-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2.6l2.86 5.8 6.4.93-4.63 4.51 1.09 6.37L12 17.21l-5.72 3 1.09-6.37L2.74 9.33l6.4-.93z"/></svg>';
+    const SENT_PEN_ICON_SVG = '<svg class="sent-ico sent-ico-pen" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
     function sentenceListHtml(info) {
       const sents = (info && info.sentences) ? info.sentences : [];
       const origs = (info && info.origSentences) ? info.origSentences : null;
@@ -4080,8 +4106,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         html += '<li class="sent-item' + (corrected ? ' is-corrected' : '') + (hlOn ? ' is-highlighted' : '') + '" data-idx="' + i + '">' +
           '<span class="sent-num">' + (i + 1) + (corrected ? '<span class="sent-fix-dot" aria-label="교정됨" title="교정됨">●</span>' : '') + '</span>' +
           '<span class="sent-text">' + esc(s) + '</span>' +
-          '<button type="button" class="sent-hl-btn" data-idx="' + i + '" aria-label="' + (i + 1) + '번 문장 형광펜" aria-pressed="' + (hlOn ? 'true' : 'false') + '" title="형광펜으로 모으기">' + (hlOn ? '★' : '☆') + '</button>' +
-          '<button type="button" class="sent-edit-btn" data-idx="' + i + '" aria-label="' + (i + 1) + '번 문장 수정" title="문장 수정">✎</button>' +
+          '<button type="button" class="sent-hl-btn" data-idx="' + i + '" aria-label="' + (i + 1) + '번 문장 형광펜" aria-pressed="' + (hlOn ? 'true' : 'false') + '" title="형광펜으로 모으기">' + SENT_STAR_ICON_SVG + '</button>' +
+          '<button type="button" class="sent-edit-btn" data-idx="' + i + '" aria-label="' + (i + 1) + '번 문장 수정" title="문장 수정">' + SENT_PEN_ICON_SVG + '</button>' +
           '</li>';
       }
       return html;
@@ -5050,7 +5076,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const on = !!book && isSentenceHighlighted(book, page, sents[idx]);
         li.classList.toggle("is-highlighted", on);
         const b = li.querySelector(".sent-hl-btn");
-        if (b) { b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", on ? "true" : "false"); }
+        if (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); }   /* v1.44: 아이콘은 인라인 SVG — 줄의 is-highlighted 클래스가 별을 채운 모양으로 바꾼다(글자 넣기 없음) */
       }
       return true;
     }
@@ -12550,7 +12576,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           const lis = ol.querySelectorAll(".sent-item");
           for (let i = 0; i < lis.length; i++) {
             const b = lis[i].querySelector(".sent-hl-btn");
-            rowItems.push({ idx: lis[i].getAttribute("data-idx"), highlighted: lis[i].classList.contains("is-highlighted"), hlBtn: !!b, hlText: b ? b.textContent : "", pressed: b ? b.getAttribute("aria-pressed") : "", bg: getComputedStyle(lis[i]).backgroundColor, shadow: getComputedStyle(lis[i]).boxShadow });
+            rowItems.push({ idx: lis[i].getAttribute("data-idx"), highlighted: lis[i].classList.contains("is-highlighted"), hlBtn: !!b, hlText: b ? (b.getAttribute("aria-pressed") === "true" ? "★" : "☆") : "", pressed: b ? b.getAttribute("aria-pressed") : "", bg: getComputedStyle(lis[i]).backgroundColor, shadow: getComputedStyle(lis[i]).boxShadow });   /* v1.44: 버튼은 SVG 아이콘 — hlText 는 aria-pressed 로 별 상태(★/☆)를 알려 준다 */
           }
         }
         const liEls = ul ? ul.querySelectorAll(".note-item") : [];

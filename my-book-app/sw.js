@@ -41,7 +41,8 @@
 /* v1.41: 🌙 취침 타이머 — 펼침 도구 패널(#toolsPanel · #toolsRowSleep)의 [🌙 취침](sleepTimerBtn) 버튼 → 바텀 시트(#sleepTimerSheet · 기존 .notes-sheet/.notes-backdrop 스타일 재사용 · 15분/30분/60분 · 이 쪽 끝나면 멈춤 · 끄기 · ✕/backdrop/Esc 닫기) · 작동 중 버튼 문구 실시간 카운트다운(🌙 14:58 · 60분도 분:초 MM:SS) 또는 🌙 이 쪽 끝 + .active 파랑/남색 강조 · Date.now()+durationMs 기준 1초 tick(백그라운드 스로틀링 뒤에도 정확) · 만료 시 stopSpeech()(자동 다음 쪽 넘김까지 중단) + 현재 쪽(과 지금 읽던 문장) 자동 북마크(기존 북마크 저장 경로 addPageBookmark 재사용 · 같은 쪽 중복 0) + 토스트 + off · 이 쪽 끝 모드는 onPageSpeechDone(쪽 종료 콜백)에서 다음 쪽으로 넘어가지 않고 정지·북마크·토스트·off · 시작 기본값은 항상 꺼짐(기기 저장 없음) · 새 책 열기·책 삭제 시 자동 해제 · 원본 PDF·OCR 저장본·rawText·교정·proofreadDone·형광펜 노트 불변 · 3번째 줄 도구 바·책 화면 세로 높이 무변경 — 앱 셸은 index.html(1.41)로 갱신 */
 /* v1.42: 🎧 책별 읽기 속도·목소리 기억 — localStorage myBookApp.bookAudioPrefs.v1(책 키 → { rate, ttsEngine, gcpVoice, deviceVoiceURI, updatedAt }) · 3번째 줄 속도 드롭다운은 현재 책 기억에만 저장(전역 기본 1.0x 안 샘) · 설정 탭 목소리·엔진·기본 속도는 전역 기본값 + 열린 책에도 기억 · openBook 즉시 적용(속도 드롭다운·설정 셀렉트·TTS 파라미터) · deleteBook 정리 · 설정 탭 TTS 카드 맨 아래 #bookAudioMemoryRow(🎧 이 책 기억됨: 1.3x · 목소리명 + [기본값으로] 토스트) · 3번째 줄 도구 바·책 화면 세로 높이 무변경 — 앱 셸은 index.html(1.42)로 갱신 */
 /* v1.43: 🔍 책 전체 검색 — 펼침 도구 패널(#toolsRowSleep)의 [🔍 검색](bookSearchBtn) 옆 한 줄 → 바텀 시트(#bookSearchSheet · 기존 .notes-sheet/.notes-backdrop 스타일 재사용 · 검색 입력 #bookSearchInput + [검색] #bookSearchRunBtn + 상태 #bookSearchStatus + 결과 #bookSearchResults) · OCR 저장본·쪽 캐시·교정 적용본 우선 즉시 검색 + 글자 없는 쪽은 PDF.js 글자층 순차 스캔(검색 중… (k/N쪽) · 취소) · 대소문자 무시·공백 정규화 · p.XX 뱃지 + ±35자 문맥 <mark> 강조 · 항목 클릭 → 쪽 이동+시트 닫힘 · 최대 100건 상한(상위 100건만 보여 드려요.) · 원본 PDF·OCR 저장본·교정·노트 불변 — 앱 셸은 index.html(1.43)로 갱신 */
-const CACHE_NAME = "my-book-app-v44";
+/* v1.44: 문장 행 ☆/★(형광펜)·✎(수정) 아이콘을 인라인 SVG(18px)로 바꾸고 버튼 32×30px · 고대비 색 + 은은한 배경·테두리(다크: ☆ #FEF08A · ★ #FACC15 · ✎ #E0F2FE → 파란 활성 줄 위에서도 잘 보임) · 3번째 줄 [▾ 도구/▴ 도구] 더 크고 또렷하게(14px · 굵기 900 · 뚜렷한 테두리 · 38px 높이 그대로) — 앱 셸은 index.html(1.44)로 갱신 */
+const CACHE_NAME = "my-book-app-v45";
 const APP_SHELL = [
   "./",
   "./index.html",
