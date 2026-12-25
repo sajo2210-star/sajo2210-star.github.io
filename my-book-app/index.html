@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.34 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.35 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.34" />
+  <meta name="app-version" content="1.35" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1822,7 +1822,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.34</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.35</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1859,7 +1859,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.34";
+    const APP_VERSION = "1.35";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -4738,6 +4738,42 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return w.toLowerCase();                         // 그 밖의 ALL CAPS 일반 영단어는 소문자로
       });
     }
+    /* ---- v1.35 천 단위 쉼표 숫자 TTS 읽기 (normalizeThousandCommaNumbersForTts) ----
+       "1,400개" · "12,000원" · "1,234,567원"처럼 천 단위 쉼표(,)가 들어간 숫자를 TTS가 쉼표에서 끊어
+       "일 사백개"처럼 읽던 문제를 막는다. TTS로 보내는 글(cleanTextForTts)에서만 천 단위 쉼표를 떼어 낸다:
+       1,400 → 1400 · 12,000원 → 12000원 · 1,234,567원 → 1234567원 · 2,026명 → 2026명.
+       · 쉼표 뒤에 공백 없이 정확히 3자리 숫자가 이어지고 그 뒤에 숫자가 없을 때만 바꾼다(여러 쉼표 1,234,567,890 은 묶음 전체를 한 번에 · 남은 한 쉼표는 반복 적용).
+       · 일반 나열(1, 2, 3) · 두 자리(1,23) · 연도 나열(2025, 2026년) · 문장 쉼표(첫째, 확신입니다.) · 소수점(3.14 · 0.123,456)은 건드리지 않는다.
+       · 화면 원문·문장 목록·OCR 저장본은 그대로. 구형 iPadOS Safari 호환(lookbehind 없음). */
+    const TTS_THOUSAND_GROUP_RE = /\d{1,3}(?:,\d{3})+(?!\d)/g;
+    const TTS_THOUSAND_COMMA_RE = /(\d),(\d{3})(?!\d)/g;
+    function ttsDigitAt(s, i) { return s.charAt(i) >= "0" && s.charAt(i) <= "9"; }
+    function isTtsDecimalFractionRun(whole, offset) {
+      /* offset 의 숫자가 소수점 뒤 소수부(0.123,456 처럼)에 속하면 true — 건드리지 않는다 */
+      let i = offset;
+      while (i > 0 && ttsDigitAt(whole, i - 1)) i--;
+      return i >= 2 && whole.charAt(i - 1) === "." && ttsDigitAt(whole, i - 2);
+    }
+    function normalizeThousandCommaNumbersForTts(text) {
+      let t = String(text == null ? "" : text);
+      /* 1) 1,234,567,890 처럼 쉼표가 여러 개 이어지는 천 단위 묶음 — 묶음 전체의 쉼표를 한 번에 뗀다 */
+      t = t.replace(TTS_THOUSAND_GROUP_RE, function (m, offset, whole) {
+        if (offset > 0 && ttsDigitAt(whole, offset - 1)) return m;      /* 앞에 숫자가 붙어 있으면(1234,567) 건드리지 않는다 */
+        if (isTtsDecimalFractionRun(whole, offset)) return m;
+        return m.replace(/,/g, "");
+      });
+      /* 2) 남은 한 쉼표(1,400) — 쉼표 뒤 공백 없이 정확히 3자리 숫자이고 그 뒤에 숫자가 없을 때만(반복 적용) */
+      let prev = null;
+      while (t !== prev) {
+        prev = t;
+        t = t.replace(TTS_THOUSAND_COMMA_RE, function (m, d, tail, offset, whole) {
+          if (offset > 0 && ttsDigitAt(whole, offset - 1)) return m;
+          if (isTtsDecimalFractionRun(whole, offset)) return m;   /* 소수점 뒤 숫자(0.123,456)는 그대로 */
+          return d + m.slice(2);
+        });
+      }
+      return t;
+    }
     /* ---- v1.18 고립 마침표(점) 제거 (stripIsolatedPeriodNoiseForTts) ----
        OCR 잡음으로 섞인 " . ", " .. ", 줄 머리의 점을 TTS가 "점"이라고 읽는 문제를 막는다.
        · 숫자 소수점(3.14), 영문 약어(U.S., e.g.), 문장 끝 마침표(합니다.)는 건드리지 않는다.
@@ -4831,7 +4867,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
        v1.18: 고립 마침표("점" 오독) 제거 · ALL CAPS 일반 영단어 소문자화 추가.
        v1.19: 마침표 바로 뒤 공백 없이 붙은 한글/영문에 공백 보강(아닙니다.AI를 → 아닙니다. AI를) 추가.
        v1.30: 줄·문장 앞 장식·불릿 기호(□ ○ ◎ △ • ※ → …)와 OCR 오독(口·O·o)을 TTS에서만 건너뛰고, 문장 중간의 "A → B" 같은 기호는 보존.
-       v1.34: OCR이 불릿을 한글 단독 자음 ㅇ·ㅁ으로 오독한 경우(ㅇ첫째, · ㅁ 1부는 · ㅇ 둘째 · …합니다. ㅇ첫째)도 TTS에서만 건너뛴다(초성어 ㅋㅋ·ㅎㅎ·ㅇㅇ, 정상 한글, O형·OK·O는 보존). */
+       v1.34: OCR이 불릿을 한글 단독 자음 ㅇ·ㅁ으로 오독한 경우(ㅇ첫째, · ㅁ 1부는 · ㅇ 둘째 · …합니다. ㅇ첫째)도 TTS에서만 건너뛴다(초성어 ㅋㅋ·ㅎㅎ·ㅇㅇ, 정상 한글, O형·OK·O는 보존).
+       v1.35: 천 단위 쉼표 숫자(1,400 · 12,000원 · 1,234,567원 · 2,026명)에서 쉼표를 떼어 TTS가 쉼표에서 끊어 읽지 않게 한다(normalizeThousandCommaNumbersForTts · 나열 1, 2, 3 · 1,23 · 2025, 2026년 · 문장 쉼표 · 소수점은 보존). */
     const TTS_PAGE_LINE_RE = /^[\s\[\](){}<>·•\-–—=_~]*(?:(?:p|pp|page|쪽|페이지)\.?\s*)?\d{1,4}\s*(?:\/\s*\d{1,4})?\s*(?:쪽|페이지|page)?[\s\[\](){}<>·•\-–—=_~]*$/i;
     function cleanTextForTts(raw) {
       const skipPageNumber = isSkipPageNumberOn(); /* v1.23: 쪽 번호 건너뛰기 설정(기본 ON) */
@@ -4881,6 +4918,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       t = insertSpaceAfterTightPeriodForTts(t);
       // v1.18 ①: 전부 대문자로 적힌 일반 영단어(STORY·WHY·NATIVE·CYCLE …)를 소문자로 → 철자 하나씩 읽던 문제 해결 (약어는 유지)
       t = normalizeAllCapsEnglishForTts(t);
+      // v1.35: 천 단위 쉼표 숫자(1,400 → 1400 · 1,234,567 → 1234567)의 쉼표를 떼어 TTS가 "일 사백개"처럼 끊어 읽지 않게 한다 (화면 원문·문장 목록·OCR 저장본 불변)
+      t = normalizeThousandCommaNumbersForTts(t);
       t = t.replace(/\s+([,.!?])/g, "$1").replace(/([,.!?]){3,}/g, "$1$1");
       return t;
     }
@@ -10051,6 +10090,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       stripBulletSymbolsForTts: stripBulletSymbolsForTts,
       /* v1.34: OCR 불릿 오독(ㅇ·ㅁ) 제거 테스트용 */
       stripOcrBulletMisreadForTts: stripOcrBulletMisreadForTts,
+      /* v1.35: 천 단위 쉼표 숫자 TTS 정규화 테스트용 */
+      normalizeThousandCommaNumbersForTts: normalizeThousandCommaNumbersForTts,
       isLongEdgeHeadingText: isLongEdgeHeadingText,
       isCrossPageContinuation: isCrossPageContinuation,
       computeAutoAdvanceGap: computeAutoAdvanceGap,
