@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.36 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.37 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.36" />
+  <meta name="app-version" content="1.37" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -973,6 +973,16 @@
     .sent-edit-btn:active { background: var(--fill); color: var(--blue); }
     .sent-item.is-corrected .sent-edit-btn { color: var(--blue); }
     .sent-fix-dot { display: block; margin-top: 1px; font-size: 7px; line-height: 1; color: var(--blue); text-align: center; }
+    /* v1.37: 삭제한 문장(빈칸 저장 · [삭제]) — 목록엔 '삭제됨 · 복원' 작은 한 줄만 남겨 실수로 지워도 바로 되살린다 */
+    .sent-item.is-deleted { color: var(--quiet); cursor: default; }
+    .sent-item.is-deleted:active { background: transparent; }
+    .sent-item.is-deleted .sent-text { font-size: 12px; font-weight: 700; color: var(--quiet); }
+    .sent-restore-btn {
+      flex: 0 0 auto; margin-left: auto; align-self: flex-start;
+      min-height: 24px; padding: 0 8px; border: 1px solid var(--card-line); border-radius: 6px;
+      background: var(--fill); color: var(--blue); font-size: 11.5px; font-weight: 800; white-space: nowrap; cursor: pointer;
+    }
+    .sent-restore-btn:active { background: var(--blue-bg); }
     /* v1.33: 편집 줄은 scrollIntoView({block:'center'}) 로 화면 가운데에 오게 하고, 옵션을 모르는 구형 Safari의 alignToTop=true 에도 상단 고정 띠에 가리지 않도록 scroll-margin 을 둔다 */
     .sent-item.sent-editing { align-items: flex-start; cursor: default; scroll-margin-top: 132px; scroll-margin-bottom: 28px; }
     .sent-edit-box { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -983,7 +993,7 @@
       -webkit-user-select: text; user-select: text;   /* v1.33: 편집 입력칸은 항상 글자 선택·커서 허용 */
     }
     .sent-edit-input:focus { outline: 2px solid var(--key); outline-offset: 1px; }   /* v1.33: 포커스 표시를 테두리로 한눈에 */
-    .sent-edit-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sent-edit-actions { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }   /* v1.37: [저장] [삭제] [취소] (+[원본 복원]) 한 줄 */
     /* v1.34: 문장 편집 시트 — #sentenceList(overflow-y:auto) 바깥 · 화면 아래 고정 · display:block 일반 문서 흐름.
        구형 iPadOS 홈 화면 앱(Standalone PWA)에서 내부 스크롤 컨테이너 안의 input 에 자판이 안 뜨던 WebKit 버그를 피한다. */
     .sent-item.sent-editing { background: var(--blue-bg); box-shadow: inset 3px 0 0 var(--blue); }
@@ -1002,8 +1012,10 @@
     .sent-act-btn {
       min-height: 30px; padding: 0 10px; border: 1px solid var(--card-line); border-radius: 7px;
       background: var(--fill); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer;
+      flex: 0 0 auto; white-space: nowrap;
     }
     .sent-act-btn.primary { background: var(--blue-solid); border-color: transparent; color: #FFFFFF; }
+    .sent-act-btn.danger { background: var(--red-bg); border-color: transparent; color: var(--red); }   /* v1.37: 은은한 빨간 톤 [삭제] */
     .corr-tools { display: inline-flex; gap: 4px; margin-left: auto; flex: 0 0 auto; }
     .corr-tools .ghost-btn.small { padding: 0 7px; font-size: 11px; min-height: 26px; }
     .extract-empty { font-size: 12.5px; font-weight: 600; color: var(--quiet); line-height: 1.55; padding: 4px 2px; word-break: keep-all; }
@@ -1822,7 +1834,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.36</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.37</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1839,14 +1851,15 @@
   <audio id="ttsAudio" class="tts-audio" preload="auto" playsinline controls></audio>
   <!-- v1.34: 문장 편집 시트 — #sentenceList(overflow-y:auto 내부 스크롤) 바깥, 화면 아래 고정 · 일반 문서 흐름(display:block).
        구형 iPadOS 홈 화면 앱(Standalone PWA)은 overflow-y:auto 컨테이너 안에 동적으로 만든 <input> 에 touchend→focus() 를 걸면
-       커서만 찍히고 화상 자판이 안 뜨는 WebKit 버그가 있어, 편집 입력칸·[저장][취소]·[원본 복원]을 목록 밖으로 옮겼다.
-       이 입력칸은 HTML 에 정적으로 있는 일반 <input> 이라 손가락으로 직접 탭해도 자판이 열린다. -->
+       커서만 찍히고 화상 자판이 안 뜨는 WebKit 버그가 있어, 편집 입력칸·[저장][삭제][취소]·[원본 복원]을 목록 밖으로 옮겼다.
+       이 입력칸은 HTML 에 정적으로 있는 일반 <input> 이라 손가락으로 직접 탭해도 자판이 열린다. v1.37: [삭제] 버튼 추가(은은한 빨간 톤) — 빈칸 저장도 삭제. -->
   <div class="sent-edit-bar hidden" id="sentenceEditBar" role="dialog" aria-label="문장 수정" aria-hidden="true">
     <div class="sent-edit-bar-inner">
       <div class="sent-edit-bar-title" id="sentEditTitle">문장 수정</div>
       <input type="text" class="sent-edit-input" id="sentEditInput" value="" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text" aria-label="문장 수정" />
       <div class="sent-edit-actions">
         <button type="button" class="sent-act-btn primary" id="sentEditSave">저장</button>
+        <button type="button" class="sent-act-btn danger" id="sentEditDelete">삭제</button>
         <button type="button" class="sent-act-btn" id="sentEditCancel">취소</button>
       </div>
     </div>
@@ -1859,7 +1872,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.36";
+    const APP_VERSION = "1.37";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3669,17 +3682,49 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       return n;
     }
-    /* 원문 문장 배열에 교정을 적용한 새 배열을 돌려준다(바뀐 문장이 없으면 원래 배열 그대로) */
+    /* 원문 문장 배열에 교정을 적용한 새 배열을 돌려준다(바뀐 문장이 없으면 원래 배열 그대로).
+       v1.37: 교정 값이 빈 문자열("")이면 '삭제(건너뛰기)' — 그 자리는 ""로 남겨 원문 인덱스(origSentences)와
+       문장 목록·TTS 덩어리의 startIdx/endIdx·하이라이트를 1:1로 맞춘 채 건너뛴다. */
     function applyCorrectionsToSentences(sentences, map) {
       if (!map || !sentences || !sentences.length) return sentences;
       let changed = false;
       const out = [];
       for (let i = 0; i < sentences.length; i++) {
         const s = sentences[i];
-        if (Object.prototype.hasOwnProperty.call(map, s) && typeof map[s] === "string" && map[s]) { out.push(map[s]); changed = true; }
+        if (Object.prototype.hasOwnProperty.call(map, s) && typeof map[s] === "string") { out.push(map[s]); changed = true; }
         else out.push(s);
       }
       return changed ? out : sentences;
+    }
+    /* v1.37: 삭제된 문장("")은 '건너뛰기' — 남아 있는(읽고 보여 줄) 문장만 센다 · 찾는다 */
+    function isActiveSentenceText(s) {
+      return String(s == null ? "" : s).trim() !== "";
+    }
+    function countActiveSentences(sentences) {
+      const list = sentences || [];
+      let n = 0;
+      for (let i = 0; i < list.length; i++) { if (isActiveSentenceText(list[i])) n++; }
+      return n;
+    }
+    function findActiveSentenceIndex(sentences, from) {
+      const list = sentences || [];
+      for (let i = Math.max(0, Number(from) || 0); i < list.length; i++) { if (isActiveSentenceText(list[i])) return i; }
+      return -1;
+    }
+    function firstActiveSentence(sentences) {
+      const idx = findActiveSentenceIndex(sentences, 0);
+      return idx >= 0 ? sentences[idx] : "";
+    }
+    function lastActiveSentence(sentences) {
+      const list = sentences || [];
+      for (let i = list.length - 1; i >= 0; i--) { if (isActiveSentenceText(list[i])) return list[i]; }
+      return "";
+    }
+    function activeSentenceOrdinal(sentences, idx) {
+      const list = sentences || [];
+      let n = 0;
+      for (let i = 0; i <= idx && i < list.length; i++) { if (isActiveSentenceText(list[i])) n++; }
+      return n;
     }
     /* info({text, source, sentences}) → 교정 적용 info.
        교정된 쪽이면 text = 고친 문장들을 줄바꿈으로 이은 글(요약·TTS에 바로 쓰임),
@@ -3705,7 +3750,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (info.empty) back2.empty = true;
         return back2;
       }
-      const out = { text: fixed.join("\n"), source: info.source, sentences: fixed, origSentences: baseS.slice(), rawText: baseText };
+      const out = { text: fixed.filter(isActiveSentenceText).join("\n"), source: info.source, sentences: fixed, origSentences: baseS.slice(), rawText: baseText };
       if (info.empty) out.empty = true;
       return out;
     }
@@ -3742,6 +3787,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const s = sents[i];
         const orig = (origs && typeof origs[i] === "string") ? origs[i] : s;
         const corrected = orig !== s;
+        if (corrected && s === "") {
+          /* v1.37: 삭제한 문장 — 목록엔 '삭제됨 · 복원' 작은 한 줄만 남겨 실수로 지워도 바로 되살린다 */
+          html += '<li class="sent-item is-corrected is-deleted" data-idx="' + i + '" title="' + esc(orig) + '">' +
+            '<span class="sent-num">' + (i + 1) + '</span>' +
+            '<span class="sent-text">삭제됨</span>' +
+            '<button type="button" class="sent-restore-btn" data-idx="' + i + '" aria-label="' + (i + 1) + '번 문장 원본 복원" title="원래 문장 되살리기">원본 복원</button>' +
+            '</li>';
+          continue;
+        }
         html += '<li class="sent-item' + (corrected ? ' is-corrected' : '') + '" data-idx="' + i + '">' +
           '<span class="sent-num">' + (i + 1) + (corrected ? '<span class="sent-fix-dot" aria-label="교정됨" title="교정됨">●</span>' : '') + '</span>' +
           '<span class="sent-text">' + esc(s) + '</span>' +
@@ -3877,6 +3931,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const li = ol.querySelector('.sent-item[data-idx="' + idx + '"]');
       if (!li) return false;
       const s = sents[idx];
+      if (s === "") return false;   /* v1.37: 삭제된 문장은 목록의 [복원]으로만 되살린다 */
       const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : s;
       const corrected = orig !== s;
       sentenceEditIdx = idx;
@@ -3905,13 +3960,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return true;
     }
     function cancelSentenceEditor() { rerenderSentenceListOnly(); }
-    /* 교정 저장소에 한 줄 반영(next 가 비면 원문 복원 = 항목 삭제) */
+    /* 교정 저장소에 한 줄 반영 — v1.37: next === null 이면 원문 복원(항목 삭제), next === "" 이면 문장 삭제(건너뛰기, 값 "") */
     function setSentenceCorrectionInStore(book, page, orig, next) {
       if (!book || !orig) return false;
+      const restore = (next === null || next === undefined);
       const key = bookKeyOf(book);
       let entry = correctionsState.books[key];
       const pk = String(page);
-      if (!next || next === orig) {
+      if (restore || next === orig) {
         if (!entry || !entry.pages || !entry.pages[pk] || !Object.prototype.hasOwnProperty.call(entry.pages[pk], orig)) return false;
         delete entry.pages[pk][orig];
         if (!Object.keys(entry.pages[pk]).length) delete entry.pages[pk];
@@ -3919,7 +3975,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (!entry || typeof entry !== "object") entry = correctionsState.books[key] = { title: book.title || "", updatedAt: 0, pages: {} };
         if (!entry.pages || typeof entry.pages !== "object") entry.pages = {};
         if (!entry.pages[pk] || typeof entry.pages[pk] !== "object") entry.pages[pk] = {};
-        entry.pages[pk][orig] = next;
+        entry.pages[pk][orig] = String(next);
       }
       if (entry) {
         if (!entry.pages || !Object.keys(entry.pages).length) delete correctionsState.books[key];
@@ -3944,8 +4000,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
       applyPageText(currentPageInfo);
       if (wasReading && o.resume !== false) {
         const idx = (typeof editedIdx === "number" && editedIdx >= 0) ? editedIdx : 0;
-        try { unlockTtsAudioForIos(); } catch (e) { /* 무시 */ }
-        beginPageSequence(Math.min(idx, Math.max(0, (currentPageInfo.sentences || []).length - 1)));
+        /* v1.37: 삭제한 문장("")이면 그 다음 남은 문장부터 이어 읽는다 */
+        const resumeIdx = findActiveSentenceIndex(currentPageInfo.sentences || [], idx);
+        if (resumeIdx >= 0) {
+          try { unlockTtsAudioForIos(); } catch (e) { /* 무시 */ }
+          beginPageSequence(resumeIdx);
+        } else {
+          updatePlayButton(false);
+        }
       }
     }
     function saveSentenceEdit(idx) {
@@ -3958,11 +4020,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const inp = $("sentEditInput");
       const raw = inp ? String(inp.value == null ? "" : inp.value) : "";
       const next = raw.replace(/\s+/g, " ").trim();
-      if (!next) { toast("수정할 문장을 입력해 주세요."); if (inp) { focusSentenceEditorInput(); revealSentenceEditorRow(); } return false; }
+      /* v1.37: 빈칸 저장 = 오류로 거부하지 않고 그 문장을 삭제(건너뛰기, 교정값 "")로 저장한다 */
+      if (!next) { return deleteSentenceEdit(idx); }
       if (next === orig) {
         const wasCorrected = orig !== sents[idx];
         rerenderSentenceListOnly();
-        if (wasCorrected) { setSentenceCorrectionInStore(book, state.currentPage, orig, ""); refreshCorrectionsAfterChange(book, state.currentPage, idx); toast("원본으로 되돌렸어요."); }
+        if (wasCorrected) { setSentenceCorrectionInStore(book, state.currentPage, orig, null); refreshCorrectionsAfterChange(book, state.currentPage, idx); toast("원본으로 되돌렸어요."); }
         return true;
       }
       if (next.length > 500) { toast("문장은 500자까지 고칠 수 있어요."); return false; }
@@ -3971,6 +4034,36 @@ ing 같은 하이픈은 위에서 이미 처리) */
       toast("문장을 수정했어요.");
       return true;
     }
+    /* v1.37: 문장 삭제(건너뛰기) — 빈칸 저장·[삭제] 버튼 모두 여기로 온다. 교정 맵에 ""를 저장하고
+       원본 PDF·OCR 저장본은 그대로 둔다. 목록엔 '삭제됨 · 복원' 한 줄이 남아 [복원]으로 되살릴 수 있다. */
+    function deleteSentenceEdit(idx) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const info = currentPageInfo || {};
+      const sents = info.sentences || [];
+      if (!(idx >= 0 && idx < sents.length)) return false;
+      const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : sents[idx];
+      if (!orig) return false;
+      if (sents[idx] === "" && orig !== sents[idx]) { toast("이미 삭제한 문장이에요."); return false; }
+      setSentenceCorrectionInStore(book, state.currentPage, orig, "");
+      refreshCorrectionsAfterChange(book, state.currentPage, idx);
+      toast("문장을 삭제했어요 · 목록의 [복원]으로 되살릴 수 있어요.");
+      return true;
+    }
+    /* v1.37: 목록 '삭제됨' 줄의 [복원] 버튼 — 교정 맵에서 항목을 지워 원래 문장 그대로 되살린다 */
+    function restoreDeletedSentence(idx) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const info = currentPageInfo || {};
+      const sents = info.sentences || [];
+      if (!(idx >= 0 && idx < sents.length)) return false;
+      const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : sents[idx];
+      if (!orig) return false;
+      const changed = setSentenceCorrectionInStore(book, state.currentPage, orig, null);
+      refreshCorrectionsAfterChange(book, state.currentPage, idx, { resume: false });
+      if (changed) toast("삭제한 문장을 되살렸어요.");
+      return changed;
+    }
     function restoreSentenceEdit(idx) {
       const book = getBook(state.currentBookId);
       if (!book) return false;
@@ -3978,7 +4071,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const sents = info.sentences || [];
       if (!(idx >= 0 && idx < sents.length)) return false;
       const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : sents[idx];
-      const changed = setSentenceCorrectionInStore(book, state.currentPage, orig, "");
+      const changed = setSentenceCorrectionInStore(book, state.currentPage, orig, null);
       refreshCorrectionsAfterChange(book, state.currentPage, idx);
       if (changed) toast("원본으로 되돌렸어요.");
       return changed;
@@ -4045,8 +4138,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const oks = Object.keys(pm);
         for (let j = 0; j < oks.length; j++) {
           const orig = String(oks[j] == null ? "" : oks[j]);
+          const hasVal = (pm[oks[j]] !== null && pm[oks[j]] !== undefined);
           const fixed = String(pm[oks[j]] == null ? "" : pm[oks[j]]);
-          if (!orig || !fixed || orig === fixed) continue;
+          /* v1.37: fixed === "" 도 '문장 삭제(건너뛰기)'로 그대로 가져온다 */
+          if (!orig || !hasVal || orig === fixed) continue;
           if (!entry.pages[pk] || typeof entry.pages[pk] !== "object") entry.pages[pk] = {};
           entry.pages[pk][orig] = fixed;   /* 중복은 가져온 쪽 우선 */
           applied++;
@@ -4112,7 +4207,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       try { return localStorage.getItem(TEXT_PANEL_OPEN_LS) === "1"; } catch (e) { return false; }
     }
     function extractPanelSentenceCount() {
-      return currentPageInfo && currentPageInfo.sentences ? currentPageInfo.sentences.length : 0;
+      /* v1.37: 삭제한 문장("")은 보이는 문장 수에서 빠진다 */
+      return currentPageInfo && currentPageInfo.sentences ? countActiveSentences(currentPageInfo.sentences) : 0;
     }
     function updateExtractToggleLabel() {
       const btn = $("extractToggleBtn");
@@ -4171,9 +4267,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       sentenceEditIdx = -1; /* v1.31: 목록을 다시 그리면 열려 있던 인라인 편집은 닫힌다 */
       hideSentenceEditBar(); /* v1.34: 목록이 다시 그려지면 문장 편집 시트도 닫는다 */
       const sents = info.sentences || [];
+      const activeCount = countActiveSentences(sents);
       const isOcr = info.source === "ocr";
       const isEmpty = !!info.empty || info.source === "empty";
-      $("extractMeta").textContent = sents.length ? ("문장 " + sents.length + "개" + (isOcr ? " · OCR" : "")) : (isEmpty ? "그림만 있는 쪽" : "글자 없음");
+      $("extractMeta").textContent = sents.length ? ("문장 " + activeCount + "개" + (isOcr ? " · OCR" : "")) : (isEmpty ? "그림만 있는 쪽" : "글자 없음");
       updateExtractToggleLabel(); /* v1.21: 접힌 한 줄 바의 문장 개수 (N) 갱신 */
       const ol = $("sentenceList");
       if (sents.length) {
@@ -4219,7 +4316,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (readWait) {
         el.textContent = "지금 읽는 줄 — 스캔 이미지 글자를 인식한 뒤 바로 읽어요…";
       } else if (info.sentences && info.sentences.length) {
-        el.textContent = "지금 읽는 줄 — ▷ 읽기를 누르면 여기에 현재 문장이 표시돼요.";
+        if (countActiveSentences(info.sentences)) el.textContent = "지금 읽는 줄 — ▷ 읽기를 누르면 여기에 현재 문장이 표시돼요.";
+        else el.textContent = "지금 읽는 줄 — 삭제한 문장만 있어요. 목록의 [복원]으로 되살릴 수 있어요.";
       } else if (state.pdfFailed) {
         el.textContent = "지금 읽는 줄 — PDF를 먼저 열어야 글자를 읽을 수 있어요.";
       } else if (state.pageCanvasState === "failed") {
@@ -5289,11 +5387,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!tts.active || tts.token !== token) return;
       if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
       const s = tts.sentences[tts.idx];
-      if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       // v1.1: 스캔·PDF 추출 텍스트를 TTS용으로 다듬어 읽는다 (원문 화면 표시는 그대로)
       // v1.18: 정리가 끝나 빈 문장("."·쪽번호 같은 잡음)은 원문으로 되돌리지 않고 건너뛴다("점" 오독 방지)
+      // v1.37: 삭제한 문장("")도 여기서 건너뛴다 — '지금 읽는 줄'·하이라이트에도 띄우지 않는다
       const spoken = cleanTextForTts(s);
       if (!spoken) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
+      if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       const voices = getVoicesSafe();
       const systemVoice = state.settings.voiceURI === VOICE_SYSTEM;
       /* v1.5: 시스템 기본 음성이면 목소리 목록이 비어 있어도 u.voice 없이 u.lang만으로 읽는다 */
@@ -5522,10 +5621,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!tts.active || tts.token !== token) return;
       if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
       const s = tts.sentences[tts.idx];
-      if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       const voice = geminiTtsVoice();
-      const cleaned = cleanTextForTts(s);   // v1.18: 잡음(고립 마침표 등)으로 비면 건너뛴다
+      const cleaned = cleanTextForTts(s);   // v1.18: 잡음(고립 마침표 등)으로 비면 건너뛴다 · v1.37: 삭제한 문장("")도 건너뛴다
       if (!cleaned) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
+      if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       const key = ttsCacheKey(ttsCachePrefix(), voice, cleaned);
       ttsStats.lastCacheKey = key;
       let wavBuf = null;
@@ -6206,11 +6305,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!tts.active || tts.token !== token) return;
       if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
       const s = tts.sentences[tts.idx];
-      if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       const voice = gcpTtsVoice();
       const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
-      const cleaned = cleanTextForTts(s);   // v1.18: 잡음(고립 마침표 등)으로 비면 건너뛴다
+      const cleaned = cleanTextForTts(s);   // v1.18: 잡음(고립 마침표 등)으로 비면 건너뛴다 · v1.37: 삭제한 문장("")도 건너뛴다
       if (!cleaned) { tts.idx++; tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, 20); return; }
+      if (!skipIndex && tts.onIndex) { try { tts.onIndex(tts.idx, s); } catch (e) { /* 무시 */ } }
       const cacheKey = gcpTtsCacheKey(voice, rate, cleaned);
       ttsStats.lastCacheKey = cacheKey;
       let mp3Buf = null;
@@ -6524,10 +6623,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
             if (info && info.sentences && info.sentences.length) ttsStats.nextPageTextPrefetches++;
           }
           if (tts.nextPagePrefetchPending !== pending) return;
-          if (!info || !info.sentences || !info.sentences.length) return;   /* 스캔 쪽(OCR 전)이면 미리 받지 않는다 */
-          /* v1.30: 다음 쪽 첫 문장 보관 — 쪽 경계에서 이어지는 문장인지(전환 텀 0) 판단에 쓴다 */
-          pending.firstSentence = info.sentences[0];
-          tts.nextPageTextPrep = { bookId: bookId, page: next, firstSentence: info.sentences[0], count: info.sentences.length, at: Date.now() };
+          if (!info || !info.sentences || !countActiveSentences(info.sentences)) return;   /* 스캔 쪽(OCR 전)이면 미리 받지 않는다 · v1.37: 삭제한 문장("")만 있으면 건너뜀 */
+          /* v1.30 · v1.37: 다음 쪽 첫 '남은' 문장 보관 — 쪽 경계에서 이어지는 문장인지(전환 텀 0) 판단에 쓴다 */
+          const firstSent = firstActiveSentence(info.sentences);
+          pending.firstSentence = firstSent;
+          tts.nextPageTextPrep = { bookId: bookId, page: next, firstSentence: firstSent, count: countActiveSentences(info.sentences), at: Date.now() };
           const chunks = buildGcpChunks(info.sentences, GCP_TTS_CHUNK_BYTES);
           if (!chunks.length) return;
           const chunk = chunks[0];
@@ -6559,7 +6659,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
             } catch (e) { /* 저장 공간이 부족해도 재생은 계속 */ }
           }
           if (tts.nextPagePrefetchPending === pending && state.currentBookId === bookId) {
-            tts.nextPagePrefetch = { bookId: bookId, page: next, key: cacheKey, buf: buf, firstSentence: info.sentences[0], at: Date.now() };
+            tts.nextPagePrefetch = { bookId: bookId, page: next, key: cacheKey, buf: buf, firstSentence: firstSent, at: Date.now() };
           }
         } catch (err) {
           /* 실패(429·키·네트워크)는 조용히 — 쪽을 넘기면 평소처럼 요청하거나 안내 후 기기 음성으로 이어 읽는다 */
@@ -6594,8 +6694,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
             if (!doc) return;
             const info = await getPageText(bookId, doc, page);
             if (state.currentBookId !== bookId) return;
-            if (info && info.sentences && info.sentences.length) {
-              tts.nextPageTextPrep = { bookId: bookId, page: page, firstSentence: info.sentences[0], count: info.sentences.length, at: Date.now() };
+            if (info && info.sentences && countActiveSentences(info.sentences)) {
+              tts.nextPageTextPrep = { bookId: bookId, page: page, firstSentence: firstActiveSentence(info.sentences), count: countActiveSentences(info.sentences), at: Date.now() };
               ttsStats.nextPageTextPrefetches++;
             }
           } catch (e) { /* 조용히 무시 — 다음 쪽을 열면 평소처럼 추출한다 */ }
@@ -6702,9 +6802,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const nl = $("nowLine");
       nl.classList.add("playing");
       if (range && range.text) {
-        const total = range.total || tts.sentences.length;
-        const label = (end > start)
-          ? ("지금 읽는 줄 · 문장 " + (start + 1) + "~" + (end + 1) + " / " + total + (range.chunkCount > 1 ? (" · 묶음 " + (range.chunkIdx + 1) + "/" + range.chunkCount) : ""))
+        /* v1.37: 삭제된 문장("")은 번호·총계에서 제외한다 — 남은 문장 기준 '문장 1~3 / 4' */
+        const sentList = (tts.sentences && tts.sentences.length) ? tts.sentences : null;
+        const total = (sentList ? countActiveSentences(sentList) : 0) || range.total || 0;
+        const sNo = sentList ? activeSentenceOrdinal(sentList, start) : (start + 1);
+        const eNo = sentList ? activeSentenceOrdinal(sentList, end) : (end + 1);
+        const label = (eNo > sNo)
+          ? ("지금 읽는 줄 · 문장 " + sNo + "~" + eNo + " / " + total + (range.chunkCount > 1 ? (" · 묶음 " + (range.chunkIdx + 1) + "/" + range.chunkCount) : ""))
           : "지금 읽는 줄";
         const body = String(range.text);
         nl.innerHTML = '<span class="now-label">' + esc(label) + '</span>' + esc(body.length > GCP_TTS_CHUNK_SHOW_CHARS ? (body.slice(0, GCP_TTS_CHUNK_SHOW_CHARS) + "…") : body);
@@ -6717,10 +6821,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function beginPageSequence(fromIdx) {
       const info = currentPageInfo;
       if (!info || !info.sentences || !info.sentences.length) return false;
+      /* v1.37: 삭제된 문장("")은 건너뛰고, 처음 남은 문장부터 읽는다 */
+      const startIdx = findActiveSentenceIndex(info.sentences, Math.max(0, fromIdx || 0));
+      if (startIdx < 0) return false;
       readWait = null;
       startSequence(info.sentences, {
         owner: "page",
-        startIdx: Math.max(0, fromIdx || 0),
+        startIdx: startIdx,
         onIndex: onPageSentenceIndex,
         onDone: onPageSpeechDone
       });
@@ -6754,7 +6861,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function getNextPageFirstSentence(bookId, next) {
       try {
         const info = state.pageTextCache.get(bookId + ":" + next);
-        if (info && info.sentences && info.sentences.length) return info.sentences[0];
+        if (info && info.sentences && info.sentences.length) {
+          const first = firstActiveSentence(info.sentences);   /* v1.37: 삭제한 문장("") 제외 */
+          if (first) return first;
+        }
       } catch (e) { /* 무시 */ }
       const prep = tts.nextPageTextPrep;
       if (prep && prep.bookId === bookId && prep.page === next && prep.firstSentence) return prep.firstSentence;
@@ -6764,7 +6874,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
     function computeAutoAdvanceGap() {
       const info = currentPageInfo;
-      const cur = (info && info.sentences && info.sentences.length) ? info.sentences[info.sentences.length - 1] : "";
+      const cur = (info && info.sentences && info.sentences.length) ? lastActiveSentence(info.sentences) : "";
       const nextFirst = getNextPageFirstSentence(state.currentBookId, state.currentPage + 1);
       const cont = isCrossPageContinuation(cur, nextFirst);
       return { gapMs: cont ? AUTO_ADVANCE_CONTINUATION_MS : AUTO_ADVANCE_NORMAL_MS, continuation: cont, lastSentence: cur, nextFirst: nextFirst };
@@ -6802,7 +6912,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
     async function startPageRead(fromIdx, opts) {
       const o = opts || {};
       const info = currentPageInfo || { text: "", source: "none", sentences: [] };
-      if (info.sentences && info.sentences.length) { beginPageSequence(fromIdx || 0); return "read"; }
+      if (info.sentences && info.sentences.length) {
+        /* v1.37: 삭제한 문장("")을 뺀 남은 문장이 있어야 읽는다 */
+        if (!countActiveSentences(info.sentences)) {
+          toast("이 쪽에는 읽을 문장이 없어요. 목록의 [복원]으로 되살릴 수 있어요.", 3000);
+          return "none";
+        }
+        if (beginPageSequence(fromIdx || 0)) return "read";
+      }
       const book = getBook(state.currentBookId);
       if (!book || state.pdfFailed || state.pageCanvasState !== "ok") {
         toast("이 쪽에는 읽을 글자가 없어요.");
@@ -6836,7 +6953,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
         applyPageText(res.info);
         syncSummaryScopeUI();
       }
-      if (res.info && res.info.sentences && res.info.sentences.length) { beginPageSequence(fromIdx || 0); return "read"; }
+      if (res.info && res.info.sentences && res.info.sentences.length) {
+        /* v1.37: 삭제한 문장("")을 뺀 남은 문장이 있으면 그 문장부터 읽는다 */
+        if (countActiveSentences(res.info.sentences) && beginPageSequence(fromIdx || 0)) return "read";
+        updatePlayButton(false);
+        resetNowLine();
+        return "none";
+      }
       updatePlayButton(false);
       resetNowLine();
       if (o.autoNext) handleAutoNextEmpty();
@@ -7589,7 +7712,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         syncSummaryScopeUI();
         if (state.currentTab === "read" && result.fromCache !== true && task.tone !== "read") {
           if (result.empty) toast("그림만 있는 쪽이에요 — 인식된 글자가 없어요.", 2400);
-          else if (!result.native) toast("이 쪽 글자 인식 완료 — 문장 " + result.info.sentences.length + "개", 2000);
+          else if (!result.native) toast("이 쪽 글자 인식 완료 — 문장 " + countActiveSentences(result.info.sentences) + "개", 2000);
         }
       }
       updateOcrUI();
@@ -8138,7 +8261,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       for (let p = r.start; p <= r.end; p++) {
         const info = await getPageText(book.id, doc, p);
         if (info.text && info.text.trim()) parts.push(info.text.trim());
-        for (let k = 0; k < info.sentences.length; k++) allSentences.push(info.sentences[k]);
+        for (let k = 0; k < info.sentences.length; k++) {
+          if (isActiveSentenceText(info.sentences[k])) allSentences.push(info.sentences[k]);   /* v1.37: 삭제한 문장("")은 요약에서 제외 */
+        }
       }
       return { book: book, start: r.start, end: r.end, bodyText: parts.join("\n\n"), sentences: allSentences };
     }
@@ -9618,10 +9743,17 @@ ing 같은 하이픈은 위에서 이미 처리) */
         openSentenceEditor(st.idx);
       }, { passive: false });
       // 문장 클릭 → 그 문장부터 읽기 · v1.31: ✎ 문장 수정 · 저장/취소/원본 복원
-      /* v1.34: [저장][취소][원본 복원]은 문장 목록 스크롤 밖 고정 편집 시트(#sentenceEditBar)에 있다 — 시트에서 처리 */
+      /* v1.34: [저장][삭제][취소][원본 복원]은 문장 목록 스크롤 밖 고정 편집 시트(#sentenceEditBar)에 있다 — 시트에서 처리 */
       $("sentenceList").addEventListener("click", function (e) {
         const t = e.target;
         if (!t || !t.closest) return;
+        /* v1.37: 삭제된 문장 줄의 [복원] 버튼 — 원래 문장 그대로 되살린다 */
+        const restoreBtn = t.closest(".sent-restore-btn");
+        if (restoreBtn) {
+          const ri = parseInt(restoreBtn.getAttribute("data-idx"), 10);
+          if (isFinite(ri)) restoreDeletedSentence(ri);
+          return;
+        }
         const editBtn = t.closest(".sent-edit-btn");
         if (editBtn) {
           if (Date.now() - sentenceEditTouchHandledAt < 800) return; /* v1.33: touchend 에서 이미 열었다 */
@@ -9631,13 +9763,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
         }
         if (t.closest(".sent-edit-box")) return; /* 편집 입력칸·버튼 영역 클릭은 읽기 시작 금지 */
         const li = t.closest(".sent-item");
-        if (!li || li.classList.contains("sent-editing")) return;
+        if (!li || li.classList.contains("sent-editing") || li.classList.contains("is-deleted")) return;
         const idx = parseInt(li.getAttribute("data-idx"), 10);
         if (isFinite(idx)) { unlockTtsAudioForIos(); startPageRead(idx); }   /* v1.22: 탭 안에서 오디오 권한 먼저 */
       });
       /* v1.34: 문장 편집 시트(#sentenceEditBar) — #sentenceList 내부 스크롤 밖 고정 시트.
          입력칸을 손가락으로 직접 탭해도 열리도록 touchend 안에서 focus() 를 한 번 더 확인하고(touchstart·click 차단 없음),
-         [저장][취소][원본 복원] 클릭과 Enter 저장·Esc 취소를 시트에서 처리한다. */
+         [저장][삭제][취소][원본 복원] 클릭과 Enter 저장·Esc 취소를 시트에서 처리한다. */
       $("sentenceEditBar").addEventListener("click", function (e) {
         const t = e.target;
         if (!t || !t.closest) return;
@@ -9647,8 +9779,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const ai = sentenceEditIdx;
         if (!isFinite(ai) || ai < 0) return;
         if (actBtn.id === "sentEditSave") saveSentenceEdit(ai);
+        else if (actBtn.id === "sentEditDelete") deleteSentenceEdit(ai);
         else if (actBtn.id === "sentEditRestore") restoreSentenceEdit(ai);
-        else cancelSentenceEditor();
+        else if (actBtn.id === "sentEditCancel") cancelSentenceEditor();
       });
       $("sentenceEditBar").addEventListener("touchend", function (e) {
         const t = e.target;
@@ -10346,6 +10479,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
       sentenceListHtml: sentenceListHtml,
       exportCorrections: exportCorrections,
       importCorrectionsPayload: importCorrectionsPayload,
+      /* v1.37 문장 삭제(빈칸 저장·[삭제]·[복원]) 진단·테스트용 */
+      applyCorrectionsToSentences: applyCorrectionsToSentences,
+      deleteSentenceEdit: deleteSentenceEdit,
+      restoreDeletedSentence: restoreDeletedSentence,
+      countActiveSentences: countActiveSentences,
+      findActiveSentenceIndex: findActiveSentenceIndex,
+      firstActiveSentence: firstActiveSentence,
+      lastActiveSentence: lastActiveSentence,
       getCorrectionsState: function () {
         const book = getBook(state.currentBookId);
         const key = book ? bookKeyOf(book) : "";
