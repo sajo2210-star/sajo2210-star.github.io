@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.42 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.43 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.42" />
+  <meta name="app-version" content="1.43" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1111,6 +1111,45 @@
     .sleep-opt.selected { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
     .sleep-opt.sleep-opt-off { text-align: center; background: var(--red-bg); border-color: transparent; color: var(--red); }
     .sleep-opt[disabled] { opacity: 0.42; cursor: default; }
+    /* v1.43: 🔍 책 전체 검색 — 도구 패션 [🔍 검색] 버튼(.tools-search-btn · #toolsRowSleep 안 [🌙 취침] 옆 한 줄 · 320/390/768px 넘칩 없음) · 바텀 시트(#bookSearchSheet · 기존 .notes-sheet/.notes-backdrop 스타일 재사용) */
+    .tools-row-sleep .tools-sleep-btn, .tools-row-sleep .tools-search-btn { flex: 1 1 0; }
+    .tools-search-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 10px;
+      border: 1px solid var(--card-line); border-radius: 10px;
+      background: var(--fill); color: var(--text);
+      font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer;
+      transition: transform 120ms ease-out, background-color 140ms ease-out;
+    }
+    .tools-search-btn:active { transform: scale(0.98); }
+    .book-search-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; min-width: 0; }
+    .book-search-input {
+      flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 6px 10px;
+      border: 1px solid var(--blue); border-radius: 10px; background: var(--card); color: var(--text);
+      font-size: 16px; line-height: 1.35; font-family: inherit;
+      -webkit-user-select: text; user-select: text;
+      -webkit-appearance: none; appearance: none;
+    }
+    .book-search-input:focus { outline: 2px solid var(--key); outline-offset: 1px; }
+    .book-search-run-btn {
+      flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: none; border-radius: 10px;
+      background: var(--blue-solid); color: #FFFFFF; font-size: 13.5px; font-weight: 800; white-space: nowrap; cursor: pointer;
+    }
+    .book-search-run-btn:active { transform: scale(0.98); }
+    .book-search-status-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
+    .book-search-status { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--quiet); word-break: keep-all; overflow-wrap: anywhere; }
+    .book-search-cancel-btn { flex: 0 0 auto; }
+    .book-search-cancel-btn.hidden { display: none; }
+    .book-search-body { margin-top: 8px; }
+    .book-search-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .book-search-results.hidden { display: none; }
+    .book-search-result { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 12px; background: var(--fill); border: 1px solid var(--card-line); min-width: 0; cursor: pointer; }
+    .book-search-result:active { background: var(--blue-bg); }
+    .book-search-page-badge { flex: 0 0 auto; min-height: 24px; padding: 0 8px; border: 1px solid transparent; border-radius: 999px; background: rgba(250, 204, 21, 0.28); color: #92400E; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    html[data-theme="dark"] .book-search-page-badge { color: #FDE68A; }
+    .book-search-snippet { flex: 1 1 160px; min-width: 0; font-size: 13px; line-height: 1.55; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .book-search-snippet mark { background: rgba(250, 204, 21, 0.55); color: inherit; padding: 0 1px; border-radius: 3px; font-weight: 800; }
+    html[data-theme="dark"] .book-search-snippet mark { background: rgba(250, 204, 21, 0.42); color: #FEF9C3; }
     /* v1.42: 🎧 책별 읽기 속도·목소리 기억 — 설정 탭 TTS 카드 맨 아래 상태 한 줄(#bookAudioMemoryRow) + [기본값으로](#bookAudioResetBtn) */
     .book-audio-memory { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--fill); min-width: 0; }
     .book-audio-memory.hidden { display: none; }
@@ -1609,8 +1648,10 @@
                 </div>
               </div>
               <!-- v1.41: 🌙 취침 타이머 — 정해진 시간(15/30/60분) 또는 이 쪽이 끝나면 읽기를 멈추고 현재 위치를 북마크 -->
+              <!-- v1.43: 🔍 검색 — 이 책 전체에서 말 찾기(OCR 저장본·캐시·교정 적용본 우선 → 글자가 없는 쪽은 PDF 글자층 스캔) -->
               <div class="tools-row tools-row-sleep" id="toolsRowSleep">
                 <button type="button" class="tools-sleep-btn" id="sleepTimerBtn" aria-haspopup="dialog" aria-controls="sleepTimerSheet" aria-pressed="false" title="취침 타이머 — 정해진 시간이나 이 쪽이 끝나면 멈추고 북마크">🌙 취침</button>
+                <button type="button" class="tools-search-btn" id="bookSearchBtn" aria-haspopup="dialog" aria-controls="bookSearchSheet" title="책 전체 검색 — 이 책 모든 쪽에서 말 찾기">🔍 검색</button>
               </div>
               <!-- v1.3: 스캔 책 전체 OCR 한 줄 컨트롤 (스캔 쪽이 있고 전체 OCR 미완료일 때만 보임) -->
               <div class="book-ocr-row hidden" id="bookOcrBar">
@@ -1975,7 +2016,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.42</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.43</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2050,6 +2091,30 @@
     </div>
   </div>
 
+  <!-- v1.43: 🔍 책 전체 검색 시트 — 기존 #notesSheet 스타일(.notes-sheet/.notes-backdrop) 재사용.
+       검색어를 입력하고 [검색](또는 Enter) → OCR 저장본·쪽 캐시·교정 적용본을 먼저 빠르게 찾고,
+       글자가 아직 없는 쪽은 PDF.js 글자층을 순차 스캔(상태 '검색 중… (k/N쪽)' · [취소] 가능).
+       정적 <input type="search"> + [검색] 버튼 한 줄 · 결과 리스트(#bookSearchResults) 항목은 p.XX 뱃지 + <mark> 강조 문맥. -->
+  <div class="notes-backdrop hidden" id="bookSearchBackdrop" aria-hidden="true"></div>
+  <div class="notes-sheet book-search-sheet hidden" id="bookSearchSheet" role="dialog" aria-modal="true" aria-label="🔍 책 전체 검색" aria-hidden="true">
+    <div class="notes-sheet-head">
+      <div class="notes-sheet-title">🔍 책 전체 검색</div>
+      <button type="button" class="notes-close-btn" id="bookSearchCloseBtn" aria-label="책 검색 시트 닫기" title="닫기">✕</button>
+    </div>
+    <div class="book-search-row">
+      <input type="search" class="book-search-input" id="bookSearchInput" value="" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" inputmode="search" aria-label="책 전체에서 찾을 검색어" placeholder="책 전체에서 찾을 단어" />
+      <button type="button" class="book-search-run-btn" id="bookSearchRunBtn">검색</button>
+    </div>
+    <div class="book-search-status-row">
+      <span class="book-search-status" id="bookSearchStatus" role="status" aria-live="polite">검색어를 입력하고 검색을 눌러 주세요.</span>
+      <button type="button" class="ghost-btn small book-search-cancel-btn hidden" id="bookSearchCancelBtn">취소</button>
+    </div>
+    <div class="notes-sheet-body book-search-body" id="bookSearchBody">
+      <div class="notes-empty hidden" id="bookSearchEmpty">다른 낱말이나 더 짧은 단어로 찾아보세요.</div>
+      <ul class="book-search-results hidden" id="bookSearchResults"></ul>
+    </div>
+  </div>
+
   <script>
   (function () {
     "use strict";
@@ -2057,7 +2122,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.42";
+    const APP_VERSION = "1.43";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3834,6 +3899,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!book) { showReaderEmpty(); return; }
       /* v1.41: 🌙 취침 타이머 — 다른 책을 열면 이전 책에 걸어 둔 타이머를 자동 해제한다(시작 기본값은 항상 꺼짐) */
       if (state.currentBookId !== bookId && sleepTimer.mode !== "off") clearSleepTimer();
+      /* v1.43: 🔍 책 전체 검색 — 다른 책을 열면 검색 결과·진행 중 스캔을 초기화한다 */
+      if (state.currentBookId !== bookId) resetBookSearchForBook();
       /* v1.7: 서재 등 다른 탭에서 책을 열면 숨겨진 화면에서 먼저 그려져 캔버스가 120px로 작아지므로,
          읽기 탭을 먼저 보이게 한 뒤 그린다 (호출측이 뒤에 switchTab("read")를 또 불러도 무해) */
       if (state.currentTab !== "read") switchTab("read");
@@ -5132,6 +5199,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const book = getBook(state.currentBookId);
       if (!book) return false;
       if (sleepSheetOpen) closeSleepTimerSheet(); /* v1.41: 🌙 취침 타이머 시트가 열려 있으면 먼저 닫는다 */
+      if (bookSearchState.open) closeBookSearchSheet(); /* v1.43: 🔍 책 전체 검색 시트가 열려 있으면 먼저 닫는다 */
       if (sentenceEditIdx !== -1) cancelSentenceEditor();
       notesSheetOpen = true;
       hideNoteMemoEditor();
@@ -5436,6 +5504,367 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
 
     /* ============================================================
+       v1.43: 🔍 책 전체 검색 — 펼침 도구 패널(#toolsPanel · #toolsRowSleep)의 [🔍 검색](#bookSearchBtn) → 바텀 시트(#bookSearchSheet).
+       · 검색 대상 ① 메모리 쪽 텍스트 캐시(state.pageTextCache · 교정 적용본) ② IndexedDB ocr 저장본(+교정 적용본)
+         → 이미 글자가 있는 쪽은 즉시(초고속) 결과.
+       · 글자가 아직 없는 쪽(캐시 없음 · OCR 저장 없음)은 PDF.js 텍스트층을 쪽 순서대로 순차 스캔(getPageText → extractPdfText) —
+         상태 '검색 중… (k/N쪽)' 표시 · [취소] 버튼(또는 시트 닫기)으로 중간 취소 가능.
+       · 대소문자 무시(영문) · 공백 정규화(연속 공백 1칸) 검색.
+       · 결과 = 쪽 번호 오름차순 · 항목은 p.XX 뱃지 + 검색어 주변 ±35자 문맥 스니펫 + <mark> 노란 강조 · 항목 클릭 → 그 쪽으로 이동 + 시트 닫힘.
+       · 최대 BOOK_SEARCH_MAX_RESULTS(100)건 상한 — 넘으면 '상위 100건만 보여 드려요.' 안내.
+       · 읽기 전용: 원본 PDF · IndexedDB ocr · 교정(correctionsState) · 형광펜 노트 · 북마크는 쓰지 않는다.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
+    const BOOK_SEARCH_MAX_RESULTS = 100;
+    const BOOK_SEARCH_CONTEXT_CHARS = 35;
+    const BOOK_SEARCH_STATUS_IDLE = "검색어를 입력하고 검색을 눌러 주세요.";
+    const BOOK_SEARCH_STATUS_EMPTY = "일치하는 내용이 없어요.";
+    const BOOK_SEARCH_STATUS_CAPPED = "상위 100건만 보여 드려요.";
+    const BOOK_SEARCH_STATUS_CANCEL = "검색을 취소했어요.";
+    const bookSearchState = {
+      open: false,
+      active: false,
+      token: 0,
+      cancelRequested: false,
+      query: "",
+      results: [],          /* [{ page, seq, before, match, after }] — 쪽 번호 오름차순 */
+      pageCount: 0,
+      truncated: false,
+      cancelled: false,
+      fromCache: 0,         /* 메모리 쪽 텍스트 캐시에서 읽은 쪽 수 */
+      fromOcr: 0,           /* IndexedDB ocr 저장본에서 읽은 쪽 수 */
+      scannedPdf: 0,        /* PDF 글자층을 새로 읽은 쪽 수 */
+      missingTotal: 0,      /* PDF 글자층 스캔이 필요했던 쪽 수 */
+      seq: 0,
+      startedAt: 0,
+      progressLog: [],      /* 진행 상태 문구 기록(진단·검증용) */
+      lastElapsedMs: 0
+    };
+
+    function normalizeBookSearchQuery(raw) {
+      return String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    }
+    function normalizeBookSearchText(raw) {
+      return String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    }
+    /* 대소문자 무시 · 겹치지 않게 모두 찾기 (앞에서부터 검색어 길이만큼 건너뛰며) */
+    function findBookSearchMatchIndexes(normText, normQuery) {
+      const out = [];
+      const needle = String(normQuery == null ? "" : normQuery).toLowerCase();
+      if (!needle || !normText) return out;
+      const hay = String(normText).toLowerCase();
+      let from = 0;
+      while (from <= hay.length - needle.length) {
+        const at = hay.indexOf(needle, from);
+        if (at < 0) break;
+        out.push(at);
+        from = at + needle.length;
+      }
+      return out;
+    }
+    /* 검색어 주변 ±BOOK_SEARCH_CONTEXT_CHARS(35)자 문맥 — 앞뒤가 잘렸으면 … 표시 */
+    function buildBookSearchSnippet(normText, at, matchLen) {
+      const start = Math.max(0, at - BOOK_SEARCH_CONTEXT_CHARS);
+      const end = Math.min(normText.length, at + matchLen + BOOK_SEARCH_CONTEXT_CHARS);
+      return {
+        before: (start > 0 ? "…" : "") + normText.slice(start, at),
+        match: normText.slice(at, at + matchLen),
+        after: normText.slice(at + matchLen, end) + (end < normText.length ? "…" : "")
+      };
+    }
+    function bookSearchDistinctPageCount(list) {
+      let n = 0, prev = -1;
+      for (let i = 0; i < (list || []).length; i++) {
+        if (list[i].page !== prev) { n++; prev = list[i].page; }
+      }
+      return n;
+    }
+    async function collectBookSearchCachedText(bookId, p) {
+      /* 이 쪽 글이 이미 있는지 — ① 메모리 쪽 캐시(교정 적용본) ② IndexedDB ocr 저장본(+교정 적용) → 없으면 null(PDF 글자층 스캔 필요) */
+      const key = bookId + ":" + p;
+      if (state.pageTextCache.has(key)) {
+        const info = state.pageTextCache.get(key) || {};
+        return { text: String(info.text == null ? "" : info.text), source: "cache" };
+      }
+      let rec = null;
+      try { rec = await idbGet("ocr", key); } catch (e) { rec = null; }
+      if (rec && rec.empty) return { text: "", source: "empty" };
+      if (rec && typeof rec.text === "string" && rec.text.trim()) {
+        const info = applyPageCorrections(bookId, p, { text: rec.text, source: "ocr", sentences: splitSentences(rec.text, p) });
+        return { text: String(info.text == null ? "" : info.text), source: "ocr" };
+      }
+      return null;
+    }
+    function appendBookSearchMatchesForPage(page, normText, q) {
+      if (!normText || !q) return 0;
+      const ats = findBookSearchMatchIndexes(normText, q);
+      let added = 0;
+      for (let i = 0; i < ats.length; i++) {
+        if (bookSearchState.results.length >= BOOK_SEARCH_MAX_RESULTS) { bookSearchState.truncated = true; break; }
+        const sn = buildBookSearchSnippet(normText, ats[i], q.length);
+        sn.page = page;
+        sn.seq = bookSearchState.seq++;
+        bookSearchState.results.push(sn);
+        added++;
+      }
+      return added;
+    }
+    function setBookSearchStatus(text, logProgress) {
+      const st = $("bookSearchStatus");
+      const s = String(text == null ? "" : text);
+      if (st && st.textContent !== s) st.textContent = s;
+      if (logProgress && bookSearchState.progressLog.length < 500) bookSearchState.progressLog.push(s);
+    }
+    function updateBookSearchBusyUI() {
+      const cancel = $("bookSearchCancelBtn");
+      if (cancel) cancel.classList.toggle("hidden", !bookSearchState.active);
+    }
+    function renderBookSearchResults() {
+      const ul = $("bookSearchResults");
+      const empty = $("bookSearchEmpty");
+      if (!ul) return;
+      while (ul.firstChild) ul.removeChild(ul.firstChild);
+      const list = bookSearchState.results;
+      if (!list.length) {
+        ul.classList.add("hidden");
+        if (empty) empty.classList.toggle("hidden", !(bookSearchState.query && !bookSearchState.active));
+        return;
+      }
+      ul.classList.remove("hidden");
+      if (empty) empty.classList.add("hidden");
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < list.length; i++) {
+        const r = list[i];
+        const li = document.createElement("li");
+        li.className = "book-search-result";
+        li.setAttribute("data-page", String(r.page));
+        li.setAttribute("data-idx", String(i));
+        const badge = document.createElement("button");
+        badge.type = "button";
+        badge.className = "book-search-page-badge";
+        badge.setAttribute("data-page", String(r.page));
+        badge.setAttribute("aria-label", "p." + r.page + " 쪽으로 이동");
+        badge.textContent = "p." + r.page;
+        li.appendChild(badge);
+        const snip = document.createElement("span");
+        snip.className = "book-search-snippet";
+        if (r.before) snip.appendChild(document.createTextNode(r.before));
+        const mark = document.createElement("mark");
+        mark.textContent = r.match;
+        snip.appendChild(mark);
+        if (r.after) snip.appendChild(document.createTextNode(r.after));
+        li.appendChild(snip);
+        frag.appendChild(li);
+      }
+      ul.appendChild(frag);
+    }
+    function finalizeBookSearch(myToken) {
+      if (myToken != null && bookSearchState.token !== myToken) return getBookSearchState();
+      bookSearchState.active = false;
+      bookSearchState.results.sort(function (a, b) { return (a.page - b.page) || (a.seq - b.seq); });
+      bookSearchState.pageCount = bookSearchDistinctPageCount(bookSearchState.results);
+      let st = "";
+      if (bookSearchState.cancelled) {
+        st = BOOK_SEARCH_STATUS_CANCEL + (bookSearchState.pageCount > 0 ? (" " + bookSearchState.pageCount + "개 쪽에서 찾았어요.") : "");
+      } else if (!bookSearchState.results.length) {
+        st = BOOK_SEARCH_STATUS_EMPTY;
+      } else {
+        st = bookSearchState.pageCount + "개 쪽에서 찾았어요.";
+        if (bookSearchState.truncated) st += " " + BOOK_SEARCH_STATUS_CAPPED;
+      }
+      setBookSearchStatus(st, true);
+      bookSearchState.lastElapsedMs = Date.now() - bookSearchState.startedAt;
+      renderBookSearchResults();
+      updateBookSearchBusyUI();
+      return getBookSearchState();
+    }
+    async function runBookSearch(rawQuery) {
+      const book = getBook(state.currentBookId);
+      if (!book) return null;
+      const inp = $("bookSearchInput");
+      const raw = (rawQuery == null) ? (inp ? String(inp.value || "") : "") : String(rawQuery);
+      const q = normalizeBookSearchQuery(raw);
+      const myToken = ++bookSearchState.token;
+      bookSearchState.active = false;
+      bookSearchState.cancelRequested = false;
+      bookSearchState.query = q;
+      bookSearchState.results = [];
+      bookSearchState.pageCount = 0;
+      bookSearchState.truncated = false;
+      bookSearchState.cancelled = false;
+      bookSearchState.fromCache = 0;
+      bookSearchState.fromOcr = 0;
+      bookSearchState.scannedPdf = 0;
+      bookSearchState.missingTotal = 0;
+      bookSearchState.seq = 0;
+      bookSearchState.progressLog = [];
+      bookSearchState.lastElapsedMs = 0;
+      if (!q) {
+        /* 검색어가 비어 있으면 안내만 — 이전 결과도 지운다 */
+        setBookSearchStatus(BOOK_SEARCH_STATUS_IDLE, true);
+        renderBookSearchResults();
+        updateBookSearchBusyUI();
+        return getBookSearchState();
+      }
+      bookSearchState.startedAt = Date.now();
+      bookSearchState.active = true;
+      updateBookSearchBusyUI();
+      setBookSearchStatus("찾는 중…", false);
+      const total = Math.max(1, Number(book.pages) || 1);
+      const missing = [];
+      /* ① 빠른 1차 — 메모리 쪽 캐시 · IndexedDB OCR 저장본(+교정 적용본)을 쪽 순서대로 */
+      for (let p = 1; p <= total; p++) {
+        if (bookSearchState.token !== myToken) return getBookSearchState();
+        if (bookSearchState.cancelRequested) { bookSearchState.cancelled = true; break; }
+        const got = await collectBookSearchCachedText(book.id, p);
+        if (bookSearchState.token !== myToken) return getBookSearchState();
+        if (got) {
+          if (got.source === "cache") bookSearchState.fromCache++;
+          else if (got.source === "ocr") bookSearchState.fromOcr++;
+          appendBookSearchMatchesForPage(p, normalizeBookSearchText(got.text), q);
+          if (bookSearchState.truncated) break;
+        } else {
+          missing.push(p);
+        }
+      }
+      if (bookSearchState.token !== myToken) return getBookSearchState();
+      if (bookSearchState.cancelled || bookSearchState.truncated || missing.length === 0) return finalizeBookSearch(myToken);
+      /* ② 글자가 아직 없는 쪽 — 지금까지 찾은 결과를 먼저 보여 주고, PDF.js 글자층을 쪽 순서대로 순차 스캔(진행 표시·취소 가능) */
+      bookSearchState.pageCount = bookSearchDistinctPageCount(bookSearchState.results);
+      renderBookSearchResults();
+      bookSearchState.missingTotal = missing.length;
+      let doc = null;
+      try { doc = await getDocForBook(book); } catch (e) { doc = null; }
+      if (bookSearchState.token !== myToken) return getBookSearchState();
+      for (let mi = 0; mi < missing.length && doc; mi++) {
+        if (bookSearchState.token !== myToken) return getBookSearchState();
+        if (bookSearchState.cancelRequested) { bookSearchState.cancelled = true; break; }
+        const pg = missing[mi];
+        setBookSearchStatus("검색 중… (" + (mi + 1) + "/" + missing.length + "쪽)", true);
+        let info = null;
+        try { info = await getPageText(book.id, doc, pg); } catch (e2) { info = null; }
+        if (bookSearchState.token !== myToken) return getBookSearchState();
+        bookSearchState.scannedPdf++;
+        if (info) {
+          const added = appendBookSearchMatchesForPage(pg, normalizeBookSearchText(info.text), q);
+          if (added > 0) renderBookSearchResults();
+        }
+        if (bookSearchState.truncated) break;
+      }
+      if (bookSearchState.token !== myToken) return getBookSearchState();
+      return finalizeBookSearch(myToken);
+    }
+    function cancelBookSearch() {
+      if (!bookSearchState.active) return false;
+      bookSearchState.cancelRequested = true;
+      return true;
+    }
+    function jumpToBookSearchPage(page) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const total = Math.max(1, Number(book.pages) || 1);
+      const p = clampInt(page, 1, total, state.currentPage);
+      closeBookSearchSheet();
+      if (state.currentTab !== "read") switchTab("read");
+      const inp = $("bookPageInput");
+      if (inp) inp.value = String(p);
+      if (p !== state.currentPage) renderPage(p, {});
+      else { try { if (inp) inp.blur(); } catch (e) { /* 무시 */ } }
+      return true;
+    }
+    function resetBookSearchForBook() {
+      /* 다른 책을 열거나 지웠을 때 — 진행 중 스캔 중단 · 결과/검색어 비우기 · 시트 닫기 */
+      if (bookSearchState.open) closeBookSearchSheet();
+      bookSearchState.token++;
+      bookSearchState.active = false;
+      bookSearchState.cancelRequested = false;
+      bookSearchState.query = "";
+      bookSearchState.results = [];
+      bookSearchState.pageCount = 0;
+      bookSearchState.truncated = false;
+      bookSearchState.cancelled = false;
+      bookSearchState.fromCache = 0;
+      bookSearchState.fromOcr = 0;
+      bookSearchState.scannedPdf = 0;
+      bookSearchState.missingTotal = 0;
+      bookSearchState.seq = 0;
+      bookSearchState.progressLog = [];
+      bookSearchState.lastElapsedMs = 0;
+      const inp = $("bookSearchInput");
+      if (inp) inp.value = "";
+      setBookSearchStatus(BOOK_SEARCH_STATUS_IDLE, false);
+      renderBookSearchResults();
+      updateBookSearchBusyUI();
+    }
+    function openBookSearchSheet() {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      if (notesSheetOpen) closeNotesSheet();
+      if (sleepSheetOpen) closeSleepTimerSheet();
+      bookSearchState.open = true;
+      renderBookSearchResults();
+      updateBookSearchBusyUI();
+      const sheet = $("bookSearchSheet"), bd = $("bookSearchBackdrop");
+      if (sheet) { sheet.classList.remove("hidden"); sheet.setAttribute("aria-hidden", "false"); }
+      if (bd) { bd.classList.remove("hidden"); bd.setAttribute("aria-hidden", "false"); }
+      return true;
+    }
+    function closeBookSearchSheet() {
+      bookSearchState.open = false;
+      if (bookSearchState.active) bookSearchState.cancelRequested = true;   /* 시트를 닫으면 진행 중인 스캔도 중단 */
+      const sheet = $("bookSearchSheet"), bd = $("bookSearchBackdrop");
+      if (sheet) { sheet.classList.add("hidden"); sheet.setAttribute("aria-hidden", "true"); }
+      if (bd) { bd.classList.add("hidden"); bd.setAttribute("aria-hidden", "true"); }
+      return true;
+    }
+    function getBookSearchState() {
+      const btn = $("bookSearchBtn"), sheet = $("bookSearchSheet"), bd = $("bookSearchBackdrop");
+      const inp = $("bookSearchInput"), st = $("bookSearchStatus"), ul = $("bookSearchResults");
+      const run = $("bookSearchRunBtn"), cancel = $("bookSearchCancelBtn"), empty = $("bookSearchEmpty");
+      const items = [];
+      if (ul) {
+        const lis = ul.querySelectorAll(".book-search-result");
+        for (let i = 0; i < lis.length; i++) {
+          const mk = lis[i].querySelector("mark");
+          const sn = lis[i].querySelector(".book-search-snippet");
+          const bdEl = lis[i].querySelector(".book-search-page-badge");
+          items.push({
+            page: Number(lis[i].getAttribute("data-page")),
+            badge: bdEl ? bdEl.textContent : "",
+            text: sn ? sn.textContent : "",
+            match: mk ? mk.textContent : "",
+            hasMark: !!mk,
+            markBg: mk ? getComputedStyle(mk).backgroundColor : ""
+          });
+        }
+      }
+      const pages = [];
+      for (let i = 0; i < bookSearchState.results.length; i++) {
+        if (pages.indexOf(bookSearchState.results[i].page) < 0) pages.push(bookSearchState.results[i].page);
+      }
+      return {
+        open: bookSearchState.open, active: bookSearchState.active,
+        query: bookSearchState.query, rawInput: inp ? inp.value : "",
+        status: st ? st.textContent : "",
+        resultCount: bookSearchState.results.length, pageCount: bookSearchState.pageCount,
+        pages: pages, truncated: bookSearchState.truncated, cancelled: bookSearchState.cancelled,
+        fromCache: bookSearchState.fromCache, fromOcr: bookSearchState.fromOcr, scannedPdf: bookSearchState.scannedPdf,
+        missingTotal: bookSearchState.missingTotal, progressLog: bookSearchState.progressLog.slice(),
+        lastElapsedMs: bookSearchState.lastElapsedMs,
+        btnExists: !!btn, btnText: btn ? btn.textContent : "", btnVisible: !!(btn && btn.getClientRects().length > 0),
+        sheetHidden: sheet ? sheet.classList.contains("hidden") : null,
+        sheetVisible: !!(sheet && sheet.getClientRects().length > 0),
+        backdropHidden: bd ? bd.classList.contains("hidden") : null,
+        inputType: inp ? (inp.getAttribute("type") || "") : "",
+        inputValue: inp ? inp.value : null,
+        runText: run ? run.textContent : "",
+        cancelHidden: cancel ? cancel.classList.contains("hidden") : null,
+        cancelVisible: !!(cancel && cancel.getClientRects().length > 0),
+        listCount: items.length, items: items,
+        emptyVisible: !!(empty && empty.getClientRects().length > 0)
+      };
+    }
+
+    /* ============================================================
        v1.41: 🌙 취침 타이머 — 정해진 시간(15/30/60분) 또는 이 쪽이 끝나면
        자동으로 읽기를 멈추고 현재 쪽(과 지금 읽던 문장)을 북마크한다.
        · 펼침 도구 패널(#toolsPanel · #toolsRowSleep)의 [🌙 취침](#sleepTimerBtn) 버튼 → 바텀 시트(#sleepTimerSheet · 기존 .notes-sheet/.notes-backdrop 스타일 재사용).
@@ -5648,6 +6077,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const book = getBook(state.currentBookId);
       if (!book) return false;
       if (notesSheetOpen) closeNotesSheet();
+      if (bookSearchState.open) closeBookSearchSheet(); /* v1.43: 🔍 책 전체 검색 시트가 열려 있으면 먼저 닫는다 */
       sleepSheetOpen = true;
       renderSleepTimerSheet();
       const sheet = $("sleepTimerSheet"), bd = $("sleepBackdrop");
@@ -10497,6 +10927,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
             state.settings.lastBookId = "";
             saveSettings();
             applyBookAudioPrefs(null); /* v1.42: 🎧 책이 하나도 안 남았으면 전역 기본 속도·목소리로 복귀 */
+            resetBookSearchForBook(); /* v1.43: 🔍 책이 하나도 안 남았으면 검색 결과·검색어도 비운다 */
             fillBookSelect();
             showReaderEmpty();
             syncSummaryScopeUI();
@@ -11254,6 +11685,32 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (e.key !== "Escape" && e.key !== "Esc") return;
         e.preventDefault();
         closeSleepTimerSheet();
+      });
+      /* v1.43: 🔍 책 전체 검색 — 도구 패널 [🔍 검색] → 바텀 시트(#bookSearchSheet) · Enter/검색 버튼 · 결과 클릭 → 쪽 이동 · ✕/backdrop/Esc 닫기 · 진행 중 [취소] */
+      if ($("bookSearchBtn")) $("bookSearchBtn").addEventListener("click", function () { openBookSearchSheet(); });
+      if ($("bookSearchBackdrop")) $("bookSearchBackdrop").addEventListener("click", function () { closeBookSearchSheet(); });
+      if ($("bookSearchRunBtn")) $("bookSearchRunBtn").addEventListener("click", function () { runBookSearch(); });
+      if ($("bookSearchCancelBtn")) $("bookSearchCancelBtn").addEventListener("click", function () { cancelBookSearch(); });
+      if ($("bookSearchInput")) {
+        $("bookSearchInput").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); runBookSearch(); }
+        });
+      }
+      if ($("bookSearchSheet")) {
+        $("bookSearchSheet").addEventListener("click", function (e) {
+          const t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest("#bookSearchCloseBtn")) { closeBookSearchSheet(); return; }
+          const item = t.closest(".book-search-result");
+          if (item) { jumpToBookSearchPage(parseInt(item.getAttribute("data-page"), 10)); return; }
+        });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (!bookSearchState.open) return;
+        if (e.defaultPrevented) return;
+        if (e.key !== "Escape" && e.key !== "Esc") return;
+        e.preventDefault();
+        closeBookSearchSheet();
       });
       /* v1.33: ✎ 탭 → 편집칸 + 화면 자판. iOS/iPadOS Safari(구형 · 홈 화면 PWA)는 touchend 같은 '터치 제스처' 콜스택 안의
          focus() 에서만 자판을 띄우는 경우가 있어, ✎ 는 touchstart 에서 대상·좌표만 기억해 두고 touchend 에서 열어
@@ -12133,6 +12590,17 @@ ing 같은 하이픈은 위에서 이미 처리) */
       getEffectiveAudioPrefs: getEffectiveAudioPrefs,
       getBookAudioPrefsState: getBookAudioPrefsState,
       getGlobalAudioDefaults: function () { return Object.assign({}, globalAudioDefaults); },
+      /* v1.43 🔍 책 전체 검색 진단·테스트용 */
+      openBookSearchSheet: openBookSearchSheet,
+      closeBookSearchSheet: closeBookSearchSheet,
+      runBookSearch: runBookSearch,
+      getBookSearchState: getBookSearchState,
+      cancelBookSearch: cancelBookSearch,
+      normalizeBookSearchQuery: normalizeBookSearchQuery,
+      findBookSearchMatchIndexes: findBookSearchMatchIndexes,
+      buildBookSearchSnippet: buildBookSearchSnippet,
+      BOOK_SEARCH_MAX_RESULTS: BOOK_SEARCH_MAX_RESULTS,
+      BOOK_SEARCH_CONTEXT_CHARS: BOOK_SEARCH_CONTEXT_CHARS,
       /* v1.37 문장 삭제(빈칸 저장·[삭제]·[복원]) 진단·테스트용 */
       applyCorrectionsToSentences: applyCorrectionsToSentences,
       deleteSentenceEdit: deleteSentenceEdit,
