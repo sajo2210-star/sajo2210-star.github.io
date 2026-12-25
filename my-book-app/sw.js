@@ -35,7 +35,8 @@
 /* v1.35: 천 단위 쉼표 숫자 TTS 읽기 — "1,400개" · "12,000원" · "1,234,567원"처럼 천 단위 쉼표(,)가 든 숫자를 TTS가 쉼표에서 끊어 읽던 문제를 TTS로 보내는 글(cleanTextForTts)에서만 쉼표를 떼어 고친다(normalizeThousandCommaNumbersForTts · 1,400 → 1400 · 1,234,567 → 1234567 · 여러 쉼표 반복 · 나열 1, 2, 3 · 1,23 · 2025, 2026년 · 문장 쉼표 · 소수점 보존 · 화면 원문·문장 목록·OCR 저장본 불변 · Web Speech API·Google Cloud TTS·Gemini TTS 경로 공통) — 앱 셸은 index.html(1.35)로 갱신 */
 /* v1.36: OCR이 잘라낸 장·절 제목 꼬리글 제거 — "02장 표지판 1,400개를 조사하 35" · "…조사하35" · "…조사하라고요? 35"처럼 쪽 맨 위·맨 아래 2줄 안에서 장·부·편·절 표시로 시작하고 끝에 쪽 번호(|번호 − PDF 쪽| ≤ 30 · 공백 있음/없음)가 붙은 줄을 마침표(.)·서술어 끝·80자 초과가 아닐 때만 TTS에서 건너뛴다(isClippedChapterEdgeHeadingLine · 화면 원문·문장 목록·OCR 저장본 불변 · "02장에서 35개의 사례를 모았습니다." 같은 본문 문장 100% 보존) — 앱 셸은 index.html(1.36)로 갱신 */
 /* v1.37: 문장 삭제(건너뛰기) — 편집 시트(#sentenceEditBar) 입력칸을 비우고 [저장]하면 오류로 거부하지 않고 그 문장을 삭제(교정값 "")로 저장 · [저장] [삭제] [취소] 세 버튼 한 줄(삭제는 은은한 빨간 톤 · [삭제]는 입력칸을 지우지 않고 바로 삭제) · 삭제한 문장은 목록에 '삭제됨 · 복원' 작은 한 줄만 남아 [복원]([원본 복원]과 같은 교정 맵 항목 제거)으로 원문 그대로 되살림 · TTS(Google Cloud TTS 덩어리·Web Speech API·Gemini)·'지금 읽는 줄'·문장 개수·요약에서 제외(원문 인덱스·하이라이트 유지) · 교정 JSON에 "" 삭제 상태 그대로 직렬화·가져오기 · 원본 PDF·OCR 저장본 불변 — 앱 셸은 index.html(1.37)로 갱신 */
-const CACHE_NAME = "my-book-app-v38";
+/* v1.38: Gemini 현재 쪽 오타 다듬기 — 추출 텍스트 패널 머리에 [✨ 오타 다듬기] 버튼(proofreadPageBtn) 추가 · 현재 쪽에서 이미 삭제("")한 문장은 빼고 남은 문장을 JSON 문자열 배열로 Gemini에 보내 명백한 OCR 오타·깨진 글자·잘못된 띄어쓰기/줄바꿈 잔여만 최소 교정, 그림·스크린샷 속 의미 없는 잡텍스트 조각만 ""로 삭제 · 기존 Gemini 키·모델 설정과 호출 헬퍼(callGeminiSummary · responseMimeType "application/json" · 코드펜스/앞뒤 설명 방어 파싱) 재사용 · 응답이 배열이 아니거나 길이가 입력과 다르면 아무것도 저장하지 않고 오류 안내 · 실제로 달라진 줄만 기존 교정 저장소(myBookApp.corrections.v1)에 orig → fixed 또는 orig → "" 로 저장하고 refreshCorrectionsAfterChange 로 문장 목록·TTS·지금 읽는 줄·요약·문장 개수·교정 JSON에 즉시 반영 · 원본 PDF·OCR 저장본·rawText 불변([원본 복원] 가능) — 앱 셸은 index.html(1.38)로 갱신 */
+const CACHE_NAME = "my-book-app-v39";
 const APP_SHELL = [
   "./",
   "./index.html",

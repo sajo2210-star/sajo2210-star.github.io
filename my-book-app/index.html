@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.37 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.38 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.37" />
+  <meta name="app-version" content="1.38" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1016,8 +1016,14 @@
     }
     .sent-act-btn.primary { background: var(--blue-solid); border-color: transparent; color: #FFFFFF; }
     .sent-act-btn.danger { background: var(--red-bg); border-color: transparent; color: var(--red); }   /* v1.37: 은은한 빨간 톤 [삭제] */
-    .corr-tools { display: inline-flex; gap: 4px; margin-left: auto; flex: 0 0 auto; }
-    .corr-tools .ghost-btn.small { padding: 0 7px; font-size: 11px; min-height: 26px; }
+    /* v1.38: [✨ 오타 다듬기] 추가 — 좁은 화면에서도 세 버튼이 넘침 없이 한 줄(모자라면 오른쪽 정렬로 다음 줄) */
+    .corr-tools { display: inline-flex; gap: 4px; margin-left: auto; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+    .corr-tools .ghost-btn.small { padding: 0 7px; font-size: 11px; min-height: 26px; white-space: nowrap; }
+    .corr-tools .ghost-btn.small.proofread-btn { background: var(--blue-bg); color: var(--blue); font-weight: 800; }
+    @media (max-width: 380px) {
+      .corr-tools { gap: 3px; }
+      .corr-tools .ghost-btn.small { padding: 0 6px; font-size: 10.5px; }
+    }
     .extract-empty { font-size: 12.5px; font-weight: 600; color: var(--quiet); line-height: 1.55; padding: 4px 2px; word-break: keep-all; }
 
     /* ===== 책 쪽(캔버스) 카드 ===== */
@@ -1547,8 +1553,9 @@
             <div class="extract-panel-head">
               <span class="section-title">추출 텍스트 &amp; 지금 읽는 줄</span>
               <span class="pill" id="extractMeta">문장 0개</span>
-              <!-- v1.31: 수정한 문장만 담은 가벼운 교정 JSON — 기기 간·지인 간 공유 -->
-              <span class="corr-tools" role="group" aria-label="문장 교정 공유">
+              <!-- v1.31: 수정한 문장만 담은 가벼운 교정 JSON — 기기 간·지인 간 공유 · v1.38: Gemini 현재 쪽 오타 다듬기 -->
+              <span class="corr-tools" role="group" aria-label="문장 교정 도구">
+                <button type="button" class="ghost-btn small proofread-btn" id="proofreadPageBtn" title="현재 쪽 OCR 오타·띄어쓰기·잡텍스트를 Gemini로 한 번에 다듬기">✨ 오타 다듬기</button>
                 <button type="button" class="ghost-btn small" id="corrExportBtn" title="이 책에서 수정한 문장만 JSON으로 내보내기">교정 내보내기</button>
                 <button type="button" class="ghost-btn small" id="corrImportBtn" title="교정 JSON을 이 기기에 가져와 적용">교정 가져오기</button>
               </span>
@@ -1834,7 +1841,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.37</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.38</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1872,7 +1879,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.37";
+    const APP_VERSION = "1.38";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2026,6 +2033,7 @@
     let extractLoading = false;
     let renderToken = 0;
     let geminiBusy = false;
+    let proofreadBusy = false;   /* v1.38: Gemini 현재 쪽 오타 다듬기 실행 중복 방지 */
     /* v1.3: OCR 엔진 상태 — Tesseract 작업은 언제나 1건만 직렬 실행하고, 현재 쪽 요청을 최우선으로 고른다 */
     const ocrStats = { ocrRuns: 0, nativeSkips: 0, emptyMarks: 0, failures: 0, cacheHits: 0, prefetchRuns: 0, bookRuns: 0 };
     let ocrCacheKeys = new Set();  /* 'ocr' 스토어에 캐시된 모든 키(텍스트·empty·native 마커) */
@@ -4166,6 +4174,133 @@ ing 같은 하이픈은 위에서 이미 처리) */
       } catch (e) {
         toast("교정 파일을 읽지 못했어요. JSON 형식인지 확인해 주세요.", 3200);
         return { error: "PARSE" };
+      }
+    }
+
+    /* ============================================================
+       v1.38: Gemini 현재 쪽 오타 다듬기 — [✨ 오타 다듬기]
+       · 지금 쪽에서 아직 남은 문장(이미 삭제한 "" 제외 · 인덱스 보존)을 JSON 문자열 배열로 Gemini에 보내
+         명백한 OCR 오타·깨진 글자·잘못된 띄어쓰기/줄바꿈 잔여만 문맥에 맞게 최소 교정하고,
+         그림·스크린샷 속 의미 없는 영문/기호 잡텍스트 조각만 빈 문자열 ""로 지운다.
+       · 입력과 정확히 같은 개수·순서의 JSON 문자열 배열만 받아 엄격 검증(배열 아님·길이 다름·문자열 아님 → 저장 0 + 오류 토스트).
+       · 실제로 달라진 줄만 기존 교정 저장소(correctionsState · myBookApp.corrections.v1)에 orig → fixed 또는 orig → "" 로 저장.
+       · 원본 PDF·OCR 저장본(IndexedDB)·rawText 는 절대 건드리지 않는다 — [원본 복원]으로 언제든 되돌릴 수 있다.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
+    const PROOFREAD_MAX_OUTPUT_TOKENS = 2048;
+    function buildProofreadPrompt(sentences) {
+      const list = Array.isArray(sentences) ? sentences : [];
+      return [
+        "아래는 한 쪽에서 글자를 추출(OCR)한 문장 목록입니다. JSON 문자열 배열로 주어집니다.",
+        "",
+        "교정 규칙",
+        "- 명백한 OCR 오타, 깨진 글자, 잘못 붙은 띄어쓰기·줄바꿈 잔여만 문맥에 맞게 최소한으로 고치세요.",
+        "- 그림·사진·스크린샷 속 의미 없는 영문/기호 잡텍스트 조각만 빈 문자열 \"\"로 바꾸세요.",
+        "- 원문의 뜻·어투·숫자·고유명사는 바꾸지 마세요. 요약·재작성·문장 합치기·쪼개기 금지.",
+        "- 고칠 것이 없는 문장은 원문 그대로 돌려주세요.",
+        "- 출력은 입력과 정확히 같은 개수·순서의 JSON 문자열 배열 하나만. 설명·번호·코드펜스 금지.",
+        "",
+        JSON.stringify(list)
+      ].join("\n");
+    }
+    /* 응답 방어 파싱 — responseMimeType JSON 이어도 코드펜스·앞뒤 설명이 붙을 수 있다 */
+    function parseProofreadResponse(text) {
+      const raw = String(text == null ? "" : text).replace(/^\uFEFF/, "").trim();
+      if (!raw) return { error: "EMPTY" };
+      const cands = [raw];
+      const fence = raw.match(/```[A-Za-z0-9_-]*\s*([\s\S]*?)\s*```/);
+      if (fence && fence[1]) cands.push(fence[1].trim());
+      const a = raw.indexOf("["), b = raw.lastIndexOf("]");
+      if (a >= 0 && b > a) cands.push(raw.slice(a, b + 1));
+      for (let i = 0; i < cands.length; i++) {
+        let parsed = null;
+        try { parsed = JSON.parse(cands[i]); } catch (e) { parsed = null; }
+        if (parsed === null) continue;
+        if (!Array.isArray(parsed)) return { error: "NOT_ARRAY" };
+        return { array: parsed };
+      }
+      return { error: "NOT_JSON" };
+    }
+    function normalizeProofreadSentence(s) {
+      return String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+    }
+    async function callGeminiProofread(promptText) {
+      try {
+        /* v1.38: 기존 Gemini 호출 헬퍼(callGeminiSummary) 재사용 — JSON 응답 모드(responseMimeType)로 요청 */
+        return await callGeminiSummary(promptText, { maxOutputTokens: PROOFREAD_MAX_OUTPUT_TOKENS, responseMimeType: "application/json" });
+      } catch (e) {
+        /* responseMimeType 를 지원하지 않는 모델이면(400) 한 번만 빼고 다시 요청 */
+        if (e && Number(e.status) === 400 && /response_?mime_?type/i.test(String(e.message || ""))) {
+          return await callGeminiSummary(promptText, { maxOutputTokens: PROOFREAD_MAX_OUTPUT_TOKENS });
+        }
+        throw e;
+      }
+    }
+    async function proofreadCurrentPage() {
+      if (proofreadBusy) return false;
+      const btn = $("proofreadPageBtn");
+      const key = getGeminiKey();
+      if (!key) { toast("설정에서 Gemini API 키를 먼저 입력해 주세요."); return false; }
+      const book = getBook(state.currentBookId);
+      if (!book) { toast("서재에서 책을 먼저 올려 주세요."); return false; }
+      const page = state.currentPage;
+      const info = currentPageInfo || {};
+      const sents = (info.sentences || []).slice();
+      const origs = (info.origSentences && info.origSentences.length === sents.length) ? info.origSentences.slice() : sents.slice();
+      /* 이미 삭제("")된 문장은 보내지 않고, 남은 문장의 원래 인덱스를 함께 기억한다 (인덱스 보존) */
+      const idxs = [];
+      const inputs = [];
+      for (let i = 0; i < sents.length; i++) {
+        if (!isActiveSentenceText(sents[i])) continue;
+        idxs.push(i);
+        inputs.push(String(sents[i]));
+      }
+      if (!idxs.length) { toast("다듬을 문장이 없어요."); return false; }
+      proofreadBusy = true;
+      const label = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "다듬는 중…"; }
+      try {
+        const text = await callGeminiProofread(buildProofreadPrompt(inputs));
+        /* 응답을 기다리는 동안 쪽이 바뀌었으면 아무것도 저장하지 않는다 */
+        if (state.currentBookId !== book.id || state.currentPage !== page) {
+          toast("쪽이 바뀌어 오타 다듬기를 취소했어요.", 3200);
+          return false;
+        }
+        const parsed = parseProofreadResponse(text);
+        let invalid = !!parsed.error;
+        if (!invalid) {
+          if (parsed.array.length !== inputs.length) invalid = true;
+          else {
+            for (let j = 0; j < parsed.array.length; j++) { if (typeof parsed.array[j] !== "string") { invalid = true; break; } }
+          }
+        }
+        if (invalid) {
+          /* 엄격 검증 — 배열 아님·길이 다름·문자열 아님: 아무것도 저장하지 않고 오류 안내 */
+          toast("Gemini 응답이 예상 형식(같은 개수의 문장 배열)과 달라 아무것도 바꾸지 않았어요. 다시 시도해 주세요.", 4600);
+          return false;
+        }
+        let changed = 0, deleted = 0, firstIdx = -1;
+        for (let j = 0; j < idxs.length; j++) {
+          const i = idxs[j];
+          const cur = String(sents[i]);
+          const orig = typeof origs[i] === "string" ? origs[i] : cur;
+          const fixed = normalizeProofreadSentence(parsed.array[j]);
+          if (fixed === cur || fixed === normalizeProofreadSentence(cur)) continue;
+          if (!orig) continue;
+          setSentenceCorrectionInStore(book, page, orig, fixed);
+          changed++;
+          if (fixed === "" && cur !== "") deleted++;
+          if (firstIdx < 0) firstIdx = i;
+        }
+        if (!changed) { toast("고칠 오타가 없어요."); return true; }
+        refreshCorrectionsAfterChange(book, page, firstIdx);
+        toast(changed + "개 문장을 다듬었어요." + (deleted > 0 ? (" (잡텍스트 " + deleted + "개 삭제)") : ""), 3600);
+        return true;
+      } catch (e) {
+        toast("오타 다듬기에 실패했어요: " + (e && e.message ? e.message : "다시 시도해 주세요."), 4600);
+        return false;
+      } finally {
+        proofreadBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = label || "✨ 오타 다듬기"; }
       }
     }
 
@@ -8290,11 +8425,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return s.replace(/^[\s\-\*•]+/, "").replace(/[\s.。]+$/, "").trim();
       }).filter(function (s) { return s && s.length <= 30; }).slice(0, 8);
     }
-    async function callGeminiSummary(promptText) {
+    async function callGeminiSummary(promptText, opts) {
+      const o = opts || {};
       const key = getGeminiKey();
       if (!key) { const e = new Error("NO_KEY"); e.code = "NO_KEY"; throw e; }
       const model = geminiModel();
       const url = GEMINI_API_BASE + "/models/" + encodeURIComponent(model) + ":generateContent";
+      /* v1.38: opts(maxOutputTokens · responseMimeType) 를 받아 오타 다듬기와 같은 호출 헬퍼를 그대로 쓴다 */
+      const genConfig = { maxOutputTokens: o.maxOutputTokens || 2048 };
+      if (o.responseMimeType) genConfig.responseMimeType = o.responseMimeType;
       let res;
       try {
         res = await fetch(url, {
@@ -8303,7 +8442,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: promptText }] }],
             /* v1.10: Gemini 3 모델은 temperature 같은 샘플링 값을 무시하므로(문서 권장) maxOutputTokens만 보낸다 */
-            generationConfig: { maxOutputTokens: 2048 }
+            generationConfig: genConfig
           })
         });
       } catch (e) {
@@ -9835,6 +9974,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         this.value = "";
         if (f) importCorrectionsFile(f);
       });
+      /* v1.38: [✨ 오타 다듬기] — 현재 쪽 남은 문장을 Gemini로 최소 교정 */
+      if ($("proofreadPageBtn")) $("proofreadPageBtn").addEventListener("click", function () { proofreadCurrentPage(); });
 
       // OCR · 다시 시도 · 파일 다시 연결(v1.2)
       $("ocrBtn").addEventListener("click", runPageOcr);
@@ -10479,6 +10620,16 @@ ing 같은 하이픈은 위에서 이미 처리) */
       sentenceListHtml: sentenceListHtml,
       exportCorrections: exportCorrections,
       importCorrectionsPayload: importCorrectionsPayload,
+      /* v1.38 Gemini 현재 쪽 오타 다듬기 진단·테스트용 */
+      proofreadCurrentPage: proofreadCurrentPage,
+      buildProofreadPrompt: buildProofreadPrompt,
+      parseProofreadResponse: parseProofreadResponse,
+      normalizeProofreadSentence: normalizeProofreadSentence,
+      PROOFREAD_MAX_OUTPUT_TOKENS: PROOFREAD_MAX_OUTPUT_TOKENS,
+      getProofreadState: function () {
+        const b = $("proofreadPageBtn");
+        return { busy: proofreadBusy, btnExists: !!b, disabled: b ? !!b.disabled : null, btnText: b ? b.textContent : "" };
+      },
       /* v1.37 문장 삭제(빈칸 저장·[삭제]·[복원]) 진단·테스트용 */
       applyCorrectionsToSentences: applyCorrectionsToSentences,
       deleteSentenceEdit: deleteSentenceEdit,
