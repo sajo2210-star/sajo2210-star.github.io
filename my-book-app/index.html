@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.32 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.33 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.32" />
+  <meta name="app-version" content="1.33" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -973,13 +973,16 @@
     .sent-edit-btn:active { background: var(--fill); color: var(--blue); }
     .sent-item.is-corrected .sent-edit-btn { color: var(--blue); }
     .sent-fix-dot { display: block; margin-top: 1px; font-size: 7px; line-height: 1; color: var(--blue); text-align: center; }
-    .sent-item.sent-editing { align-items: flex-start; cursor: default; }
+    /* v1.33: 편집 줄은 scrollIntoView({block:'center'}) 로 화면 가운데에 오게 하고, 옵션을 모르는 구형 Safari의 alignToTop=true 에도 상단 고정 띠에 가리지 않도록 scroll-margin 을 둔다 */
+    .sent-item.sent-editing { align-items: flex-start; cursor: default; scroll-margin-top: 132px; scroll-margin-bottom: 28px; }
     .sent-edit-box { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
     .sent-edit-input {
       width: 100%; min-width: 0; box-sizing: border-box; min-height: 36px; padding: 6px 9px;
       border-radius: 8px; border: 1px solid var(--blue); background: var(--card); color: var(--text);
       font-size: 16px; line-height: 1.35; font-family: inherit;
+      -webkit-user-select: text; user-select: text;   /* v1.33: 편집 입력칸은 항상 글자 선택·커서 허용 */
     }
+    .sent-edit-input:focus { outline: 2px solid var(--key); outline-offset: 1px; }   /* v1.33: 포커스 표시를 테두리로 한눈에 */
     .sent-edit-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .sent-act-btn {
       min-height: 30px; padding: 0 10px; border: 1px solid var(--card-line); border-radius: 7px;
@@ -1804,7 +1807,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.32</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.33</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1827,7 +1830,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.32";
+    const APP_VERSION = "1.33";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3677,6 +3680,68 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       return html;
     }
+    /* v1.33: 아이패드(구형 iPadOS Safari · 홈 화면 PWA 포함)에서도 ✎ 를 탭하면 화면 자판이 바로 뜨도록 —
+       iOS/iPadOS Safari 는 사용자 제스처(touchend · click) 이벤트 콜스택 안에서 '이미 화면에 배치된' 입력칸에
+       focus() 를 호출해야 가상 자판을 띄운다. setTimeout·requestAnimationFrame 안의 focus() 는 자판을 띄우지 않는다.
+       → 편집칸 DOM 을 만든 직후 같은 콜스택에서 레이아웃을 한 번 읽어(offsetWidth) 배치를 확정하고
+         focus() → 커서 끝(setSelectionRange) → 화면 가운데로 scrollIntoView 를 모두 동기로 끝낸다. */
+    function focusSentenceEditorInput() {
+      const inp = $("sentEditInput");
+      if (!inp) return false;
+      try { if (inp.hasAttribute("readonly")) inp.removeAttribute("readonly"); } catch (e) { /* 무시 */ }
+      try { void inp.offsetWidth; } catch (e) { /* 무시 */ }
+      let focused = false;
+      try { inp.focus(); focused = (document.activeElement === inp); } catch (e) { focused = false; }
+      try { const n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) { /* 무시 */ }
+      /* 구형 iPadOS Safari: 첫 focus() 가 자판을 안 띄우면 같은 제스처 안에서 한 번 더 focus() 로 확정 */
+      if (!focused) { try { inp.focus(); } catch (e) { /* 무시 */ } }
+      return focused;
+    }
+    /* v1.33: 편집 중인 줄을 화면(자판 위 가시 영역)과 목록 상자(최대 176px 스크롤) 안의 가운데에 오게 한다 */
+    function revealSentenceEditorRow() {
+      const row = document.querySelector("#sentenceList .sent-item.sent-editing");
+      if (!row) return false;
+      /* 1) 화면(창) 안에서 가운데로 — 동기 포커스 뒤에 함께 처리한다 */
+      try { if (row.scrollIntoView) row.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) { /* 무시 */ }
+      /* 2) 목록 상자 안에서도 가운데로 — scrollIntoView 가 목록 스크롤을 끝으로 밀어 버린 경우를 되돌린다 */
+      try {
+        const list = $("sentenceList");
+        if (list && list.getClientRects().length) {
+          const lr = list.getBoundingClientRect();
+          const rr = row.getBoundingClientRect();
+          const target = Math.max(0, list.scrollTop + (rr.top - lr.top) - (list.clientHeight - rr.height) / 2);
+          const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
+          list.scrollTop = Math.max(0, Math.min(maxTop, target));
+        }
+      } catch (e) { /* 무시 */ }
+      return true;
+    }
+    /* v1.33: 화면 자판이 올라와 가시 영역(visualViewport)이 줄면 편집 줄이 자판·상단 고정 띠에 가리지 않게 한 번 더 맞춘다 */
+    function adjustSentenceEditorForKeyboard() {
+      if (sentenceEditIdx === -1) return false;
+      const row = document.querySelector("#sentenceList .sent-item.sent-editing");
+      if (!row) return false;
+      try {
+        const vv = window.visualViewport;
+        let vTop = 0;
+        let vBottom = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (vv && typeof vv.height === "number" && vv.height > 0) {
+          vTop = vv.offsetTop || 0;
+          vBottom = vTop + vv.height;
+        }
+        let stickyBottom = 0;
+        try {
+          const band = $("bookTopSticky");
+          if (band && band.getClientRects().length) stickyBottom = band.getBoundingClientRect().bottom;
+        } catch (e) { stickyBottom = 0; }
+        const topLimit = Math.max(vTop, Math.min(stickyBottom, vBottom - 80)) + 10;
+        const bottomLimit = vBottom - 10;
+        const r = row.getBoundingClientRect();
+        if (r.bottom > bottomLimit) window.scrollBy(0, Math.ceil(r.bottom - bottomLimit));
+        else if (r.top < topLimit) window.scrollBy(0, Math.floor(r.top - topLimit));
+      } catch (e) { /* 무시 */ }
+      return true;
+    }
     function openSentenceEditor(idx) {
       const info = currentPageInfo || {};
       const sents = info.sentences || [];
@@ -3692,15 +3757,16 @@ ing 같은 하이픈은 위에서 이미 처리) */
       li.classList.add("sent-editing");
       li.innerHTML = '<span class="sent-num">' + (idx + 1) + '</span>' +
         '<div class="sent-edit-box">' +
-          '<input type="text" class="sent-edit-input" id="sentEditInput" value="' + esc(s) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="' + (idx + 1) + '번 문장 수정" />' +
+          '<input type="text" class="sent-edit-input" id="sentEditInput" value="' + esc(s) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text" aria-label="' + (idx + 1) + '번 문장 수정" />' +
           '<div class="sent-edit-actions">' +
             '<button type="button" class="sent-act-btn primary" id="sentEditSave">저장</button>' +
             '<button type="button" class="sent-act-btn" id="sentEditCancel">취소</button>' +
             (corrected ? '<button type="button" class="sent-act-btn" id="sentEditRestore">원본 복원</button>' : '') +
           '</div>' +
         '</div>';
-      const inp = $("sentEditInput");
-      if (inp) { try { inp.focus(); const n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) { /* 무시 */ } }
+      /* v1.33: 같은 제스처 콜스택 안에서 동기 focus() → 커서 끝 → 화면 가운데로 (이 동기 focus() 로 자판이 뜬다) */
+      focusSentenceEditorInput();
+      revealSentenceEditorRow();
       return true;
     }
     function cancelSentenceEditor() { rerenderSentenceListOnly(); }
@@ -3757,7 +3823,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const inp = $("sentEditInput");
       const raw = inp ? String(inp.value == null ? "" : inp.value) : "";
       const next = raw.replace(/\s+/g, " ").trim();
-      if (!next) { toast("수정할 문장을 입력해 주세요."); if (inp) { try { inp.focus(); } catch (e) { /* 무시 */ } } return false; }
+      if (!next) { toast("수정할 문장을 입력해 주세요."); if (inp) { focusSentenceEditorInput(); revealSentenceEditorRow(); } return false; }
       if (next === orig) {
         const wasCorrected = orig !== sents[idx];
         rerenderSentenceListOnly();
@@ -9316,12 +9382,39 @@ ing 같은 하이픈은 위에서 이미 처리) */
         setTimeout(function () { ensureCanvasFit(); }, 60);   /* v1.24: 하단 바 높이가 바뀌면 전체 맞춤 재계산 */
       });
       $("bookmarkBtn").addEventListener("click", toggleBookmark);
+      /* v1.33: ✎ 탭 → 편집칸 + 화면 자판. iOS/iPadOS Safari(구형 · 홈 화면 PWA)는 touchend 같은 '터치 제스처' 콜스택 안의
+         focus() 에서만 자판을 띄우는 경우가 있어, ✎ 는 touchstart 에서 대상·좌표만 기억해 두고 touchend 에서 열어
+         같은 콜스택 안에서 바로 focus() 한다(뒤따르는 합성 click 은 가드로 무시해 한 번만 연다).
+         편집칸 자체를 손가락으로 탭했을 때도 touchend 안에서 focus() 를 한 번 더 확인한다(홈 화면 PWA 첫 탭 먹통 대비). */
+      let sentenceEditTouch = null;
+      let sentenceEditTouchHandledAt = 0;
+      $("sentenceList").addEventListener("touchstart", function (e) {
+        const t = e.target;
+        const btn = (t && t.closest) ? t.closest(".sent-edit-btn") : null;
+        if (!btn) { sentenceEditTouch = null; return; }
+        const tc = (e.touches && e.touches[0]) ? e.touches[0] : null;
+        sentenceEditTouch = { idx: parseInt(btn.getAttribute("data-idx"), 10), x: tc ? tc.clientX : 0, y: tc ? tc.clientY : 0 };
+      }, { passive: true });
+      $("sentenceList").addEventListener("touchend", function (e) {
+        const t = e.target;
+        const inp = (t && t.closest) ? t.closest(".sent-edit-input") : null;
+        if (inp) { try { inp.focus(); } catch (err) { /* 무시 */ } return; }
+        const tc = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : null;
+        const st = sentenceEditTouch;
+        sentenceEditTouch = null;
+        if (!st || !isFinite(st.idx)) return;
+        if (tc && (Math.abs(tc.clientX - st.x) > 12 || Math.abs(tc.clientY - st.y) > 12)) return; /* 12px 넘게 움직이면 스크롤 — ✎ 탭 아님 */
+        sentenceEditTouchHandledAt = Date.now();
+        if (e.cancelable) e.preventDefault(); /* 같은 탭의 합성 click 중복 실행 방지 */
+        openSentenceEditor(st.idx);
+      }, { passive: false });
       // 문장 클릭 → 그 문장부터 읽기 · v1.31: ✎ 문장 수정 · 저장/취소/원본 복원
       $("sentenceList").addEventListener("click", function (e) {
         const t = e.target;
         if (!t || !t.closest) return;
         const editBtn = t.closest(".sent-edit-btn");
         if (editBtn) {
+          if (Date.now() - sentenceEditTouchHandledAt < 800) return; /* v1.33: touchend 에서 이미 열었다 */
           const bi = parseInt(editBtn.getAttribute("data-idx"), 10);
           if (isFinite(bi)) openSentenceEditor(bi);
           return;
@@ -9356,6 +9449,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
           cancelSentenceEditor();
         }
       });
+      /* v1.33: 화면 자판이 올라와 가시 영역(visualViewport)이 줄면 편집 줄이 자판에 가리지 않게 다시 맞춘다 */
+      if (window.visualViewport && window.visualViewport.addEventListener) {
+        let vvEditTimer = 0;
+        window.visualViewport.addEventListener("resize", function () {
+          if (sentenceEditIdx === -1) return;
+          clearTimeout(vvEditTimer);
+          vvEditTimer = setTimeout(function () { adjustSentenceEditorForKeyboard(); }, 120);
+        });
+      }
       /* v1.31: 교정 JSON 내보내기·가져오기 */
       if ($("corrExportBtn")) $("corrExportBtn").addEventListener("click", exportCorrections);
       if ($("corrImportBtn")) $("corrImportBtn").addEventListener("click", function () { try { $("corrImportFileInput").click(); } catch (e) { /* 무시 */ } });
@@ -9804,6 +9906,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
       isEdgeHeadingLikeText: isEdgeHeadingLikeText,
       isGluedFrontEdgeHeaderWithPageNumber: isGluedFrontEdgeHeaderWithPageNumber,
       EDGE_GLUED_PAGE_OFFSET_MAX: EDGE_GLUED_PAGE_OFFSET_MAX,
+      /* v1.33: 문장 수정 ✎ 탭 → 동기 focus()·자판 띄우기·화면 가운데 맞춤 테스트용 */
+      openSentenceEditor: openSentenceEditor,
+      focusSentenceEditorInput: focusSentenceEditorInput,
+      revealSentenceEditorRow: revealSentenceEditorRow,
+      adjustSentenceEditorForKeyboard: adjustSentenceEditorForKeyboard,
       /* v1.27 다단 감지·단별 정렬 · 추출 버전 테스트용 */
       extractPdfMulticolumnLines: extractPdfMulticolumnLines,
       pdfCollectTextTokens: pdfCollectTextTokens,
