@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.28 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.29 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.28" />
+  <meta name="app-version" content="1.29" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -601,12 +601,12 @@
     .main-ctrl-row {
       display: flex;
       align-items: center;
-      flex-wrap: nowrap;   /* v1.28: [읽기] [속도] [도구] [✨ 요약] 네 컨트롤은 좁은 화면에서도 절대 줄바꿈하지 않는다 */
+      flex-wrap: nowrap;   /* v1.29: [▾ 도구] [✨ 요약] [1.0x ▾] [▷ 읽기] 네 컨트롤은 좁은 화면에서도 절대 줄바꿈하지 않는다 */
       gap: 6px;
       min-width: 0;
       min-height: 38px;
     }
-    /* v1.6: 3줄 오른쪽 도구 영역 — [▾ 도구]가 빈 여백 없이 줄 끝까지 가로로 늘어난다 */
+    /* v1.6/v1.29: 3번째 줄 왼쪽 도구 영역 — [▾ 도구]가 남는 폭을 채워 [▷ 읽기]를 줄 오른쪽 끝에 둔다 */
     .tools-zone { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
     .ocr-mini-badge {
       display: inline-flex;
@@ -647,7 +647,7 @@
     }
     @media (max-width: 380px) {
       /* v1.11: 좁은 화면에서 [191/222] 뱃지 + 도구 버튼이 한 줄에 들어가게 미세 조정 */
-      /* v1.28: [✨ 요약]이 3번째 줄로 올라와 320px에서도 네 컨트롤이 한 줄에 들어가게 간격·패딩 조정 */
+      /* v1.29: [▾ 도구]가 왼쪽 끝 · [▷ 읽기]가 오른쪽 끝 — 320px에서도 네 컨트롤이 한 줄에 들어가게 간격·패딩 조정 */
       .main-ctrl-row { gap: 4px; }
       .main-ctrl-row .read-aloud-btn { padding: 0 10px; font-size: 13px; }
       .main-ctrl-row .gap-select { min-width: 60px; padding: 0 20px 0 8px; --sel-arrow-r: 6px; --sel-arrow-y: 16px; }
@@ -660,7 +660,7 @@
       .ocr-mini-badge { padding: 0 5px; font-size: 10px; min-height: 22px; }
     }
     @media (max-width: 339.98px) {
-      /* v1.28: 320px 초소형 — 네 컨트롤(읽기·속도·도구·요약)을 줄바꿈 없이 한 줄에 */
+      /* v1.29: 320px 초소형 — 네 컨트롤(도구·요약·속도·읽기)을 줄바꿈 없이 한 줄에 */
       .main-ctrl-row { gap: 2px; }
       .main-ctrl-row .read-aloud-btn { padding: 0 7px; font-size: 12.5px; }
       .main-ctrl-row .gap-select { min-width: 56px; padding: 0 18px 0 6px; --sel-arrow-r: 5px; --sel-arrow-y: 16px; }
@@ -866,15 +866,46 @@
         html[data-theme="dark"] .book-top-sticky.is-stuck::after { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.60), rgba(0, 0, 0, 0)); }
 
     /* ===== 추출 텍스트 & 지금 읽는 줄 카드 ===== */
-    /* v1.21: 기본 접힘 초슬림 한 줄 바 — 왼쪽 [☆ 북마크] · 오른쪽 [▾ 텍스트 펼치기 (N)] / 펼치면 [▴ 텍스트 감추기] */
+    /* v1.21: 기본 접힘 초슬림 한 줄 바 — 왼쪽 [☆ 북마크] · 오른쪽 [▾ 텍스트 펼치기 (N)] / 펼치면 [▴ 텍스트 감추기]
+       v1.29: 이 한 줄 바에 책 제목(≥600px만) · 쪽 번호(6 / 225쪽) · OCR 글자 · 엔진 뱃지(Chirp 3: HD)를 옮겼다 — 책 이미지 위 머리줄 제거로 PDF 페이지가 바로 위에서 시작 */
     .extract-card { padding: 8px 10px 8px 10px; margin-top: 10px; }
     .extract-card.extract-collapsed { padding-top: 7px; padding-bottom: 7px; }
     .extract-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; min-width: 0;
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0;
     }
-    .extract-head .ghost-btn.small { min-height: 32px; padding: 0 10px; font-size: 12px; line-height: 1.2; }
+    .extract-head .ghost-btn.small { min-height: 32px; padding: 0 9px; font-size: 12px; line-height: 1.2; }
     .extract-bookmark-btn { flex: 0 0 auto; }
-    .extract-toggle-btn { margin-left: auto; min-width: 0; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .extract-toggle-btn { margin-left: auto; min-width: 0; font-weight: 800; white-space: nowrap; }
+    /* v1.29: 아래 북마크 줄로 옮긴 쪽 번호 · OCR 글자 · 엔진 뱃지 — 한 줄 유지용 콤팩트 pill */
+    .extract-head .pill { flex: 0 0 auto; min-height: 23px; padding: 2px 8px; font-size: 11.5px; font-weight: 800; line-height: 1.2; }
+    .extract-head .stage-page-pill { font-variant-numeric: tabular-nums; }
+    /* v1.29: OCR 글자 뱃은 넓은 화면(≥600px)에서만 — 좁은 화면에서는 한 줄을 지키기 위해 숨김 */
+    .extract-head .ocr-used-pill { display: none; }
+    .extract-head .engine-badge { flex: 0 0 auto; }
+    /* v1.29: 책 제목은 최상단 [책 선택 ▾]과 겹치므로 좁은 화면에서는 숨기고 넓은 화면(≥600px)에서만 아래 바에 표시 */
+    .extract-head .stage-title { display: none; }
+    @media (min-width: 600px) {
+      .extract-head .stage-title { display: block; flex: 1 1 60px; min-width: 0; margin: 0 2px; font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .extract-head .ocr-used-pill { display: inline-flex; }
+    }
+    /* v1.29: 좁은 아이폰(≤480px) — 쪽 번호는 '6/225' 로 · 엔진 뱃지는 짧은 이름(data-compact)으로 줄여 [☆ 북마크] · [▾ 텍스트 펼치기 (N)] 과 한 줄에 깔끔하게 */
+    @media (max-width: 480px) {
+      .extract-head { gap: 4px; }
+      .extract-head .ghost-btn.small { padding: 0 7px; font-size: 11.5px; }
+      .extract-head .pill { min-height: 22px; padding: 2px 6px; font-size: 10.5px; }
+      .extract-head .stage-page-pill, .extract-head .engine-badge { font-size: 0; }
+      .extract-head .stage-page-pill::after, .extract-head .engine-badge::after { content: attr(data-compact); font-size: 10.5px; font-weight: 800; line-height: 1.2; }
+      .extract-head .extract-toggle-btn { padding: 0 7px; font-size: 11.5px; }
+    }
+    @media (max-width: 339.98px) {
+      .extract-head { gap: 3px; }
+      .extract-head .ghost-btn.small { padding: 0 6px; font-size: 11px; }
+      .extract-head .pill { min-height: 20px; padding: 2px 5px; font-size: 10px; }
+      .extract-head .stage-page-pill, .extract-head .engine-badge { font-size: 0; }
+      .extract-head .stage-page-pill::after, .extract-head .engine-badge::after { font-size: 10px; }
+      .extract-head .ghost-btn.small.extract-toggle-btn { padding: 0 6px; font-size: 0; }
+      .extract-head .extract-toggle-btn::after { content: attr(data-short); font-size: 11px; font-weight: 800; line-height: 1.2; }
+    }
     .extract-panel { margin-top: 8px; min-width: 0; }
     .extract-panel-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; padding: 0 2px 2px; }
     .extract-panel-head .section-title { font-size: 12.5px; }
@@ -936,8 +967,7 @@
 
     /* ===== 책 쪽(캔버스) 카드 ===== */
     .book-stage-card { padding: 7px 7px 6px; margin-top: 0; }
-    .stage-head { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; padding: 1px 4px 6px; min-width: 0; }
-    .stage-title { font-size: 12.5px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 100px; }
+    /* v1.29: 책 이미지 위 머리줄(.stage-head) 제거 — 제목·쪽 번호·엔진 뱃지는 아래 북마크/텍스트 바(.extract-head)로 옮겼고, PDF 페이지가 카드 맨 위에서 바로 시작한다 */
     .ocr-strip {
       margin: 0 2px 6px;
       padding: 8px 10px;
@@ -1380,18 +1410,19 @@
             </div>
           </div>
           <!-- v1.4: 3줄 초슬림 컨트롤 — [▷ 읽기] [1.0x ▾] … [70/222] [▾ 도구]
-               v1.28: 3번째 줄 = [▷ 읽기/⏸ 멈춤/▷ 이어 읽기] [1.0x ▾] [▾ 도구/▴ 도구] [✨ 요약] — 도구를 접어도 한 번에 요약 탭으로 -->
+               v1.28: 3번째 줄 = [▷ 읽기/⏸ 멈춤/▷ 이어 읽기] [1.0x ▾] [▾ 도구/▴ 도구] [✨ 요약] — 도구를 접어도 한 번에 요약 탭으로
+               v1.29: 오른손 엄지 동선 — [▾ 도구/▴ 도구] [✨ 요약] [1.0x ▾] [▷ 읽기/⏸ 멈춤/▷ 이어 읽기] (도구는 왼쪽 끝 · 읽기는 오른쪽 끝) -->
           <div class="card book-head-card" id="bookHeadCard">
             <div class="main-ctrl-row" id="bookMainCtrlRow">
-              <button type="button" class="read-aloud-btn" id="readToggleBtn" aria-pressed="false">▷ 읽기</button>
-              <label class="speed-wrap"><select id="speedSelect" class="styled-select gap-select" aria-label="읽기 속도"></select></label>
-              <!-- v1.6: 도구 영역이 줄 끝까지 늘어나고, OCR 뱃지는 그 안에서 [▾ 도구] 바로 왼쪽에 정렬 -->
+              <!-- v1.6/v1.29: 도구 영역이 줄 왼쪽에서 남는 폭을 채우고, OCR 뱃지는 그 안에서 [▾ 도구] 바로 왼쪽에 정렬 -->
               <div class="tools-zone" id="bookToolsZone">
                 <span class="ocr-mini-badge hidden" id="bookOcrBadge" aria-hidden="true">0/0</span>
                 <button type="button" class="tools-toggle-btn" id="toolsToggleBtn" aria-expanded="false" aria-controls="toolsPanel" aria-label="도구 펼치기">▾ 도구</button>
               </div>
-              <!-- v1.28: [✨ 요약] — 도구 버튼 옆(3번째 줄) 상시 배치 · 접힌 상태에서도 요약 탭으로 바로 이동 -->
+              <!-- v1.29: [✨ 요약] — 도구 버튼 오른쪽(3번째 줄) 상시 배치 · 접힌 상태에서도 요약 탭으로 바로 이동 -->
               <button type="button" class="ghost-btn quick-summary-btn" id="quickSummaryBtn" aria-label="요약 탭 열기"><span class="tools-lbl-short">✨ 요약</span><span class="tools-lbl-full">✨ 요약하기</span></button>
+              <label class="speed-wrap"><select id="speedSelect" class="styled-select gap-select" aria-label="읽기 속도"></select></label>
+              <button type="button" class="read-aloud-btn" id="readToggleBtn" aria-pressed="false">▷ 읽기</button>
             </div>
             <!-- v1.4: [▾ 도구]를 펼쳤을 때만 보이는 도구 패널 (기본 접힘) -->
             <div class="tools-panel hidden" id="toolsPanel">
@@ -1419,13 +1450,8 @@
         </div>
 
         <!-- v1.4: 스캔한 책(PDF) 이미지 뷰어 — 상단 3줄 고정 띠 바로 아래, 본문 맨 위 -->
+        <!-- v1.29: 책 이미지 위 머리줄(.stage-head)를 완전히 제거 — 제목·쪽 번호·엔진 뱃지는 아래 북마크/텍스트 바(#extractCard .extract-head)로 옮겨 PDF 페이지가 카드 맨 위에서 바로 시작한다 -->
         <div class="card book-stage-card" id="bookStageCard">
-          <div class="stage-head">
-            <span class="stage-title" id="stageTitle">책</span>
-            <span class="pill blue" id="stagePagePill">1 / 1쪽</span>
-            <span class="pill accent hidden" id="ocrUsedPill">OCR 글자</span>
-            <span class="pill accent engine-badge" id="ttsEngineBadge" title="지금 읽어주는 방식">기기 음성</span>
-          </div>
           <!-- v1.3: 자동 OCR 진행(차분한 블루) · 자동이 꺼졌거나 실패/그림만 있는 쪽일 때만 수동 버튼 -->
           <div class="ocr-strip hidden" id="ocrStrip">
             <div class="ocr-progress-row hidden" id="ocrProgressRow">
@@ -1451,11 +1477,16 @@
 
         <!-- v1.4: 책 이미지 아래 — 접이식: 추출 텍스트 & 지금 읽는 줄 -->
         <!-- v1.21: 기본 접힘 초슬림 한 줄 바 — 왼쪽 [☆ 북마크] · 오른쪽 [▾ 텍스트 펼치기 (N)] (펼치면 [▴ 텍스트 감추기])
-             접혀 있을 때는 지금 읽는 줄·문장 목록·안내 문구를 전부 display:none 으로 숨긴다(#extractPanel) -->
+             접혀 있을 때는 지금 읽는 줄·문장 목록·안내 문구를 전부 display:none 으로 숨긴다(#extractPanel)
+             v1.29: 위 머리줄에서 옮긴 [책 제목(≥600px만)] [쪽 번호] [OCR 글자(≥600px만)] [엔진 뱃지] 를 이 한 줄에 나란히 둔다 -->
         <div class="card extract-card extract-collapsed" id="extractCard" role="group" aria-label="추출 텍스트 &amp; 지금 읽는 줄">
           <div class="extract-head">
             <button type="button" class="ghost-btn small extract-bookmark-btn" id="bookmarkBtn">☆ 북마크</button>
-            <button type="button" class="ghost-btn small extract-toggle-btn" id="extractToggleBtn" aria-expanded="false" aria-controls="extractPanel">▾ 텍스트 펼치기 (0)</button>
+            <span class="stage-title" id="stageTitle">책</span>
+            <span class="pill blue stage-page-pill" id="stagePagePill" data-compact="1/1">1 / 1쪽</span>
+            <span class="pill accent ocr-used-pill hidden" id="ocrUsedPill">OCR 글자</span>
+            <span class="pill accent engine-badge" id="ttsEngineBadge" data-compact="기기 음성" title="지금 읽어주는 방식">기기 음성</span>
+            <button type="button" class="ghost-btn small extract-toggle-btn" id="extractToggleBtn" data-short="▾ 텍스트 (0)" aria-expanded="false" aria-controls="extractPanel">▾ 텍스트 펼치기 (0)</button>
           </div>
           <div class="extract-panel hidden" id="extractPanel">
             <div class="extract-panel-head">
@@ -1743,7 +1774,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.28</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.29</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1764,7 +1795,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.28";
+    const APP_VERSION = "1.29";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3446,9 +3477,20 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function updateExtractToggleLabel() {
       const btn = $("extractToggleBtn");
       if (!btn) return;
-      if (extractPanelOpen) { btn.textContent = "▴ 텍스트 감추기"; return; }
+      if (extractPanelOpen) { btn.textContent = "▴ 텍스트 감추기"; btn.setAttribute("data-short", "▴ 텍스트 감추기"); return; }
       const n = extractPanelSentenceCount();
-      btn.textContent = "▾ 텍스트 펼치기 (" + (extractLoading && !n ? "…" : n) + ")";
+      const nTxt = extractLoading && !n ? "…" : String(n);
+      btn.textContent = "▾ 텍스트 펼치기 (" + nTxt + ")";
+      /* v1.29: 340px 미만 초소형 화면에서는 CSS가 data-short('▾ 텍스트 (N)')로 줄여 표시 (textContent 그대로라 접근성·기존 검증 불변) */
+      btn.setAttribute("data-short", "▾ 텍스트 (" + nTxt + ")");
+    }
+    /* v1.29: 쪽 번호 뱃지 — 아래 북마크/텍스트 바에 표시. 430px 이하에서는 data-compact('6/225')로 줄여 한 줄 유지 */
+    function updateStagePagePill(p, total) {
+      const el = $("stagePagePill");
+      if (!el) return;
+      el.textContent = p + " / " + total + "쪽";
+      el.setAttribute("data-compact", p + "/" + total);
+      el.setAttribute("title", p + " / " + total + "쪽");
     }
     function setExtractPanelOpen(open, opts) {
       const o = opts || {};
@@ -3721,7 +3763,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       inp.max = String(total);
       $("bookPrevBtn").disabled = p <= 1;
       $("bookNextBtn").disabled = p >= total;
-      $("stagePagePill").textContent = p + " / " + total + "쪽";
+      updateStagePagePill(p, total);
       $("stageTitle").textContent = "「" + book.title + "」";
       $("stageTitle").setAttribute("title", book.title);
       $("ocrUsedPill").classList.add("hidden");
@@ -8080,17 +8122,20 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (state.settings.ttsEngine === "gcp") {
         const hasKey = !!getGcpKey();
         b.textContent = "Chirp 3: HD";
+        b.setAttribute("data-compact", "Chirp 3"); /* v1.29: 좁은 화면 축약 이름 */
         b.className = "pill " + (hasKey ? "blue" : "amber") + " engine-badge";
         b.title = hasKey ? ("Google Cloud TTS · " + gcpVoiceLabel(gcpTtsVoice())) : "Google Cloud TTS · API 키가 없으면 기기 음성으로 읽어요";
       } else if (state.settings.ttsEngine === "gemini") {
         const hasKey = !!getGeminiKey();
         b.textContent = "Gemini AI";
+        b.setAttribute("data-compact", "Gemini");
         b.className = "pill " + (hasKey ? "blue" : "amber") + " engine-badge";
         b.title = hasKey ? ("Gemini AI 음성 · " + geminiVoiceLabel(geminiTtsVoice())) : "Gemini AI 음성 · API 키가 없으면 기기 음성으로 읽어요";
       } else {
         const best = pickBestKoVoice(getVoicesSafe());
         const sys = state.settings.voiceURI === VOICE_SYSTEM;
         b.textContent = sys ? "시스템에 따름" : "기기 음성";
+        b.setAttribute("data-compact", sys ? "시스템" : "기기 음성");
         b.className = "pill accent engine-badge";
         b.title = sys
           ? "기기 음성 · 시스템에 따름 (기기 음성 설정을 그대로 따름 — 아이폰·아이패드: 읽기 및 말하기 → 음성 → 한국어)"
@@ -9130,6 +9175,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       setZoom: setZoom,
       getEffectiveZoom: getEffectiveZoom,
       measureStageHeight: measureStageHeight,
+      /* v1.29: 아래 북마크 바 쪽 번호 뱃지·엔진 뱃지 진단용 */
+      updateStagePagePill: updateStagePagePill,
+      updateTtsEngineBadge: updateTtsEngineBadge,
       setSkipPageNumber: function (on) {
         state.settings.skipPageNumber = !!on;
         saveSettings();
