@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.44 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.45 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.44" />
+  <meta name="app-version" content="1.45" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -601,12 +601,12 @@
     .main-ctrl-row {
       display: flex;
       align-items: center;
-      flex-wrap: nowrap;   /* v1.29: [▾ 도구] [✨ 요약] [1.0x ▾] [▷ 읽기] 네 컨트롤은 좁은 화면에서도 절대 줄바꿈하지 않는다 */
+      flex-wrap: nowrap;   /* v1.29: [▾ 도구 펼치기] [✨ 요약] [1.0x ▾] [▷ 읽기] 네 컨트롤은 좁은 화면에서도 절대 줄바꿈하지 않는다 (v1.45: 도구 버튼 문구가 길어져도 그대로 한 줄) */
       gap: 6px;
       min-width: 0;
       min-height: 38px;
     }
-    /* v1.6/v1.29: 3번째 줄 왼쪽 도구 영역 — [▾ 도구]가 남는 폭을 채워 [▷ 읽기]를 줄 오른쪽 끝에 둔다 */
+    /* v1.6/v1.29: 3번째 줄 왼쪽 도구 영역 — [▾ 도구 펼치기]가 남는 폭을 채워 [▷ 읽기]를 줄 오른쪽 끝에 둔다 */
     .tools-zone { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
     .ocr-mini-badge {
       display: inline-flex;
@@ -631,7 +631,7 @@
       justify-content: center;
       gap: 3px;
       min-height: 38px;
-      padding: 0 8px;   /* v1.28: '▾ 도구' 짧은 이름 — 3번째 줄에 [✨ 요약]이 함께 들어가게 패딩 축소 */
+      padding: 0 8px;   /* v1.28: 3번째 줄에 [✨ 요약]이 함께 들어가게 패딩 축소 — v1.45: '▾ 도구 펼치기'/'▴ 도구 감추기' 전체 글자가 남는 폭(flex 1 1 auto) 안에 잘리지 않고 들어간다 */
       border: 2px solid rgba(17, 18, 20, 0.36);   /* v1.44: 뚜렷한 테두리(박스 사이징 border-box → 38px 높이 그대로 · 크롬은 1.5px 를 1px 로 그려서 2px) */
       border-radius: var(--radius-inner);
       background: var(--fill);
@@ -670,6 +670,26 @@
       .tools-zone { gap: 3px; }
       .tools-toggle-btn { padding: 0 5px; font-size: 13px; }
       .ocr-mini-badge { padding: 0 4px; font-size: 9.5px; min-height: 20px; }   /* 전체 OCR 중에도 한 줄 유지 */
+    }
+    /* v1.45: '▾ 도구 펼치기'/'▴ 도구 감추기' — 전체 OCR 진행 뱃지(70/222)가 함께 보이는 좁은 화면(≤430px)에서도 글자가 테두리에 닿지 않게 뱃지·버튼을 조금 더 아낀다
+       (뱃지가 보일 때 JS updateBookOcrBar 가 .tools-zone 에 has-ocr-badge 클래스를 붙인다 — 구형 iPadOS 에서도 동작 · 뱃지가 없을 때는 아무 영향 없음) */
+    @media (max-width: 430px) {
+      .tools-zone.has-ocr-badge { gap: 4px; }
+      .tools-zone.has-ocr-badge .ocr-mini-badge { padding: 0 4px; font-size: 9.5px; min-height: 20px; }
+      .tools-zone.has-ocr-badge .tools-toggle-btn { padding: 0 4px; font-size: 12.5px; letter-spacing: -0.03em; }
+    }
+    @media (max-width: 380px) {
+      .tools-zone.has-ocr-badge { gap: 3px; }
+      .tools-zone.has-ocr-badge .ocr-mini-badge { padding: 0 3px; font-size: 9px; min-height: 20px; }
+      .tools-zone.has-ocr-badge .tools-toggle-btn { padding: 0 3px; font-size: 12px; letter-spacing: -0.02em; }
+    }
+    @media (max-width: 349.98px) {
+      .tools-zone.has-ocr-badge .tools-toggle-btn { font-size: 11.5px; }
+    }
+    /* v1.45: 일시정지('▷ 이어 읽기' — 폭이 넓다) 동안 좁은 화면(≤480px)에서 전체 OCR 진행 뱃지까지 겹치면 [▾ 도구 펼치기] 글자가 테두리에 닿으므로 그때만 뱃지를 숨긴다
+       (진행은 3px 초슬림 진행선이 계속 보여 준다 · JS updatePlayButton 이 .main-ctrl-row 에 read-paused 를 붙인다) */
+    @media (max-width: 479.98px) {
+      .main-ctrl-row.read-paused .tools-zone.has-ocr-badge .ocr-mini-badge { display: none; }
     }
     .tools-toggle-btn:active { transform: scale(0.97); }
     .tools-toggle-btn[aria-expanded="true"] { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.62); color: #1D4ED8; }
@@ -1642,13 +1662,14 @@
           </div>
           <!-- v1.4: 3줄 초슬림 컨트롤 — [▷ 읽기] [1.0x ▾] … [70/222] [▾ 도구]
                v1.28: 3번째 줄 = [▷ 읽기/⏸ 멈춤/▷ 이어 읽기] [1.0x ▾] [▾ 도구/▴ 도구] [✨ 요약] — 도구를 접어도 한 번에 요약 탭으로
-               v1.29: 오른손 엄지 동선 — [▾ 도구/▴ 도구] [✨ 요약] [1.0x ▾] [▷ 읽기/⏸ 멈춤/▷ 이어 읽기] (도구는 왼쪽 끝 · 읽기는 오른쪽 끝) -->
+               v1.29: 오른손 엄지 동선 — [▾ 도구/▴ 도구] [✨ 요약] [1.0x ▾] [▷ 읽기/⏸ 멈춤/▷ 이어 읽기] (도구는 왼쪽 끝 · 읽기는 오른쪽 끝)
+               v1.45: 도구 버튼 문구를 [▾ 도구 펼치기] ↔ [▴ 도구 감추기] 로 — 4개 컨트롤 한 줄(320px~) 그대로 -->
           <div class="card book-head-card" id="bookHeadCard">
             <div class="main-ctrl-row" id="bookMainCtrlRow">
-              <!-- v1.6/v1.29: 도구 영역이 줄 왼쪽에서 남는 폭을 채우고, OCR 뱃지는 그 안에서 [▾ 도구] 바로 왼쪽에 정렬 -->
+              <!-- v1.6/v1.29: 도구 영역이 줄 왼쪽에서 남는 폭을 채우고, OCR 뱃지는 그 안에서 [▾ 도구 펼치기] 바로 왼쪽에 정렬 -->
               <div class="tools-zone" id="bookToolsZone">
                 <span class="ocr-mini-badge hidden" id="bookOcrBadge" aria-hidden="true">0/0</span>
-                <button type="button" class="tools-toggle-btn" id="toolsToggleBtn" aria-expanded="false" aria-controls="toolsPanel" aria-label="도구 펼치기">▾ 도구</button>
+                <button type="button" class="tools-toggle-btn" id="toolsToggleBtn" aria-expanded="false" aria-controls="toolsPanel" aria-label="도구 펼치기">▾ 도구 펼치기</button>
               </div>
               <!-- v1.29: [✨ 요약] — 도구 버튼 오른쪽(3번째 줄) 상시 배치 · 접힌 상태에서도 요약 탭으로 바로 이동 -->
               <button type="button" class="ghost-btn quick-summary-btn" id="quickSummaryBtn" aria-label="요약 탭 열기"><span class="tools-lbl-short">✨ 요약</span><span class="tools-lbl-full">✨ 요약하기</span></button>
@@ -2037,7 +2058,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.44</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.45</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2143,7 +2164,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.44";
+    const APP_VERSION = "1.45";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -8663,6 +8684,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       btn.setAttribute("aria-pressed", playing ? "true" : "false");
       btn.setAttribute("aria-label", playing ? "읽기 멈춤(일시정지)" : (paused ? "이어 읽기" : "읽기 시작"));
       btn.textContent = playing ? "⏸ 멈춤" : (paused ? "▷ 이어 읽기" : "▷ 읽기");
+      /* v1.45: 일시정지 중에는 읽기 버튼이 '▷ 이어 읽기' 로 넓어져 좁은 화면에서 [▾ 도구 펼치기] 와 전체 OCR 뱃지가 겹치면 뱃지를 숨길 수 있게 표시 */
+      const playRow = $("bookMainCtrlRow");
+      if (playRow) playRow.classList.toggle("read-paused", paused);
     }
     function resetPageSpeechUI() {
       updatePlayButton(false);
@@ -9767,6 +9791,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const pct = (show && st.total) ? Math.round(st.done / st.total * 100) : 0;
         /* v1.4: 3줄 초슬림 — [▾ 도구] 옆 짧은 상태 뱃지(70/222) + 3px 초슬림 진행선 (줄 수는 그대로) */
         const badge = $("bookOcrBadge"), slim = $("bookOcrSlim"), slimFill = $("bookOcrSlimFill");
+        /* v1.45: 전체 OCR 진행 뱃지가 보일 때는 도구 영역에 표시 — 좁은 화면에서 [▾ 도구 펼치기] 글자가 테두리에 닿지 않게 CSS(.tools-zone.has-ocr-badge)가 뱃지·버튼을 조금 더 아낀다 */
+        const ocrBadgeZone = $("bookToolsZone");
+        if (ocrBadgeZone) ocrBadgeZone.classList.toggle("has-ocr-badge", !!show);
         if (badge) {
           badge.classList.toggle("hidden", !show);
           if (show) {
@@ -11619,9 +11646,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
           const opening = toolsPanel.classList.contains("hidden");
           toolsPanel.classList.toggle("hidden", !opening);
           toolsBtn.setAttribute("aria-expanded", opening ? "true" : "false");
-          /* v1.28: 3번째 줄에 [✨ 요약]이 함께 들어가도록 버튼은 '▾ 도구/▴ 도구' 짧은 표기 · 펼치기/감추기는 aria-label 로 유지 */
+          /* v1.45: 문구 '▾ 도구 펼치기' ↔ '▴ 도구 감추기' — 버튼에 보이는 글자와 aria-label 을 같은 말로 맞춘다 */
           toolsBtn.setAttribute("aria-label", opening ? "도구 감추기" : "도구 펼치기");
-          toolsBtn.textContent = opening ? "▴ 도구" : "▾ 도구";
+          toolsBtn.textContent = opening ? "▴ 도구 감추기" : "▾ 도구 펼치기";
           scheduleStickyLayoutRefresh();
           setTimeout(function () { ensureCanvasFit(); }, 60);   /* v1.24: 도구 패널이 열리고 닫힐 때 전체 맞춤 재계산 */
         });
