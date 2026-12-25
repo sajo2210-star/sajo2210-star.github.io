@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.40 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.41 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.40" />
+  <meta name="app-version" content="1.41" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1090,6 +1090,27 @@
     .note-memo-input { width: 100%; min-width: 0; min-height: 38px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--blue); background: var(--card); color: var(--text); font-size: 16px; line-height: 1.35; font-family: inherit; -webkit-user-select: text; user-select: text; }
     .note-memo-input:focus { outline: 2px solid var(--key); outline-offset: 1px; }
     .note-memo-actions { display: flex; gap: 6px; }
+    /* v1.41: 🌙 취침 타이머 — 도구 패널의 [🌙 취침] 버튼(.tools-sleep-btn · 작동 중 .active 은은한 파랑/남색) · 바텀 시트(#sleepTimerSheet · 기존 .notes-sheet/.notes-backdrop 스타일 재사용) */
+    .tools-row-sleep { flex-wrap: nowrap; }
+    .tools-sleep-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      flex: 1 1 100%; min-width: 0; min-height: 36px; padding: 0 10px;
+      border: 1px solid var(--card-line); border-radius: 10px;
+      background: var(--fill); color: var(--text);
+      font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+      font-variant-numeric: tabular-nums; cursor: pointer;
+      transition: transform 120ms ease-out, background-color 140ms ease-out;
+    }
+    .tools-sleep-btn:active { transform: scale(0.98); }
+    .tools-sleep-btn.active { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.45); color: var(--blue); }
+    html[data-theme="dark"] .tools-sleep-btn.active { background: rgba(37, 99, 235, 0.26); color: #BFDBFE; }
+    .sleep-status { margin-top: 8px; padding: 9px 10px; border-radius: 10px; background: var(--fill); font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+    .sleep-options { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; min-width: 0; }
+    .sleep-opt { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--card-line); border-radius: 10px; background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 800; text-align: left; cursor: pointer; }
+    .sleep-opt:active { transform: scale(0.99); }
+    .sleep-opt.selected { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+    .sleep-opt.sleep-opt-off { text-align: center; background: var(--red-bg); border-color: transparent; color: var(--red); }
+    .sleep-opt[disabled] { opacity: 0.42; cursor: default; }
 
     /* ===== 책 쪽(캔버스) 카드 ===== */
     .book-stage-card { padding: 7px 7px 6px; margin-top: 0; }
@@ -1579,6 +1600,10 @@
                   <button type="button" class="zoom-btn wide" id="zoomResetBtn">맞춤</button>
                 </div>
               </div>
+              <!-- v1.41: 🌙 취침 타이머 — 정해진 시간(15/30/60분) 또는 이 쪽이 끝나면 읽기를 멈추고 현재 위치를 북마크 -->
+              <div class="tools-row tools-row-sleep" id="toolsRowSleep">
+                <button type="button" class="tools-sleep-btn" id="sleepTimerBtn" aria-haspopup="dialog" aria-controls="sleepTimerSheet" aria-pressed="false" title="취침 타이머 — 정해진 시간이나 이 쪽이 끝나면 멈추고 북마크">🌙 취침</button>
+              </div>
               <!-- v1.3: 스캔 책 전체 OCR 한 줄 컨트롤 (스캔 쪽이 있고 전체 OCR 미완료일 때만 보임) -->
               <div class="book-ocr-row hidden" id="bookOcrBar">
                 <span class="book-ocr-label" id="bookOcrLabel">전체 OCR 0/0쪽</span>
@@ -1935,7 +1960,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.40</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.41</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1992,6 +2017,24 @@
     </div>
   </div>
 
+  <!-- v1.41: 🌙 취침 타이머 시트 — 기존 #notesSheet 스타일(.notes-sheet/.notes-backdrop) 재사용.
+       정해진 시간(15/30/60분) 또는 이 쪽이 끝나면 읽기를 멈추고 현재 쪽(과 지금 읽던 문장)을 북마크한다. -->
+  <div class="notes-backdrop hidden" id="sleepBackdrop" aria-hidden="true"></div>
+  <div class="notes-sheet sleep-sheet hidden" id="sleepTimerSheet" role="dialog" aria-modal="true" aria-label="🌙 취침 타이머" aria-hidden="true">
+    <div class="notes-sheet-head">
+      <div class="notes-sheet-title">🌙 취침 타이머</div>
+      <button type="button" class="notes-close-btn" id="sleepCloseBtn" aria-label="취침 타이머 시트 닫기" title="닫기">✕</button>
+    </div>
+    <div class="sleep-status" id="sleepStatus" aria-live="polite">정해진 시간이나 이 쪽이 끝나면 자동으로 멈추고 북마크해요.</div>
+    <div class="sleep-options" role="group" aria-label="취침 타이머 선택">
+      <button type="button" class="sleep-opt" id="sleepOpt15" data-minutes="15" aria-pressed="false">15분</button>
+      <button type="button" class="sleep-opt" id="sleepOpt30" data-minutes="30" aria-pressed="false">30분</button>
+      <button type="button" class="sleep-opt" id="sleepOpt60" data-minutes="60" aria-pressed="false">60분</button>
+      <button type="button" class="sleep-opt sleep-opt-page" id="sleepOptPage" aria-pressed="false">이 쪽 끝나면 멈춤</button>
+      <button type="button" class="sleep-opt sleep-opt-off" id="sleepOptOff" disabled>끄기</button>
+    </div>
+  </div>
+
   <script>
   (function () {
     "use strict";
@@ -1999,7 +2042,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.40";
+    const APP_VERSION = "1.41";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3765,6 +3808,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const o = opts || {};
       const book = getBook(bookId);
       if (!book) { showReaderEmpty(); return; }
+      /* v1.41: 🌙 취침 타이머 — 다른 책을 열면 이전 책에 걸어 둔 타이머를 자동 해제한다(시작 기본값은 항상 꺼짐) */
+      if (state.currentBookId !== bookId && sleepTimer.mode !== "off") clearSleepTimer();
       /* v1.7: 서재 등 다른 탭에서 책을 열면 숨겨진 화면에서 먼저 그려져 캔버스가 120px로 작아지므로,
          읽기 탭을 먼저 보이게 한 뒤 그린다 (호출측이 뒤에 switchTab("read")를 또 불러도 무해) */
       if (state.currentTab !== "read") switchTab("read");
@@ -5060,6 +5105,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function openNotesSheet() {
       const book = getBook(state.currentBookId);
       if (!book) return false;
+      if (sleepSheetOpen) closeSleepTimerSheet(); /* v1.41: 🌙 취침 타이머 시트가 열려 있으면 먼저 닫는다 */
       if (sentenceEditIdx !== -1) cancelSentenceEditor();
       notesSheetOpen = true;
       hideNoteMemoEditor();
@@ -5146,6 +5192,255 @@ ing 같은 하이픈은 위에서 이미 처리) */
         hideSentenceEditBar();
       }
       updateExtractToggleLabel();
+    }
+
+    /* ============================================================
+       v1.41: 🌙 취침 타이머 — 정해진 시간(15/30/60분) 또는 이 쪽이 끝나면
+       자동으로 읽기를 멈추고 현재 쪽(과 지금 읽던 문장)을 북마크한다.
+       · 펼침 도구 패널(#toolsPanel · #toolsRowSleep)의 [🌙 취침](#sleepTimerBtn) 버튼 → 바텀 시트(#sleepTimerSheet · 기존 .notes-sheet/.notes-backdrop 스타일 재사용).
+       · 시간 모드: Date.now() + durationMs 기준으로 1초마다 남은 시간을 다시 계산(백그라운드 스로틀링 뒤에도 정확한 시각 판정).
+       · 시작 기본값은 항상 꺼짐(기기 저장 없음) · 새 책을 열면 자동 해제 — 실수로 켜진 채 다음 날 멈추는 일 방지.
+       · 만료: ① stopSpeech()로 음성 정지(자동 다음 쪽 넘김까지 중단) ② 현재 쪽 자동 북마크(기존 북마크 저장 경로 addPageBookmark 재사용)
+               ③ 안내 토스트 ④ 상태 off 복귀.
+       · 쪽 끝 모드: onPageSpeechDone(쪽 종료 콜백)에서 다음 쪽으로 넘어가지 않고 같은 순서로 마무리.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
+    const SLEEP_BTN_DEFAULT = "🌙 취침";
+    const SLEEP_BTN_PAGE_END = "🌙 이 쪽 끝";
+    const SLEEP_STATUS_OFF = "정해진 시간이나 이 쪽이 끝나면 자동으로 멈추고 북마크해요.";
+    const SLEEP_STATUS_PAGE = "지금 쪽을 다 읽으면 자동으로 멈추고 북마크해요.";
+    const SLEEP_TOAST_TIME = "🌙 취침 타이머가 끝나 멈추고 북마크했어요.";
+    const SLEEP_TOAST_PAGE = "🌙 이 쪽이 끝나 멈추고 북마크했어요.";
+    const sleepTimer = {
+      mode: "off",      /* "off" | "time" | "page" — 기기 저장 없음(새로고침·새 책에서 항상 꺼짐) */
+      bookId: "",
+      page: 0,
+      endAt: 0,         /* 시간 모드: Date.now() 기준 만료 시각(ms) */
+      durationMs: 0,
+      tick: 0,          /* 1초 간격 setInterval id */
+      expiring: false   /* 만료 처리(비동기 북마크 저장) 중복 진입 방지 */
+    };
+    let sleepSheetOpen = false;
+
+    function sleepTimerIsActive() { return sleepTimer.mode !== "off"; }
+    function sleepRemainingMs() {
+      if (sleepTimer.mode !== "time") return 0;
+      const left = sleepTimer.endAt - Date.now();
+      return left > 0 ? left : 0;
+    }
+    function sleepRemainingSecs() { return Math.ceil(sleepRemainingMs() / 1000); }
+    function formatSleepCountdown(secs) {
+      const s = Math.max(0, Math.ceil(Number(secs) || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+    }
+    function sleepStatusLine() {
+      if (sleepTimer.mode === "time") {
+        const total = sleepRemainingSecs();
+        return Math.floor(total / 60) + "분 " + (total % 60) + "초 뒤 멈추고 현재 위치를 북마크해요.";
+      }
+      if (sleepTimer.mode === "page") return SLEEP_STATUS_PAGE;
+      return SLEEP_STATUS_OFF;
+    }
+    function sleepBtnLabel() {
+      if (sleepTimer.mode === "time") return "🌙 " + formatSleepCountdown(sleepRemainingSecs());
+      if (sleepTimer.mode === "page") return SLEEP_BTN_PAGE_END;
+      return SLEEP_BTN_DEFAULT;
+    }
+    function updateSleepTimerBtn() {
+      const btn = $("sleepTimerBtn");
+      if (!btn) return;
+      const active = sleepTimerIsActive();
+      const label = sleepBtnLabel();
+      if (btn.textContent !== label) btn.textContent = label;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+    function renderSleepTimerSheet() {
+      const st = $("sleepStatus");
+      if (st) { const line = sleepStatusLine(); if (st.textContent !== line) st.textContent = line; }
+      const off = $("sleepOptOff");
+      if (off) off.disabled = !sleepTimerIsActive();
+      const opts = document.querySelectorAll("#sleepTimerSheet .sleep-opt[data-minutes]");
+      for (let i = 0; i < opts.length; i++) {
+        const m = Number(opts[i].getAttribute("data-minutes"));
+        const on = sleepTimer.mode === "time" && sleepTimer.durationMs === m * 60000;
+        opts[i].classList.toggle("selected", on);
+        opts[i].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      const pg = $("sleepOptPage");
+      if (pg) {
+        const onp = sleepTimer.mode === "page";
+        pg.classList.toggle("selected", onp);
+        pg.setAttribute("aria-pressed", onp ? "true" : "false");
+      }
+    }
+    function updateSleepTimerUI() {
+      updateSleepTimerBtn();
+      if (sleepSheetOpen) renderSleepTimerSheet();
+    }
+    function stopSleepTick() {
+      if (sleepTimer.tick) { clearInterval(sleepTimer.tick); sleepTimer.tick = 0; }
+    }
+    function startSleepTick() {
+      stopSleepTick();
+      sleepTimer.tick = setInterval(function () {
+        if (sleepTimer.mode !== "time") { stopSleepTick(); return; }
+        if (sleepTimer.endAt - Date.now() <= 0) { expireSleepTimerByTime(); return; }
+        updateSleepTimerUI();
+      }, 1000);
+    }
+    function setSleepTimerMinutes(minutes) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const m = Number(minutes);
+      if (!(m > 0) || !isFinite(m) || m > 1440) return false;
+      sleepTimer.mode = "time";
+      sleepTimer.bookId = book.id;
+      sleepTimer.page = state.currentPage;
+      sleepTimer.durationMs = Math.round(m * 60000);
+      sleepTimer.endAt = Date.now() + sleepTimer.durationMs;
+      sleepTimer.expiring = false;
+      startSleepTick();
+      updateSleepTimerUI();
+      return true;
+    }
+    function setSleepTimerEndOfPage() {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      stopSleepTick();
+      sleepTimer.mode = "page";
+      sleepTimer.bookId = book.id;
+      sleepTimer.page = state.currentPage;
+      sleepTimer.durationMs = 0;
+      sleepTimer.endAt = 0;
+      sleepTimer.expiring = false;
+      updateSleepTimerUI();
+      return true;
+    }
+    function clearSleepTimer() {
+      const was = sleepTimerIsActive();
+      stopSleepTick();
+      sleepTimer.mode = "off";
+      sleepTimer.bookId = "";
+      sleepTimer.page = 0;
+      sleepTimer.durationMs = 0;
+      sleepTimer.endAt = 0;
+      sleepTimer.expiring = false;
+      updateSleepTimerUI();
+      return was;
+    }
+    function sleepTimerPageEndMatches() {
+      return sleepTimer.mode === "page" && sleepTimer.bookId === state.currentBookId && sleepTimer.page === state.currentPage;
+    }
+    function sleepBookmarkSentence() {
+      /* 지금 읽고 있던(또는 마지막으로 읽은) 문장 — 자동 북마크 메모에 남긴다 */
+      try {
+        if (tts.active && tts.owner === "page" && tts.sentences && tts.sentences.length && tts.idx >= 0 && tts.idx < tts.sentences.length) {
+          const cur = String(tts.sentences[tts.idx] == null ? "" : tts.sentences[tts.idx]).trim();
+          if (cur) return cur;
+        }
+      } catch (e) { /* 무시 */ }
+      const info = currentPageInfo || {};
+      return lastActiveSentence(info.sentences || []);
+    }
+    async function saveSleepTimerBookmark(book, page, sentence) {
+      /* 기존 북마크 저장 경로(addPageBookmark · kind "bookmark") 재사용 — 같은 쪽 북마크가 이미 있으면 새로 만들지 않는다 */
+      if (!book) return null;
+      let existing = null;
+      for (let i = 0; i < state.marks.length; i++) {
+        const m = state.marks[i];
+        if (m.bookId === book.id && m.page === page && m.kind === "bookmark") { existing = m; break; }
+      }
+      const clean = String(sentence == null ? "" : sentence).replace(/\s+/g, " ").trim();
+      const note = "🌙 " + (clean ? clean.slice(0, 120) : "취침 타이머");
+      if (existing) {
+        if (!existing.note) {
+          existing.note = note;
+          try { await idbPut("marks", existing); } catch (e) { /* 무시 */ }
+          renderLibrary();
+        }
+        updateBookmarkBtn();
+        return existing;
+      }
+      const rec = await addPageBookmark(book, page, note);
+      updateBookmarkBtn();
+      renderLibrary();
+      return rec;
+    }
+    async function expireSleepTimerByTime() {
+      /* 시간 모드 만료 — 실제 경로(1초 tick 이 부르거나 진단 API 가 그대로 부른다) */
+      if (sleepTimer.mode !== "time" || sleepTimer.expiring) return false;
+      sleepTimer.expiring = true;
+      stopSleepTick();
+      const sentence = sleepBookmarkSentence();   /* ① 정지 전에 지금 읽던 문장을 기억 */
+      stopSpeech();                                /* ① 음성·자동 다음 쪽 넘김 예약까지 완전 중단 */
+      const book = getBook(state.currentBookId);
+      const page = state.currentPage;
+      clearSleepTimer();                           /* ④ 상태 off 복귀 */
+      if (book) { try { await saveSleepTimerBookmark(book, page, sentence); } catch (e) { /* 무시 */ } }   /* ② 자동 북마크 */
+      sleepTimer.expiring = false;
+      toast(SLEEP_TOAST_TIME);                     /* ③ 안내 */
+      return true;
+    }
+    async function finishSleepTimerAtPageEnd() {
+      /* 쪽 끝 모드 — 다음 쪽으로 넘어가려는 시점(onPageSpeechDone)에 멈추고 현재 쪽을 북마크 */
+      if (!sleepTimerPageEndMatches() || sleepTimer.expiring) return false;
+      sleepTimer.expiring = true;
+      const sentence = sleepBookmarkSentence();
+      stopSpeech();
+      const book = getBook(state.currentBookId);
+      const page = state.currentPage;
+      clearSleepTimer();
+      if (book) { try { await saveSleepTimerBookmark(book, page, sentence); } catch (e) { /* 무시 */ } }
+      sleepTimer.expiring = false;
+      toast(SLEEP_TOAST_PAGE);
+      return true;
+    }
+    function expireSleepTimerNowForTest() {
+      /* 진단·테스트용 — 실제 만료 경로를 그대로 실행(시간 모드 → expireSleepTimerByTime · 쪽 끝 모드 → finishSleepTimerAtPageEnd) */
+      if (sleepTimer.mode === "time") return expireSleepTimerByTime();
+      if (sleepTimer.mode === "page") return finishSleepTimerAtPageEnd();
+      return Promise.resolve(false);
+    }
+    function openSleepTimerSheet() {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      if (notesSheetOpen) closeNotesSheet();
+      sleepSheetOpen = true;
+      renderSleepTimerSheet();
+      const sheet = $("sleepTimerSheet"), bd = $("sleepBackdrop");
+      if (sheet) { sheet.classList.remove("hidden"); sheet.setAttribute("aria-hidden", "false"); }
+      if (bd) { bd.classList.remove("hidden"); bd.setAttribute("aria-hidden", "false"); }
+      return true;
+    }
+    function closeSleepTimerSheet() {
+      sleepSheetOpen = false;
+      const sheet = $("sleepTimerSheet"), bd = $("sleepBackdrop");
+      if (sheet) { sheet.classList.add("hidden"); sheet.setAttribute("aria-hidden", "true"); }
+      if (bd) { bd.classList.add("hidden"); bd.setAttribute("aria-hidden", "true"); }
+      return true;
+    }
+    function getSleepTimerState() {
+      const btn = $("sleepTimerBtn"), sheet = $("sleepTimerSheet"), bd = $("sleepBackdrop"), st = $("sleepStatus"), off = $("sleepOptOff");
+      let stored = null;
+      const opts = document.querySelectorAll("#sleepTimerSheet .sleep-opt");
+      const options = [];
+      for (let i = 0; i < opts.length; i++) {
+        options.push({ id: opts[i].id, text: opts[i].textContent, minutes: opts[i].getAttribute("data-minutes") || "", selected: opts[i].classList.contains("selected"), pressed: opts[i].getAttribute("aria-pressed") || "", disabled: !!opts[i].disabled });
+      }
+      try { stored = localStorage.getItem("myBookApp.sleepTimer.v1"); } catch (e) { stored = null; }
+      return {
+        mode: sleepTimer.mode, active: sleepTimerIsActive(), bookId: sleepTimer.bookId, page: sleepTimer.page,
+        currentBookId: state.currentBookId, currentPage: state.currentPage,
+        durationMs: sleepTimer.durationMs, endAt: sleepTimer.endAt, remainingMs: sleepRemainingMs(), remainingSecs: sleepRemainingSecs(),
+        btnExists: !!btn, btnText: btn ? btn.textContent : "", btnClass: btn ? btn.className : "", btnActive: !!(btn && btn.classList.contains("active")), btnPressed: btn ? (btn.getAttribute("aria-pressed") || "") : "",
+        btnVisible: !!(btn && btn.getClientRects().length > 0),
+        sheetOpen: sleepSheetOpen, sheetHidden: sheet ? sheet.classList.contains("hidden") : null, sheetVisible: !!(sheet && sheet.getClientRects().length > 0),
+        backdropHidden: bd ? bd.classList.contains("hidden") : null,
+        statusText: st ? st.textContent : "", offDisabled: off ? !!off.disabled : null,
+        options: options, tick: !!sleepTimer.tick, lsStored: stored
+      };
     }
 
     /* v1.3: 쪽을 바꿀 때마다 페이지 OCR 상태에 맞는 화면(진행·수동·실패·완료)을 한곳에서 그린다
@@ -5387,6 +5682,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const total = Math.max(1, Number(book.pages) || 1);
       const p = clampInt(pageNum, 1, total, 1);
       state.currentPage = p;
+      /* v1.41: 🌙 이 쪽 끝 모드 — 같은 책에서 쪽을 옮기면 '지금 쪽'도 함께 따라간다(다른 책이면 openBook 에서 자동 해제) */
+      if (sleepTimer.mode === "page" && sleepTimer.bookId === state.currentBookId) sleepTimer.page = p;
       /* v1.3: 쪽을 옮기면 더 이상 보지 않는 쪽의 '대기 중' OCR 작업은 거둔다. 진행 중인 작업은 캐시에 남도록 끝까지 두고,
          새 쪽 요청은 언제나 최우선(priority 0)이라 지금 도는 작업이 끝나는 대로 이어서 처리된다. */
       const pageKey = ocrKeyOf(book.id, p);
@@ -5569,6 +5866,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       btn.textContent = on ? "★ 북마크됨" : "☆ 북마크";
       btn.classList.toggle("on", on);
     }
+    /* v1.41: 북마크 추가 공용 저장 경로 — [☆ 북마크] 토글의 추가와 🌙 취침 타이머 자동 북마크가 함께 쓴다 */
+    async function addPageBookmark(book, page, note) {
+      const rec = { id: "mk_" + uid(), bookId: book.id, bookTitle: book.title, page: page, kind: "bookmark", note: String(note == null ? "" : note), createdAt: Date.now() };
+      await idbPut("marks", rec);
+      state.marks.unshift(rec);
+      return rec;
+    }
     async function toggleBookmark() {
       const book = getBook(state.currentBookId);
       if (!book) return;
@@ -5586,9 +5890,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           renderLibrary();
           toast("북마크를 해제했어요.");
         } else {
-          const rec = { id: "mk_" + uid(), bookId: book.id, bookTitle: book.title, page: page, kind: "bookmark", note: "", createdAt: Date.now() };
-          await idbPut("marks", rec);
-          state.marks.unshift(rec);
+          await addPageBookmark(book, page, "");
           updateBookmarkBtn();
           renderLibrary();
           toast(page + "쪽을 북마크했어요. 서재에서 다시 볼 수 있어요.");
@@ -7779,6 +8081,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       autoNextTimer = setTimeout(function () {
         autoNextTimer = 0;
         if (!state.settings.autoNext) return;
+        /* v1.41: 🌙 이 쪽 끝 모드 — 다음 쪽으로 넘어가기 직전에 멈추고 현재 쪽을 북마크 */
+        if (sleepTimerPageEndMatches()) { finishSleepTimerAtPageEnd(); return; }
         const book = getBook(state.currentBookId);
         if (!book) return;
         const total = Math.max(1, Number(book.pages) || 1);
@@ -7795,6 +8099,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function handleAutoNextEmpty() {
       const book = getBook(state.currentBookId);
       const total = book ? Math.max(1, Number(book.pages) || 1) : 1;
+      /* v1.41: 🌙 이 쪽 끝 모드 — 그림만 있는 쪽도 '이 쪽 끝'으로 보고 멈추고 북마크 */
+      if (sleepTimerPageEndMatches()) { finishSleepTimerAtPageEnd(); return; }
       if (state.settings.autoNext && state.currentPage < total) {
         toast("그림만 있는 쪽이라 건너뛰어요.", 1500);
         scheduleAutoNext(900);
@@ -7867,6 +8173,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
     let autoAdvanceBusy = false;
     async function advanceToNextPageAndRead() {
       if (autoAdvanceBusy) return false;
+      /* v1.41: 🌙 이 쪽 끝 모드 — 다음 쪽을 넘기지 않고 현재 쪽을 북마크하며 멈춘다 */
+      if (sleepTimerPageEndMatches()) { await finishSleepTimerAtPageEnd(); return false; }
       const book = getBook(state.currentBookId);
       if (!book) return false;
       const total = Math.max(1, Number(book.pages) || 1);
@@ -7888,6 +8196,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
     async function onPageSpeechDone() {
       const book = getBook(state.currentBookId);
       if (!book) { stopSpeech(); return; }
+      /* v1.41: 🌙 이 쪽 끝 모드 — 다음 쪽으로 넘어가려는 시점에 멈추고 현재 쪽을 북마크(자동 넘김보다 먼저) */
+      if (sleepTimerPageEndMatches()) { await finishSleepTimerAtPageEnd(); return; }
       const total = Math.max(1, Number(book.pages) || 1);
       if (state.settings.autoNext && state.currentPage < total) {
         /* v1.30: 이어지는 문장이면 전환 텀 0으로 바로, 문장이 끝났으면 짧은 호흡 뒤 다음 쪽 (renderPage가 새 쪽 글자로 바로 낭독을 시작한다) */
@@ -9909,6 +10219,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!ok) return;
       try {
         stopSpeech();
+        if (sleepTimer.mode !== "off" && sleepTimer.bookId === bookId) clearSleepTimer(); /* v1.41: 지운 책에 걸린 🌙 취침 타이머도 해제 */
         await idbDelete("books", bookId);
         try { await idbDelete("book_files", bookId); } catch (e) { /* 무시 */ }
         try { await removeBookCover(bookId); } catch (e) { /* 무시 */ }
@@ -10652,6 +10963,46 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (e.key !== "Escape" && e.key !== "Esc") return;
         e.preventDefault();
         if (noteMemoEditKey) hideNoteMemoEditor(); else closeNotesSheet();
+      });
+      /* v1.41: 🌙 취침 타이머 — 도구 패널 [🌙 취침] → 바텀 시트(#sleepTimerSheet) · 15/30/60분 · 이 쪽 끝나면 멈춤 · 끄기 · ✕/backdrop/Esc 닫기 */
+      if ($("sleepTimerBtn")) $("sleepTimerBtn").addEventListener("click", function () { openSleepTimerSheet(); });
+      if ($("sleepBackdrop")) $("sleepBackdrop").addEventListener("click", function () { closeSleepTimerSheet(); });
+      if ($("sleepTimerSheet")) {
+        $("sleepTimerSheet").addEventListener("click", function (e) {
+          const t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest("#sleepCloseBtn")) { closeSleepTimerSheet(); return; }
+          const minBtn = t.closest(".sleep-opt[data-minutes]");
+          if (minBtn) {
+            const mins = parseInt(minBtn.getAttribute("data-minutes"), 10);
+            if (isFinite(mins) && setSleepTimerMinutes(mins)) {
+              closeSleepTimerSheet();
+              toast("🌙 " + mins + "분 뒤 멈추고 현재 위치를 북마크할게요.");
+            }
+            return;
+          }
+          if (t.closest("#sleepOptPage")) {
+            if (setSleepTimerEndOfPage()) {
+              closeSleepTimerSheet();
+              toast("🌙 이 쪽이 끝나면 멈추고 현재 위치를 북마크할게요.");
+            }
+            return;
+          }
+          if (t.closest("#sleepOptOff")) {
+            if (clearSleepTimer()) {
+              closeSleepTimerSheet();
+              toast("🌙 취침 타이머를 껐어요.");
+            }
+            return;
+          }
+        });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (!sleepSheetOpen) return;
+        if (e.defaultPrevented) return;
+        if (e.key !== "Escape" && e.key !== "Esc") return;
+        e.preventDefault();
+        closeSleepTimerSheet();
       });
       /* v1.33: ✎ 탭 → 편집칸 + 화면 자판. iOS/iPadOS Safari(구형 · 홈 화면 PWA)는 touchend 같은 '터치 제스처' 콜스택 안의
          focus() 에서만 자판을 띄우는 경우가 있어, ✎ 는 touchstart 에서 대상·좌표만 기억해 두고 touchend 에서 열어
@@ -11508,6 +11859,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
           page: state.currentPage, pageInput: $("bookPageInput") ? $("bookPageInput").value : "", tab: state.currentTab
         };
       },
+      /* v1.41 🌙 취침 타이머 진단·테스트용 */
+      setSleepTimerMinutes: setSleepTimerMinutes,
+      setSleepTimerEndOfPage: setSleepTimerEndOfPage,
+      clearSleepTimer: clearSleepTimer,
+      getSleepTimerState: getSleepTimerState,
+      expireSleepTimerNowForTest: expireSleepTimerNowForTest,
+      openSleepTimerSheet: openSleepTimerSheet,
+      closeSleepTimerSheet: closeSleepTimerSheet,
+      formatSleepCountdown: formatSleepCountdown,
       /* v1.37 문장 삭제(빈칸 저장·[삭제]·[복원]) 진단·테스트용 */
       applyCorrectionsToSentences: applyCorrectionsToSentences,
       deleteSentenceEdit: deleteSentenceEdit,
