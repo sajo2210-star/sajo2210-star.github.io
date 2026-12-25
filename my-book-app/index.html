@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.25 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.26 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.25" />
+  <meta name="app-version" content="1.26" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -707,29 +707,8 @@
     }
     .read-aloud-btn:active { transform: scale(0.98); }
     .read-aloud-btn.playing { background: #B91C1C; color: #FFFFFF; }
-    /* v1.25: 멈춤(일시정지) 상태 버튼 · 재생/일시정지 중에만 보이는 ↺(처음부터 읽기) */
+    /* v1.25: 멈춤(일시정지) 상태 버튼 · v1.26: 옆의 ↺(처음부터 읽기) 단추 제거 — 처음부터 다시 읽기는 위쪽 쪽 선택(◀ ▶ · 쪽 번호 Enter)으로 */
     .read-aloud-btn.paused { background: var(--blue-solid); color: #FFFFFF; }
-    .read-restart-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      width: 34px;
-      min-width: 34px;
-      min-height: 38px;
-      padding: 0;
-      border: none;
-      border-radius: var(--radius-inner);
-      background: var(--fill);
-      color: var(--text);
-      font-size: 16px;
-      font-weight: 800;
-      line-height: 1;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 120ms ease-out;
-    }
-    .read-restart-btn:active { transform: scale(0.96); }
     .toggle-chip {
       display: inline-flex;
       align-items: center;
@@ -1388,8 +1367,6 @@
           <div class="card book-head-card" id="bookHeadCard">
             <div class="main-ctrl-row" id="bookMainCtrlRow">
               <button type="button" class="read-aloud-btn" id="readToggleBtn" aria-pressed="false">▷ 읽기</button>
-              <!-- v1.25: 재생·일시정지 중에만 보이는 '처음부터 읽기' — 대기 상태에서는 숨겨 상단 공간을 쓰지 않는다 -->
-              <button type="button" class="read-restart-btn hidden" id="readRestartBtn" aria-label="처음부터 읽기" title="처음부터 읽기">↺</button>
               <label class="speed-wrap"><select id="speedSelect" class="styled-select gap-select" aria-label="읽기 속도"></select></label>
               <!-- v1.6: 도구 영역이 줄 끝까지 늘어나고, OCR 뱃지는 그 안에서 [▾ 도구] 바로 왼쪽에 정렬 -->
               <div class="tools-zone" id="bookToolsZone">
@@ -1747,7 +1724,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.25</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.26</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1768,7 +1745,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.25";
+    const APP_VERSION = "1.26";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2820,15 +2797,37 @@ ing 같은 하이픈은 위에서 이미 처리) */
        · 구형 iPadOS Safari 호환: lookbehind · optional chaining · 화살표 함수 없음. */
     const EDGE_HEADER_FRONT_RE = /^(\d{1,4})[\s·•∙|｜\-–—―]+(.+)$/;
     const EDGE_HEADER_REAR_RE = /^(.+?)[\s·•∙|｜\-–—―]+(\d{1,4})$/;
+    /* v1.26: 쪽 번호가 제목에 공백 없이 붙은 꼬리글 — "01장 이런 법 없다는데요?21" · "…[제작기]20" · "…요)12"
+       번호 바로 앞 글자가 한글·?·!·]·)·따옴표일 때만 보고, 공백 구분자가 없으므로 번호가 현재 쪽 번호와 **정확히 같을 때만** 쪽 번호로 본다
+       ("머리1" 같은 본문·목록의 끝 숫자 오인 방지). lookbehind 없이 ES5 안전 정규식. */
+    const EDGE_HEADER_GLUED_REAR_RE = /^(.+?[가-힣?!\])”’"'])(\d{1,4})$/;
+    function isGluedEdgePageNumber(n, pageNum) {
+      const v = Number(n), pn = Number(pageNum);
+      if (!isFinite(v) || !isFinite(pn) || pn <= 0) return false;
+      if (v !== pn) return false;
+      return isReasonablePageNumber(v, pageNum);
+    }
     const EDGE_HEADER_LIST_RE = /^\d{1,4}[.)]/;
     const EDGE_HEADER_END_RE = /[.!?。！？]["'”’)\]}\]]*$/;
     const EDGE_HEADER_UNIT_RE = /\d\s*(?:명|개|원|년|월|일|%|％|배|GB|MB|KB|초|분|시간)/i;
     const EDGE_HEADER_UNIT_HEAD_RE = /^(?:명|개|원|년|월|일|%|％|배|GB|MB|KB|초|분|시간)/i;
+    /* v1.26: 장·절 제목 안의 물음표/느낌표 — "01장 이런 법 없다는데요?" · "제2장 왜 그럴까?" · "CHAPTER 2 Why?"처럼
+       장·절 표시로 시작하고 ?/!로 끝나는 짧은 머리글·꼬리글 제목만 문장 종결로 보지 않는다.
+       "정말 그럴까요?" · "왜 그럴까?" · "오늘은 21일입니다." 같은 일반 서술문은 장·절 표시가 없거나 마침표로 끝나므로 그대로 제외된다. */
+    const EDGE_HEADING_START_RE = /^(?:제\s*\d{1,4}\s*[장부편절화과강시]|\d{1,4}\s*[장부편절화과강시]|(?:chapter|part|unit|section)\s*\d{1,4})/i;
+    const EDGE_HEADER_QMARK_END_RE = /[?!]["'”’)\]}]*$/;
+    function isEdgeHeadingQuestionTitle(txt) {
+      const raw = String(txt == null ? "" : txt).replace(/\u00A0/g, " ").trim();
+      if (!raw || !EDGE_HEADER_QMARK_END_RE.test(raw)) return false;
+      return EDGE_HEADING_START_RE.test(raw);
+    }
     function isShortEdgeHeaderText(txt) {
       const raw = String(txt == null ? "" : txt).replace(/\u00A0/g, " ").trim();
       if (!raw) return false;
       if (!/[가-힣A-Za-z]/.test(raw)) return false;        /* 글자 없는 숫자·기호 나열 제외 */
-      if (EDGE_HEADER_END_RE.test(raw)) return false;     /* 문장 종결부호(. ? ! · 다. 요. 죠.)로 끝나면 본문 문장 */
+      if (EDGE_HEADER_END_RE.test(raw)) {
+        if (!isEdgeHeadingQuestionTitle(raw)) return false;  /* 문장 종결부호(. ? ! · 다. 요. 죠.)로 끝나면 본문 문장 — v1.26: 장·절 제목 끝의 ?/!만 예외 */
+      }
       if (raw.length > 28) return false;                   /* 공백 포함 1~28자 */
       if (raw.split(/\s+/).length > 6) return false;       /* 1~6어절 */
       if (EDGE_HEADER_UNIT_RE.test(raw)) return false;     /* 수량 단위 붙은 글 제외 */
@@ -2857,6 +2856,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (m && isReasonablePageNumber(m[1], pageNum) && isShortEdgeHeaderText(m[2])) return true;
         m = EDGE_HEADER_REAR_RE.exec(v);
         if (m && isReasonablePageNumber(m[2], pageNum) && isShortEdgeHeaderText(m[1])) return true;
+        m = EDGE_HEADER_GLUED_REAR_RE.exec(v);
+        if (m && isGluedEdgePageNumber(m[2], pageNum) && isShortEdgeHeaderText(m[1])) return true;
       }
       return false;
     }
@@ -3519,7 +3520,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       } catch (e) { /* 무시 */ }
     }
 
-    function commitPageInput() {
+    function commitPageInput(fromEnter) {
       const book = getBook(state.currentBookId);
       if (!book) return;
       const inp = $("bookPageInput");
@@ -3527,7 +3528,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const raw = String(inp.value || "").replace(/[^0-9]/g, "");
       if (!raw) { inp.value = String(state.currentPage); return; }
       const n = clampInt(raw, 1, total, state.currentPage);
-      if (n === state.currentPage) { inp.value = String(state.currentPage); return; }
+      if (n === state.currentPage) {
+        inp.value = String(state.currentPage);
+        /* v1.26: 지금 읽거나 멈춰 둔 쪽 번호를 다시 입력하고 Enter → 그 쪽을 처음(0번 문장)부터 다시 읽는다 (↺ 버튼 대체) */
+        if (fromEnter === true && tts.active && tts.owner === "page") restartCurrentPageFromTop();
+        return;
+      }
       renderPage(n, {});
       try { inp.blur(); } catch (e) { /* 무시 */ }
     }
@@ -3651,7 +3657,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.25: 읽기 · 멈춤(일시정지) · 이어 읽기 상태 */
       paused: false,
       pauseInfo: null,     /* { kind:"audio"|"restart", engine, chunkIdx, sentenceIdx, idx, time, src, stage } */
-      activePlayback: null /* 지금 소리 내는 재생기 { kind:"element"|"webaudio", canPause, pause(), resume(info) } */
+      activePlayback: null, /* 지금 소리 내는 재생기 { kind:"element"|"webaudio", canPause, pause(), resume(info) } */
+      /* v1.26: 방금 재생한 Google Cloud 덩어리 버퍼를 메모리에 잠시 들고 있는다 — 이어 읽기 실패 시 IndexedDB/네트워크를 기다리지 않고(탭 제스처 안에서) 같은 덩어리를 그 자리부터 다시 재생하기 위해 */
+      lastChunk: null,      /* { token, chunkIdx, buf, text } */
+      resumeTimer: 0        /* v1.26: 이어 읽기 감시 타이머 — 재개가 실제로 진행하는지 0.8초 뒤 확인 */
     };
     /* 테스트·진단용 통계 (민감정보 없음 — API 키·텍스트 원문은 저장하지 않음) */
     const ttsStats = {
@@ -3665,8 +3674,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       gcpNextPrefetchCalls: 0, gcpNextPrefetchHits: 0, autoAdvances: 0, autoAdvanceErrors: 0,
       /* v1.22: 구형 iPadOS 3단 폴백 진단 — 마지막 재생 단계(blob/data/webaudio/fail/done)와 실패 원인 */
       audioStage: "", lastPlaybackError: "", webaudioPlays: 0,
-      /* v1.25: 멈춤·이어 읽기 진단 — pauses(멈춤 횟수) · resumes(이어 읽기 횟수) · resumeDirect(같은 재생기 그대로 재개) · resumeReloads(같은 덩어리 재로드+시크) */
-      pauses: 0, resumes: 0, resumeDirect: 0, resumeReloads: 0, restarts: 0
+      /* v1.25: 멈춤·이어 읽기 진단 — pauses(멈춤 횟수) · resumes(이어 읽기 횟수) · resumeDirect(같은 재생기 그대로 재개) · resumeReloads(같은 덩어리 재로드+시크) · v1.26: resumeWatchdogs(재개가 진행하지 않아 재로드 폴백을 건 횟수) */
+      pauses: 0, resumes: 0, resumeDirect: 0, resumeReloads: 0, resumeWatchdogs: 0
     };
     function isSpeechSupported() {
       return (typeof window !== "undefined") && ("speechSynthesis" in window) && (typeof window.SpeechSynthesisUtterance !== "undefined");
@@ -3923,6 +3932,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       tts.paused = false;
       tts.pauseInfo = null;
       tts.activePlayback = null;
+      /* v1.26: 재개 감시 타이머·메모리 덩어리 버퍼도 정리 */
+      if (tts.resumeTimer) { clearTimeout(tts.resumeTimer); tts.resumeTimer = 0; }
+      tts.lastChunk = null;
       // Gemini AI 음성 재생 중이던 <audio> 정지
       if (tts.audio) {
         try { tts.audio.onended = null; tts.audio.onerror = null; tts.audio.onplaying = null; tts.audio.onloadedmetadata = null; tts.audio.pause(); } catch (e) { /* 무시 */ }
@@ -5333,9 +5345,22 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       if (!tts.active || tts.token !== token) return;
       if (tts.paused) return;   /* v1.25: 음성을 받는 사이 멈춤을 누르면 재생하지 않는다 (이어 읽기 때 캐시에서 바로) */
+      playGcpChunkAudio(token, chunkIdx, mp3Buf, cleaned, po.resumeTime);
+    }
+    /* v1.26: Google Cloud 덩어리 하나를 실제로 재생하는 부분을 분리 — 이어 읽기 실패 폴백이 메모리 버퍼로
+       IndexedDB/네트워크를 기다리지 않고 같은 덩어리를 그 자리(초)부터 즉시 다시 재생할 수 있게 한다. */
+    function playGcpChunkAudio(token, chunkIdx, mp3Buf, cleaned, resumeTime) {
+      if (!tts.active || tts.token !== token) return;
+      if (tts.paused) return;
+      const chunks = tts.gcpChunks || [];
+      const chunk = chunks[chunkIdx];
+      const startIdx = chunk ? chunk.startIdx : tts.idx;
+      tts.gcpChunkIdx = chunkIdx;
+      tts.idx = startIdx;
       tts.engineActual = "gcp";
+      tts.lastChunk = { token: token, chunkIdx: chunkIdx, buf: mp3Buf, text: cleaned };   /* v1.26: 이어 읽기 폴백용 메모리 버퍼 */
       playAudioBufferForTts(mp3Buf, "audio/mpeg", token, cleaned, 1.0, {
-        resumeFrom: Math.max(0, Number(po.resumeTime) || 0),   /* v1.25: 멈추었던 초부터 이어 재생 */
+        resumeFrom: Math.max(0, Number(resumeTime) || 0),   /* v1.25: 멈추었던 초부터 이어 재생 */
         onEnded: function () {
           if (!tts.active || tts.token !== token || tts.paused) return;
           const next = chunkIdx + 1;
@@ -5356,7 +5381,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           tts.fallbackDevice = true;
           tts.engineActual = "device";
           toast(m, 4600);
-          tts.idx = chunk.startIdx;
+          tts.idx = startIdx;
           speakSentenceDevice(token, true);
         }
       });
@@ -5495,7 +5520,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
 
     // ---- 쪽 읽어주기 ----
-    /* v1.25: 3상태 버튼 — 대기 '▷ 읽기' · 재생 '⏸ 멈춤' · 일시정지 '▷ 이어 읽기' + 재생/일시정지 중에만 보이는 ↺(처음부터 읽기) */
+    /* v1.25: 3상태 버튼 — 대기 '▷ 읽기' · 재생 '⏸ 멈춤' · 일시정지 '▷ 이어 읽기' (v1.26: 옆의 ↺ 단추 제거) */
     function updatePlayButton(mode) {
       const btn = $("readToggleBtn");
       if (!btn) return;
@@ -5506,8 +5531,6 @@ ing 같은 하이픈은 위에서 이미 처리) */
       btn.setAttribute("aria-pressed", playing ? "true" : "false");
       btn.setAttribute("aria-label", playing ? "읽기 멈춤(일시정지)" : (paused ? "이어 읽기" : "읽기 시작"));
       btn.textContent = playing ? "⏸ 멈춤" : (paused ? "▷ 이어 읽기" : "▷ 읽기");
-      const rb = $("readRestartBtn");
-      if (rb) rb.classList.toggle("hidden", !(playing || paused));
     }
     function resetPageSpeechUI() {
       updatePlayButton(false);
@@ -5671,12 +5694,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (state.settings.autoNext && state.currentPage >= total) toast("마지막 쪽까지 읽었어요.");
       }
     }
-    /* ---- v1.25: 멈춤(일시정지) · 이어 읽기 · 처음부터 ----
+    /* ---- v1.25: 멈춤(일시정지) · 이어 읽기 · v1.26: 처음부터 다시 읽기 ----
        ▷ 읽기 → (재생 중) ⏸ 멈춤 → 지금 읽던 자리 그대로 일시정지 → ▷ 이어 읽기 → 그 자리에서 재개.
        · Google Cloud MP3(#ttsAudio): audio.pause() + currentTime·현재 덩어리(gcpChunkIdx) 유지 → audio.play()로 그대로 이어 재생,
-         구형 Safari에서 play()가 실패하면 같은 덩어리를 다시 불러와 currentTime으로 시크한 뒤 재생(폴백).
+         구형 Safari에서 play()가 실패하거나 0.8초 뒤에도 진행하지 않으면 메모리의 같은 덩어리 버퍼로 currentTime 시크 재생(폴백).
        · 기기 음성(speechSynthesis): speechSynthesis.cancel() + 현재 문장 인덱스(tts.idx) 유지 → 그 문장부터 다시 읽기.
-       · 재생·일시정지 중에만 ↺(처음부터 읽기)가 보이고 누르면 0번 문장/0초부터 다시 시작한다.
+       · v1.26: ↺(처음부터) 단추는 없앴다 — 위쪽 쪽 입력칸에 지금 쪽 번호를 다시 넣고 Enter를 누르면 그 쪽을 0번 문장부터 다시 읽고,
+         ◀/▶로 다른 쪽을 기었다 오면 읽기가 멈춘 대기(▷ 읽기)로 돌아간다.
        · 쪽을 바꾸거나 다른 책을 열면 stopSpeech()가 paused·pauseInfo를 자동 초기화한다. */
     function cancelDeviceSpeechForPause() {
       if (tts.timer) { clearTimeout(tts.timer); tts.timer = null; }
@@ -5701,8 +5725,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
         }
       } catch (e) { /* 무시 */ }
     }
+    function clearResumeWatchdog() {
+      if (tts.resumeTimer) { clearTimeout(tts.resumeTimer); tts.resumeTimer = 0; }
+    }
     function pausePageSpeech() {
       if (!tts.active || tts.owner !== "page" || tts.paused) return false;
+      clearResumeWatchdog();   /* v1.26 */
       let info = null;
       if (tts.activePlayback && tts.activePlayback.canPause && typeof tts.activePlayback.pause === "function") {
         const pr = tts.activePlayback.pause() || {};
@@ -5731,30 +5759,68 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function resumePageSpeech() {
       if (!tts.active || tts.owner !== "page" || !tts.paused) return false;
       const info = tts.pauseInfo || { kind: "restart", idx: Math.max(0, tts.idx) };
-      unlockTtsAudioForIos(); /* 사용자 탭 안에서 오디오 권한 다시 열기 (멈춰 둔 오디오는 건드리지 않는다) */
+      const isGcpAudio = (info.kind === "audio" && info.engine === "gcp" && info.chunkIdx >= 0 && (tts.gcpChunks || []).length > 0);
+      if (isGcpAudio) {
+        /* v1.26: 멈춰 둔 <audio>는 그대로 이어 재생하므로 무음 WAV 언락(src 덮어쓰기)은 하지 않는다 — Web Audio 폴백용 컨텍스트만 깨워 둔다 */
+        unlockTtsAudioContextForIos();
+      } else {
+        unlockTtsAudioForIos(); /* 사용자 탭 안에서 오디오 권한 다시 열기 (멈춰 둔 오디오는 건드리지 않는다) */
+      }
       tts.paused = false;
       tts.pauseInfo = null;
       ttsStats.resumes = (ttsStats.resumes || 0) + 1;
       const nl = $("nowLine");
       if (nl) nl.classList.remove("paused");
       updatePlayButton("playing");
-      if (info.kind === "audio" && info.engine === "gcp" && info.chunkIdx >= 0 && (tts.gcpChunks || []).length) {
+      if (isGcpAudio) {
         const token = tts.token;
-        const fallback = function () {
+        const resumeTime = Math.max(0, Number(info.time) || 0);
+        let reloaded = false;
+        /* v1.26: 재개 실패(play() 거부 · 재개한 척 아무 소리도 안 남) 폴백 — 메모리에 있는 방금 덩어리 버퍼로 같은 자리부터 즉시 다시 재생 */
+        const reloadFallback = function () {
+          if (reloaded) return;
           if (!tts.active || tts.token !== token || tts.paused) return;
+          reloaded = true;
+          clearResumeWatchdog();
           ttsStats.resumeReloads = (ttsStats.resumeReloads || 0) + 1;
-          unlockTtsAudioForIos();
-          playGcpChunk(token, info.chunkIdx, { resumeTime: info.time });
+          const lc = tts.lastChunk;
+          if (lc && lc.token === token && lc.chunkIdx === info.chunkIdx && lc.buf && lc.buf.byteLength > 64) {
+            playGcpChunkAudio(token, info.chunkIdx, lc.buf, lc.text, resumeTime);
+            return;
+          }
+          playGcpChunk(token, info.chunkIdx, { resumeTime: resumeTime });
+        };
+        const rearmPrefetch = function () {
+          if (!tts.active || tts.token !== token || tts.paused) return;
+          prefetchGcpChunk(token, info.chunkIdx + 1);
+          if (info.chunkIdx === (tts.gcpChunks || []).length - 1) prefetchNextPageFirstChunk(token);
         };
         const ap = tts.activePlayback;
+        let p = null;
         if (ap && ap.canPause && typeof ap.resume === "function") {
-          let p = null;
           try { p = ap.resume(info); } catch (e) { p = false; }
-          if (p && typeof p.then === "function") {
-            p.then(function (ok) { if (ok) { ttsStats.resumeDirect = (ttsStats.resumeDirect || 0) + 1; } else fallback(); });
-          } else if (p) { ttsStats.resumeDirect = (ttsStats.resumeDirect || 0) + 1; }
-          else { fallback(); }
-        } else { fallback(); }
+        }
+        if (p && typeof p.then === "function") {
+          p.then(function (ok) {
+            if (ok) { if (!reloaded) { ttsStats.resumeDirect = (ttsStats.resumeDirect || 0) + 1; rearmPrefetch(); } }
+            else reloadFallback();
+          }, function () { reloadFallback(); });
+        } else if (p) { ttsStats.resumeDirect = (ttsStats.resumeDirect || 0) + 1; rearmPrefetch(); }
+        else { reloadFallback(); }
+        /* v1.26: 재개 감시 — play()가 성공했다고 해도 0.8초 뒤에도 소리가 진행하지 않으면(iOS Safari 멈춤 뒤 재개가 먹통) 같은 덩어리 재로드로 한 번 더 시도한다 */
+        clearResumeWatchdog();
+        tts.resumeTimer = setTimeout(function () {
+          tts.resumeTimer = 0;
+          if (!tts.active || tts.token !== token || tts.paused || reloaded) return;
+          if (tts.gcpChunkIdx !== info.chunkIdx) return;   /* 그새 다음 덩어리로 넘어갔으면 정상 */
+          if (ttsActiveSource) return;   /* Web Audio로 재생 중이면 감시 대상 아님 */
+          let cur = -1;
+          let apaused = true;
+          try { cur = tts.audio ? (Number(tts.audio.currentTime) || 0) : -1; apaused = tts.audio ? !!tts.audio.paused : true; } catch (e) { cur = -1; }
+          if (!apaused && cur > resumeTime + 0.05) return;   /* 실제로 재생이 진행 중 → 정상 */
+          ttsStats.resumeWatchdogs = (ttsStats.resumeWatchdogs || 0) + 1;
+          reloadFallback();
+        }, 800);
         return true;
       }
       /* 기기 음성 · 준비 중이던 덩어리/문장 · Gemini → 현재 문장 인덱스부터 다시 시작 */
@@ -5767,12 +5833,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
       startPageRead(idx);
       return true;
     }
-    function restartPageSpeechFromTop() {
-      if (!(tts.active && tts.owner === "page") && !readWait) return false;
-      ttsStats.restarts = (ttsStats.restarts || 0) + 1;
+    /* v1.26: ↺ 버튼을 없애고 '처음부터 다시 읽기'는 위쪽 쪽 선택으로 한다 — 지금 읽거나 멈춰 둔 쪽 번호를
+       쪽 입력칸에 다시 입력하고 Enter를 누르면 그 쪽을 0번 문장부터 다시 읽는다. */
+    function restartCurrentPageFromTop() {
+      const info = currentPageInfo;
+      if (!info || !info.sentences || !info.sentences.length) return false;
       stopSpeech();
       unlockTtsAudioForIos();
-      startPageRead(0);
+      beginPageSequence(0);
       return true;
     }
     function togglePageRead() {
@@ -8256,13 +8324,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const pageInput = $("bookPageInput");
       pageInput.addEventListener("input", function () { this.value = String(this.value || "").replace(/[^0-9]/g, "").slice(0, 5); });
       pageInput.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); commitPageInput(); }
+        if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); commitPageInput(true); }
       });
-      pageInput.addEventListener("blur", function () { commitPageInput(); });
+      pageInput.addEventListener("blur", function () { commitPageInput(false); });
 
       // 읽기 컨트롤
       $("readToggleBtn").addEventListener("click", togglePageRead);
-      if ($("readRestartBtn")) $("readRestartBtn").addEventListener("click", restartPageSpeechFromTop); /* v1.25: ↺ 처음부터 읽기 */
       $("bookOcrToggleBtn").addEventListener("click", function () { toggleBookOcr(state.currentBookId); });
       $("settingsOcrAutoChk").addEventListener("change", function () {
         state.settings.ocrAuto = !!this.checked;
@@ -8647,6 +8714,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
           pauseChunkIdx: tts.pauseInfo && tts.pauseInfo.chunkIdx != null ? tts.pauseInfo.chunkIdx : -1,
           pauseIdx: tts.pauseInfo ? (tts.pauseInfo.idx != null ? tts.pauseInfo.idx : (tts.pauseInfo.sentenceIdx != null ? tts.pauseInfo.sentenceIdx : -1)) : -1,
           activePlaybackKind: tts.activePlayback ? tts.activePlayback.kind : "",
+          /* v1.26: 이어 읽기 폴백용 메모리 버퍼·감시 타이머 진단 */
+          lastChunkIdx: tts.lastChunk ? tts.lastChunk.chunkIdx : -1,
+          resumeTimerActive: !!tts.resumeTimer,
           gcpPrefetchReady: !!(tts.gcpPrefetch && tts.gcpPrefetch.buf), gcpPrefetchIdx: tts.gcpPrefetch ? tts.gcpPrefetch.idx : -1,
           /* v1.17: 다음 쪽 첫 덩어리 프리페치·자동 넘김 진단 */
           gcpNextPrefetchReady: !!(tts.nextPagePrefetch && tts.nextPagePrefetch.buf), gcpNextPrefetchPage: tts.nextPagePrefetch ? tts.nextPagePrefetch.page : -1,
@@ -8713,7 +8783,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       gcpTtsCacheKey: gcpTtsCacheKey,
       pausePageSpeech: pausePageSpeech,
       resumePageSpeech: resumePageSpeech,
-      restartPageSpeechFromTop: restartPageSpeechFromTop,
+      restartCurrentPageFromTop: restartCurrentPageFromTop,
       togglePageRead: togglePageRead,
       /* v1.23 쪽 번호 자동 건너뛰기 테스트용 */
       stripEdgePageNumbersForTts: stripEdgePageNumbersForTts,
