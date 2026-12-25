@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.26 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.27 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.26" />
+  <meta name="app-version" content="1.27" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1724,7 +1724,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.26</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.27</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1745,7 +1745,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.26";
+    const APP_VERSION = "1.27";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -1761,6 +1761,12 @@
     const GCP_TTS_CAP_LS = "my_book_gcp_monthly_cap_v1";
     /* v1.21: 하단 '추출 텍스트 & 지금 읽는 줄' 패널 펼침 상태 — "1"=펼침 · 그 외·없음="0"=기본 접힘 */
     const TEXT_PANEL_OPEN_LS = "my_book_text_panel_open_v1";
+    /* v1.27: PDF 내장 텍스트 추출 방식(다단 2단/3단 자동 정렬)이 바뀐 업데이트를 기기에 알리는 버전 표식.
+       버전이 바뀐 첫 실행에서만 '이전 추출 결과에서 파생된' 메모리 캐시(쪽 본문 state.pageTextCache · 쪽 제목 미리보기)를 비운다.
+       사용자가 만든 북마크(marks)·요약(summaries)·책(books)·설정·API 키·OCR 결과(ocr 스토어)는 절대 건드리지 않는다.
+       (내장 텍스트 쪽은 IndexedDB에 본문을 저장하지 않고 열 때마다 extractPdfText로 새로 뽑으며, ocr 스토어에는 Tesseract OCR 결과와 native/empty 표식만 있다.) */
+    const EXTRACT_TEXT_VERSION = "1.27";
+    const EXTRACT_TEXT_VERSION_LS = "my_book_extract_text_version_v1";
     /* v1.2: pdf.js 3.11.174를 앱 안(vendor/)에 함께 넣어 같은 출처에서 먼저 불러온다 — CDN·오프라인 문제로 PDF가 안 열리던 경우를 줄임.
        같은 출처 로딩이 실패할 때만 cdnjs로 폴백. CMap·표준 폰트는 필요할 때만 jsdelivr에서 가져온다. */
     const PDFJS_VER = "3.11.174";
@@ -2663,6 +2669,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.25: 다음 줄이 이어지는 조사·어미·활용 꼬리로 시작 → 앞 낱말에 붙인다 (만들|어 → 만들어 · 무엇|을 → 무엇을 · 좋|겠다는 → 좋겠다는 · 안내서예|요 → 안내서예요 · 기록이|요 → 기록이요) */
       if (koNextIsContinuation(next)) return "none";
       if (koEndsWithAnyStr(prev, KO_JOIN_CLEAR_ENDINGS)) return "space";        // 습관이|무엇보다 · 문제를|어떻게
+      /* v1.27: '-해'로 끝나는 독립 활용형(위해·통해·대해·관해·의해·인해) 뒤에 새 낱말이 오면 공백 —
+         다단 정렬로 새로 이어진 줄에서 '위해|가격을'이 '위해가격을'로 붙어 읽히지 않도록.
+         '위해|서는'·'통해|서도'처럼 '서'로 이어지는 조사 꼬리는 붙임 유지. */
+      if (/(?:위해|통해|대해|관해|의해|인해)$/.test(prev) && !/^서(?:는|도|야|와|의|로|면)?(?:\s|$|[.,!?。！？])/.test(next)) return "space";
       if (next.length < c.wrappedLen) return "space";                           // 다음 줄이 문단 끝의 짧은 줄
       if (prev.length >= c.fullThreshold) return "none";                        // 줄을 가득 채운 본문 줄 → 낱말 중간 개행
       return "space";
@@ -2719,17 +2729,286 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return out.replace(/\n{2,}/g, "\n").replace(/^\n+|\n+$/g, "");
     }
 
+    /* ---- v1.27: 범용 다단(2단/3단) 감지 & 단별 자동 정렬 (extractPdfText에서 호출) ----
+       스캔 OCR PDF의 내장 텍스트 조각(items)은 보통 y좌표 행 순서로, 2단 편집본에서는
+       '왼쪽 단 한 줄 → 오른쪽 단 한 줄'이 번갈아 들어온다. 기존 extractPdfText는 y가 바뀔 때만 줄을 끊어
+       좌·우 단이 가로줄(y좌표) 기준으로 뒤섞여 읽혔다.
+       여기서는 ① 공백 조각을 뺀 글자 조각을 (x0, x1, y, h) 토큰으로 모으고
+         ② 행별 x 점유(coverage)로 가운데의 세로 빈 통로(gutter)를 찾아 2단/3단을 판정하고
+         ③ 통로를 가로지르거나 가운데 놓인 행은 전폭(spanning) 줄로 분리한 뒤
+         ④ [상단 전폭 줄 → 왼쪽 단 위→아래 → (가운데 단) → 오른쪽 단 위→아래 → 하단 전폭 줄] 순으로 배열한다.
+       · 특정 책·파일명 하드코딩 없음. · 1단 책·표·라벨 목록·인용구는 보수적 안전장치로 절대 다단으로 보지 않는다(null → 기존 경로 그대로).
+       · 구형 iPadOS Safari 호환: 화살표 함수 · 옵셔널 체이닝 · 널 병합 연산자 · lookbehind 없음. */
+    const PDF_COL_MIN_GUTTER_EM = 1.3;       /* 세로 빈 통로 최소 폭(글자 높이 배수) */
+    const PDF_COL_MAX_GUTTER_RATIO = 0.32;   /* 통로 최대 폭(콘텐츠 폭 대비) — 더 넓으면 표/라벨 열로 보고 다단 아님 */
+    const PDF_COL_MAX_COLUMNS = 3;           /* 2단·3단까지만 */
+    const PDF_COL_MIN_LINES = 3;             /* 단마다 최소 줄 수 */
+    const PDF_COL_MIN_CHARS = 40;            /* 단마다 최소 글자 수(공백 제외) */
+    const PDF_COL_MIN_WIDTH_RATIO = 0.25;    /* 단 폭 최소 비율(콘텐츠 폭 대비) — 좁은 라벨 열 오탐 방지 */
+    const PDF_COL_MIN_FILL = 0.40;           /* 단 안 줄 폭 중앙값 / 단 폭 — 짧은 줄 나열(표) 오탐 방지 */
+    const PDF_COL_MIN_MED_CHARS = 8;         /* 단 안 줄 길이 중앙값(글자) */
+    const PDF_COL_MIN_Y_OVERLAP = 0.40;      /* 단들의 y범위가 병렬로 겹치는 최소 비율 */
+    const PDF_COL_ROW_COVER_RATIO = 0.20;    /* 통로 판정: x를 덮는 행 수가 전체 행의 이 비율 이하 */
+    const PDF_COL_CENTER_MARGIN = 0.20;      /* 통로 탐색 구간: 콘텐츠 폭의 가운데 60% */
+    function pdfIsPageNumberOnlyLine(t) {
+      return /^[\s\-\u2010\u2011\u2013\u2014\u00B7\u2022.]*\d{1,4}[\s\-\u2010\u2011\u2013\u2014\u00B7\u2022.]*$/.test(t);
+    }
+    function pdfCollectTextTokens(items) {
+      const toks = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!it) continue;
+        const raw = typeof it.str === "string" ? it.str : "";
+        const st = raw.replace(/\s+/g, " ").trim();
+        if (!st) continue;   /* 공백만 있는 조각은 좌표 판정에서 뺀다 — 다단 경계를 가로지르는 넓은 공백 조각이 통로를 막지 않도록 */
+        const tr = it.transform || [1, 0, 0, 1, 0, 0];
+        const x0 = Number(tr[4]) || 0;
+        const y = Number(tr[5]) || 0;
+        let h = Number(it.height) || Math.abs(Number(tr[3])) || 0;
+        let w = Number(it.width) || 0;
+        if (!(h > 0)) h = 0;
+        if (!(w > 0)) w = st.length * (h > 0 ? h : 10) * 0.55;
+        toks.push({ s: st, x0: x0, x1: x0 + w, y: y, h: h });
+      }
+      return toks;
+    }
+    function pdfTextMedianHeight(toks) {
+      const hs = [];
+      for (let i = 0; i < toks.length; i++) { if (toks[i].h > 0) hs.push(toks[i].h); }
+      if (!hs.length) return 10;
+      hs.sort(function (a, b) { return a - b; });
+      return hs[Math.floor(hs.length / 2)];
+    }
+    function pdfTextRowGroups(toks, ytol) {
+      const srt = toks.slice().sort(function (a, b) { return b.y - a.y; });
+      const rows = [];
+      for (let i = 0; i < srt.length; i++) {
+        const t = srt[i];
+        if (rows.length && Math.abs(t.y - rows[rows.length - 1].yref) <= ytol) rows[rows.length - 1].t.push(t);
+        else rows.push({ yref: t.y, t: [t] });
+      }
+      return rows;
+    }
+    function pdfUnionIntervals(toks) {
+      const iv = [];
+      for (let i = 0; i < toks.length; i++) iv.push([toks[i].x0, toks[i].x1]);
+      iv.sort(function (a, b) { return a[0] - b[0]; });
+      const out = [];
+      for (let i = 0; i < iv.length; i++) {
+        const a = iv[i][0], b = iv[i][1];
+        if (out.length && a <= out[out.length - 1][1] + 0.01) {
+          if (b > out[out.length - 1][1]) out[out.length - 1][1] = b;
+        } else out.push([a, b]);
+      }
+      return out;
+    }
+    function pdfJoinLineTokens(toks) {
+      const ts = toks.slice().sort(function (a, b) { return a.x0 - b.x0; });
+      let out = "";
+      let prevX1 = null;
+      for (let i = 0; i < ts.length; i++) {
+        const t = ts[i];
+        if (out) {
+          const gap = t.x0 - prevX1;
+          const hh = t.h > 0 ? t.h : 10;
+          if (gap > Math.max(1.5, 0.12 * hh)) out += " ";
+        }
+        out += t.s;
+        if (prevX1 === null || t.x1 > prevX1) prevX1 = t.x1;
+      }
+      return out.replace(/\s+/g, " ").trim();
+    }
+    function pdfDetectColumnLayout(toks) {
+      const nToks = toks.length;
+      if (nToks < 12) return null;
+      const hmed = pdfTextMedianHeight(toks);
+      const ytol = Math.max(3, 0.35 * hmed);
+      const rows = pdfTextRowGroups(toks, ytol);
+      if (rows.length < 3) return null;
+      let xL = Infinity, xR = -Infinity;
+      for (let i = 0; i < nToks; i++) {
+        if (toks[i].x0 < xL) xL = toks[i].x0;
+        if (toks[i].x1 > xR) xR = toks[i].x1;
+      }
+      const span = xR - xL;
+      if (!(span > 0)) return null;
+      /* ① x 투영: x를 덮는 '행' 수(coverage)가 아주 적은 세로 띠 = 후보 통로 */
+      const step = Math.max(0.5, span / 600);
+      const n = Math.ceil(span / step) + 1;
+      const cov = [];
+      for (let i = 0; i <= n + 1; i++) cov.push(0);
+      const rowIvs = [];
+      for (let r = 0; r < rows.length; r++) {
+        const ivs = pdfUnionIntervals(rows[r].t);
+        rowIvs.push(ivs);
+        for (let k = 0; k < ivs.length; k++) {
+          const i0 = Math.max(0, Math.floor((ivs[k][0] - xL) / step));
+          const i1 = Math.min(n, Math.floor((ivs[k][1] - xL) / step));
+          for (let j = i0; j <= i1; j++) cov[j]++;
+        }
+      }
+      const rowAllow = Math.max(2, Math.floor(rows.length * PDF_COL_ROW_COVER_RATIO));
+      const lo = xL + PDF_COL_CENTER_MARGIN * span;
+      const hi = xR - PDF_COL_CENTER_MARGIN * span;
+      const iLo = Math.ceil((lo - xL) / step);
+      const iHi = Math.floor((hi - xL) / step);
+      const minGut = PDF_COL_MIN_GUTTER_EM * hmed;
+      const cands = [];
+      let run = null;
+      for (let i = iLo; i <= iHi; i++) {
+        if (cov[i] <= rowAllow) { if (!run) run = [i, i]; else run[1] = i; }
+        else if (run) { cands.push(run); run = null; }
+      }
+      if (run) cands.push(run);
+      const gutters = [];
+      for (let i = 0; i < cands.length; i++) {
+        const ga = xL + cands[i][0] * step;
+        const gb = xL + cands[i][1] * step;
+        const gw = gb - ga;
+        if (gw >= minGut && gw <= PDF_COL_MAX_GUTTER_RATIO * span) gutters.push([ga, gb]);
+      }
+      if (!gutters.length || gutters.length > PDF_COL_MAX_COLUMNS - 1) return null;
+      /* ② 행 분류: 통로를 가로지르거나 가운데 놓인 조각이 있는 행 = 전폭(spanning) 줄 */
+      const bounds = [];
+      for (let i = 0; i < gutters.length; i++) bounds.push((gutters[i][0] + gutters[i][1]) / 2);
+      const nCols = gutters.length + 1;
+      const spanRows = [];
+      const colRows = [];
+      for (let i = 0; i < nCols; i++) colRows.push([]);
+      for (let r = 0; r < rows.length; r++) {
+        const ts = rows[r].t;
+        const ivs = rowIvs[r];
+        let isSpan = false;
+        for (let g = 0; g < gutters.length && !isSpan; g++) {
+          const ga = gutters[g][0], gb = gutters[g][1], gw = gb - ga;
+          let covered = 0;
+          for (let a = 0; a < ivs.length; a++) {
+            const ov = Math.min(ivs[a][1], gb) - Math.max(ivs[a][0], ga);
+            if (ov > 0) covered += ov;
+          }
+          if (covered > 0.35 * gw) isSpan = true;   /* 줄 전체가 통로 안쪽을 덮고 있으면(단 경계를 가로지르는 줄) 전폭 */
+          for (let a = 0; a < ts.length && !isSpan; a++) {
+            const t = ts[a];
+            const cx = (t.x0 + t.x1) / 2;
+            const ov = Math.min(t.x1, gb) - Math.max(t.x0, ga);
+            if ((cx > ga && cx < gb) || ov > Math.max(2, 0.15 * gw)) isSpan = true;
+          }
+        }
+        if (isSpan) { spanRows.push({ yref: rows[r].yref, t: ts }); continue; }
+        const perCol = [];
+        for (let c = 0; c < nCols; c++) perCol.push([]);
+        for (let a = 0; a < ts.length; a++) {
+          const cx = (ts[a].x0 + ts[a].x1) / 2;
+          let ci = nCols - 1;
+          for (let b = 0; b < bounds.length; b++) { if (cx < bounds[b]) { ci = b; break; } }
+          perCol[ci].push(ts[a]);
+        }
+        for (let c = 0; c < nCols; c++) if (perCol[c].length) colRows[c].push({ yref: rows[r].yref, t: perCol[c] });
+      }
+      /* ③ 보수적 안전장치: 단마다 충분한 줄·글자·폭·채움, 단들의 y범위가 병렬로 겹쳐야만 다단으로 인정 */
+      const colStats = [];
+      for (let c = 0; c < nCols; c++) {
+        const linesC = colRows[c];
+        if (linesC.length < PDF_COL_MIN_LINES) return null;
+        let chars = 0, minX = Infinity, maxX = -Infinity, topY = -Infinity, botY = Infinity;
+        for (let l = 0; l < linesC.length; l++) {
+          const tsL = linesC[l].t;
+          for (let a = 0; a < tsL.length; a++) {
+            const t = tsL[a];
+            chars += t.s.replace(/\s+/g, "").length;
+            if (t.x0 < minX) minX = t.x0;
+            if (t.x1 > maxX) maxX = t.x1;
+            if (t.y > topY) topY = t.y;
+            if (t.y < botY) botY = t.y;
+          }
+        }
+        if (chars < PDF_COL_MIN_CHARS) return null;
+        const ext = maxX - minX;
+        if (!(ext >= PDF_COL_MIN_WIDTH_RATIO * span)) return null;
+        const widths = [];
+        const lens = [];
+        for (let l = 0; l < linesC.length; l++) {
+          const tsL = linesC[l].t;
+          let lx0 = Infinity, lx1 = -Infinity, lc = 0;
+          for (let a = 0; a < tsL.length; a++) {
+            if (tsL[a].x0 < lx0) lx0 = tsL[a].x0;
+            if (tsL[a].x1 > lx1) lx1 = tsL[a].x1;
+            lc += tsL[a].s.length;
+          }
+          widths.push(lx1 - lx0);
+          lens.push(lc);
+        }
+        widths.sort(function (a, b) { return a - b; });
+        lens.sort(function (a, b) { return a - b; });
+        const midW = widths[Math.floor(widths.length / 2)];
+        const midL = lens[Math.floor(lens.length / 2)];
+        if (midW / ext < PDF_COL_MIN_FILL) return null;
+        if (midL < PDF_COL_MIN_MED_CHARS) return null;
+        colStats.push({ topY: topY, botY: botY });
+      }
+      let ovTop = Infinity, ovBot = -Infinity, minRange = Infinity;
+      for (let c = 0; c < nCols; c++) {
+        if (colStats[c].topY < ovTop) ovTop = colStats[c].topY;
+        if (colStats[c].botY > ovBot) ovBot = colStats[c].botY;
+        const rg = colStats[c].topY - colStats[c].botY;
+        if (rg < minRange) minRange = rg;
+      }
+      const overlap = ovTop - ovBot;
+      if (!(overlap > 0) || overlap < PDF_COL_MIN_Y_OVERLAP * minRange) return null;
+      return { gutters: gutters, nCols: nCols, spanRows: spanRows, colRows: colRows, hmed: hmed, ytol: ytol };
+    }
+    /* items(pdf.js textContent) → 다단이면 단별 순서의 줄 배열, 아니면 null */
+    function extractPdfMulticolumnLines(items) {
+      const toks = pdfCollectTextTokens(items || []);
+      if (!toks.length) return null;
+      const layout = pdfDetectColumnLayout(toks);
+      if (!layout) return null;
+      const spanLines = [];
+      for (let r = 0; r < layout.spanRows.length; r++) {
+        const txt = pdfJoinLineTokens(layout.spanRows[r].t);
+        if (txt && !pdfIsPageNumberOnlyLine(txt)) spanLines.push({ y: layout.spanRows[r].yref, text: txt });
+      }
+      const colLines = [];
+      for (let c = 0; c < layout.nCols; c++) {
+        const arr = [];
+        for (let r = 0; r < layout.colRows[c].length; r++) {
+          const txt = pdfJoinLineTokens(layout.colRows[c][r].t);
+          if (txt && !pdfIsPageNumberOnlyLine(txt)) arr.push({ y: layout.colRows[c][r].yref, text: txt });
+        }
+        colLines.push(arr);
+      }
+      /* 밴드 직조: 전폭 줄을 경계로, 그 위의 단별 줄(왼→가운데→오른쪽 단) → 전폭 줄 → … → 남은 단별 줄 */
+      const out = [];
+      const idx = [];
+      for (let c = 0; c < layout.nCols; c++) idx.push(0);
+      for (let si = 0; si <= spanLines.length; si++) {
+        const bound = si < spanLines.length ? spanLines[si].y : -Infinity;
+        for (let c = 0; c < layout.nCols; c++) {
+          while (idx[c] < colLines[c].length && colLines[c][idx[c]].y > bound) {
+            out.push(colLines[c][idx[c]].text);
+            idx[c]++;
+          }
+        }
+        if (si < spanLines.length) out.push(spanLines[si].text);
+      }
+      return out.length ? out : null;
+    }
+
     async function extractPdfText(doc, pageNum) {
       const page = await doc.getPage(pageNum);
       const tc = await page.getTextContent();
       const items = (tc && tc.items) || [];
+      /* v1.27: 2단/3단 편집본이면 단별로 정렬해 읽는다. 1단이거나 판정이 확실하지 않으면 null → 아래 기존 경로 그대로 */
+      let multiLines = null;
+      try { multiLines = extractPdfMulticolumnLines(items); } catch (e) { multiLines = null; }
+      if (multiLines && multiLines.length) return multiLines.join("\n");
       const lines = [];
       let cur = "";
       let lastY = null;
       const flush = function () {
         const t = cur.replace(/\s+/g, " ").trim();
         // 쪽 번호만 있는 줄("- 3 -" 등)은 문장으로 쓰지 않는다
-        if (t && !/^[\s\-\u2010\u2011\u2013\u2014\u00B7\u2022.]*\d{1,4}[\s\-\u2010\u2011\u2013\u2014\u00B7\u2022.]*$/.test(t)) lines.push(t);
+        if (t && !pdfIsPageNumberOnlyLine(t)) lines.push(t);
         cur = "";
       };
       for (let i = 0; i < items.length; i++) {
@@ -8637,6 +8916,33 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
 
     /* ============================================================
+       v1.27: 내장 텍스트 추출 버전 표식 — 바뀐 첫 실행에만 파생 텍스트 캐시를 비운다
+       (북마크·요약·책·설정·API 키·OCR 결과는 절대 초기화하지 않는다)
+    ============================================================ */
+    const extractTextVersionState = { prev: null, current: EXTRACT_TEXT_VERSION, changed: false, clearedTextCache: 0, clearedTitlePreview: 0 };
+    function applyExtractTextVersionIfNeeded() {
+      let prev = null;
+      try { prev = localStorage.getItem(EXTRACT_TEXT_VERSION_LS); } catch (e) { prev = null; }
+      extractTextVersionState.prev = prev;
+      if (prev === EXTRACT_TEXT_VERSION) { extractTextVersionState.changed = false; return false; }
+      let cleared = 0, clearedPreview = 0;
+      try {
+        if (state && state.pageTextCache) { cleared = state.pageTextCache.size || 0; state.pageTextCache.clear(); }
+      } catch (e) { /* 무시 */ }
+      try {
+        if (typeof pageTitlePreviewCache !== "undefined" && pageTitlePreviewCache && pageTitlePreviewCache.clear) {
+          clearedPreview = pageTitlePreviewCache.size || 0;
+          pageTitlePreviewCache.clear();
+        }
+      } catch (e) { /* 무시 */ }
+      extractTextVersionState.changed = true;
+      extractTextVersionState.clearedTextCache = cleared;
+      extractTextVersionState.clearedTitlePreview = clearedPreview;
+      try { localStorage.setItem(EXTRACT_TEXT_VERSION_LS, EXTRACT_TEXT_VERSION); } catch (e) { /* 무시 */ }
+      return true;
+    }
+
+    /* ============================================================
        초기화
     ============================================================ */
     async function init() {
@@ -8647,6 +8953,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       populateRateSelects();
       syncSettingsUI();
       try { await openDB(); } catch (e) { toast("이 브라우저에서는 저장 공간(IndexedDB)을 쓸 수 없어요."); }
+      applyExtractTextVersionIfNeeded(); /* v1.27: 추출 방식이 바뀐 첫 실행에만 파생 텍스트 캐시를 비운다(사용자 데이터는 보존) */
       await loadOcrCacheIndex(); /* v1.3: OCR 캐시 키·책별 완료 쪽 수 (이어하기·진행률) */
       await reloadBooks();
       await reloadMarksSummaries();
@@ -8792,6 +9099,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.24 머리글·꼬리글 쪽 번호 확장 · 전체 맞춤 테스트용 */
       isEdgeHeaderFooterWithPageNumber: isEdgeHeaderFooterWithPageNumber,
       isShortEdgeHeaderText: isShortEdgeHeaderText,
+      /* v1.27 다단 감지·단별 정렬 · 추출 버전 테스트용 */
+      extractPdfMulticolumnLines: extractPdfMulticolumnLines,
+      pdfCollectTextTokens: pdfCollectTextTokens,
+      pdfDetectColumnLayout: pdfDetectColumnLayout,
+      EXTRACT_TEXT_VERSION: EXTRACT_TEXT_VERSION,
+      getExtractTextVersionState: function () { return Object.assign({}, extractTextVersionState); },
       fitToPage: fitToPage,
       setZoom: setZoom,
       getEffectiveZoom: getEffectiveZoom,
