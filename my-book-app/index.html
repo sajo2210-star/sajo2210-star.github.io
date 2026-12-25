@@ -3931,7 +3931,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const li = ol.querySelector('.sent-item[data-idx="' + idx + '"]');
       if (!li) return false;
       const s = sents[idx];
-      if (s === "") return false;   /* v1.37: 삭제된 문장은 목록의 [복원]으로만 되살린다 */
+      if (s === "") return false;   /* v1.37: 삭제된 문장은 목록의 [원본 복원]으로만 되살린다 */
       const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : s;
       const corrected = orig !== s;
       sentenceEditIdx = idx;
@@ -4047,7 +4047,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (sents[idx] === "" && orig !== sents[idx]) { toast("이미 삭제한 문장이에요."); return false; }
       setSentenceCorrectionInStore(book, state.currentPage, orig, "");
       refreshCorrectionsAfterChange(book, state.currentPage, idx);
-      toast("문장을 삭제했어요 · 목록의 [복원]으로 되살릴 수 있어요.");
+      toast("문장을 삭제했어요 · 목록의 [원본 복원]으로 되살릴 수 있어요.");
       return true;
     }
     /* v1.37: 목록 '삭제됨' 줄의 [복원] 버튼 — 교정 맵에서 항목을 지워 원래 문장 그대로 되살린다 */
@@ -4317,7 +4317,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         el.textContent = "지금 읽는 줄 — 스캔 이미지 글자를 인식한 뒤 바로 읽어요…";
       } else if (info.sentences && info.sentences.length) {
         if (countActiveSentences(info.sentences)) el.textContent = "지금 읽는 줄 — ▷ 읽기를 누르면 여기에 현재 문장이 표시돼요.";
-        else el.textContent = "지금 읽는 줄 — 삭제한 문장만 있어요. 목록의 [복원]으로 되살릴 수 있어요.";
+        else el.textContent = "지금 읽는 줄 — 삭제한 문장만 있어요. 목록의 [원본 복원]으로 되살릴 수 있어요.";
       } else if (state.pdfFailed) {
         el.textContent = "지금 읽는 줄 — PDF를 먼저 열어야 글자를 읽을 수 있어요.";
       } else if (state.pageCanvasState === "failed") {
@@ -6915,7 +6915,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (info.sentences && info.sentences.length) {
         /* v1.37: 삭제한 문장("")을 뺀 남은 문장이 있어야 읽는다 */
         if (!countActiveSentences(info.sentences)) {
-          toast("이 쪽에는 읽을 문장이 없어요. 목록의 [복원]으로 되살릴 수 있어요.", 3000);
+          toast("이 쪽에는 읽을 문장이 없어요. 목록의 [원본 복원]으로 되살릴 수 있어요.", 3000);
           return "none";
         }
         if (beginPageSequence(fromIdx || 0)) return "read";
