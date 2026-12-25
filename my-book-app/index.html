@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.45 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.46 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.45" />
+  <meta name="app-version" content="1.46" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2022,7 +2022,8 @@
           <button type="button" class="ghost-btn danger" id="geminiDeleteBtn">키 삭제</button>
         </div>
         <div class="section-status quiet" id="geminiKeyStatus">저장된 키가 없어요.</div>
-        <!-- v1.39: 자동 오타 다듬기 스위치 — 기본 OFF · 켰을 때만 쪽을 열 때 Gemini로 자동 교정 (localStorage myBookApp.autoProofread.v1) -->
+        <!-- v1.39: 자동 오타 다듬기 스위치 — 기본 OFF · 켰을 때만 Gemini로 자동 교정 (localStorage myBookApp.autoProofread.v1)
+             v1.46: 켜 두면 지금 읽는 쪽은 건드리지 않고 다음 1~2쪽을 뒤에서 미리 다듬는 선행 프리페치 방식 -->
         <div class="auto-proofread-box" id="autoProofreadBox">
           <label class="switch-row" for="autoProofreadToggle">
             <span class="switch-title">자동 오타 다듬기</span>
@@ -2031,8 +2032,8 @@
               <span class="switch-track" aria-hidden="true"></span>
             </span>
           </label>
-          <div class="hint-text" id="autoProofreadHint">쪽을 열면 Gemini로 오타·잡텍스트를 자동 교정해요. 한 번 다듬은 쪽은 다시 부르지 않아요.</div>
-          <div class="section-status quiet auto-proofread-state" id="autoProofreadState">꺼짐 — 켜면 쪽을 열 때 자동으로 다듬어요.</div>
+          <div class="hint-text" id="autoProofreadHint">켜 두면 읽는 쪽은 건드리지 않고 다음 1~2쪽을 뒤에서 미리 다듬어요. 넘길 때 바로 깨끗하게 읽혀요.</div>
+          <div class="section-status quiet auto-proofread-state" id="autoProofreadState">꺼짐 — 켜면 다음 1~2쪽을 미리 다듬어요.</div>
         </div>
         <div class="setting-row">
           <label class="field-label" for="geminiModelSelect">Gemini 모델</label>
@@ -2058,7 +2059,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.45</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.46</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2164,7 +2165,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.45";
+    const APP_VERSION = "1.46";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -4566,32 +4567,50 @@ ing 같은 하이픈은 위에서 이미 처리) */
         throw e;
       }
     }
+    /* v1.46: 수동 [✨ 오타 다듬기] — 자동 선행 프리페치 요청 1개가 진행 중이면 끝날 때까지 잠깐 기다렸다가 지금 쪽을 바로 다듬는다 */
+    async function waitForAutoProofreadIdle(maxMs) {
+      const limit = (Number(maxMs) > 0) ? Number(maxMs) : PROOFREAD_MANUAL_WAIT_MS;
+      const deadline = Date.now() + limit;
+      while (autoProofreadActiveKey && Date.now() < deadline) {
+        await new Promise(function (resolve) { setTimeout(resolve, 80); });
+      }
+      return !autoProofreadActiveKey;
+    }
     async function proofreadCurrentPage() {
       if (proofreadBusy) return false;
-      /* v1.39: 자동 오타 다듬기 요청이 진행 중이면 겹치지 않는다 (동시 Gemini 요청 최대 1개 직렬화) */
-      if (autoProofreadActiveKey) return false;
       const btn = $("proofreadPageBtn");
       const key = getGeminiKey();
       if (!key) { toast("설정에서 Gemini API 키를 먼저 입력해 주세요."); return false; }
       const book = getBook(state.currentBookId);
       if (!book) { toast("서재에서 책을 먼저 올려 주세요."); return false; }
       const page = state.currentPage;
-      const info = currentPageInfo || {};
-      const sents = (info.sentences || []).slice();
-      const origs = (info.origSentences && info.origSentences.length === sents.length) ? info.origSentences.slice() : sents.slice();
-      /* 이미 삭제("")된 문장은 보내지 않고, 남은 문장의 원래 인덱스를 함께 기억한다 (인덱스 보존) */
-      const idxs = [];
-      const inputs = [];
-      for (let i = 0; i < sents.length; i++) {
-        if (!isActiveSentenceText(sents[i])) continue;
-        idxs.push(i);
-        inputs.push(String(sents[i]));
-      }
-      if (!idxs.length) { toast("다듬을 문장이 없어요."); return false; }
       proofreadBusy = true;
       const label = btn ? btn.textContent : "";
       if (btn) { btn.disabled = true; btn.textContent = "다듬는 중…"; }
       try {
+        /* v1.46: 자동 선행 프리페치 요청 1개가 진행 중이면 끝날 때까지 잠깐 기다린다 (동시 Gemini 요청 최대 1개)
+           — 그동안 자동 큐는 proofreadBusy 를 보고 다음 항목을 시작하지 않는다 */
+        if (autoProofreadActiveKey) {
+          const idle = await waitForAutoProofreadIdle(PROOFREAD_MANUAL_WAIT_MS);
+          if (!idle) { toast("자동 다듬기가 끝난 뒤 다시 눌러 주세요.", 3200); return false; }
+        }
+        /* 기다리는 동안 쪽이 바뀌었으면 아무것도 하지 않는다 */
+        if (state.currentBookId !== book.id || state.currentPage !== page) {
+          toast("쪽이 바뀌어 오타 다듬기를 취소했어요.", 3200);
+          return false;
+        }
+        const info = currentPageInfo || {};
+        const sents = (info.sentences || []).slice();
+        const origs = (info.origSentences && info.origSentences.length === sents.length) ? info.origSentences.slice() : sents.slice();
+        /* 이미 삭제("")된 문장은 보내지 않고, 남은 문장의 원래 인덱스를 함께 기억한다 (인덱스 보존) */
+        const idxs = [];
+        const inputs = [];
+        for (let i = 0; i < sents.length; i++) {
+          if (!isActiveSentenceText(sents[i])) continue;
+          idxs.push(i);
+          inputs.push(String(sents[i]));
+        }
+        if (!idxs.length) { toast("다듬을 문장이 없어요."); return false; }
         const text = await callGeminiProofread(buildProofreadPrompt(inputs));
         /* 응답을 기다리는 동안 쪽이 바뀌었으면 아무것도 저장하지 않는다 */
         if (state.currentBookId !== book.id || state.currentPage !== page) {
@@ -4671,24 +4690,31 @@ ing 같은 하이픈은 위에서 이미 처리) */
 
     /* ============================================================
        v1.39: 자동 오타 다듬기 — 설정 스위치(autoProofreadToggle · 기본 OFF) · 완료 기록(proofreadDone)
-       · 스위치 ON + Gemini API 키 있음 + 해당 쪽 남은 문장 > 0 + 아직 완료 기록 없음 → 쪽을 표시할 때 자동으로 한 번 다듬는다.
+       v1.46: '딜레이 없는 다음 쪽 미리 다듬기(선행 프리페치)' —
+       · 스위치 ON 이면 쪽 열기·렌더·▷ 읽기 시작을 절대 늦추거나 다시 그리지 않는다.
+       · 쪽을 표시하거나 ▷ 읽기를 시작하면 다음 쪽(page+1)을 우선으로 page+2 까지 최대 2쪽을 백그라운드 직렬 큐
+         (동시 Gemini 요청 최대 1개)로 미리 다듬어 교정 저장소·완료 기록·쪽 텍스트 캐시에 조용히 저장한다.
+       · 미리 다듬는 쪽이 지금 보는 쪽이 아니면(item.page !== state.currentPage) DOM 갱신·TTS 재호출·applyPageText 를
+         절대 하지 않는다 — 저장소와 pageTextCache 만 갱신한다. 그래서 그 쪽으로 넘어가는 순간 getPageText →
+         applyPageCorrections 가 이미 다듬어진 문장을 그대로 돌려주고 ▷ 읽기도 0ms 로 깨끗한 문장을 읽는다.
+       · 지금 쪽이 아직 안 다듬어진 채로 들어왔으면(책 처음 열기·점프) 선행 1~2쪽을 먼저 처리한 뒤,
+         읽고 있지 않을 때만 낮은 우선순위로 지금 쪽 하나를 뒤에서 다듬는다(읽는 중이면 건드리지 않는다).
        · 한 번 다듬은 쪽은 localStorage myBookApp.proofreadDone.v1 (책 키 → 쪽 번호 배열)에 기록해
-         자동 실행에서 절대 다시 부르지 않는다. (수동 [✨ 오타 다듬기] 버튼은 스위치 OFF·이미 완료된 쪽이어도
-         언제든 다시 실행할 수 있고, 실행이 끝나면 완료 기록에 표시한다.)
-       · 읽기(▷)를 시작하면 다음 쪽(page + 1 · 범위 안 · 미완료)도 1쪽 미리 다듬는다 —
-         현재 쪽이 먼저, 요청은 최대 1개로 직렬화(무료 할당량 429 방지).
+         자동 실행에서 절대 다시 부르지 않는다. 수동 [✨ 오타 다듬기] 버튼은 스위치 OFF·이미 완료된 쪽이어도
+         언제든 다시 실행할 수 있고, 실행이 끝나면 화면에 바로 반영된다.
        · 자동 실행은 실패해도 토스트를 띄우지 않고 조용히 건너뛴다. 429 는 60초 쿨다운으로 연속 호출을 막는다.
-       · 읽어 주는 도중 교정이 도착하면 재생을 끊지 않고 저장본·문장 목록만 갱신한다(keepSpeaking).
        · 수동 호출과 같은 buildProofreadPrompt · parseProofreadResponse · callGeminiProofread · 엄격 검증 ·
          setSentenceCorrectionInStore · refreshCorrectionsAfterChange 를 그대로 쓴다.
        · 원본 PDF · OCR 저장본(IndexedDB) · rawText 는 건드리지 않는다 — [원본 복원] · [교정 내보내기] 그대로.
        · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
     const AUTO_PROOFREAD_COOLDOWN_MS = 60000;   /* 429(무료 사용량 초과) 뒤 60초 동안 자동 호출 중지 */
-    let autoProofreadQueue = [];        /* [{ bookId, page, prefetch }] — 한 번에 하나씩 직렬 처리 */
+    const AUTO_PROOFREAD_LOOKAHEAD = 2;          /* v1.46: 지금 쪽 뒤로 미리 다듬는 최대 쪽 수 (page+1 · page+2) */
+    const PROOFREAD_MANUAL_WAIT_MS = 20000;      /* v1.46: 수동 [✨ 오타 다듬기] 가 진행 중인 자동 요청 1개를 기다리는 최대 시간 */
+    let autoProofreadQueue = [];        /* [{ bookId, page, prefetch, lowPriority }] — 한 번에 하나씩 직렬 처리 */
     let autoProofreadDraining = false;  /* 큐 처리 루프가 도는 중 */
     let autoProofreadActiveKey = "";    /* 지금 Gemini 요청 중인 "bookId:page" (동시 요청 1개) */
     let autoProofreadTimer = 0;
-    const autoProofreadStats = { autoCalls: 0, autoChanged: 0, autoUnchanged: 0, autoEmpty: 0, prefetchCalls: 0, skipsDone: 0, skipsNoKey: 0, skipsCooldown: 0, errors: 0, cooldownStarts: 0, lastErrorStatus: 0, lastResult: "" };
+    const autoProofreadStats = { autoCalls: 0, autoChanged: 0, autoUnchanged: 0, autoEmpty: 0, prefetchCalls: 0, prefetchStored: 0, lowPriorityCalls: 0, lowPriorityApplied: 0, skipsDone: 0, skipsNoKey: 0, skipsCooldown: 0, skipsReading: 0, errors: 0, cooldownStarts: 0, lastErrorStatus: 0, lastResult: "" };
 
     function readAutoProofreadPref() {
       try { return localStorage.getItem(AUTO_PROOFREAD_LS) === "1"; } catch (e) { return false; }
@@ -4747,7 +4773,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const box = $("autoProofreadBox");
       if (box) box.classList.toggle("on", !!autoProofreadOn);
       const st = $("autoProofreadState");
-      if (st) st.textContent = autoProofreadOn ? "켜짐 — 쪽을 열면 자동으로 다듬어요." : "꺼짐 — 켜면 쪽을 열 때 자동으로 다듬어요.";
+      if (st) st.textContent = autoProofreadOn ? "켜짐 — 다음 1~2쪽을 뒤에서 미리 다듬어요." : "꺼짐 — 켜면 다음 1~2쪽을 미리 다듬어요.";
     }
     function setAutoProofreadEnabled(on) {
       autoProofreadOn = !!on;
@@ -4757,8 +4783,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         /* 끄면 대기 중인 자동 요청은 버린다 (이미 진행 중인 요청은 결과가 와도 저장하지 않는다) */
         autoProofreadQueue = [];
       } else {
-        /* 켜는 즉시 지금 표시 중인 쪽부터 자동 다듬기 예약 */
-        scheduleAutoProofreadCurrentPage();
+        /* v1.46: 켜는 즉시 다음 1~2쪽 미리 다듬기 예약 (지금 쪽은 읽고 있지 않을 때만 낮은 우선순위로 뒤에) */
+        scheduleAutoProofreadAhead();
       }
       return autoProofreadOn;
     }
@@ -4767,6 +4793,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (autoProofreadQueue[i].bookId === bookId && autoProofreadQueue[i].page === page) return i;
       }
       return -1;
+    }
+    /* v1.46: 큐 순서 — 선행 프리페치(page+1 → page+2 …)가 항상 먼저, 낮은 우선순위(지금 쪽)는 맨 뒤 · 같은 무리면 쪽 번호 오름차순 */
+    function sortAutoProofreadQueue() {
+      autoProofreadQueue.sort(function (a, b) {
+        if (!!a.lowPriority !== !!b.lowPriority) return a.lowPriority ? 1 : -1;
+        return a.page - b.page;
+      });
     }
     function enqueueAutoProofread(bookId, page, opts) {
       const o = opts || {};
@@ -4781,8 +4814,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (autoProofreadQueueIndexOf(bookId, p) >= 0) return false;
       if (!getGeminiKey()) { autoProofreadStats.skipsNoKey++; return false; }
       if (isAutoProofreadCoolingDown()) { autoProofreadStats.skipsCooldown++; return false; }
-      const item = { bookId: bookId, page: p, prefetch: !!o.prefetch };
-      if (o.first) autoProofreadQueue.unshift(item); else autoProofreadQueue.push(item);
+      const item = { bookId: bookId, page: p, prefetch: !!o.prefetch, lowPriority: !!o.lowPriority };
+      autoProofreadQueue.push(item);
+      sortAutoProofreadQueue();
       scheduleAutoProofreadDrain(0);
       return true;
     }
@@ -4790,28 +4824,45 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (autoProofreadTimer) return;
       autoProofreadTimer = setTimeout(function () { autoProofreadTimer = 0; drainAutoProofreadQueue(); }, typeof delay === "number" ? delay : 0);
     }
-    /* 쪽이 표시되거나 스위치를 켠 순간 — 지금 쪽을 자동 다듬기 큐 맨 앞에 (스위치 ON · 남은 문장 > 0 · 미완료일 때만) */
-    function scheduleAutoProofreadCurrentPage() {
+    /* v1.46: 쪽이 표시되거나 스위치를 켜거나 ▷ 읽기를 시작한 순간 —
+       미리 다듬기 창(page+1 · page+2 · 최대 AUTO_PROOFREAD_LOOKAHEAD 쪽)을 채운다.
+       지금 쪽은 절대 먼저 다듬지 않는다: 읽고 있으면 예약 자체를 하지 않고, 읽고 있지 않을 때만 선행 1~2쪽 뒤에 낮은 우선순위로 하나 넣는다. */
+    function scheduleAutoProofreadAhead() {
       if (!autoProofreadOn) return false;
       const book = getBook(state.currentBookId);
       if (!book) return false;
-      const info = currentPageInfo || {};
-      if (!info.sentences || !countActiveSentences(info.sentences)) return false;
-      if (isProofreadDone(book, state.currentPage)) return false;
-      return enqueueAutoProofread(book.id, state.currentPage, { first: true });
-    }
-    /* 읽기(▷) 진행 중 — 현재 쪽이 아직 안 다듬었으면 먼저, 다음 쪽(page + 1 · 범위 안 · 미완료) 1쪽 미리 다듬기 */
-    function autoProofreadPrefetchNext() {
-      if (!autoProofreadOn) return false;
-      const book = getBook(state.currentBookId);
-      if (!book) return false;
-      if (!getGeminiKey() || isAutoProofreadCoolingDown()) return false;
-      scheduleAutoProofreadCurrentPage();
       const total = Math.max(1, Number(book.pages) || 1);
-      const next = state.currentPage + 1;
-      if (next > total) return false;
-      if (isProofreadDone(book, next)) return false;
-      return enqueueAutoProofread(book.id, next, { prefetch: true });
+      const cur = state.currentPage;
+      const readingNow = !!(tts.active && tts.owner === "page");
+      /* 미리 다듬기 창 밖으로 밀려난 대기 항목은 버린다 (지나온 쪽 · 다른 책 · 지금 쪽이 된 쪽 · 읽기 시작 뒤의 지금 쪽) */
+      autoProofreadQueue = autoProofreadQueue.filter(function (q) {
+        if (q.bookId !== book.id) return false;
+        if (q.lowPriority) return q.page === cur && !readingNow;
+        return q.page >= cur + 1 && q.page <= cur + AUTO_PROOFREAD_LOOKAHEAD;
+      });
+      let added = 0;
+      for (let off = 1; off <= AUTO_PROOFREAD_LOOKAHEAD; off++) {
+        const p = cur + off;
+        if (p > total) break;
+        if (isProofreadDone(book, p)) continue;
+        const cached = state.pageTextCache.get(book.id + ":" + p);
+        /* 이미 글을 아는데 남은 문장이 없는 쪽(그림만 있는 쪽)은 보낼 것이 없다 — 완료 기록 없이 건너뛴다 */
+        if (cached && cached.sentences && cached.sentences.length && !countActiveSentences(cached.sentences)) continue;
+        if (enqueueAutoProofread(book.id, p, { prefetch: true })) added++;
+      }
+      /* 지금 쪽이 아직 안 다듬어졌고 읽고 있지 않으면 — 선행 1~2쪽 다음 순서(낮은 우선순위)로 지금 쪽 하나 */
+      if (!readingNow && cur >= 1 && cur <= total && !isProofreadDone(book, cur)) {
+        const info = currentPageInfo || {};
+        if (info.sentences && countActiveSentences(info.sentences) && !(autoProofreadActiveKey === (book.id + ":" + cur))) {
+          if (enqueueAutoProofread(book.id, cur, { lowPriority: true })) added++;
+        }
+      }
+      sortAutoProofreadQueue();
+      return added > 0;
+    }
+    /* v1.46: ▷ 읽기 시작 시 — 선행 프리페치 창을 채운다 (읽는 중이면 지금 쪽은 건드리지 않는다) */
+    function autoProofreadPrefetchNext() {
+      return scheduleAutoProofreadAhead();
     }
     async function autoProofreadPageInfo(book, page) {
       const key = book.id + ":" + page;
@@ -4828,7 +4879,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
       autoProofreadActiveKey = key;
       autoProofreadStats.autoCalls++;
       if (item && item.prefetch) autoProofreadStats.prefetchCalls++;
+      if (item && item.lowPriority) autoProofreadStats.lowPriorityCalls++;
       try {
+        /* v1.46: 낮은 우선순위(지금 쪽) 항목이 시작되려는 순간 이미 읽기 중이면 부르지 않는다 — 음성·화면을 건드리지 않기 위해 */
+        if (item && item.lowPriority && state.currentBookId === book.id && state.currentPage === page && tts.active && tts.owner === "page") {
+          autoProofreadStats.skipsReading++;
+          autoProofreadStats.lastResult = "skip-reading";
+          return { status: "skip" };
+        }
         const info0 = await autoProofreadPageInfo(book, page);
         const sents = (info0 && info0.sentences) ? info0.sentences.slice() : [];
         const origs = (info0 && info0.origSentences && info0.origSentences.length === sents.length) ? info0.origSentences.slice() : sents.slice();
@@ -4875,15 +4933,25 @@ ing 같은 하이픈은 위에서 이미 처리) */
         markProofreadDone(book, page);   /* 성공(변화 0 포함) → 자동 실행 재호출 방지 */
         if (changed > 0) {
           autoProofreadStats.autoChanged++;
-          if (wasCurrent) {
-            /* 읽어 주는 중이면 재생을 끊지 않고 저장본·문장 목록만 갱신(keepSpeaking) */
-            refreshCorrectionsAfterChange(book, page, firstIdx, { keepSpeaking: readingNow, resume: false });
-          } else {
+          if (!wasCurrent) {
+            /* v1.46: 선행 프리페치 — 지금 보는 쪽이 아니면 저장소·pageTextCache 만 조용히 갱신한다.
+               DOM 갱신 · TTS 재호출 · applyPageText · 토스트 절대 금지 (넘기는 순간 getPageText 가 교정본을 바로 돌려준다) */
             rebuildCorrectionsForBookCache(book.id);
+            autoProofreadStats.prefetchStored++;
+            autoProofreadStats.lastResult = "stored";
+            return { status: "stored", changed: changed, deleted: deleted };
           }
-          if (wasCurrent && !readingNow) {
-            toast("✨ 자동 오타 다듬기: " + changed + "개 문장을 다듬었어요." + (deleted > 0 ? (" (잡텍스트 " + deleted + "개 삭제)") : ""), 2800);
+          if (readingNow) {
+            /* v1.46: 요청 도중 그 쪽으로 넘어와 읽는 중이면 화면·음성을 건드리지 않고 저장본·캐시만 갱신 */
+            rebuildCorrectionsForBookCache(book.id);
+            autoProofreadStats.prefetchStored++;
+            autoProofreadStats.lastResult = "stored-reading";
+            return { status: "stored", changed: changed, deleted: deleted };
           }
+          /* 낮은 우선순위(지금 쪽) 항목이 읽지 않는 상태에서 끝났을 때만 화면에 반영 */
+          refreshCorrectionsAfterChange(book, page, firstIdx, { resume: false });
+          autoProofreadStats.lowPriorityApplied++;
+          toast("✨ 자동 오타 다듬기: " + changed + "개 문장을 다듬었어요." + (deleted > 0 ? (" (잡텍스트 " + deleted + "개 삭제)") : ""), 2800);
           autoProofreadStats.lastResult = "changed";
           return { status: "changed", changed: changed, deleted: deleted };
         }
@@ -4922,6 +4990,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (isProofreadDone(book, item.page)) { autoProofreadStats.skipsDone++; continue; }
           if (!getGeminiKey()) { autoProofreadStats.skipsNoKey++; continue; }
           if (isAutoProofreadCoolingDown()) { autoProofreadStats.skipsCooldown++; continue; }
+          /* v1.46: 낮은 우선순위(지금 쪽) 항목은 읽고 있으면 건너뛴다 — 읽는 동안 지금 쪽 음성·화면은 건드리지 않는다 */
+          if (item.lowPriority && item.bookId === state.currentBookId && item.page === state.currentPage && tts.active && tts.owner === "page") { autoProofreadStats.skipsReading++; continue; }
           await runAutoProofreadForPage(book, item.page, item);
         }
       } finally {
@@ -4943,6 +5013,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         hintText: $("autoProofreadHint") ? $("autoProofreadHint").textContent : "",
         activeKey: autoProofreadActiveKey, busy: !!autoProofreadActiveKey,
         queue: autoProofreadQueue.map(function (q) { return q.bookId + ":" + q.page; }),
+        queueItems: autoProofreadQueue.map(function (q) { return { bookId: q.bookId, page: q.page, prefetch: !!q.prefetch, lowPriority: !!q.lowPriority }; }),
+        lookahead: AUTO_PROOFREAD_LOOKAHEAD,
         draining: !!autoProofreadDraining,
         coolingDown: isAutoProofreadCoolingDown(), cooldownRemainingMs: autoProofreadCooldownRemainingMs(), cooldownMs: AUTO_PROOFREAD_COOLDOWN_MS,
         bookKey: book ? bookKeyOf(book) : "", donePages: book ? (proofreadDoneState[bookKeyOf(book)] || []).slice() : [],
@@ -6189,8 +6261,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const curChunk = tts.gcpChunks[tts.gcpChunkIdx];
         if (curChunk.startIdx < sents.length) onPageSentenceIndex(curChunk.startIdx, sents[curChunk.startIdx], gcpChunkRangeInfo(tts.gcpChunkIdx));
       }
-      /* v1.39: 쪽이 표시되면 자동 오타 다듬기 예약 (스위치 ON · 키 있음 · 남은 문장 > 0 · 미완료일 때만 실제 요청) */
-      if (!(opts && opts.skipAuto)) scheduleAutoProofreadCurrentPage();
+      /* v1.46: 쪽이 표시되면 다음 1~2쪽 미리 다듬기 예약 (지금 쪽은 읽지 않을 때만 낮은 우선순위로 뒤에) */
+      if (!(opts && opts.skipAuto)) scheduleAutoProofreadAhead();
     }
     /* v1.23: 설정 탭의 '쪽 번호 건너뛰기' 토글을 바꾸면 캐시된 문장 목록을 새 설정으로 다시 만든다 (화면 원문 info.text는 그대로) */
     function refreshAfterSkipPageNumberChange() {
@@ -9640,6 +9712,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (result.empty) toast("그림만 있는 쪽이에요 — 인식된 글자가 없어요.", 2400);
           else if (!result.native) toast("이 쪽 글자 인식 완료 — 문장 " + countActiveSentences(result.info.sentences) + "개", 2000);
         }
+      } else if (result && result.ok && result.info && autoProofreadOn) {
+        /* v1.46: 미리 OCR 된 앞쪽(page+1 · page+2)에 글자가 새로 생기면 자동 미리 다듬기 창을 다시 채운다 */
+        scheduleAutoProofreadAhead();
       }
       updateOcrUI();
     }
@@ -12561,8 +12636,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const b = $("proofreadPageBtn");
         return { busy: proofreadBusy, btnExists: !!b, disabled: b ? !!b.disabled : null, btnText: b ? b.textContent : "" };
       },
-      /* v1.39 자동 오타 다듬기 진단·테스트용 */
+      /* v1.39 자동 오타 다듬기 진단·테스트용 (v1.46: 선행 프리페치) */
       setAutoProofreadEnabled: setAutoProofreadEnabled,
+      scheduleAutoProofreadAhead: scheduleAutoProofreadAhead,
       autoProofreadPrefetchNext: autoProofreadPrefetchNext,
       setAutoProofreadCooldownMs: setAutoProofreadCooldownMs,
       isProofreadDone: function (page) { return isProofreadDone(getBook(state.currentBookId), page); },
