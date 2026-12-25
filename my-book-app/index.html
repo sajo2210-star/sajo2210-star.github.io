@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.33 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.34 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.33" />
+  <meta name="app-version" content="1.34" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -984,6 +984,21 @@
     }
     .sent-edit-input:focus { outline: 2px solid var(--key); outline-offset: 1px; }   /* v1.33: 포커스 표시를 테두리로 한눈에 */
     .sent-edit-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    /* v1.34: 문장 편집 시트 — #sentenceList(overflow-y:auto) 바깥 · 화면 아래 고정 · display:block 일반 문서 흐름.
+       구형 iPadOS 홈 화면 앱(Standalone PWA)에서 내부 스크롤 컨테이너 안의 input 에 자판이 안 뜨던 WebKit 버그를 피한다. */
+    .sent-item.sent-editing { background: var(--blue-bg); box-shadow: inset 3px 0 0 var(--blue); }
+    .sent-edit-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; display: block;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--card); border-top: 1px solid var(--card-line);
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .sent-edit-bar.hidden { display: none; }
+    .sent-edit-bar-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .sent-edit-bar-title { font-size: 11.5px; font-weight: 800; color: var(--blue); }
+    .sent-edit-bar .sent-edit-input { min-height: 40px; }
+    /* v1.34: 편집 중에는 목록 아래에 여유를 두어 편집 시트에 가리지 않고 편집 중인 줄이 보이게 한다 */
+    body.sent-editing-open #sentenceList { padding-bottom: 96px; }
     .sent-act-btn {
       min-height: 30px; padding: 0 10px; border: 1px solid var(--card-line); border-radius: 7px;
       background: var(--fill); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer;
@@ -1807,7 +1822,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.33</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.34</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1822,6 +1837,20 @@
   <!-- v1.1: Gemini AI 음성(TTS) 재생용 — WAV/MP3 Blob·data URL src만 잠시 넣고 재생한다
        v1.22: controls 를 붙여 UA 기본 규칙(audio:not([controls]){display:none!important})에 숨지 않게 하고 화면 밖 1px 투명으로 둔다 -->
   <audio id="ttsAudio" class="tts-audio" preload="auto" playsinline controls></audio>
+  <!-- v1.34: 문장 편집 시트 — #sentenceList(overflow-y:auto 내부 스크롤) 바깥, 화면 아래 고정 · 일반 문서 흐름(display:block).
+       구형 iPadOS 홈 화면 앱(Standalone PWA)은 overflow-y:auto 컨테이너 안에 동적으로 만든 <input> 에 touchend→focus() 를 걸면
+       커서만 찍히고 화상 자판이 안 뜨는 WebKit 버그가 있어, 편집 입력칸·[저장][취소]·[원본 복원]을 목록 밖으로 옮겼다.
+       이 입력칸은 HTML 에 정적으로 있는 일반 <input> 이라 손가락으로 직접 탭해도 자판이 열린다. -->
+  <div class="sent-edit-bar hidden" id="sentenceEditBar" role="dialog" aria-label="문장 수정" aria-hidden="true">
+    <div class="sent-edit-bar-inner">
+      <div class="sent-edit-bar-title" id="sentEditTitle">문장 수정</div>
+      <input type="text" class="sent-edit-input" id="sentEditInput" value="" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text" aria-label="문장 수정" />
+      <div class="sent-edit-actions">
+        <button type="button" class="sent-act-btn primary" id="sentEditSave">저장</button>
+        <button type="button" class="sent-act-btn" id="sentEditCancel">취소</button>
+      </div>
+    </div>
+  </div>
 
   <script>
   (function () {
@@ -1830,7 +1859,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.33";
+    const APP_VERSION = "1.34";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3659,6 +3688,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function rerenderSentenceListOnly() {
       const ol = $("sentenceList");
       sentenceEditIdx = -1;
+      hideSentenceEditBar();
       if (!ol) return;
       const info = currentPageInfo || {};
       const sents = info.sentences || [];
@@ -3680,11 +3710,44 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       return html;
     }
+    /* v1.34: 문장 편집 시트(#sentenceEditBar)는 #sentenceList(overflow-y:auto 내부 스크롤) 바깥, 화면 아래 고정 · 일반 문서 흐름(display:block)이다.
+       구형 iPadOS 홈 화면 앱(Standalone PWA)에서는 내부 스크롤 컨테이너 안에 동적으로 만든 input 에 touchend→focus() 를 걸어도
+       커서만 찍히고 화상 자판이 안 뜨는 WebKit 버그가 있다(사파리 주소창에서는 자판이 정상으로 떴음).
+       → 편집 입력칸을 정적 <input> 으로 시트에 두어 ✎ 탭의 동기 focus() 뿐 아니라, 입력칸을 손가락으로 직접 한 번 더 탭해도 자판이 열린다. */
+    function positionSentenceEditBarForKeyboard() {
+      const bar = $("sentenceEditBar");
+      if (!bar) return false;
+      let gap = 0;
+      try {
+        const vv = window.visualViewport;
+        const ih = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (vv && typeof vv.height === "number" && vv.height > 0) {
+          gap = Math.max(0, Math.round(ih - (vv.height + (vv.offsetTop || 0))));
+        }
+      } catch (e) { gap = 0; }
+      try { bar.style.bottom = gap + "px"; } catch (e) { /* 무시 */ }
+      return true;
+    }
+    function hideSentenceEditBar() {
+      const bar = $("sentenceEditBar");
+      if (!bar) return false;
+      bar.classList.add("hidden");
+      bar.setAttribute("aria-hidden", "true");
+      try { document.body.classList.remove("sent-editing-open"); } catch (e) { /* 무시 */ }
+      try { bar.style.bottom = "0px"; } catch (e) { /* 무시 */ }
+      /* v1.34: [원본 복원] 버튼은 교정된 줄을 편집할 때만 DOM 에 있다 (없을 때는 getElementById 가 null) */
+      try { const rb = $("sentEditRestore"); if (rb && rb.parentNode) rb.parentNode.removeChild(rb); } catch (e) { /* 무시 */ }
+      try {
+        const inp = $("sentEditInput");
+        if (inp && document.activeElement === inp) inp.blur();
+      } catch (e) { /* 무시 */ }
+      return true;
+    }
     /* v1.33: 아이패드(구형 iPadOS Safari · 홈 화면 PWA 포함)에서도 ✎ 를 탭하면 화면 자판이 바로 뜨도록 —
        iOS/iPadOS Safari 는 사용자 제스처(touchend · click) 이벤트 콜스택 안에서 '이미 화면에 배치된' 입력칸에
        focus() 를 호출해야 가상 자판을 띄운다. setTimeout·requestAnimationFrame 안의 focus() 는 자판을 띄우지 않는다.
-       → 편집칸 DOM 을 만든 직후 같은 콜스택에서 레이아웃을 한 번 읽어(offsetWidth) 배치를 확정하고
-         focus() → 커서 끝(setSelectionRange) → 화면 가운데로 scrollIntoView 를 모두 동기로 끝낸다. */
+       → 편집 시트를 보여 준 직후 같은 콜스택에서 레이아웃을 한 번 읽어(offsetWidth) 배치를 확정하고
+         focus() → 커서 끝(setSelectionRange) → 목록 안 편집 줄을 보이게 하는(revealSentenceEditorRow) 순서로 동기 실행한다. */
     function focusSentenceEditorInput() {
       const inp = $("sentEditInput");
       if (!inp) return false;
@@ -3697,30 +3760,44 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!focused) { try { inp.focus(); } catch (e) { /* 무시 */ } }
       return focused;
     }
-    /* v1.33: 편집 중인 줄을 화면(자판 위 가시 영역)과 목록 상자(최대 176px 스크롤) 안의 가운데에 오게 한다 */
+    /* v1.33 → v1.34: 편집 중인 줄을 목록 상자(최대 176px 스크롤) 안에서 보이게 맞추고, 편집 시트가 화면(자판 위 가시 영역) 안에 오게 한다 */
     function revealSentenceEditorRow() {
+      positionSentenceEditBarForKeyboard();
       const row = document.querySelector("#sentenceList .sent-item.sent-editing");
       if (!row) return false;
-      /* 1) 화면(창) 안에서 가운데로 — 동기 포커스 뒤에 함께 처리한다 */
-      try { if (row.scrollIntoView) row.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) { /* 무시 */ }
-      /* 2) 목록 상자 안에서도 가운데로 — scrollIntoView 가 목록 스크롤을 끝으로 밀어 버린 경우를 되돌린다 */
+      /* 1) 목록 상자 안에서 편집 중인 줄이 편집 시트에 가리지 않게 보이게 (시트가 덮은 아래쪽은 빼고 계산) */
       try {
         const list = $("sentenceList");
+        const bar = $("sentenceEditBar");
         if (list && list.getClientRects().length) {
           const lr = list.getBoundingClientRect();
           const rr = row.getBoundingClientRect();
-          const target = Math.max(0, list.scrollTop + (rr.top - lr.top) - (list.clientHeight - rr.height) / 2);
-          const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
-          list.scrollTop = Math.max(0, Math.min(maxTop, target));
+          let usableBottom = lr.bottom;
+          if (bar && bar.getClientRects().length) {
+            const br = bar.getBoundingClientRect();
+            if (br.top < usableBottom) usableBottom = br.top - 2;
+          }
+          const usableTop = lr.top + 2;
+          const usableH = Math.max(0, usableBottom - usableTop);
+          if (rr.top < usableTop || rr.bottom > usableBottom) {
+            const offset = Math.max(0, (usableH - rr.height) / 2);
+            const target = Math.max(0, list.scrollTop + (rr.top - lr.top) - offset);
+            const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
+            list.scrollTop = Math.max(0, Math.min(maxTop, target));
+          }
         }
       } catch (e) { /* 무시 */ }
+      /* 2) 편집 시트와 편집 중인 줄이 자판·상단 고정 띠에 가리지 않게 창을 맞춘다 */
+      adjustSentenceEditorForKeyboard();
       return true;
     }
-    /* v1.33: 화면 자판이 올라와 가시 영역(visualViewport)이 줄면 편집 줄이 자판·상단 고정 띠에 가리지 않게 한 번 더 맞춘다 */
+    /* v1.33 → v1.34: 화면 자판이 올라와 가시 영역(visualViewport)이 줄면 편집 시트를 자판 바로 위로 올리고(positionSentenceEditBarForKeyboard),
+       목록 안 편집 중인 줄도 자판·상단 고정 띠·편집 시트에 가리지 않게 창을 스크롤한다 */
     function adjustSentenceEditorForKeyboard() {
+      positionSentenceEditBarForKeyboard();
       if (sentenceEditIdx === -1) return false;
+      const bar = $("sentenceEditBar");
       const row = document.querySelector("#sentenceList .sent-item.sent-editing");
-      if (!row) return false;
       try {
         const vv = window.visualViewport;
         let vTop = 0;
@@ -3734,11 +3811,18 @@ ing 같은 하이픈은 위에서 이미 처리) */
           const band = $("bookTopSticky");
           if (band && band.getClientRects().length) stickyBottom = band.getBoundingClientRect().bottom;
         } catch (e) { stickyBottom = 0; }
-        const topLimit = Math.max(vTop, Math.min(stickyBottom, vBottom - 80)) + 10;
-        const bottomLimit = vBottom - 10;
-        const r = row.getBoundingClientRect();
-        if (r.bottom > bottomLimit) window.scrollBy(0, Math.ceil(r.bottom - bottomLimit));
-        else if (r.top < topLimit) window.scrollBy(0, Math.floor(r.top - topLimit));
+        let barTop = vBottom;
+        try {
+          if (bar && bar.getClientRects().length) barTop = bar.getBoundingClientRect().top;
+        } catch (e) { barTop = vBottom; }
+        const visibleBottom = Math.min(vBottom, barTop);
+        const topLimit = Math.max(vTop, Math.min(stickyBottom, visibleBottom - 60)) + 10;
+        const bottomLimit = visibleBottom - 10;
+        if (row) {
+          const r = row.getBoundingClientRect();
+          if (r.bottom > bottomLimit) window.scrollBy(0, Math.ceil(r.bottom - bottomLimit));
+          else if (r.top < topLimit) window.scrollBy(0, Math.floor(r.top - topLimit));
+        }
       } catch (e) { /* 무시 */ }
       return true;
     }
@@ -3746,7 +3830,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const info = currentPageInfo || {};
       const sents = info.sentences || [];
       const ol = $("sentenceList");
-      if (!ol || !(idx >= 0 && idx < sents.length)) return false;
+      const bar = $("sentenceEditBar");
+      const inp = $("sentEditInput");
+      if (!ol || !bar || !inp || !(idx >= 0 && idx < sents.length)) return false;
       if (sentenceEditIdx !== -1 && sentenceEditIdx !== idx) rerenderSentenceListOnly();
       const li = ol.querySelector('.sent-item[data-idx="' + idx + '"]');
       if (!li) return false;
@@ -3754,16 +3840,25 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : s;
       const corrected = orig !== s;
       sentenceEditIdx = idx;
+      /* v1.34: 편집 중인 줄은 목록에서 표시만 하고(문장 원문은 그대로 보임), 입력칸·[저장][취소]는 목록 스크롤 밖 고정 시트에 둔다 */
+      const prevRow = ol.querySelector(".sent-item.sent-editing");
+      if (prevRow && prevRow !== li) prevRow.classList.remove("sent-editing");
       li.classList.add("sent-editing");
-      li.innerHTML = '<span class="sent-num">' + (idx + 1) + '</span>' +
-        '<div class="sent-edit-box">' +
-          '<input type="text" class="sent-edit-input" id="sentEditInput" value="' + esc(s) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text" aria-label="' + (idx + 1) + '번 문장 수정" />' +
-          '<div class="sent-edit-actions">' +
-            '<button type="button" class="sent-act-btn primary" id="sentEditSave">저장</button>' +
-            '<button type="button" class="sent-act-btn" id="sentEditCancel">취소</button>' +
-            (corrected ? '<button type="button" class="sent-act-btn" id="sentEditRestore">원본 복원</button>' : '') +
-          '</div>' +
-        '</div>';
+      const title = $("sentEditTitle");
+      if (title) title.textContent = "문장 " + (idx + 1) + " 수정";
+      inp.value = s;
+      inp.setAttribute("aria-label", (idx + 1) + "번 문장 수정");
+      const restoreBtn = $("sentEditRestore");
+      const actions = bar.querySelector(".sent-edit-actions");
+      if (corrected && actions && !restoreBtn) {
+        actions.insertAdjacentHTML("beforeend", '<button type="button" class="sent-act-btn" id="sentEditRestore">원본 복원</button>');
+      } else if (!corrected && restoreBtn && restoreBtn.parentNode) {
+        restoreBtn.parentNode.removeChild(restoreBtn);
+      }
+      bar.classList.remove("hidden");
+      bar.setAttribute("aria-hidden", "false");
+      try { document.body.classList.add("sent-editing-open"); } catch (e) { /* 무시 */ }
+      positionSentenceEditBarForKeyboard();
       /* v1.33: 같은 제스처 콜스택 안에서 동기 focus() → 커서 끝 → 화면 가운데로 (이 동기 focus() 로 자판이 뜬다) */
       focusSentenceEditorInput();
       revealSentenceEditorRow();
@@ -4022,6 +4117,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
         $("extractMeta").textContent = "불러오는 중…";
         $("sentenceList").innerHTML = "";
         $("extractEmpty").classList.add("hidden");
+        /* v1.34: 쪽을 불러오는 동안 목록이 비워지므로 편집 시트도 닫는다 */
+        sentenceEditIdx = -1;
+        hideSentenceEditBar();
       }
       updateExtractToggleLabel();
     }
@@ -4031,6 +4129,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       currentPageInfo = info;
       extractLoading = false;
       sentenceEditIdx = -1; /* v1.31: 목록을 다시 그리면 열려 있던 인라인 편집은 닫힌다 */
+      hideSentenceEditBar(); /* v1.34: 목록이 다시 그려지면 문장 편집 시트도 닫는다 */
       const sents = info.sentences || [];
       const isOcr = info.source === "ocr";
       const isEmpty = !!info.empty || info.source === "empty";
@@ -4681,8 +4780,32 @@ ing 같은 하이픈은 위에서 이미 처리) */
          ("O Romeo…" · "o'clock" · "On the table" 같은 영어 문장은 건드리지 않는다.)
        · 문장 중간의 의미 있는 기호("A → B" 수식 등)는 그대로 둔다. 화면 원문·문장 목록·OCR 저장본은 건드리지 않고 cleanTextForTts(TTS로 보내는 글)에서만 쓴다.
        · 구형 iPadOS Safari 호환: lookbehind · optional chaining · 화살표 함수 없음. */
-    const TTS_BULLET_EDGE_RE = /^[ \t]*[■□▢▣◻◼◽◾○●◯◎◇◆◈△▲▽▼▷▸▹►▼▻▶◁◀◄◅•‧∙▪▫▩◦‣⁃※★☆✓✔✕✖✗✘☞☛☜☟→⇒➡➔➜➤➣←⇐⟶]+[ \t]*/;
-    const TTS_BULLET_AFTER_SENT_RE = /([.!?。！？…]["'”’)\]}】」』》〉]*[ \t]+)[■□▢▣◻◼◽◾○●◯◎◇◆◈△▲▽▼▷▸▹►▼▻▶◁◀◄◅•‧∙▪▫▩◦‣⁃※★☆✓✔✕✖✗✘☞☛☜☟→⇒➡➔➜➤➣←⇐⟶]+[ \t]*/g;
+    /* ---- v1.34 OCR 불릿 오독(ㅇ·ㅁ) TTS 건너뛰기 (stripOcrBulletMisreadForTts) ----
+       OCR이 ○(동그라미)·□(네모) 불릿을 한글 단독 자음 ㅇ·ㅁ으로 저장한 경우(ㅇ첫째, 확신입니다. · ㅁ 1부는… · ㅇ 둘째,…)를
+       TTS가 "이응"·"미음"이라고 읽거나 어색하게 끊지 않도록 TTS로 보내는 글에서만 불릿을 지운다.
+       · 줄·문장 맨 앞에서만: 단독 ㅇ/ㅁ + (공백 0~) + 한글 완성형 또는 숫자("ㅇ첫째" · "ㅇ 둘째" · "ㅁ1부는" · "ㅁ 1부는…" → "1부는…")
+       · 문장이 끝난 뒤 같은 줄에 이어 붙은 경우도 처리("…합니다. ㅇ첫째, …" → "…합니다. 첫째, …")
+       · ㅇㅇ · ㅋㅋ · ㅎㅎ 같은 초성어(자음이 2개 이상 이어짐)와 문장 중간의 정상 한글(고양이 · 안녕), 영문 표기(O형 · OK · O/X · O는)는 건드리지 않는다.
+       · 문장이 끝난 뒤 붙은 OCR O/o + 공백 + 한글("…합니다. O 둘째")도 같은 자리에서만 지운다("O Romeo…" 같은 영어 문장은 그대로).
+       · 화면 원문·문장 목록·OCR 저장본은 그대로 두고 cleanTextForTts(TTS로 보내는 글)에서만 쓴다. 구형 iPadOS Safari 호환(lookbehind 없음). */
+    const TTS_JAMO_BULLET_EDGE_RE = /^[ \t]*[ㅇㅁ][ \t]*(?=[가-힣0-9])/;
+    const TTS_JAMO_BULLET_AFTER_SENT_RE = /([.!?。！？…]["'”’)\]}】」』》〉]*[ \t]*)[ㅇㅁ][ \t]*(?=[가-힣0-9])/g;
+    const TTS_OCR_O_BULLET_AFTER_SENT_RE = /([.!?。！？…]["'”’)\]}】」』》〉]*[ \t]+)[Oo][ \t]+(?=[가-힣])/g;
+    function stripOcrBulletMisreadForTts(text) {
+      const src = String(text == null ? "" : text).replace(/\r\n?/g, "\n").replace(/\u00A0/g, " ").replace(/\u3000/g, " ");
+      const lines = src.split("\n");
+      const out = [];
+      for (let i = 0; i < lines.length; i++) {
+        let l = lines[i];
+        l = l.replace(TTS_JAMO_BULLET_EDGE_RE, "");
+        l = l.replace(TTS_JAMO_BULLET_AFTER_SENT_RE, "$1");
+        l = l.replace(TTS_OCR_O_BULLET_AFTER_SENT_RE, "$1");
+        out.push(l);
+      }
+      return out.join("\n");
+    }
+    const TTS_BULLET_EDGE_RE = /^[ \t]*[■□▢▣◻◼◽◾○●◯〇◎◇◆◈△▲▽▼▷▸▹►▼▻▶◁◀◄◅•‧∙▪▫▩◦‣⁃※★☆✓✔✕✖✗✘☞☛☜☟→⇒➡➔➜➤➣←⇐⟶]+[ \t]*/;
+    const TTS_BULLET_AFTER_SENT_RE = /([.!?。！？…]["'”’)\]}】」』》〉]*[ \t]*)[■□▢▣◻◼◽◾○●◯〇◎◇◆◈△▲▽▼▷▸▹►▼▻▶◁◀◄◅•‧∙▪▫▩◦‣⁃※★☆✓✔✕✖✗✘☞☛☜☟→⇒➡➔➜➤➣←⇐⟶]+[ \t]*/g;
     function stripBulletSymbolsForTts(text) {
       const src = String(text == null ? "" : text).replace(/\r\n?/g, "\n").replace(/\u00A0/g, " ").replace(/\u3000/g, " ");
       const lines = src.split("\n");
@@ -4696,6 +4819,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         else if (/^[ \t]*[Oo][ \t]+(?=[가-힣]|[0-9]+(?:[ \t]+)?[가-힣])/.test(l)) l = l.replace(/^[ \t]*[Oo][ \t]+/, "");
         /* 3) 한 줄 안에서 문장이 끝난 뒤 새 문장이 불릿으로 시작할 때("…입니다. ○ 둘째, …") */
         l = l.replace(TTS_BULLET_AFTER_SENT_RE, "$1");
+        /* 4) v1.34: OCR 불릿 오독(ㅇ·ㅁ) — 줄 맨 앞·문장 뒤에서만 (ㅇㅇ·ㅋㅋ·ㅎㅎ·안녕·O형·OK·O는 보존) */
+        l = stripOcrBulletMisreadForTts(l);
         out.push(l);
       }
       return out.join("\n");
@@ -4705,7 +4830,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
        머리글·쪽번호·특수 기호(■ ▶ • 연속 -/=)를 다듬고, 하이픈 줄바꿈을 정리한다.
        v1.18: 고립 마침표("점" 오독) 제거 · ALL CAPS 일반 영단어 소문자화 추가.
        v1.19: 마침표 바로 뒤 공백 없이 붙은 한글/영문에 공백 보강(아닙니다.AI를 → 아닙니다. AI를) 추가.
-       v1.30: 줄·문장 앞 장식·불릿 기호(□ ○ ◎ △ • ※ → …)와 OCR 오독(口·O·o)을 TTS에서만 건너뛰고, 문장 중간의 "A → B" 같은 기호는 보존. */
+       v1.30: 줄·문장 앞 장식·불릿 기호(□ ○ ◎ △ • ※ → …)와 OCR 오독(口·O·o)을 TTS에서만 건너뛰고, 문장 중간의 "A → B" 같은 기호는 보존.
+       v1.34: OCR이 불릿을 한글 단독 자음 ㅇ·ㅁ으로 오독한 경우(ㅇ첫째, · ㅁ 1부는 · ㅇ 둘째 · …합니다. ㅇ첫째)도 TTS에서만 건너뛴다(초성어 ㅋㅋ·ㅎㅎ·ㅇㅇ, 정상 한글, O형·OK·O는 보존). */
     const TTS_PAGE_LINE_RE = /^[\s\[\](){}<>·•\-–—=_~]*(?:(?:p|pp|page|쪽|페이지)\.?\s*)?\d{1,4}\s*(?:\/\s*\d{1,4})?\s*(?:쪽|페이지|page)?[\s\[\](){}<>·•\-–—=_~]*$/i;
     function cleanTextForTts(raw) {
       const skipPageNumber = isSkipPageNumberOn(); /* v1.23: 쪽 번호 건너뛰기 설정(기본 ON) */
@@ -4733,8 +4859,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
         l = stripBulletSymbolsForTts(l);
         // 줄 앞머리 불릿·기호 제거 (기존 유지: · - – — 등)
         l = l.replace(/^[\s■□▶►▷◀●○◆◇☞☛※★☆✓✔•·‣⁃▪▫▩\-–—]+/, "");
+        // v1.34: 위 줄 앞 기호(- · –)가 먼저 떨어진 뒤 드러난 OCR 불릿 오독(ㅇ·ㅁ)도 한 번 더 걷어 낸다
+        l = stripOcrBulletMisreadForTts(l);
         // 본문 속 특수 기호를 공백(쉼)으로 — v1.30: 글머리 장식 글리프 전부(화살표 → ← ⇒ 는 수식이라 제외)
-        l = l.replace(/[■□▢▣◻◼◽◾○●◯◎◇◆◈△▲▽▼▷▸▹►▼▻▶◁◀◄◅☞☛☜☟※★☆✓✔✕✖✗✘▪▫▩§¶]/g, " ");
+        l = l.replace(/[■□▢▣◻◼◽◾○●◯〇◎◇◆◈△▲▽▼▷▸▹►▼▻▶◁◀◄◅☞☛☜☟※★☆✓✔✕✖✗✘▪▫▩§¶]/g, " ");
         l = l.replace(/[•·‣⁃ㆍ∙]/g, " ");
         // 연속된 하이픈·등호·밑줄·물결도 공백으로
         l = l.replace(/[-=_~]{2,}/g, " ");
@@ -9245,6 +9373,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (TABS.indexOf(name) === -1) name = "read";
       const prev = state.currentTab;
       if (prev && prev !== name) {
+        if (prev === "read" && sentenceEditIdx !== -1) cancelSentenceEditor(); /* v1.34: 읽기 탭을 떠나면 문장 편집 시트도 닫는다 */
         if (prev === "read" || prev === "summary" || prev === "settings") stopSpeech(); // 화면을 떠나면 읽기·미리듣기 중단
       }
       state.currentTab = name;
@@ -9378,6 +9507,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
 
       // v1.21: 추출 텍스트 카드 펼치기/감추기 — 기본 접힘 · 누를 때마다 localStorage에 기억
       $("extractToggleBtn").addEventListener("click", function () {
+        if (extractPanelOpen && sentenceEditIdx !== -1) cancelSentenceEditor(); /* v1.34: 패널을 접으면 편집 시트도 닫는다 */
         setExtractPanelOpen(!extractPanelOpen);
         setTimeout(function () { ensureCanvasFit(); }, 60);   /* v1.24: 하단 바 높이가 바뀌면 전체 맞춤 재계산 */
       });
@@ -9409,6 +9539,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         openSentenceEditor(st.idx);
       }, { passive: false });
       // 문장 클릭 → 그 문장부터 읽기 · v1.31: ✎ 문장 수정 · 저장/취소/원본 복원
+      /* v1.34: [저장][취소][원본 복원]은 문장 목록 스크롤 밖 고정 편집 시트(#sentenceEditBar)에 있다 — 시트에서 처리 */
       $("sentenceList").addEventListener("click", function (e) {
         const t = e.target;
         if (!t || !t.closest) return;
@@ -9419,21 +9550,43 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (isFinite(bi)) openSentenceEditor(bi);
           return;
         }
-        const actBtn = t.closest(".sent-act-btn");
-        if (actBtn) {
-          const li0 = actBtn.closest(".sent-item");
-          const ai = (li0 ? parseInt(li0.getAttribute("data-idx"), 10) : sentenceEditIdx);
-          if (!isFinite(ai)) return;
-          if (actBtn.id === "sentEditSave") saveSentenceEdit(ai);
-          else if (actBtn.id === "sentEditRestore") restoreSentenceEdit(ai);
-          else cancelSentenceEditor();
-          return;
-        }
         if (t.closest(".sent-edit-box")) return; /* 편집 입력칸·버튼 영역 클릭은 읽기 시작 금지 */
         const li = t.closest(".sent-item");
         if (!li || li.classList.contains("sent-editing")) return;
         const idx = parseInt(li.getAttribute("data-idx"), 10);
         if (isFinite(idx)) { unlockTtsAudioForIos(); startPageRead(idx); }   /* v1.22: 탭 안에서 오디오 권한 먼저 */
+      });
+      /* v1.34: 문장 편집 시트(#sentenceEditBar) — #sentenceList 내부 스크롤 밖 고정 시트.
+         입력칸을 손가락으로 직접 탭해도 열리도록 touchend 안에서 focus() 를 한 번 더 확인하고(touchstart·click 차단 없음),
+         [저장][취소][원본 복원] 클릭과 Enter 저장·Esc 취소를 시트에서 처리한다. */
+      $("sentenceEditBar").addEventListener("click", function (e) {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest(".sent-edit-input")) { try { if (document.activeElement !== t) t.focus(); } catch (err) { /* 무시 */ } return; }
+        const actBtn = t.closest(".sent-act-btn");
+        if (!actBtn) return;
+        const ai = sentenceEditIdx;
+        if (!isFinite(ai) || ai < 0) return;
+        if (actBtn.id === "sentEditSave") saveSentenceEdit(ai);
+        else if (actBtn.id === "sentEditRestore") restoreSentenceEdit(ai);
+        else cancelSentenceEditor();
+      });
+      $("sentenceEditBar").addEventListener("touchend", function (e) {
+        const t = e.target;
+        const inp = (t && t.closest) ? t.closest(".sent-edit-input") : null;
+        if (inp) { try { inp.focus(); } catch (err) { /* 무시 */ } return; }
+      }, { passive: true });
+      $("sentenceEditBar").addEventListener("keydown", function (e) {
+        const t = e.target;
+        if (!t || !t.closest || !t.closest(".sent-edit-input")) return;
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const idx = sentenceEditIdx;
+          if (isFinite(idx) && idx >= 0) saveSentenceEdit(idx);
+        } else if (e.key === "Escape" || e.key === "Esc") {
+          e.preventDefault();
+          cancelSentenceEditor();
+        }
       });
       /* v1.31: 수정 입력칸에서 Enter = 저장 · Esc = 취소 */
       $("sentenceList").addEventListener("keydown", function (e) {
@@ -9449,13 +9602,17 @@ ing 같은 하이픈은 위에서 이미 처리) */
           cancelSentenceEditor();
         }
       });
-      /* v1.33: 화면 자판이 올라와 가시 영역(visualViewport)이 줄면 편집 줄이 자판에 가리지 않게 다시 맞춘다 */
+      /* v1.33: 화면 자판이 올라와 가시 영역(visualViewport)이 줄면 편집 시트·편집 줄을 자판에 가리지 않게 다시 맞춘다 (v1.34: 시트 높이 재계산 포함) */
       if (window.visualViewport && window.visualViewport.addEventListener) {
         let vvEditTimer = 0;
         window.visualViewport.addEventListener("resize", function () {
           if (sentenceEditIdx === -1) return;
           clearTimeout(vvEditTimer);
           vvEditTimer = setTimeout(function () { adjustSentenceEditorForKeyboard(); }, 120);
+        });
+        window.visualViewport.addEventListener("scroll", function () {
+          if (sentenceEditIdx === -1) return;
+          positionSentenceEditBarForKeyboard();
         });
       }
       /* v1.31: 교정 JSON 내보내기·가져오기 */
@@ -9892,6 +10049,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       stripEdgePageNumbersForTts: stripEdgePageNumbersForTts,
       /* v1.30: 불릿·장식 기호 TTS 건너뛰기 · 긴 머리글 판정 · 쪽 넘김 이어짐 판정 테스트용 */
       stripBulletSymbolsForTts: stripBulletSymbolsForTts,
+      /* v1.34: OCR 불릿 오독(ㅇ·ㅁ) 제거 테스트용 */
+      stripOcrBulletMisreadForTts: stripOcrBulletMisreadForTts,
       isLongEdgeHeadingText: isLongEdgeHeadingText,
       isCrossPageContinuation: isCrossPageContinuation,
       computeAutoAdvanceGap: computeAutoAdvanceGap,
@@ -10116,6 +10275,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           lsKey: CORRECTIONS_LS, currentBookKey: key, currentPage: state.currentPage,
           count: countPageCorrections(pages), pageMap: Object.assign({}, pageMap),
           bookCount: Object.keys(correctionsState.books).length, editingIdx: sentenceEditIdx,
+          editBarVisible: !!($("sentenceEditBar") && !$("sentenceEditBar").classList.contains("hidden")),
           storedBooks: (stored && stored.books) ? Object.keys(stored.books) : [], storedCount: stored ? countPageCorrections((stored.books && stored.books[key]) ? stored.books[key].pages : {}) : 0
         };
       }

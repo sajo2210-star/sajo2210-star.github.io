@@ -31,7 +31,8 @@
 /* v1.31: 문장 1줄 간편 수정(문장 목록 ✎ → 인라인 입력칸 · 저장/취소/원본 복원 · 자동 저장 후 목록·TTS·요약에 즉시 반영 · 원본 PDF·OCR 저장본 불변) · 교정 JSON 내보내기/가져오기(수정한 줄만 담은 가벼운 JSON 으로 기기 간·지인 간 공유 · 현재 책 기준 bookKey=파일 지문 해시) — 앱 셸은 index.html(1.31)로 갱신 */
 /* v1.32: 공백 없이 붙은 꼬리글 쪽 번호의 인쇄↔PDF 쪽 오프셋 보정("01장 이런 법 없다는데요?19" = PDF 20쪽 · 인쇄 19쪽 · "3201부 …[제작기]" = 쪽 32 + 01부 … · 제목 안 수량이 든 ? 꼬리글) — 앱 셸은 index.html(1.32)로 갱신 */
 /* v1.33: 아이패드 문장 수정 ✎ 탭 → 화면 자판(키보드) — touchend/click 제스처 콜스택 안에서 동기 focus() + layout 확정(offsetWidth) + setSelectionRange(끝) + scrollIntoView({block:'center'}) · inputmode="text"·enterkeyhint="done"·autocapitalize="off"·font-size 16px 유지 · visualViewport 자판 높이 변화에 편집 줄 재맞춤 — 앱 셸은 index.html(1.33)로 갱신 */
-const CACHE_NAME = "my-book-app-v34";
+/* v1.34: ① TTS OCR 불릿 오독 제거 — OCR이 ○·□ 불릿을 단독 한글 자음 ㅇ·ㅁ으로 저장한 경우(ㅇ첫째, 확신입니다. · ㅁ 1부는… · ㅇ 둘째,… · …합니다. ㅇ첫째, …)를 TTS로 보내는 글에서만 건너뛴다(stripOcrBulletMisreadForTts · 줄·문장 시작·문장 뒤에서만 · ㅇㅇ·ㅋㅋ·ㅎㅎ 초성어와 문장 중간 정상 한글, O형·OK·O/X·O는 보존 · 화면 원문·문장 목록·OCR 저장본 불변) ② 구형 iPadOS 홈 화면 앱(Standalone PWA) 문장 수정 자판 — 편집 입력칸·[저장][취소][원본 복원]을 #sentenceList(overflow-y:auto 내부 스크롤) 밖 고정 편집 시트(#sentenceEditBar · 일반 문서 흐름 display:block)로 옮겨 정적 <input> 을 직접 탭해도 자판이 열리게 · visualViewport 자판 높이만큼 시트를 위로 올림 · 편집 중인 줄은 목록에서 표시 · 편집칸·저장·취소·원본 복원·Enter/Esc·교정 JSON 동작 그대로 — 앱 셸은 index.html(1.34)로 갱신 */
+const CACHE_NAME = "my-book-app-v35";
 const APP_SHELL = [
   "./",
   "./index.html",
