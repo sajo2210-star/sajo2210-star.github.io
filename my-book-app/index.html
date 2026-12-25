@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.39 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.40 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.39" />
+  <meta name="app-version" content="1.40" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -972,6 +972,23 @@
     }
     .sent-edit-btn:active { background: var(--fill); color: var(--blue); }
     .sent-item.is-corrected .sent-edit-btn { color: var(--blue); }
+    /* v1.40: 문장별 형광펜(☆/★) — ✎ 왼쪽 작은 별 버튼 · 누르면 즉시 노란 형광펜 + localStorage(myBookApp.highlights.v1) 저장 */
+    .sent-hl-btn {
+      flex: 0 0 auto; margin-left: auto; align-self: flex-start;
+      width: 26px; height: 24px; padding: 0; border: none; border-radius: 6px;
+      background: transparent; color: var(--faint); font-size: 14px; line-height: 1;
+      cursor: pointer;
+    }
+    .sent-hl-btn:active { background: var(--fill); color: #B45309; }
+    .sent-hl-btn + .sent-edit-btn { margin-left: 0; }
+    .sent-item.is-highlighted { background: rgba(250, 204, 21, 0.26); box-shadow: inset 3px 0 0 #F59E0B; }
+    .sent-item.is-highlighted .sent-num { color: #B45309; }
+    .sent-item.is-highlighted .sent-hl-btn { color: #B45309; }
+    html[data-theme="dark"] .sent-item.is-highlighted { background: rgba(250, 204, 21, 0.20); }
+    html[data-theme="dark"] .sent-item.is-highlighted .sent-num,
+    html[data-theme="dark"] .sent-item.is-highlighted .sent-hl-btn { color: #FBBF24; }
+    .sent-item.is-current.is-highlighted { background: rgba(250, 204, 21, 0.34); box-shadow: inset 3px 0 0 var(--blue); }
+    html[data-theme="dark"] .sent-item.is-current.is-highlighted { background: rgba(250, 204, 21, 0.24); }
     .sent-fix-dot { display: block; margin-top: 1px; font-size: 7px; line-height: 1; color: var(--blue); text-align: center; }
     /* v1.37: 삭제한 문장(빈칸 저장 · [삭제]) — 목록엔 '삭제됨 · 복원' 작은 한 줄만 남겨 실수로 지워도 바로 되살린다 */
     .sent-item.is-deleted { color: var(--quiet); cursor: default; }
@@ -1025,6 +1042,54 @@
       .corr-tools .ghost-btn.small { padding: 0 6px; font-size: 10.5px; }
     }
     .extract-empty { font-size: 12.5px; font-weight: 600; color: var(--quiet); line-height: 1.55; padding: 4px 2px; word-break: keep-all; }
+    /* v1.40: 아래 북마크 바의 [⭐ 노트 N] — 책 단위 형광펜·메모 모음 시트 열기 · 340px 미만은 data-short('⭐ N')로 줄여 한 줄 유지 */
+    .extract-head .extract-notes-btn { flex: 0 0 auto; white-space: nowrap; }
+    .extract-head .extract-notes-btn.has-notes { background: rgba(250, 204, 21, 0.26); color: #92400E; font-weight: 800; }
+    html[data-theme="dark"] .extract-head .extract-notes-btn.has-notes { color: #FDE68A; }
+    @media (max-width: 339.98px) {
+      .extract-head .ghost-btn.small.extract-notes-btn { font-size: 0; }
+      .extract-head .extract-notes-btn::after { content: attr(data-short); font-size: 11px; font-weight: 800; line-height: 1.2; }
+    }
+    /* v1.40: ⭐ 노트 모음 시트 — 바텀 시트(role=dialog) · 쪽 번호 → 등록순 · 한 줄 메모 · .md/.txt 내보내기 */
+    .notes-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, 0.46); z-index: 80; }
+    .notes-backdrop.hidden { display: none; }
+    .notes-sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 81;
+      margin: 0 auto; width: 100%; max-width: 620px; max-height: 84vh;
+      display: flex; flex-direction: column; min-width: 0;
+      background: var(--card); color: var(--text);
+      border-top-left-radius: 18px; border-top-right-radius: 18px;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.32);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .notes-sheet.hidden { display: none; }
+    .notes-sheet-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .notes-sheet-title { font-size: 15px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .notes-count { display: inline-block; margin-left: 2px; padding: 0 7px; border-radius: 999px; background: var(--fill); font-size: 12px; font-weight: 800; color: var(--quiet); vertical-align: 1px; }
+    .notes-close-btn { margin-left: auto; flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border: none; border-radius: 8px; background: var(--fill); color: var(--text); font-size: 15px; font-weight: 800; cursor: pointer; }
+    .notes-export-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .notes-export-row .ghost-btn.small { padding: 0 9px; font-size: 12px; min-height: 30px; white-space: nowrap; }
+    .notes-sheet-body { margin-top: 8px; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .notes-empty { padding: 18px 6px; font-size: 13px; font-weight: 600; color: var(--quiet); line-height: 1.6; text-align: center; word-break: keep-all; }
+    .notes-empty.hidden { display: none; }
+    .notes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .notes-list.hidden { display: none; }
+    .note-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; padding: 9px 10px; border-radius: 12px; background: var(--fill); border: 1px solid var(--card-line); min-width: 0; }
+    .note-page-badge { flex: 0 0 auto; min-height: 24px; padding: 0 8px; border: 1px solid transparent; border-radius: 999px; background: rgba(250, 204, 21, 0.28); color: #92400E; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    html[data-theme="dark"] .note-page-badge { color: #FDE68A; }
+    .note-page-badge:active { background: rgba(250, 204, 21, 0.45); }
+    .note-item-main { flex: 1 1 160px; min-width: 0; }
+    .note-item-text { font-size: 13px; line-height: 1.55; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .note-item-memo { margin-top: 4px; font-size: 12.5px; line-height: 1.5; font-weight: 700; color: var(--blue); word-break: keep-all; overflow-wrap: anywhere; }
+    .note-item-actions { display: flex; gap: 5px; flex: 0 0 auto; margin-left: auto; }
+    .note-act-btn { min-height: 26px; padding: 0 8px; border: 1px solid var(--card-line); border-radius: 7px; background: var(--card); color: var(--text); font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .note-act-btn.danger { background: var(--red-bg); border-color: transparent; color: var(--red); }
+    .note-memo-editor { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--card-line); display: flex; flex-direction: column; gap: 6px; }
+    .note-memo-editor.hidden { display: none; }
+    .note-memo-editor-title { font-size: 11.5px; font-weight: 800; color: var(--blue); }
+    .note-memo-input { width: 100%; min-width: 0; min-height: 38px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--blue); background: var(--card); color: var(--text); font-size: 16px; line-height: 1.35; font-family: inherit; -webkit-user-select: text; user-select: text; }
+    .note-memo-input:focus { outline: 2px solid var(--key); outline-offset: 1px; }
+    .note-memo-actions { display: flex; gap: 6px; }
 
     /* ===== 책 쪽(캔버스) 카드 ===== */
     .book-stage-card { padding: 7px 7px 6px; margin-top: 0; }
@@ -1559,6 +1624,7 @@
         <div class="card extract-card extract-collapsed" id="extractCard" role="group" aria-label="추출 텍스트 &amp; 지금 읽는 줄">
           <div class="extract-head">
             <button type="button" class="ghost-btn small extract-bookmark-btn" id="bookmarkBtn">☆ 북마크</button>
+            <button type="button" class="ghost-btn small extract-notes-btn" id="notesBtn" data-short="⭐ 0" aria-haspopup="dialog" aria-controls="notesSheet" title="이 책의 형광펜·메모 모아 보기">⭐ 노트 0</button>
             <span class="stage-title" id="stageTitle">책</span>
             <span class="pill blue stage-page-pill" id="stagePagePill" data-compact="1/1">1 / 1쪽</span>
             <span class="pill accent ocr-used-pill hidden" id="ocrUsedPill">OCR 글자</span>
@@ -1869,7 +1935,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.39</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.40</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1900,6 +1966,32 @@
     </div>
   </div>
 
+  <!-- v1.40: ⭐ 노트 모음 시트 — 책 단위 형광펜·메모를 쪽 번호 → 등록순으로 보여 주고 .md/.txt로 내보낸다.
+       한 줄 메모 입력칸은 시트 안 마지막에 정적으로 둔 일반 <input> (구형 iPadOS 홈 화면 앱 자판 호환 — 스크롤 목록 밖). -->
+  <div class="notes-backdrop hidden" id="notesBackdrop" aria-hidden="true"></div>
+  <div class="notes-sheet hidden" id="notesSheet" role="dialog" aria-modal="true" aria-label="⭐ 노트 모음" aria-hidden="true">
+    <div class="notes-sheet-head">
+      <div class="notes-sheet-title">⭐ 노트 <span class="notes-count" id="notesSheetCount">0</span></div>
+      <button type="button" class="notes-close-btn" id="notesCloseBtn" aria-label="노트 시트 닫기" title="닫기">✕</button>
+    </div>
+    <div class="notes-export-row" role="group" aria-label="노트 내보내기">
+      <button type="button" class="ghost-btn small" id="notesExportMdBtn" title="이 책의 형광펜·메모를 Markdown(.md) 파일로 내보내기">.md 내보내기</button>
+      <button type="button" class="ghost-btn small" id="notesExportTxtBtn" title="이 책의 형광펜·메모를 텍스트(.txt) 파일로 내보내기">.txt 내보내기</button>
+    </div>
+    <div class="notes-sheet-body" id="notesSheetBody">
+      <div class="notes-empty" id="notesEmpty">아직 저장한 문장이 없어요. 문장 오른쪽 ☆ 버튼을 눌러 모아 보세요.</div>
+      <ul class="notes-list hidden" id="notesList"></ul>
+    </div>
+    <div class="note-memo-editor hidden" id="noteMemoEditor">
+      <div class="note-memo-editor-title" id="noteMemoEditorTitle">한 줄 메모</div>
+      <input type="text" class="note-memo-input" id="noteMemoInput" value="" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text" aria-label="한 줄 메모" />
+      <div class="note-memo-actions">
+        <button type="button" class="sent-act-btn primary" id="noteMemoSave">저장</button>
+        <button type="button" class="sent-act-btn" id="noteMemoCancel">취소</button>
+      </div>
+    </div>
+  </div>
+
   <script>
   (function () {
     "use strict";
@@ -1907,7 +1999,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.39";
+    const APP_VERSION = "1.40";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2067,6 +2159,12 @@
     const PROOFREAD_DONE_LS = "myBookApp.proofreadDone.v1";
     let autoProofreadOn = readAutoProofreadPref();
     let proofreadDoneState = loadProofreadDone();
+    /* v1.40: 책 단위 형광펜·메모 모음(⭐ 노트) — 이 기기 localStorage 전용.
+       { schema: 1, books: { bookKey: [{ key, page, text, memo, createdAt }] } } · key = page + "::" + text (중복 방지) */
+    const HIGHLIGHTS_LS = "myBookApp.highlights.v1";
+    let highlightsState = loadHighlights();
+    let notesSheetOpen = false;
+    let noteMemoEditKey = "";
     let autoProofreadCooldownUntil = 0;
     /* v1.3: OCR 엔진 상태 — Tesseract 작업은 언제나 1건만 직렬 실행하고, 현재 쪽 요청을 최우선으로 고른다 */
     const ocrStats = { ocrRuns: 0, nativeSkips: 0, emptyMarks: 0, failures: 0, cacheHits: 0, prefetchRuns: 0, bookRuns: 0 };
@@ -3825,6 +3923,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function sentenceListHtml(info) {
       const sents = (info && info.sentences) ? info.sentences : [];
       const origs = (info && info.origSentences) ? info.origSentences : null;
+      const hlBook = getBook(state.currentBookId);   /* v1.40: 문장별 형광펜 표시(책 키·쪽·문장 텍스트) */
       let html = "";
       for (let i = 0; i < sents.length; i++) {
         const s = sents[i];
@@ -3839,9 +3938,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
             '</li>';
           continue;
         }
-        html += '<li class="sent-item' + (corrected ? ' is-corrected' : '') + '" data-idx="' + i + '">' +
+        const hlOn = !!hlBook && isSentenceHighlighted(hlBook, state.currentPage, s);
+        html += '<li class="sent-item' + (corrected ? ' is-corrected' : '') + (hlOn ? ' is-highlighted' : '') + '" data-idx="' + i + '">' +
           '<span class="sent-num">' + (i + 1) + (corrected ? '<span class="sent-fix-dot" aria-label="교정됨" title="교정됨">●</span>' : '') + '</span>' +
           '<span class="sent-text">' + esc(s) + '</span>' +
+          '<button type="button" class="sent-hl-btn" data-idx="' + i + '" aria-label="' + (i + 1) + '번 문장 형광펜" aria-pressed="' + (hlOn ? 'true' : 'false') + '" title="형광펜으로 모으기">' + (hlOn ? '★' : '☆') + '</button>' +
           '<button type="button" class="sent-edit-btn" data-idx="' + i + '" aria-label="' + (i + 1) + '번 문장 수정" title="문장 수정">✎</button>' +
           '</li>';
       }
@@ -4713,6 +4814,327 @@ ing 같은 하이픈은 위에서 이미 처리) */
       setExtractPanelOpen(readExtractPanelPref(), { persist: !hasKey });
     }
 
+    /* ============================================================
+       v1.40: ⭐ 책 단위 메모·형광펜 모음 & 내보내기 (⭐ 노트)
+       · 문장 목록의 ☆/★ 버튼(sent-hl-btn) 한 번 누르면 즉시 토글 + localStorage myBookApp.highlights.v1 자동 저장.
+         저장 구조(책 키별 배열): [{ key, page, text, memo, createdAt }] · key = page + "::" + text (같은 문장 재저장 중복 0).
+       · ⭐ 노트(N) 버튼(extract-head) → 바텀 시트(#notesSheet): 현재 책의 모든 형광펜·메모를 쪽 번호 → 등록순으로 표시.
+         p.XX 쪽 뱃지(탑 → 그 쪽으로 이동 + 시트 닫힘) · 문장 본문 · 한 줄 메모(정적 입력칸 #noteMemoInput) · [메모] [삭제].
+       · [.md 내보내기]·[.txt 내보내기] → "{책 제목}_노트.md" / "{책 제목}_노트.txt" 다운로드 (빈 노트면 '내보낼 노트가 없어요.' 토스트).
+       · 원본 PDF·OCR 저장본(IndexedDB)·rawText·교정 저장소(correctionsState)·proofreadDone 은 건드리지 않는다.
+         교정으로 문장 내용이 바뀌거나 삭제돼도 이미 저장한 노트는 그대로 유지(사용자 자산 보호) — 삭제는 명시적 [삭제]/☆ 해제로만.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
+    function highlightKeyOf(page, text) {
+      return String(page) + "::" + String(text == null ? "" : text);
+    }
+    function loadHighlights() {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(HIGHLIGHTS_LS) || "null"); } catch (e) { raw = null; }
+      if (!raw || typeof raw !== "object" || !raw.books || typeof raw.books !== "object") return { books: {} };
+      const books = {};
+      const keys = Object.keys(raw.books);
+      for (let i = 0; i < keys.length; i++) {
+        const arr = raw.books[keys[i]];
+        if (!Array.isArray(arr)) continue;
+        const out = [];
+        const seen = {};
+        for (let j = 0; j < arr.length; j++) {
+          const r = arr[j];
+          if (!r || typeof r !== "object") continue;
+          const page = Number(r.page);
+          const text = String(r.text == null ? "" : r.text);
+          if (!(page >= 1) || Math.floor(page) !== page || !text) continue;
+          const key = String(r.key || highlightKeyOf(page, text));
+          if (!key || seen[key]) continue;
+          seen[key] = true;
+          out.push({ key: key, page: page, text: text, memo: String(r.memo == null ? "" : r.memo), createdAt: Number(r.createdAt) || 0 });
+        }
+        if (out.length) books[keys[i]] = out;
+      }
+      return { books: books };
+    }
+    function saveHighlights() {
+      try { localStorage.setItem(HIGHLIGHTS_LS, JSON.stringify({ schema: 1, books: highlightsState.books })); } catch (e) { /* 무시 */ }
+    }
+    function getBookHighlights(book) {
+      const key = book ? bookKeyOf(book) : "";
+      const arr = key ? highlightsState.books[key] : null;
+      return Array.isArray(arr) ? arr : [];
+    }
+    function findHighlight(book, page, text) {
+      if (!book || !text) return null;
+      const key = highlightKeyOf(page, text);
+      const arr = getBookHighlights(book);
+      for (let i = 0; i < arr.length; i++) { if (arr[i].key === key) return arr[i]; }
+      return null;
+    }
+    function isSentenceHighlighted(book, page, text) {
+      return !!findHighlight(book, page, text);
+    }
+    function sortedHighlights(list) {
+      const rows = [];
+      for (let i = 0; i < (list || []).length; i++) rows.push({ n: list[i], i: i });
+      rows.sort(function (a, b) {
+        return (a.n.page - b.n.page) || ((Number(a.n.createdAt) || 0) - (Number(b.n.createdAt) || 0)) || (a.i - b.i);
+      });
+      const out = [];
+      for (let j = 0; j < rows.length; j++) out.push(rows[j].n);
+      return out;
+    }
+    function updateNotesBtn() {
+      const book = getBook(state.currentBookId);
+      const n = book ? getBookHighlights(book).length : 0;
+      const btn = $("notesBtn");
+      if (btn) {
+        btn.textContent = "⭐ 노트 " + n;
+        btn.setAttribute("data-short", "⭐ " + n);
+        btn.setAttribute("aria-label", "노트 " + n + "개 모아 보기");
+        btn.classList.toggle("has-notes", n > 0);
+      }
+      const sc = $("notesSheetCount");
+      if (sc) sc.textContent = String(n);
+      return n;
+    }
+    /* 문장 목록 DOM 의 형광펜 표시(노란 배경 + ★)만 제자리에서 갱신 — 목록 전체를 다시 그리지 않아 편집 중인 줄을 방해하지 않는다 */
+    function refreshHighlightRowsInDom() {
+      const book = getBook(state.currentBookId);
+      const ol = $("sentenceList");
+      if (!ol) return false;
+      const info = currentPageInfo || {};
+      const sents = info.sentences || [];
+      const page = state.currentPage;
+      const items = ol.querySelectorAll(".sent-item");
+      for (let i = 0; i < items.length; i++) {
+        const li = items[i];
+        if (li.classList.contains("is-deleted")) continue;
+        const idx = parseInt(li.getAttribute("data-idx"), 10);
+        if (!isFinite(idx) || idx < 0 || idx >= sents.length) continue;
+        const on = !!book && isSentenceHighlighted(book, page, sents[idx]);
+        li.classList.toggle("is-highlighted", on);
+        const b = li.querySelector(".sent-hl-btn");
+        if (b) { b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", on ? "true" : "false"); }
+      }
+      return true;
+    }
+    function toggleSentenceHighlight(idx) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const info = currentPageInfo || {};
+      const sents = info.sentences || [];
+      if (!(idx >= 0 && idx < sents.length)) return false;
+      const text = sents[idx];
+      if (!text) return false;   /* 삭제된 문장("")은 형광펜 대상 아님 */
+      const page = state.currentPage;
+      const key = highlightKeyOf(page, text);
+      const bkey = bookKeyOf(book);
+      let arr = highlightsState.books[bkey];
+      if (!Array.isArray(arr)) arr = highlightsState.books[bkey] = [];
+      let at = -1;
+      for (let i = 0; i < arr.length; i++) { if (arr[i].key === key) { at = i; break; } }
+      let added = false;
+      if (at >= 0) {
+        arr.splice(at, 1);
+        if (!arr.length) delete highlightsState.books[bkey];
+      } else {
+        arr.push({ key: key, page: page, text: text, memo: "", createdAt: Date.now() });
+        added = true;
+      }
+      saveHighlights();
+      refreshHighlightRowsInDom();
+      updateNotesBtn();
+      if (notesSheetOpen) renderNotesSheet();
+      toast(added ? "형광펜으로 표시했어요. ⭐ 노트에서 모아 볼 수 있어요." : "형광펜을 해제했어요.");
+      return added;
+    }
+    function setHighlightMemo(key, memo) {
+      const book = getBook(state.currentBookId);
+      if (!book || !key) return false;
+      const arr = getBookHighlights(book);
+      let note = null;
+      for (let i = 0; i < arr.length; i++) { if (arr[i].key === key) { note = arr[i]; break; } }
+      if (!note) return false;
+      note.memo = String(memo == null ? "" : memo).replace(/\s+/g, " ").trim().slice(0, 300);
+      saveHighlights();
+      if (notesSheetOpen) renderNotesSheet();
+      return true;
+    }
+    function deleteHighlightByKey(key) {
+      const book = getBook(state.currentBookId);
+      if (!book || !key) return false;
+      const bkey = bookKeyOf(book);
+      const arr = highlightsState.books[bkey];
+      if (!Array.isArray(arr)) return false;
+      let at = -1;
+      for (let i = 0; i < arr.length; i++) { if (arr[i].key === key) { at = i; break; } }
+      if (at < 0) return false;
+      arr.splice(at, 1);
+      if (!arr.length) delete highlightsState.books[bkey];
+      saveHighlights();
+      if (noteMemoEditKey === key) hideNoteMemoEditor();
+      refreshHighlightRowsInDom();
+      updateNotesBtn();
+      if (notesSheetOpen) renderNotesSheet();
+      toast("노트를 삭제했어요.");
+      return true;
+    }
+    function notesListHtml(list) {
+      const out = [];
+      for (let i = 0; i < list.length; i++) {
+        const n = list[i];
+        const memoHtml = n.memo ? ('<div class="note-item-memo">메모: ' + esc(n.memo) + '</div>') : "";
+        out.push('<li class="note-item" data-key="' + esc(n.key) + '" data-page="' + n.page + '">' +
+          '<button type="button" class="note-page-badge" data-page="' + n.page + '" aria-label="p.' + n.page + ' 쪽으로 이동" title="' + n.page + '쪽으로 이동">p.' + n.page + '</button>' +
+          '<div class="note-item-main"><div class="note-item-text">' + esc(n.text) + '</div>' + memoHtml + '</div>' +
+          '<div class="note-item-actions">' +
+          '<button type="button" class="note-act-btn note-memo-btn" data-key="' + esc(n.key) + '" aria-label="p.' + n.page + ' 문장 메모 추가·수정" title="한 줄 메모 추가·수정">메모</button>' +
+          '<button type="button" class="note-act-btn danger note-del-btn" data-key="' + esc(n.key) + '" aria-label="p.' + n.page + ' 문장 노트 삭제" title="노트에서 삭제">삭제</button>' +
+          '</div></li>');
+      }
+      return out.join("");
+    }
+    function renderNotesSheet() {
+      const book = getBook(state.currentBookId);
+      const list = book ? sortedHighlights(getBookHighlights(book)) : [];
+      const cnt = $("notesSheetCount");
+      if (cnt) cnt.textContent = String(list.length);
+      const ul = $("notesList"), empty = $("notesEmpty");
+      if (ul) { ul.innerHTML = notesListHtml(list); ul.classList.toggle("hidden", list.length === 0); }
+      if (empty) empty.classList.toggle("hidden", list.length > 0);
+      if (noteMemoEditKey) {
+        let still = false;
+        for (let i = 0; i < list.length; i++) { if (list[i].key === noteMemoEditKey) { still = true; break; } }
+        if (!still) hideNoteMemoEditor();
+      }
+      return list.length;
+    }
+    function hideNoteMemoEditor() {
+      noteMemoEditKey = "";
+      const ed = $("noteMemoEditor");
+      if (ed) ed.classList.add("hidden");
+      const inp = $("noteMemoInput");
+      if (inp) {
+        try { inp.blur(); } catch (e) { /* 무시 */ }
+        inp.value = "";
+      }
+      return true;
+    }
+    function openNoteMemoEditor(key) {
+      const book = getBook(state.currentBookId);
+      if (!book || !key) return false;
+      const arr = getBookHighlights(book);
+      let note = null;
+      for (let i = 0; i < arr.length; i++) { if (arr[i].key === key) { note = arr[i]; break; } }
+      if (!note) return false;
+      noteMemoEditKey = key;
+      const title = $("noteMemoEditorTitle");
+      if (title) title.textContent = "p." + note.page + " 한 줄 메모";
+      const inp = $("noteMemoInput");
+      if (inp) { inp.value = note.memo || ""; inp.setAttribute("aria-label", "p." + note.page + " 한 줄 메모"); }
+      const ed = $("noteMemoEditor");
+      if (ed) ed.classList.remove("hidden");
+      /* 사용자 탭 콜스택 안에서 동기 focus — 모바일 화면 자판이 바로 열린다 (정적 <input>) */
+      if (inp) {
+        try { void inp.offsetWidth; inp.focus(); const n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) { /* 무시 */ }
+      }
+      return true;
+    }
+    function saveNoteMemo() {
+      const book = getBook(state.currentBookId);
+      const key = noteMemoEditKey;
+      if (!book || !key) return false;
+      const arr = getBookHighlights(book);
+      let note = null;
+      for (let i = 0; i < arr.length; i++) { if (arr[i].key === key) { note = arr[i]; break; } }
+      if (!note) { hideNoteMemoEditor(); return false; }
+      const inp = $("noteMemoInput");
+      const raw = inp ? String(inp.value == null ? "" : inp.value) : "";
+      const txt = raw.replace(/\s+/g, " ").trim().slice(0, 300);
+      const had = note.memo || "";
+      note.memo = txt;
+      saveHighlights();
+      hideNoteMemoEditor();
+      renderNotesSheet();
+      if (txt !== had) toast(txt ? "메모를 저장했어요." : "메모를 지웠어요.");
+      return true;
+    }
+    function openNotesSheet() {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      if (sentenceEditIdx !== -1) cancelSentenceEditor();
+      notesSheetOpen = true;
+      hideNoteMemoEditor();
+      updateNotesBtn();
+      renderNotesSheet();
+      const sheet = $("notesSheet"), bd = $("notesBackdrop");
+      if (sheet) { sheet.classList.remove("hidden"); sheet.setAttribute("aria-hidden", "false"); }
+      if (bd) { bd.classList.remove("hidden"); bd.setAttribute("aria-hidden", "false"); }
+      return true;
+    }
+    function closeNotesSheet() {
+      notesSheetOpen = false;
+      hideNoteMemoEditor();
+      const sheet = $("notesSheet"), bd = $("notesBackdrop");
+      if (sheet) { sheet.classList.add("hidden"); sheet.setAttribute("aria-hidden", "true"); }
+      if (bd) { bd.classList.add("hidden"); bd.setAttribute("aria-hidden", "true"); }
+      return true;
+    }
+    function jumpToNotePage(page) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const total = Math.max(1, Number(book.pages) || 1);
+      const p = clampInt(page, 1, total, state.currentPage);
+      closeNotesSheet();
+      if (state.currentTab !== "read") switchTab("read");
+      const inp = $("bookPageInput");
+      if (inp) inp.value = String(p);
+      if (p !== state.currentPage) renderPage(p, {});
+      else { try { if (inp) inp.blur(); } catch (e) { /* 무시 */ } }
+      return true;
+    }
+    function buildNotesMarkdown(book, list) {
+      const title = (book && book.title) ? String(book.title) : "책";
+      const blocks = [];
+      for (let i = 0; i < (list || []).length; i++) {
+        const n = list[i];
+        let b = "## p." + n.page + "\n> " + n.text + "\n";
+        if (n.memo) b += "- 메모: " + n.memo + "\n";
+        blocks.push(b);
+      }
+      return "# " + title + "\n\n" + blocks.join("\n");
+    }
+    function buildNotesText(book, list) {
+      const title = (book && book.title) ? String(book.title) : "책";
+      const blocks = [];
+      for (let i = 0; i < (list || []).length; i++) {
+        const n = list[i];
+        let b = "[p." + n.page + "] " + n.text + "\n";
+        if (n.memo) b += "  메모: " + n.memo + "\n";
+        blocks.push(b);
+      }
+      return title + "\n\n" + blocks.join("\n");
+    }
+    function exportNotes(format) {
+      try {
+        const book = getBook(state.currentBookId);
+        if (!book) { toast("내보낼 책이 없어요."); return false; }
+        const list = sortedHighlights(getBookHighlights(book));
+        if (!list.length) { toast("내보낼 노트가 없어요."); return false; }
+        const isMd = (format === "md");
+        const content = isMd ? buildNotesMarkdown(book, list) : buildNotesText(book, list);
+        const blob = new Blob([content], { type: isMd ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = sanitizeFileNamePart(book.title) + "_노트." + (isMd ? "md" : "txt");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ } }, 4000);
+        toast(isMd ? "노트를 .md로 내보냈어요." : "노트를 .txt로 내보냈어요.");
+        return true;
+      } catch (e) { toast("노트를 내보내지 못했어요."); return false; }
+    }
+
     function setExtractLoading(on) {
       extractLoading = !!on;
       if (on) {
@@ -4993,6 +5415,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       setExtractLoading(true);
       currentPageInfo = { text: "", source: "none", sentences: [] };
       updateBookmarkBtn();
+      updateNotesBtn();
 
       persistBookPage(book);
       syncSummaryScopeUI();
@@ -10192,6 +10615,44 @@ ing 같은 하이픈은 위에서 이미 처리) */
         setTimeout(function () { ensureCanvasFit(); }, 60);   /* v1.24: 하단 바 높이가 바뀌면 전체 맞춤 재계산 */
       });
       $("bookmarkBtn").addEventListener("click", toggleBookmark);
+      /* v1.40: ⭐ 노트 모음 시트 — 열기/닫기 · .md/.txt 내보내기 · 쪽 점프 · 한 줄 메모 · 삭제 */
+      if ($("notesBtn")) $("notesBtn").addEventListener("click", function () { openNotesSheet(); });
+      if ($("notesBackdrop")) $("notesBackdrop").addEventListener("click", function () { closeNotesSheet(); });
+      if ($("notesSheet")) {
+        $("notesSheet").addEventListener("click", function (e) {
+          const t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest("#notesCloseBtn")) { closeNotesSheet(); return; }
+          if (t.closest("#notesExportMdBtn")) { exportNotes("md"); return; }
+          if (t.closest("#notesExportTxtBtn")) { exportNotes("txt"); return; }
+          const badge = t.closest(".note-page-badge");
+          if (badge) { jumpToNotePage(parseInt(badge.getAttribute("data-page"), 10)); return; }
+          const memoBtn = t.closest(".note-memo-btn");
+          if (memoBtn) { openNoteMemoEditor(memoBtn.getAttribute("data-key")); return; }
+          const delBtn = t.closest(".note-del-btn");
+          if (delBtn) { deleteHighlightByKey(delBtn.getAttribute("data-key")); return; }
+          if (t.closest("#noteMemoSave")) { saveNoteMemo(); return; }
+          if (t.closest("#noteMemoCancel")) { hideNoteMemoEditor(); return; }
+        });
+        $("notesSheet").addEventListener("touchend", function (e) {
+          const t = e.target;
+          const inp = (t && t.closest) ? t.closest(".note-memo-input") : null;
+          if (inp) { try { inp.focus(); } catch (err) { /* 무시 */ } }
+        }, { passive: true });
+      }
+      if ($("noteMemoInput")) {
+        $("noteMemoInput").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); saveNoteMemo(); }
+          else if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); e.stopPropagation(); hideNoteMemoEditor(); }
+        });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (!notesSheetOpen) return;
+        if (e.defaultPrevented) return;
+        if (e.key !== "Escape" && e.key !== "Esc") return;
+        e.preventDefault();
+        if (noteMemoEditKey) hideNoteMemoEditor(); else closeNotesSheet();
+      });
       /* v1.33: ✎ 탭 → 편집칸 + 화면 자판. iOS/iPadOS Safari(구형 · 홈 화면 PWA)는 touchend 같은 '터치 제스처' 콜스택 안의
          focus() 에서만 자판을 띄우는 경우가 있어, ✎ 는 touchstart 에서 대상·좌표만 기억해 두고 touchend 에서 열어
          같은 콜스택 안에서 바로 focus() 한다(뒤따르는 합성 click 은 가드로 무시해 한 번만 연다).
@@ -10223,6 +10684,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       $("sentenceList").addEventListener("click", function (e) {
         const t = e.target;
         if (!t || !t.closest) return;
+        /* v1.40: 문장별 형광펜(☆/★) 토글 — 문장 읽기 시작·편집과 분리 */
+        const hlBtn = t.closest(".sent-hl-btn");
+        if (hlBtn) {
+          const hi = parseInt(hlBtn.getAttribute("data-idx"), 10);
+          if (isFinite(hi)) toggleSentenceHighlight(hi);
+          return;
+        }
         /* v1.37: 삭제된 문장 줄의 [복원] 버튼 — 원래 문장 그대로 되살린다 */
         const restoreBtn = t.closest(".sent-restore-btn");
         if (restoreBtn) {
@@ -10936,6 +11404,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
           stored: stored, count: extractPanelSentenceCount(), loading: extractLoading,
           meta: $("extractMeta") ? $("extractMeta").textContent : "",
           bookmarkText: $("bookmarkBtn") ? $("bookmarkBtn").textContent : "",
+          notesText: $("notesBtn") ? $("notesBtn").textContent : "", notesShort: $("notesBtn") ? $("notesBtn").getAttribute("data-short") : "",
+          notesRect: rect($("notesBtn")),
           panelDisplay: panel ? getComputedStyle(panel).display : "",
           nowLineDisplay: nl ? getComputedStyle(nl).display : "",
           bodyDisplay: $("extractBody") ? getComputedStyle($("extractBody")).display : "",
@@ -10977,6 +11447,67 @@ ing 같은 하이픈은 위에서 이미 처리) */
       setAutoProofreadCooldownMs: setAutoProofreadCooldownMs,
       isProofreadDone: function (page) { return isProofreadDone(getBook(state.currentBookId), page); },
       getAutoProofreadState: getAutoProofreadState,
+      /* v1.40 책 단위 메모·형광펜 모음(⭐ 노트) 진단·테스트용 */
+      HIGHLIGHTS_LS: HIGHLIGHTS_LS,
+      highlightKeyOf: highlightKeyOf,
+      toggleSentenceHighlight: toggleSentenceHighlight,
+      isSentenceHighlighted: function (idx) {
+        const book = getBook(state.currentBookId);
+        const sents = (currentPageInfo && currentPageInfo.sentences) ? currentPageInfo.sentences : [];
+        return !!book && idx >= 0 && idx < sents.length && isSentenceHighlighted(book, state.currentPage, sents[idx]);
+      },
+      setHighlightMemo: setHighlightMemo,
+      deleteHighlightByKey: deleteHighlightByKey,
+      sortedHighlights: sortedHighlights,
+      notesListHtml: notesListHtml,
+      buildNotesMarkdown: buildNotesMarkdown,
+      buildNotesText: buildNotesText,
+      exportNotes: exportNotes,
+      openNotesSheet: openNotesSheet,
+      closeNotesSheet: closeNotesSheet,
+      jumpToNotePage: jumpToNotePage,
+      getNotesState: function () {
+        const book = getBook(state.currentBookId);
+        const key = book ? bookKeyOf(book) : "";
+        const items = sortedHighlights(book ? getBookHighlights(book) : []).map(function (n) {
+          return { key: n.key, page: n.page, text: n.text, memo: n.memo, createdAt: n.createdAt };
+        });
+        const btn = $("notesBtn"), sheet = $("notesSheet"), bd = $("notesBackdrop"), ed = $("noteMemoEditor"), inp = $("noteMemoInput");
+        const ul = $("notesList"), empty = $("notesEmpty");
+        let stored = null;
+        try { stored = JSON.parse(localStorage.getItem(HIGHLIGHTS_LS) || "null"); } catch (e) { stored = null; }
+        const storedArr = (stored && stored.books && stored.books[key] && Array.isArray(stored.books[key])) ? stored.books[key] : [];
+        const rowItems = [];
+        const ol = $("sentenceList");
+        if (ol) {
+          const lis = ol.querySelectorAll(".sent-item");
+          for (let i = 0; i < lis.length; i++) {
+            const b = lis[i].querySelector(".sent-hl-btn");
+            rowItems.push({ idx: lis[i].getAttribute("data-idx"), highlighted: lis[i].classList.contains("is-highlighted"), hlBtn: !!b, hlText: b ? b.textContent : "", pressed: b ? b.getAttribute("aria-pressed") : "", bg: getComputedStyle(lis[i]).backgroundColor, shadow: getComputedStyle(lis[i]).boxShadow });
+          }
+        }
+        const liEls = ul ? ul.querySelectorAll(".note-item") : [];
+        const listed = [];
+        for (let i = 0; i < liEls.length; i++) {
+          listed.push({ key: liEls[i].getAttribute("data-key"), page: liEls[i].getAttribute("data-page"), badge: liEls[i].querySelector(".note-page-badge") ? liEls[i].querySelector(".note-page-badge").textContent : "", text: liEls[i].querySelector(".note-item-text") ? liEls[i].querySelector(".note-item-text").textContent : "", memo: liEls[i].querySelector(".note-item-memo") ? liEls[i].querySelector(".note-item-memo").textContent : "", hasMemoBtn: !!liEls[i].querySelector(".note-memo-btn"), hasDelBtn: !!liEls[i].querySelector(".note-del-btn") });
+        }
+        return {
+          lsKey: HIGHLIGHTS_LS, bookKey: key, count: items.length, items: items,
+          storedBooks: (stored && stored.books) ? Object.keys(stored.books) : [], storedCount: storedArr.length, storedArr: storedArr,
+          btnText: btn ? btn.textContent : "", btnShort: btn ? btn.getAttribute("data-short") : "", btnClass: btn ? btn.className : "",
+          sheetOpen: notesSheetOpen, sheetHidden: sheet ? sheet.classList.contains("hidden") : null,
+          sheetVisible: !!(sheet && sheet.getClientRects().length > 0), backdropHidden: bd ? bd.classList.contains("hidden") : null,
+          sheetCount: $("notesSheetCount") ? $("notesSheetCount").textContent : "",
+          emptyVisible: !!(empty && empty.getClientRects().length > 0), emptyText: empty ? empty.textContent : "",
+          listHidden: ul ? ul.classList.contains("hidden") : null, listed: listed,
+          memoEditingKey: noteMemoEditKey, memoEditorVisible: !!(ed && ed.getClientRects().length > 0),
+          memoTitle: $("noteMemoEditorTitle") ? $("noteMemoEditorTitle").textContent : "",
+          memoInputValue: inp ? inp.value : null, memoInputInSheet: !!(inp && sheet && sheet.contains(inp)),
+          memoInputType: inp ? inp.getAttribute("type") : "", memoInputFont: inp ? getComputedStyle(inp).fontSize : "",
+          activeId: document.activeElement ? document.activeElement.id : "", rowItems: rowItems,
+          page: state.currentPage, pageInput: $("bookPageInput") ? $("bookPageInput").value : "", tab: state.currentTab
+        };
+      },
       /* v1.37 문장 삭제(빈칸 저장·[삭제]·[복원]) 진단·테스트용 */
       applyCorrectionsToSentences: applyCorrectionsToSentences,
       deleteSentenceEdit: deleteSentenceEdit,
