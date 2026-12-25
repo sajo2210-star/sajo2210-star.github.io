@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.30 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.31 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.30" />
+  <meta name="app-version" content="1.31" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -963,6 +963,31 @@
     .sent-item.is-current { background: var(--blue-bg); box-shadow: inset 3px 0 0 var(--blue); font-weight: 800; }
     .sent-item.is-current .sent-num { color: var(--blue); }
         html[data-theme="dark"] .sent-item.is-current { background: rgba(59, 130, 246, 0.28); }
+    /* v1.31: 문장 1줄 간편 수정 — 줄 오른쪽 아주 작은 ✎ · 교정된 줄은 작은 파란 점만 살짝 */
+    .sent-edit-btn {
+      flex: 0 0 auto; margin-left: auto; align-self: flex-start;
+      width: 26px; height: 24px; padding: 0; border: none; border-radius: 6px;
+      background: transparent; color: var(--faint); font-size: 13px; line-height: 1;
+      cursor: pointer;
+    }
+    .sent-edit-btn:active { background: var(--fill); color: var(--blue); }
+    .sent-item.is-corrected .sent-edit-btn { color: var(--blue); }
+    .sent-fix-dot { display: block; margin-top: 1px; font-size: 7px; line-height: 1; color: var(--blue); text-align: center; }
+    .sent-item.sent-editing { align-items: flex-start; cursor: default; }
+    .sent-edit-box { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .sent-edit-input {
+      width: 100%; min-width: 0; box-sizing: border-box; min-height: 36px; padding: 6px 9px;
+      border-radius: 8px; border: 1px solid var(--blue); background: var(--card); color: var(--text);
+      font-size: 16px; line-height: 1.35; font-family: inherit;
+    }
+    .sent-edit-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sent-act-btn {
+      min-height: 30px; padding: 0 10px; border: 1px solid var(--card-line); border-radius: 7px;
+      background: var(--fill); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .sent-act-btn.primary { background: var(--blue-solid); border-color: transparent; color: #FFFFFF; }
+    .corr-tools { display: inline-flex; gap: 4px; margin-left: auto; flex: 0 0 auto; }
+    .corr-tools .ghost-btn.small { padding: 0 7px; font-size: 11px; min-height: 26px; }
     .extract-empty { font-size: 12.5px; font-weight: 600; color: var(--quiet); line-height: 1.55; padding: 4px 2px; word-break: keep-all; }
 
     /* ===== 책 쪽(캔버스) 카드 ===== */
@@ -1492,6 +1517,11 @@
             <div class="extract-panel-head">
               <span class="section-title">추출 텍스트 &amp; 지금 읽는 줄</span>
               <span class="pill" id="extractMeta">문장 0개</span>
+              <!-- v1.31: 수정한 문장만 담은 가벼운 교정 JSON — 기기 간·지인 간 공유 -->
+              <span class="corr-tools" role="group" aria-label="문장 교정 공유">
+                <button type="button" class="ghost-btn small" id="corrExportBtn" title="이 책에서 수정한 문장만 JSON으로 내보내기">교정 내보내기</button>
+                <button type="button" class="ghost-btn small" id="corrImportBtn" title="교정 JSON을 이 기기에 가져와 적용">교정 가져오기</button>
+              </span>
             </div>
             <div class="now-line" id="nowLine" aria-live="polite">지금 읽는 줄 — ▷ 읽기를 누르면 여기에 현재 문장이 표시돼요.</div>
             <div class="extract-body" id="extractBody">
@@ -1774,7 +1804,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.30</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.31</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -1783,6 +1813,8 @@
   <!-- 공용 파일 입력 (책 PDF 여러 권) -->
   <input type="file" id="bookFileInput" accept="application/pdf,.pdf" multiple class="hidden" />
   <input type="file" id="bookRelinkInput" accept="application/pdf,.pdf" class="hidden" />
+  <!-- v1.31: 교정 JSON 가져오기 파일 입력 -->
+  <input type="file" id="corrImportFileInput" accept=".json,application/json" class="hidden" />
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <!-- v1.1: Gemini AI 음성(TTS) 재생용 — WAV/MP3 Blob·data URL src만 잠시 넣고 재생한다
        v1.22: controls 를 붙여 UA 기본 규칙(audio:not([controls]){display:none!important})에 숨지 않게 하고 화면 밖 1px 투명으로 둔다 -->
@@ -1795,7 +1827,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.30";
+    const APP_VERSION = "1.31";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -1811,6 +1843,10 @@
     const GCP_TTS_CAP_LS = "my_book_gcp_monthly_cap_v1";
     /* v1.21: 하단 '추출 텍스트 & 지금 읽는 줄' 패널 펼침 상태 — "1"=펼침 · 그 외·없음="0"=기본 접힘 */
     const TEXT_PANEL_OPEN_LS = "my_book_text_panel_open_v1";
+    /* v1.31: 문장 교정(오타 수정) 저장소 — 이 기기 localStorage 전용.
+       { schema: 1, books: { bookKey: { title, updatedAt, pages: { "쪽번호": { "원문 문장": "고친 문장" } } } } }
+       원본 PDF·OCR 저장본(IndexedDB ocr)은 절대 바꾸지 않고, 읽을 때·요약할 때·TTS로 보낼 때만 교정문을 쓴다. */
+    const CORRECTIONS_LS = "myBookApp.corrections.v1";
     /* v1.27: PDF 내장 텍스트 추출 방식(다단 2단/3단 자동 정렬)이 바뀐 업데이트를 기기에 알리는 버전 표식.
        버전이 바뀐 첫 실행에서만 '이전 추출 결과에서 파생된' 메모리 캐시(쪽 본문 state.pageTextCache · 쪽 제목 미리보기)를 비운다.
        사용자가 만든 북마크(marks)·요약(summaries)·책(books)·설정·API 키·OCR 결과(ocr 스토어)는 절대 건드리지 않는다.
@@ -1937,6 +1973,9 @@
       pageTextCache: new Map() // key "bookId:page" → { text, source, sentences }
     };
     let currentPageInfo = { text: "", source: "none", sentences: [] };
+    /* v1.31: 문장 교정 저장소 메모리 사본 · 지금 인라인 편집 중인 문장 인덱스(-1 = 없음) */
+    let correctionsState = { books: {} };
+    let sentenceEditIdx = -1;
     /* v1.21: 하단 '추출 텍스트 & 지금 읽는 줄' 패널 — 기본 접힘(extractPanelOpen=false) · 펼침은 localStorage 기억 */
     let extractPanelOpen = false;
     let extractLoading = false;
@@ -3472,6 +3511,324 @@ ing 같은 하이픈은 위에서 이미 처리) */
       await renderPage(page, o);
     }
 
+    /* ============================================================
+       v1.31: 문장 교정(오타 수정) — 이 기기 저장 · 교정 JSON 공유
+       · 문장 목록의 ✎ 로 한 줄을 고치면 localStorage(CORRECTIONS_LS)에
+         { 책 키 → { 쪽 → { 원문 문장: 고친 문장 } } } 로만 저장한다(수정한 줄만 담아 가볍고 안전).
+       · 원본 PDF·OCR 저장본(IndexedDB ocr)은 절대 바꾸지 않고, 읽을 때 만든 info(문장 목록·TTS·요약)에만 적용한다.
+       · 책 키는 파일 지문(fileName|size|pages) 해시 — 같은 PDF를 다른 기기·지인에게서 열어도 같은 키가 된다.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·lookbehind 없음. */
+    function loadCorrections() {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(CORRECTIONS_LS) || "null"); } catch (e) { raw = null; }
+      if (!raw || typeof raw !== "object" || !raw.books || typeof raw.books !== "object") { correctionsState = { books: {} }; return; }
+      correctionsState = { books: raw.books };
+    }
+    function saveCorrections() {
+      try { localStorage.setItem(CORRECTIONS_LS, JSON.stringify({ schema: 1, books: correctionsState.books })); } catch (e) { /* 무시 */ }
+    }
+    function bookKeyOf(book) {
+      if (!book) return "";
+      const src = String(book.fileName || "") + "|" + String(book.size || 0) + "|" + String(book.pages || 0);
+      return "bk_" + hashTextForCache(src);
+    }
+    function getBookCorrectionPages(book) {
+      const key = book ? bookKeyOf(book) : "";
+      const rec = key ? correctionsState.books[key] : null;
+      return (rec && rec.pages && typeof rec.pages === "object") ? rec.pages : null;
+    }
+    function getPageCorrectionMap(book, page) {
+      const pages = getBookCorrectionPages(book);
+      if (!pages) return null;
+      const m = pages[String(page)];
+      return (m && typeof m === "object" && Object.keys(m).length) ? m : null;
+    }
+    function countPageCorrections(pages) {
+      let n = 0;
+      if (!pages || typeof pages !== "object") return 0;
+      const ks = Object.keys(pages);
+      for (let i = 0; i < ks.length; i++) {
+        const pm = pages[ks[i]];
+        if (pm && typeof pm === "object") n += Object.keys(pm).length;
+      }
+      return n;
+    }
+    /* 원문 문장 배열에 교정을 적용한 새 배열을 돌려준다(바뀐 문장이 없으면 원래 배열 그대로) */
+    function applyCorrectionsToSentences(sentences, map) {
+      if (!map || !sentences || !sentences.length) return sentences;
+      let changed = false;
+      const out = [];
+      for (let i = 0; i < sentences.length; i++) {
+        const s = sentences[i];
+        if (Object.prototype.hasOwnProperty.call(map, s) && typeof map[s] === "string" && map[s]) { out.push(map[s]); changed = true; }
+        else out.push(s);
+      }
+      return changed ? out : sentences;
+    }
+    /* info({text, source, sentences}) → 교정 적용 info.
+       교정된 쪽이면 text = 고친 문장들을 줄바꿈으로 이은 글(요약·TTS에 바로 쓰임),
+       origSentences = 교정 전 원문 문장 배열(원본 복원·교정됨 표시용), rawText = 교정 전 원문 글.
+       이미 교정 적용된 info 를 다시 넣어도(교정 변경 후 캐시 재계산) 안전하도록 원문 기준으로 계산한다. */
+    function applyPageCorrections(bookId, page, info) {
+      if (!info || !info.sentences || !info.sentences.length) return info;
+      const book = getBook(bookId);
+      const map = book ? getPageCorrectionMap(book, page) : null;
+      const hasOrig = !!(info.origSentences && info.origSentences.length === info.sentences.length);
+      const baseS = hasOrig ? info.origSentences : info.sentences;
+      const baseText = (typeof info.rawText === "string") ? info.rawText : info.text;
+      if (!map) {
+        if (!hasOrig) return info;
+        const back = { text: baseText, source: info.source, sentences: baseS.slice() };
+        if (info.empty) back.empty = true;
+        return back;
+      }
+      const fixed = applyCorrectionsToSentences(baseS, map);
+      if (!fixed || fixed === baseS) {
+        if (!hasOrig) return info;
+        const back2 = { text: baseText, source: info.source, sentences: baseS.slice() };
+        if (info.empty) back2.empty = true;
+        return back2;
+      }
+      const out = { text: fixed.join("\n"), source: info.source, sentences: fixed, origSentences: baseS.slice(), rawText: baseText };
+      if (info.empty) out.empty = true;
+      return out;
+    }
+    /* 이 책의 쪽 텍스트 캐시를 교정 규칙으로 다시 계산하고, 교정 전 기준으로 미리 받아 둔 다음 쪽 글자·오디오를 버린다 */
+    function rebuildCorrectionsForBookCache(bookId) {
+      const prefix = bookId + ":";
+      const rows = [];
+      state.pageTextCache.forEach(function (v, k) {
+        if (String(k).indexOf(prefix) === 0) rows.push([k, k.slice(prefix.length), v]);
+      });
+      for (let i = 0; i < rows.length; i++) {
+        state.pageTextCache.set(rows[i][0], applyPageCorrections(bookId, rows[i][1], rows[i][2]));
+      }
+      tts.nextPagePrefetch = null;
+      tts.nextPagePrefetchPending = null;
+      tts.nextPageTextPrep = null;
+      tts.gcpPrefetch = null;
+      tts.gcpPrefetchPending = null;
+    }
+    function rerenderSentenceListOnly() {
+      const ol = $("sentenceList");
+      sentenceEditIdx = -1;
+      if (!ol) return;
+      const info = currentPageInfo || {};
+      const sents = info.sentences || [];
+      ol.innerHTML = sents.length ? sentenceListHtml(info) : "";
+    }
+    function sentenceListHtml(info) {
+      const sents = (info && info.sentences) ? info.sentences : [];
+      const origs = (info && info.origSentences) ? info.origSentences : null;
+      let html = "";
+      for (let i = 0; i < sents.length; i++) {
+        const s = sents[i];
+        const orig = (origs && typeof origs[i] === "string") ? origs[i] : s;
+        const corrected = orig !== s;
+        html += '<li class="sent-item' + (corrected ? ' is-corrected' : '') + '" data-idx="' + i + '">' +
+          '<span class="sent-num">' + (i + 1) + (corrected ? '<span class="sent-fix-dot" aria-label="교정됨" title="교정됨">●</span>' : '') + '</span>' +
+          '<span class="sent-text">' + esc(s) + '</span>' +
+          '<button type="button" class="sent-edit-btn" data-idx="' + i + '" aria-label="' + (i + 1) + '번 문장 수정" title="문장 수정">✎</button>' +
+          '</li>';
+      }
+      return html;
+    }
+    function openSentenceEditor(idx) {
+      const info = currentPageInfo || {};
+      const sents = info.sentences || [];
+      const ol = $("sentenceList");
+      if (!ol || !(idx >= 0 && idx < sents.length)) return false;
+      if (sentenceEditIdx !== -1 && sentenceEditIdx !== idx) rerenderSentenceListOnly();
+      const li = ol.querySelector('.sent-item[data-idx="' + idx + '"]');
+      if (!li) return false;
+      const s = sents[idx];
+      const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : s;
+      const corrected = orig !== s;
+      sentenceEditIdx = idx;
+      li.classList.add("sent-editing");
+      li.innerHTML = '<span class="sent-num">' + (idx + 1) + '</span>' +
+        '<div class="sent-edit-box">' +
+          '<input type="text" class="sent-edit-input" id="sentEditInput" value="' + esc(s) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="' + (idx + 1) + '번 문장 수정" />' +
+          '<div class="sent-edit-actions">' +
+            '<button type="button" class="sent-act-btn primary" id="sentEditSave">저장</button>' +
+            '<button type="button" class="sent-act-btn" id="sentEditCancel">취소</button>' +
+            (corrected ? '<button type="button" class="sent-act-btn" id="sentEditRestore">원본 복원</button>' : '') +
+          '</div>' +
+        '</div>';
+      const inp = $("sentEditInput");
+      if (inp) { try { inp.focus(); const n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) { /* 무시 */ } }
+      return true;
+    }
+    function cancelSentenceEditor() { rerenderSentenceListOnly(); }
+    /* 교정 저장소에 한 줄 반영(next 가 비면 원문 복원 = 항목 삭제) */
+    function setSentenceCorrectionInStore(book, page, orig, next) {
+      if (!book || !orig) return false;
+      const key = bookKeyOf(book);
+      let entry = correctionsState.books[key];
+      const pk = String(page);
+      if (!next || next === orig) {
+        if (!entry || !entry.pages || !entry.pages[pk] || !Object.prototype.hasOwnProperty.call(entry.pages[pk], orig)) return false;
+        delete entry.pages[pk][orig];
+        if (!Object.keys(entry.pages[pk]).length) delete entry.pages[pk];
+      } else {
+        if (!entry || typeof entry !== "object") entry = correctionsState.books[key] = { title: book.title || "", updatedAt: 0, pages: {} };
+        if (!entry.pages || typeof entry.pages !== "object") entry.pages = {};
+        if (!entry.pages[pk] || typeof entry.pages[pk] !== "object") entry.pages[pk] = {};
+        entry.pages[pk][orig] = next;
+      }
+      if (entry) {
+        if (!entry.pages || !Object.keys(entry.pages).length) delete correctionsState.books[key];
+        else { entry.title = book.title || entry.title || ""; entry.updatedAt = Date.now(); }
+      }
+      saveCorrections();
+      return true;
+    }
+    /* 교정이 바뀐 뒤: 이 책 캐시 재계산 → 현재 쪽 목록 갱신 → 읽는 중이었으면 고친 문장부터 새 글자로 다시 읽음 */
+    function refreshCorrectionsAfterChange(book, page, editedIdx, opts) {
+      const o = opts || {};
+      if (!book) return;
+      rebuildCorrectionsForBookCache(book.id);
+      if (state.currentBookId !== book.id || state.currentPage !== Number(page)) return;
+      const before = (currentPageInfo && currentPageInfo.sentences) ? currentPageInfo.sentences.join("\n") : "";
+      const afterInfo = applyPageCorrections(book.id, Number(page), currentPageInfo);
+      const after = (afterInfo && afterInfo.sentences) ? afterInfo.sentences.join("\n") : "";
+      if (afterInfo !== currentPageInfo) currentPageInfo = afterInfo;
+      if (after === before) { rerenderSentenceListOnly(); return; }
+      const wasReading = tts.active && tts.owner === "page";
+      if (wasReading) stopSpeech();
+      applyPageText(currentPageInfo);
+      if (wasReading && o.resume !== false) {
+        const idx = (typeof editedIdx === "number" && editedIdx >= 0) ? editedIdx : 0;
+        try { unlockTtsAudioForIos(); } catch (e) { /* 무시 */ }
+        beginPageSequence(Math.min(idx, Math.max(0, (currentPageInfo.sentences || []).length - 1)));
+      }
+    }
+    function saveSentenceEdit(idx) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const info = currentPageInfo || {};
+      const sents = info.sentences || [];
+      if (!(idx >= 0 && idx < sents.length)) return false;
+      const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : sents[idx];
+      const inp = $("sentEditInput");
+      const raw = inp ? String(inp.value == null ? "" : inp.value) : "";
+      const next = raw.replace(/\s+/g, " ").trim();
+      if (!next) { toast("수정할 문장을 입력해 주세요."); if (inp) { try { inp.focus(); } catch (e) { /* 무시 */ } } return false; }
+      if (next === orig) {
+        const wasCorrected = orig !== sents[idx];
+        rerenderSentenceListOnly();
+        if (wasCorrected) { setSentenceCorrectionInStore(book, state.currentPage, orig, ""); refreshCorrectionsAfterChange(book, state.currentPage, idx); toast("원본으로 되돌렸어요."); }
+        return true;
+      }
+      if (next.length > 500) { toast("문장은 500자까지 고칠 수 있어요."); return false; }
+      setSentenceCorrectionInStore(book, state.currentPage, orig, next);
+      refreshCorrectionsAfterChange(book, state.currentPage, idx);
+      toast("문장을 수정했어요.");
+      return true;
+    }
+    function restoreSentenceEdit(idx) {
+      const book = getBook(state.currentBookId);
+      if (!book) return false;
+      const info = currentPageInfo || {};
+      const sents = info.sentences || [];
+      if (!(idx >= 0 && idx < sents.length)) return false;
+      const orig = (info.origSentences && typeof info.origSentences[idx] === "string") ? info.origSentences[idx] : sents[idx];
+      const changed = setSentenceCorrectionInStore(book, state.currentPage, orig, "");
+      refreshCorrectionsAfterChange(book, state.currentPage, idx);
+      if (changed) toast("원본으로 되돌렸어요.");
+      return changed;
+    }
+    function sanitizeFileNamePart(s) {
+      return String(s == null ? "" : s).replace(/[\\/:*?"<>|\u0000-\u001F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 48) || "책";
+    }
+    /* 현재 책에서 수정한 줄만 가벼운 JSON으로 내려받기 — 책 본문 전체는 담지 않는다 */
+    function exportCorrections() {
+      try {
+        const book = getBook(state.currentBookId);
+        if (!book) { toast("내보낼 책이 없어요."); return false; }
+        const pages = getBookCorrectionPages(book) || {};
+        const count = countPageCorrections(pages);
+        if (!count) { toast("이 책에 내보낼 교정이 없어요."); return false; }
+        const payload = {
+          app: "my-book-app", version: APP_VERSION, exportedAt: new Date().toISOString(),
+          bookKey: bookKeyOf(book), bookTitle: book.title || "", count: count, corrections: pages
+        };
+        const json = JSON.stringify(payload, null, 2);
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = sanitizeFileNamePart(book.title) + "_교정.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ } }, 4000);
+        toast("교정 " + count + "개를 JSON으로 내보냈어요.");
+        return true;
+      } catch (e) { toast("교정을 내보내지 못했어요."); return false; }
+    }
+    function findImportTargetBook(payload) {
+      const books = state.books || [];
+      let i;
+      if (payload && payload.bookKey) {
+        for (i = 0; i < books.length; i++) { if (bookKeyOf(books[i]) === payload.bookKey) return books[i]; }
+      }
+      if (payload && payload.bookTitle) {
+        for (i = 0; i < books.length; i++) { if (String(books[i].title || "") === String(payload.bookTitle)) return books[i]; }
+      }
+      const cur = getBook(state.currentBookId);
+      if (cur) return cur;
+      return books.length ? books[0] : null;
+    }
+    /* 교정 JSON 병합 — 같은 책 키면 가져온 쪽 우선, 없으면 제목 → 지금 연 책 순서로 찾아 적용 */
+    function importCorrectionsPayload(payload) {
+      if (!payload || typeof payload !== "object" || payload.app !== "my-book-app" || !payload.corrections || typeof payload.corrections !== "object") return { error: "FORMAT" };
+      const target = findImportTargetBook(payload);
+      if (!target) return { error: "NO_BOOK" };
+      const key = bookKeyOf(target);
+      let entry = correctionsState.books[key];
+      if (!entry || typeof entry !== "object") entry = correctionsState.books[key] = { title: target.title || "", updatedAt: 0, pages: {} };
+      if (!entry.pages || typeof entry.pages !== "object") entry.pages = {};
+      let applied = 0;
+      const pks = Object.keys(payload.corrections);
+      for (let i = 0; i < pks.length; i++) {
+        const pageNo = parseInt(pks[i], 10);
+        if (!isFinite(pageNo) || pageNo < 1 || pageNo > 99999) continue;
+        const pk = String(pageNo);
+        const pm = payload.corrections[pks[i]];
+        if (!pm || typeof pm !== "object") continue;
+        const oks = Object.keys(pm);
+        for (let j = 0; j < oks.length; j++) {
+          const orig = String(oks[j] == null ? "" : oks[j]);
+          const fixed = String(pm[oks[j]] == null ? "" : pm[oks[j]]);
+          if (!orig || !fixed || orig === fixed) continue;
+          if (!entry.pages[pk] || typeof entry.pages[pk] !== "object") entry.pages[pk] = {};
+          entry.pages[pk][orig] = fixed;   /* 중복은 가져온 쪽 우선 */
+          applied++;
+        }
+      }
+      if (!Object.keys(entry.pages).length) delete correctionsState.books[key];
+      else { entry.title = target.title || entry.title || ""; entry.updatedAt = Date.now(); }
+      saveCorrections();
+      refreshCorrectionsAfterChange(target, state.currentPage, -1, { resume: false });
+      toast(applied + "개 교정 적용했어요");
+      return { applied: applied, bookId: target.id, bookKey: key };
+    }
+    async function importCorrectionsFile(file) {
+      if (!file) return { error: "NO_FILE" };
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const res = importCorrectionsPayload(data);
+        if (res && res.error === "FORMAT") toast("my-book-app 교정 JSON 파일인지 확인해 주세요.", 3200);
+        else if (res && res.error === "NO_BOOK") toast("먼저 서재에 책을 올려 주세요.", 3200);
+        return res;
+      } catch (e) {
+        toast("교정 파일을 읽지 못했어요. JSON 형식인지 확인해 주세요.", 3200);
+        return { error: "PARSE" };
+      }
+    }
+
     async function getPageText(bookId, doc, p, opts) {
       const o = opts || {};
       const key = bookId + ":" + p;
@@ -3486,7 +3843,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return info;
       }
       if (ocrRec && typeof ocrRec.text === "string" && ocrRec.text.trim()) {
-        const info = { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text, p) };
+        /* v1.31: OCR 저장본(ocrRec.text)은 그대로 두고, 읽은 결과(info)에만 문장 교정을 적용한다 */
+        const info = applyPageCorrections(bookId, p, { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text, p) });
         state.pageTextCache.set(key, info);
         notePageTitlePreview(bookId, p, ocrRec.text); /* v1.20: 쪽 제목 미리보기 갱신 */
         return info;
@@ -3495,7 +3853,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let raw = "";
       try { raw = await extractPdfText(doc, p); } catch (e) { raw = ""; }
       const text = normalizeText(raw);
-      const info = { text: text, source: text ? "pdf" : "none", sentences: splitSentences(text, p) };
+      const info = applyPageCorrections(bookId, p, { text: text, source: text ? "pdf" : "none", sentences: splitSentences(text, p) });
       state.pageTextCache.set(key, info);
       notePageTitlePreview(bookId, p, text); /* v1.20: 쪽 제목 미리보기 갱신 */
       return info;
@@ -3562,6 +3920,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function applyPageText(info) {
       currentPageInfo = info;
       extractLoading = false;
+      sentenceEditIdx = -1; /* v1.31: 목록을 다시 그리면 열려 있던 인라인 편집은 닫힌다 */
       const sents = info.sentences || [];
       const isOcr = info.source === "ocr";
       const isEmpty = !!info.empty || info.source === "empty";
@@ -3569,9 +3928,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       updateExtractToggleLabel(); /* v1.21: 접힌 한 줄 바의 문장 개수 (N) 갱신 */
       const ol = $("sentenceList");
       if (sents.length) {
-        ol.innerHTML = sents.map(function (s, i) {
-          return '<li class="sent-item" data-idx="' + i + '"><span class="sent-num">' + (i + 1) + '</span><span class="sent-text">' + esc(s) + "</span></li>";
-        }).join("");
+        ol.innerHTML = sentenceListHtml(info); /* v1.31: 줄마다 ✎ 수정 버튼 · 교정된 줄은 is-corrected + 작은 점 */
         $("extractEmpty").classList.add("hidden");
       } else {
         ol.innerHTML = "";
@@ -3595,9 +3952,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
         tts.gcpPrefetch = null;
         tts.gcpPrefetchPending = null;
       } catch (e) { /* 무시 */ }
-      if (currentPageInfo && typeof currentPageInfo.text === "string" && currentPageInfo.text.trim() && state.currentPage) {
-        const rebuilt = { text: currentPageInfo.text, source: currentPageInfo.source, sentences: splitSentences(currentPageInfo.text, state.currentPage) };
-        if (currentPageInfo.empty) rebuilt.empty = true;
+      if (currentPageInfo && typeof (typeof currentPageInfo.rawText === "string" ? currentPageInfo.rawText : currentPageInfo.text) === "string" && String(typeof currentPageInfo.rawText === "string" ? currentPageInfo.rawText : currentPageInfo.text).trim() && state.currentPage) {
+        /* v1.31: 교정 전 원문(rawText)으로 문장을 다시 나눈 뒤 교정 규칙을 다시 적용한다 */
+        const baseText = (typeof currentPageInfo.rawText === "string") ? currentPageInfo.rawText : currentPageInfo.text;
+        const base = { text: baseText, source: currentPageInfo.source, sentences: splitSentences(baseText, state.currentPage) };
+        if (currentPageInfo.empty) base.empty = true;
+        const rebuilt = applyPageCorrections(state.currentBookId, state.currentPage, base);
         applyPageText(rebuilt);
       }
     }
@@ -6595,7 +6955,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (rec.empty) return { text: "", source: "empty", sentences: [], empty: true };
       if (typeof rec.text === "string" && rec.text.trim()) {
         const recPage = Number(rec.page) || (rec.key ? Number(String(rec.key).split(":")[1]) : 0) || 0;
-        return { text: rec.text, source: "ocr", sentences: splitSentences(rec.text, recPage) };
+        /* v1.31: OCR 저장본은 그대로 두고 반환 info 에만 문장 교정을 적용 */
+        return applyPageCorrections(rec.bookId, recPage, { text: rec.text, source: "ocr", sentences: splitSentences(rec.text, recPage) });
       }
       return null; // native 마커 → PDF 내장 텍스트를 그대로 쓴다
     }
@@ -6865,7 +7226,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
           result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: true, ocrSec: (now - t0) / 1000 };
         } else {
           await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: text, ts: now });
-          const info = { text: text, source: "ocr", sentences: splitSentences(text, task.page) };
+          /* v1.31: 새 OCR 저장본(원본)은 그대로 두고 반환·캐시 info 에만 문장 교정을 적용 */
+          const info = applyPageCorrections(task.bookId, task.page, { text: text, source: "ocr", sentences: splitSentences(text, task.page) });
           state.pageTextCache.set(task.key, info);
           result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: false, ocrSec: (now - t0) / 1000 };
         }
@@ -8636,7 +8998,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
     }
     async function resetAllData() {
-      const ok = window.confirm("이 기기에 저장된 책 PDF·OCR 캐시·북마크·요약·메모·설정·Gemini API 키·Google Cloud TTS API 키를 모두 지울까요?\n되돌릴 수 없어요.");
+      const ok = window.confirm("이 기기에 저장된 책 PDF·OCR 캐시·북마크·요약·메모·문장 교정·설정·Gemini API 키·Google Cloud TTS API 키를 모두 지울까요?\n되돌릴 수 없어요.");
       if (!ok) return;
       try {
         stopSpeech();
@@ -8652,7 +9014,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
           localStorage.removeItem(GCP_TTS_USAGE_LS);
           localStorage.removeItem(GCP_TTS_CAP_LS);
           localStorage.removeItem(TEXT_PANEL_OPEN_LS); /* v1.21: 추출 텍스트 패널 펼침 상태 */
+          localStorage.removeItem(CORRECTIONS_LS); /* v1.31: 문장 교정 저장소 */
         } catch (e) { /* 무시 */ }
+        correctionsState = { books: {} };
         toast("모든 데이터를 지웠어요. 새로 시작해요.");
         setTimeout(function () { try { window.location.reload(); } catch (e) { /* 무시 */ } }, 600);
       } catch (e) { toast("초기화하지 못했어요. 다시 시도해 주세요."); }
@@ -8908,12 +9272,53 @@ ing 같은 하이픈은 위에서 이미 처리) */
         setTimeout(function () { ensureCanvasFit(); }, 60);   /* v1.24: 하단 바 높이가 바뀌면 전체 맞춤 재계산 */
       });
       $("bookmarkBtn").addEventListener("click", toggleBookmark);
-      // 문장 클릭 → 그 문장부터 읽기
+      // 문장 클릭 → 그 문장부터 읽기 · v1.31: ✎ 문장 수정 · 저장/취소/원본 복원
       $("sentenceList").addEventListener("click", function (e) {
-        const li = e.target && e.target.closest ? e.target.closest(".sent-item") : null;
-        if (!li) return;
+        const t = e.target;
+        if (!t || !t.closest) return;
+        const editBtn = t.closest(".sent-edit-btn");
+        if (editBtn) {
+          const bi = parseInt(editBtn.getAttribute("data-idx"), 10);
+          if (isFinite(bi)) openSentenceEditor(bi);
+          return;
+        }
+        const actBtn = t.closest(".sent-act-btn");
+        if (actBtn) {
+          const li0 = actBtn.closest(".sent-item");
+          const ai = (li0 ? parseInt(li0.getAttribute("data-idx"), 10) : sentenceEditIdx);
+          if (!isFinite(ai)) return;
+          if (actBtn.id === "sentEditSave") saveSentenceEdit(ai);
+          else if (actBtn.id === "sentEditRestore") restoreSentenceEdit(ai);
+          else cancelSentenceEditor();
+          return;
+        }
+        if (t.closest(".sent-edit-box")) return; /* 편집 입력칸·버튼 영역 클릭은 읽기 시작 금지 */
+        const li = t.closest(".sent-item");
+        if (!li || li.classList.contains("sent-editing")) return;
         const idx = parseInt(li.getAttribute("data-idx"), 10);
         if (isFinite(idx)) { unlockTtsAudioForIos(); startPageRead(idx); }   /* v1.22: 탭 안에서 오디오 권한 먼저 */
+      });
+      /* v1.31: 수정 입력칸에서 Enter = 저장 · Esc = 취소 */
+      $("sentenceList").addEventListener("keydown", function (e) {
+        const t = e.target;
+        if (!t || !t.closest || !t.closest(".sent-edit-input")) return;
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const li = t.closest(".sent-item");
+          const idx = li ? parseInt(li.getAttribute("data-idx"), 10) : sentenceEditIdx;
+          if (isFinite(idx)) saveSentenceEdit(idx);
+        } else if (e.key === "Escape" || e.key === "Esc") {
+          e.preventDefault();
+          cancelSentenceEditor();
+        }
+      });
+      /* v1.31: 교정 JSON 내보내기·가져오기 */
+      if ($("corrExportBtn")) $("corrExportBtn").addEventListener("click", exportCorrections);
+      if ($("corrImportBtn")) $("corrImportBtn").addEventListener("click", function () { try { $("corrImportFileInput").click(); } catch (e) { /* 무시 */ } });
+      if ($("corrImportFileInput")) $("corrImportFileInput").addEventListener("change", function () {
+        const f = this.files && this.files[0] ? this.files[0] : null;
+        this.value = "";
+        if (f) importCorrectionsFile(f);
       });
 
       // OCR · 다시 시도 · 파일 다시 연결(v1.2)
@@ -9190,6 +9595,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       state.themeMode = getStoredThemeMode();
       applyThemeMode(state.themeMode);
       initExtractPanelState(); /* v1.21: 추출 텍스트 패널 펼침 상태 복원 (기본 접힘) */
+      loadCorrections(); /* v1.31: 이 기기에 저장된 문장 교정 불러오기 */
       loadSettings();
       populateRateSelects();
       syncSettingsUI();
@@ -9236,7 +9642,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       enableStickyFallback: enableStickyFallback,
       refreshStickyLayout: refreshStickyLayout,
       state: state,
-      getPageInfo: function () { return { page: state.currentPage, bookId: state.currentBookId, textLen: currentPageInfo.text.length, source: currentPageInfo.source, sentences: currentPageInfo.sentences.slice() }; },
+      getPageInfo: function () { return { page: state.currentPage, bookId: state.currentBookId, textLen: currentPageInfo.text.length, source: currentPageInfo.source, sentences: currentPageInfo.sentences.slice(), origSentences: (currentPageInfo.origSentences ? currentPageInfo.origSentences.slice() : currentPageInfo.sentences.slice()) }; },
       getTts: function () {
         return {
           active: tts.active, owner: tts.owner, idx: tts.idx, len: tts.sentences.length,
@@ -9534,7 +9940,29 @@ ing 같은 하이픈은 위에서 이미 처리) */
       setExtractPanelOpen: function (open) { setExtractPanelOpen(open); return extractPanelOpen; },
       pcmBase64ToWavArrayBuffer: pcmBase64ToWavArrayBuffer,
       pcmBase64ToWavBlob: pcmBase64ToWavBlob,
-      ttsCacheKey: ttsCacheKey
+      ttsCacheKey: ttsCacheKey,
+      /* v1.31 문장 교정 · 교정 JSON 공유 진단·테스트용 */
+      bookKeyOf: function (bookId) { const b = getBook(bookId || state.currentBookId); return b ? bookKeyOf(b) : ""; },
+      applyPageCorrections: applyPageCorrections,
+      sentenceListHtml: sentenceListHtml,
+      exportCorrections: exportCorrections,
+      importCorrectionsPayload: importCorrectionsPayload,
+      getCorrectionsState: function () {
+        const book = getBook(state.currentBookId);
+        const key = book ? bookKeyOf(book) : "";
+        const rec = key ? correctionsState.books[key] : null;
+        const pages = (rec && rec.pages && typeof rec.pages === "object") ? rec.pages : {};
+        const pk = String(state.currentPage);
+        const pageMap = (pages[pk] && typeof pages[pk] === "object") ? pages[pk] : {};
+        let stored = null;
+        try { stored = JSON.parse(localStorage.getItem(CORRECTIONS_LS) || "null"); } catch (e) { stored = null; }
+        return {
+          lsKey: CORRECTIONS_LS, currentBookKey: key, currentPage: state.currentPage,
+          count: countPageCorrections(pages), pageMap: Object.assign({}, pageMap),
+          bookCount: Object.keys(correctionsState.books).length, editingIdx: sentenceEditIdx,
+          storedBooks: (stored && stored.books) ? Object.keys(stored.books) : [], storedCount: stored ? countPageCorrections((stored.books && stored.books[key]) ? stored.books[key].pages : {}) : 0
+        };
+      }
     };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
