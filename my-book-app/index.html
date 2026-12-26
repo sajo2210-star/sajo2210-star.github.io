@@ -3687,7 +3687,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
             if (b2 - a2 + 1 < PDF_TBL_MIN_BANDS) continue;
             const res = pdfEvalTableRegion(rows, hmed, a2, b2, merged);
             if (!res) continue;
-            if (!best || res.nrows > best.nrows || (res.nrows === best.nrows && (res.nCols > best.nCols || (res.nCols === best.nCols && res.gutW > best.gutW)))) best = res;
+            /* 더 세밀하게 나눈 후보(열이 더 많은 후보)를 우선 — 열이 같은 수면 행이 더 많은 쪽, 같으면 통로가 넓은 쪽 */
+            if (!best || res.nCols > best.nCols || (res.nCols === best.nCols && (res.nrows > best.nrows || (res.nrows === best.nrows && res.gutW > best.gutW)))) best = res;
           }
         }
       }
