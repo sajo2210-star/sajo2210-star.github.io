@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.48 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.49 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.48" />
+  <meta name="app-version" content="1.49" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -609,13 +609,13 @@
     /* v1.6/v1.29: 3번째 줄 왼쪽 도구 영역 — [▾ 도구 펼치기]가 남는 폭을 채워 [▷ 읽기]를 줄 오른쪽 끝에 둔다 */
     .tools-zone { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
     /* v1.48: 3번째 줄 [OCR] 버튼 — 예전 [▾ 도구 펼치기] 옆 진행 뱃지(45/358) 자리를 대신한다(같은 쪽수를 버튼이 직접 보여 줌 · 폭 고정)
-       시작 'OCR' · 진행/이어서 '45/358'(진행 중 파랑) · 완료 '✓ OCR'(초록 · 비활성) · 38px 높이로 3번째 줄 다른 컨트롤과 같은 높이 */
+       v1.49: 읽기 속도(1.0x ▾)가 도구 패널로 빠져 3번째 줄이 네 컨트롤이 되면서 넉넉한 폭·큰 글씨로 — 시작 'OCR' · 진행/이어서 '45/358'(진행 중 파랑) · 완료 '✓ OCR'(초록 · 비활성) · 38px 높이로 3번째 줄 다른 컨트롤과 같은 높이 */
     .row-ocr-btn {
       display: inline-flex; align-items: center; justify-content: center;
-      flex: 0 0 auto; min-width: 58px; min-height: 38px; padding: 0 6px;
+      flex: 0 0 auto; min-width: 84px; min-height: 38px; padding: 0 12px;
       border: 1px solid var(--card-line); border-radius: var(--radius-inner);
       background: var(--fill); color: var(--text);
-      font-size: 12.5px; font-weight: 900; line-height: 1.1; letter-spacing: -0.01em;
+      font-size: 14px; font-weight: 900; line-height: 1.1; letter-spacing: -0.01em;
       white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer;
       transition: transform 120ms ease-out, background-color 140ms ease-out;
     }
@@ -830,41 +830,43 @@
       .main-ctrl-row .quick-summary-btn { padding: 0 11px; }
     }
     /* v1.48: 3번째 줄 다섯 컨트롤([▾ 도구 펼치기] [OCR] [✨ 요약] [1.0x ▾] [▷ 읽기]) — 390px 에서도 한 줄에 들어가게 간격·패딩·글자를 조금씩 아낀다 */
+    /* v1.49: 3번째 줄 네 컨트롤([▾ 도구 펼치기] [OCR] [✨ 요약] [▷ 읽기]) — 속도가 빠진 자리만큼 [OCR] 을 넓고 또렷하게(390px 80px · 13.5px) */
     @media (max-width: 430px) {
       .main-ctrl-row { gap: 4px; }
       .tools-toggle-btn { padding: 0 6px; font-size: 13.5px; letter-spacing: -0.02em; }
-      .row-ocr-btn { font-size: 12px; padding: 0 5px; min-width: 54px; }
+      .row-ocr-btn { font-size: 13.5px; padding: 0 10px; min-width: 80px; }
       .main-ctrl-row .quick-summary-btn { padding: 0 7px; font-size: 12px; }
-      .main-ctrl-row .gap-select { min-width: 58px; padding: 0 20px 0 8px; --sel-arrow-r: 6px; --sel-arrow-y: 16px; }
       .main-ctrl-row .read-aloud-btn { padding: 0 9px; font-size: 13px; }
-      /* 일시정지 '▷ 이어 읽기' 는 글자가 길어서 다섯 컨트롤이 한 줄에 들어가게 그때만 조금 더 아낀다 */
-      .main-ctrl-row.read-paused .tools-toggle-btn { padding: 0 4px; font-size: 12px; letter-spacing: -0.03em; }
-      .main-ctrl-row.read-paused .quick-summary-btn { padding: 0 5px; font-size: 11.5px; }
-      .main-ctrl-row.read-paused .gap-select { min-width: 52px; padding: 0 18px 0 7px; }
-      .main-ctrl-row.read-paused .read-aloud-btn { padding: 0 7px; font-size: 12.5px; }
-      .main-ctrl-row.read-paused .row-ocr-btn { padding: 0 4px; min-width: 50px; }
+      /* 일시정지 '▷ 이어 읽기' 는 글자가 길어서 그때만 조금 더 아낀다 (v1.49: 속도가 빠져 [OCR] 은 여전히 넉넉하게) */
+      .main-ctrl-row.read-paused .tools-toggle-btn { padding: 0 5px; font-size: 12.5px; letter-spacing: -0.02em; }
+      .main-ctrl-row.read-paused .quick-summary-btn { padding: 0 6px; font-size: 12px; }
+      .main-ctrl-row.read-paused .read-aloud-btn { padding: 0 8px; font-size: 12.5px; }
+      .main-ctrl-row.read-paused .row-ocr-btn { padding: 0 9px; min-width: 72px; }
     }
     @media (max-width: 380px) {
-      /* v1.11: 좁은 화면에서도 3번째 줄 다섯 컨트롤이 한 줄에 들어가게 미세 조정 */
+      /* v1.11: 좁은 화면에서도 3번째 줄 컨트롤이 한 줄에 들어가게 미세 조정 */
       /* v1.29: [▾ 도구]가 왼쪽 끝 · [▷ 읽기]가 오른쪽 끝 */
       .main-ctrl-row { gap: 3px; }
       .main-ctrl-row .read-aloud-btn { padding: 0 8px; font-size: 12.5px; }
-      .main-ctrl-row .gap-select { min-width: 54px; padding: 0 18px 0 7px; --sel-arrow-r: 6px; --sel-arrow-y: 16px; }
       .main-ctrl-row .quick-summary-btn { padding: 0 6px; font-size: 11.5px; }
       .tools-toggle-btn { padding: 0 5px; font-size: 12.5px; letter-spacing: -0.02em; }
-      .row-ocr-btn { font-size: 11.5px; padding: 0 4px; min-width: 50px; }
+      .row-ocr-btn { font-size: 13px; padding: 0 8px; min-width: 72px; }
+      .main-ctrl-row.read-paused .row-ocr-btn { min-width: 68px; padding: 0 7px; }
       .tools-zone { gap: 4px; }
     }
     @media (max-width: 339.98px) {
-      /* v1.29: 320px 초소형 — 다섯 컨트롤(도구·OCR·요약·속도·읽기)을 줄바꿈 없이 한 줄에 */
+      /* v1.29: 320px 초소형 — 네 컨트롤(도구·OCR·요약·읽기)을 줄바꿈 없이 한 줄에 */
       .main-ctrl-row { gap: 2px; }
       .main-ctrl-row .read-aloud-btn { padding: 0 6px; font-size: 12px; }
-      .main-ctrl-row .gap-select { min-width: 50px; padding: 0 16px 0 6px; --sel-arrow-r: 5px; --sel-arrow-y: 16px; }
       .main-ctrl-row .quick-summary-btn { padding: 0 5px; font-size: 11px; }
       .tools-zone { gap: 3px; }
       .tools-toggle-btn { padding: 0 4px; font-size: 11.5px; }
-      .row-ocr-btn { font-size: 11px; padding: 0 3px; min-width: 46px; }
-      .main-ctrl-row.read-paused .quick-summary-btn { display: none; }   /* 320px 일시정지('▷ 이어 읽기') 때만 — 다섯 컨트롤이 한 줄에 */
+      .row-ocr-btn { font-size: 12.5px; padding: 0 6px; min-width: 66px; }
+      /* v1.49: 속도가 빠져 320px 일시정지('▷ 이어 읽기') 때도 [✨ 요약] 을 숨기지 않고 네 컨트롤 한 줄 */
+      .main-ctrl-row.read-paused .tools-toggle-btn { padding: 0 4px; font-size: 11.5px; }
+      .main-ctrl-row.read-paused .quick-summary-btn { padding: 0 4px; font-size: 10.5px; }
+      .main-ctrl-row.read-paused .read-aloud-btn { padding: 0 5px; font-size: 11.5px; }
+      .main-ctrl-row.read-paused .row-ocr-btn { padding: 0 5px; min-width: 62px; }
     }
     .book-top-sticky.is-stuck .book-head-card {
       box-shadow: 0 6px 14px -12px rgba(15, 23, 42, 0.34), 0 2px 6px rgba(15, 23, 42, 0.10);
@@ -1154,6 +1156,16 @@
       transition: transform 120ms ease-out, background-color 140ms ease-out;
     }
     .tools-search-btn:active { transform: scale(0.98); }
+    /* v1.49: 읽기 속도(1.0x ▾ · #speedSelect)가 3번째 줄에서 펼침 도구 패널의 [🌙 취침] [🔍 검색] 옆으로 이동 — 3열 같은 너비(1fr) 그리드로 한 줄에 균형 있게(390·768·1024·320px) */
+    .tools-row-sleep { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
+    .tools-row-sleep .tools-sleep-btn, .tools-row-sleep .tools-search-btn, .tools-row-sleep .speed-wrap { width: 100%; min-width: 0; }
+    .tools-row-sleep .speed-wrap { display: flex; }
+    .tools-row-sleep .speed-wrap .gap-select {
+      width: 100%; min-width: 0; min-height: 36px;
+      padding: 0 24px 0 12px; font-size: 13px; font-weight: 800; border-radius: 10px;
+      border: 1px solid var(--card-line);
+      --sel-arrow-s: 4px; --sel-arrow-r: 9px; --sel-arrow-y: 15px;
+    }
     .book-search-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; min-width: 0; }
     .book-search-input {
       flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 6px 10px;
@@ -1657,10 +1669,10 @@
                 <button type="button" class="tools-toggle-btn" id="toolsToggleBtn" aria-expanded="false" aria-controls="toolsPanel" aria-label="도구 펼치기">▾ 도구 펼치기</button>
               </div>
               <!-- v1.48: 📄 OCR — 3번째 줄(접혀 있어도 항상 보임) [▾ 도구 펼치기] 바로 오른쪽 · 지금 연 책의 전체 OCR 상태(시작 OCR / 진행·이어서 45/358 / 완료 ✓ OCR) · 누르면 서재 버튼과 같은 toggleBookOcr 경로 -->
+              <!-- v1.49: 네 컨트롤 [▾ 도구 펼치기] [OCR] [✨ 요약] [▷ 읽기] — 읽기 속도(1.0x ▾)는 펼침 도구 패널(#toolsRowSleep)로 이동해 [OCR] 이 넓고 또렷해졌다 -->
               <button type="button" class="row-ocr-btn" id="rowOcrBtn" aria-label="이 책 전체 글자 인식(OCR) 시작" title="이 책 전체 글자 인식(OCR)">OCR</button>
               <!-- v1.29: [✨ 요약] — 도구 버튼 오른쪽(3번째 줄) 상시 배치 · 접힌 상태에서도 요약 탭으로 바로 이동 -->
               <button type="button" class="ghost-btn quick-summary-btn" id="quickSummaryBtn" aria-label="요약 탭 열기"><span class="tools-lbl-short">✨ 요약</span><span class="tools-lbl-full">✨ 요약하기</span></button>
-              <label class="speed-wrap"><select id="speedSelect" class="styled-select gap-select" aria-label="읽기 속도"></select></label>
               <button type="button" class="read-aloud-btn" id="readToggleBtn" aria-pressed="false">▷ 읽기</button>
             </div>
             <!-- v1.4: [▾ 도구]를 펼쳤을 때만 보이는 도구 패널 (기본 접힘) -->
@@ -1678,9 +1690,11 @@
               </div>
               <!-- v1.41: 🌙 취침 타이머 — 정해진 시간(15/30/60분) 또는 이 쪽이 끝나면 읽기를 멈추고 현재 위치를 북마크 -->
               <!-- v1.43: 🔍 검색 — 이 책 전체에서 말 찾기(OCR 저장본·캐시·교정 적용본 우선 → 글자가 없는 쪽은 PDF 글자층 스캔) -->
+              <!-- v1.49: [🌙 취침] [🔍 검색] [1.0x ▾] — 3번째 줄에 있던 읽기 속도 드롭다운(#speedSelect · 같은 change 핸들러)을 이 줄로 옮겨 세 컨트롤 같은 너비 한 줄 -->
               <div class="tools-row tools-row-sleep" id="toolsRowSleep">
                 <button type="button" class="tools-sleep-btn" id="sleepTimerBtn" aria-haspopup="dialog" aria-controls="sleepTimerSheet" aria-pressed="false" title="취침 타이머 — 정해진 시간이나 이 쪽이 끝나면 멈추고 북마크">🌙 취침</button>
                 <button type="button" class="tools-search-btn" id="bookSearchBtn" aria-haspopup="dialog" aria-controls="bookSearchSheet" title="책 전체 검색 — 이 책 모든 쪽에서 말 찾기">🔍 검색</button>
+                <label class="speed-wrap"><select id="speedSelect" class="styled-select gap-select" aria-label="읽기 속도"></select></label>
               </div>
               <!-- v1.3: 스캔 책 전체 OCR 진행 상태 줄 (스캔 쪽이 있고 전체 OCR 미완료일 때만 보임) · v1.48: 시작/이어서/일시정지는 3번째 줄 [OCR] 버튼이 맡고 이 줄은 진행률만 보여 준다 -->
               <div class="book-ocr-row hidden" id="bookOcrBar">
@@ -2045,7 +2059,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.48</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.49</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2151,7 +2165,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.48";
+    const APP_VERSION = "1.49";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -5676,7 +5690,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
        v1.42: 🎧 책별 읽기 속도·목소리 기억 — 이 기기 localStorage 전용(다른 기기·서버로 안 보냄).
        · 저장소: myBookApp.bookAudioPrefs.v1 = { schema: 1, books: { 책 키(bookKeyOf): { rate, ttsEngine, gcpVoice, deviceVoiceURI, updatedAt } } }
          — 그 책에서 직접 바꾼 필드만 담는다(없는 필드는 전역 기본값을 그대로 쓴다).
-       · 3번째 줄 속도 드롭다운(#speedSelect)을 바꾸면 → 현재 책의 기억에만 저장(전역 기본값 rate 는 설정 탭의 '기본 속도'에서만 바뀐다)
+       · 속도 드롭다운(#speedSelect · v1.49부터 펼침 도구 패널 [🌙 취침] [🔍 검색] 옆)을 바꾸면 → 현재 책의 기억에만 저장(전역 기본값 rate 는 설정 탭의 '기본 속도'에서만 바뀐다)
          → 책 A 를 1.3x 로 바꿔도 기억 없는 책 B 는 전역 기본값 1.0x 그대로.
        · 설정 탭에서 목소리·엔진·기본 속도를 바꾸면 → 전역 기본값을 바꾸고, 책이 열려 있으면 그 책에도 함께 기억한다.
        · openBook: 그 책의 기억이 있으면 즉시 적용(속도 드롭다운 + 설정 셀렉트 + 실제 TTS 파라미터) · 없으면 전역 기본값.
@@ -11970,7 +11984,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       $("speedSelect").addEventListener("change", function () {
         const r = parseFloat(this.value);
         state.settings.rate = RATES.indexOf(r) >= 0 ? r : 1.0;
-        /* v1.42: 🎧 3번째 줄 속도 드롭다운은 '이 책'의 기억에만 저장한다(전역 기본 속도는 설정 탭에서만 바뀜 → 다른 책에 새지 않음) */
+        /* v1.42: 🎧 속도 드롭다운은 '이 책'의 기억에만 저장한다(전역 기본 속도는 설정 탭에서만 바뀜 → 다른 책에 새지 않음) · v1.49: 도구 패널 안 같은 #speedSelect·같은 핸들러 */
         rememberCurrentBookAudioPref("rate", state.settings.rate);
         $("settingsRateSelect").value = state.settings.rate.toFixed(1);
         updateBookAudioMemoryUI();
