@@ -957,7 +957,9 @@
   - **서재 그대로(390)**: `.lib-ocr-btn` '📖 전체 글자 인식'(data-act=ocr-book · 활성) · `.lib-ocr-row` · `.lib-ocr-stat` · `▶ 이어 읽기 (1쪽)` · 한 줄 메모 form · ⭐ 북마크·메모 · 📝 저장한 요약 · 표지 · 진행률 — 서재 버튼 클릭 → `✅ OCR 완료 5/5`(.done · disabled) → 책 읽기 3번째 줄도 `✓ OCR`.
   - **펼침 도구 패널(390)**: `[🌙 취침] [🔍 검색]` 두 버튼 그대로(OCR 단추 0) · 패널 넘침 0(352/352) · 3번째 줄 다섯 컨트롤 한 줄 유지.
   - **스크린샷**: `tool-results/pwa_book_v148_row_390.png`(109,677B) · `pwa_book_v148_row_1024.png`(122,974B) · `pwa_book_v148_row_768.png`(146,470B) · `pwa_book_v148_row_320.png`(86,050B) · `pwa_book_v148_row_390_light.png`(109,009B) · `pwa_book_v148_row_running_390.png`(159,677B) · `pwa_book_v148_row_partial_390.png`(154,072B) · `pwa_book_v148_row_done_390.png`(111,894B) · `pwa_book_v148_tools_390.png`(119,520B) · `pwa_book_v148_library_390.png`(88,289B)
-- **배포 확인**: (작성 중)
+- **배포 확인(2026-12-26)**: 코드 커밋 **`60a2d9e`**(GitHub `sajo2210-star/sajo2210-star.github.io` main · 이전 v1.47 `280fd6f`) 푸시 → GitHub Pages 반영 뒤 라이브 sha256 일치 — `index.html` `3b37946ffec97e153fec01ca1348345778ce850ef4566d49b5224bfdd7ba5ec2`(757,524B) · `sw.js` `b114dcf60b5dc612b29ed9f22ad0d584edb94b19b8605cfff0c7be787cb68d38`(27,107B) · `manifest.webmanifest` `7f2e4ee7…` 그대로 · README(이 기록 커밋에서 갱신).
+  - **실서버 스모크** `live_smoke_v148.py` **18/18 통과 · LIVE FAILURES: none** — live 버전 1.48 · ETV 1.47 · sw `my-book-app-v49` · 3번째 줄 자식 5개 · 책 없음 `OCR`(disabled) · 390×844 다섯 컨트롤 한 줄(겹침 0 · 도구 글자 80.3 ≤ 내용 99.8 · docSW 390) · 1024×768 한 줄(겹침 0 · 도구 글자 81.8 ≤ 내용 456.7 · docSW 1024) · [OCR] 클릭 → `✓ OCR`(.done · disabled) · 펼침 도구 패널 `▴ 도구 감추기` + `[🌙 취침] [🔍 검색]` 두 버튼(OCR 단추 0) · 서재 카드 `📖 전체 글자 인식` → `✅ OCR 완료 5/5` · pageerror·콘솔 오류 0.
+  - **실서버 스크린샷**: `tool-results/pwa_book_v148_live_390.png`(109,677B) · `pwa_book_v148_live_1024.png`(122,974B) · `pwa_book_v148_live_library_390.png`(88,289B)
 
 ## v1.47 📊 범용 표 읽기 순서 — 이중 개선: PDF 좌표 표 감지(앱 자체) + Gemini '표·칸 읽기 순서 규칙' (2026-12-26)
 
