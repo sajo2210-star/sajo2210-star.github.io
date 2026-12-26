@@ -48,7 +48,8 @@
 /* v1.48: 📄 OCR 버튼을 책 읽기 3번째 줄(접혀 있어도 항상 보이는 줄)로 — [▾ 도구 펼치기] [OCR] [✨ 요약] [1.0x ▾] [▷ 읽기] 다섯 컨트롤 재배분(#rowOcrBtn · .row-ocr-btn · 390px 한 줄 · 폭 고정) · 지금 연 책의 전체 OCR 상태(시작 'OCR' · 진행/이어서 '45/358' 파랑 · 완료 '✓ OCR' 초록·비활성) · 누르면 서재 버튼과 같은 toggleBookOcr 경로 · 서재 책 카드 OCR 버튼·진행 문구는 그대로 · 펼침 도구 패널 [🌙 취침] [🔍 검색] 그대로, 전체 OCR 줄은 진행률만(중복 버튼 제거) · [▾ 도구 펼치기] 옆 진행 뱃지는 3번째 줄 OCR 버튼이 대신(3px 초슬림 진행선 그대로) — 앱 셸은 index.html(1.48)로 갱신 */
 /* v1.49: 📄 OCR 버튼 확대 · 읽기 속도(1.0x ▾)를 펼침 도구 패널로 — 3번째 줄을 [▾ 도구 펼치기] [OCR] [✨ 요약] [▷ 읽기] 네 컨트롤로 정리하고 #speedSelect(.speed-wrap · 같은 change 핸들러·같은 책별 기억)를 #toolsRowSleep 의 [🌙 취침] [🔍 검색] 옆 세 번째 칸으로 이동(3열 1fr 그리드로 390·768·1024·320px 한 줄 균형) · [OCR] (.row-ocr-btn) 넉넉한 폭·또렷한 글씨(기본 84px·14px · ≤430 80px·13.5px · ≤380 72px·13px · ≤339.98 66px·12.5px · 일시정지 때도 72/68/62px · 'OCR'·'45/358'·'✓ OCR' 모두 잘림 없음) · 서재 OCR 버튼·toggleBookOcr 경로·3px 초슬림 진행선 그대로 — 앱 셸은 index.html(1.49)로 갱신 */
 /* v1.50: 🔧 Google Cloud TTS HTTP 400 오진·자동 재시도 — HTTP 400(BAD_REQUEST)과 401/403(KEY) 분리(400은 '이 문장을 TTS가 읽지 못했어요(400)' 안내 · 키 탓 금지 · 서버가 API_KEY_INVALID 라고 밝힌 400만 KEY · 401/403 키 안내에 (401)/(403) 표시 · 연결 테스트(gcpKeyTest)도 400/401/403 구분) · 400(BAD_REQUEST)이면 문제 글자(제어문자·제로폭·짝 없는 서로게이트·깨진 글자·기호 반복 잡음)를 다듬고(sanitizeTextForTtsRetry) 길면 ≤260자·≤700바이트 절·공백 경계에서 나눠(buildTtsRetryPieces) 한 번만 자동 재시도(callGcpTtsWithRetry · 400→다듬기·분할→200 성공 · 연속 400이면 정직한 토스트와 기기 음성 폴백 · 실패 음성 캐시 0 · tts.token 바뀜·멈춤 가드 · Gemini TTS 도 같은 규칙) · 범용(특정 책·문장 하드코딩 0) · 구형 iPadOS 금지 문법 0 · v1.49 레이아웃 그대로 — 앱 셸은 index.html(1.50)로 갱신 */
-const CACHE_NAME = "my-book-app-v51";
+/* v1.51: 🔗 책에서 찾은 링크 자동 수집 — 쪽을 그릴 때 PDF 링크 주석(URL)과 쪽 그림의 QR코드(로컬 번들 jsQR 1.4.0 · vendor/jsqr/1.4.0/jsQR.js · 오프라인·기기 내)를 찾아 http/https 만 안전하게 받아들여(javascript:·data: 거부) 책별로 자동 저장(localStorage myBookApp.bookLinks.v1 · 책+정규화 URL 중복 0) · 찾은 링크는 서재 책 카드 '🔗 모은 링크 (N)'(📝 저장한 요약 바로 아래 · 쪽 번호·종류 배지·탭 열기·삭제 × · 책 삭제 시 정리) · 독서 화면에는 링크가 있는 쪽에만 슬림 칩 바 · ▶ 유튜브(영상 ID)는 앱 안 모달(youtube-nocookie.com/embed/ID + [▶ 유튜브에서 열기]) · ☕ 네이버 카페 · 💬 카톡방 · 🔗 웹은 새 창(_blank noopener noreferrer) · v1.50 TTS 400 재시도 다듬기 보강(실제 400 로그 줄 사례: 슬래시·밀집 기호 묶음→공백 · 읽을 글 거의 없으면 재시도 건너뜀) · v1.50 400/401/403 구분·자동 재시도 유지 · v1.49 레이아웃 그대로 · 구형 iPadOS 금지 문법 0 — 앱 셸은 index.html(1.51)로 갱신 */
+const CACHE_NAME = "my-book-app-v52";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -57,6 +58,7 @@ const APP_SHELL = [
   "./icons/icon-512.png",
   "./vendor/pdfjs/3.11.174/pdf.min.js",
   "./vendor/pdfjs/3.11.174/pdf.worker.min.js",
+  "./vendor/jsqr/1.4.0/jsQR.js",
 ];
 
 self.addEventListener("install", (event) => {
