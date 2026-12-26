@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.41 — 오늘 단어·교재 보기 TEST 1~N 버튼 줄을 펼침 메뉴로 바꿔 최상단 한 줄([TEST N ▾] ◀ [Day N ▾] ▶ · [TEST N ▾] ◀ [쪽] [이동] ▶)로 통합 -->
+<!-- my-toeic-app v1.46 — 교재 보기: 쪽 번호 중복 제거(책 XX쪽 뱃지·XX쪽 문구) · 확대/맞춤 줄을 머리글 한 줄로 통합([－ 100% ＋ 맞춤] PDF XX / 322 [▷ 읽기]) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.45" />
+  <meta name="app-version" content="1.46" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2172,23 +2172,41 @@
       #reviewQuizSticky .quiz-opt { min-height: 44px; padding: 7px 10px; font-size: 13px; }
     }
 
-    /* ===== v1.20: 교재 보기 툴바 — '▷ XX쪽 읽어주기'를 쪽수 배지 줄 오른쪽으로 =====
-       v1.29: 머리글은 [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 버튼 한 줄뿐(한 줄 고정) */
-    .book-meta-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 6px 8px; margin-top: 0; min-width: 0; }
+    /* ===== v1.20 → v1.46: 교재 보기 머리글 한 줄 통합 =====
+       v1.29: 머리글은 [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 한 줄.
+       v1.46: 쪽 번호는 위 2번째 줄(#bookPageNav — TEST ▾ | ◀ [24] ▶)이 이미 보여 주므로 '책 24쪽' 뱃지·'24쪽' 문구를 없애고,
+              아래 4번째 줄(확대/맞춤 카드 .book-toolbar)을 이 머리글 줄로 올려 한 줄로 합친다.
+              [－ 100% ＋ 맞춤]   PDF 26 / 321   [▷ 읽기]  (한 줄 고정 · 줄바꿈 0 · 320/390/768 모두 한 줄) */
+    .book-meta-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 4px 6px; margin-top: 0; min-width: 0; }
     .book-meta-row .book-meta { margin-top: 0; flex: 0 1 auto; min-width: 0; }
+    .book-zoom-group { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; min-width: 0; }
+    .book-meta-row .zoom-btn { min-width: 34px; min-height: 34px; padding: 0 7px; font-size: 16px; line-height: 1; border-radius: var(--radius-inner); }
+    .book-meta-row .zoom-btn.wide { font-size: 12.5px; padding: 0 8px; }
+    .book-meta-row .zoom-label { min-width: 40px; font-size: 12.5px; }
+    #bookPdfInfo { flex: 0 1 auto; min-width: 0; font-size: 10.5px; font-weight: 700; letter-spacing: -0.02em; padding: 3px 7px; }
     #bookReadBtn {
-      margin-left: auto; flex: 0 0 auto;
-      min-height: 38px; padding: 0 12px; font-size: 13px;
-      /* v1.29: 문구가 '▷ 20쪽 읽어주기'처럼 쪽수에 따라 바뀌므로 고정 최소 폭을 두지 않고 글자 폭에 맞춘다 */
+      flex: 0 0 auto;
+      min-height: 34px; padding: 0 11px; font-size: 13px;
       min-width: 0; white-space: nowrap;
     }
     .read-hint-row { margin-top: 4px; min-width: 0; }
     .read-hint-row .read-hint { display: block; flex: none; }
+    @media (max-width: 600px) {
+      .book-meta-row { gap: 4px 5px; }
+      .book-zoom-group { gap: 3px; }
+      .book-meta-row .zoom-btn { min-width: 32px; min-height: 32px; padding: 0 6px; font-size: 15px; }
+      .book-meta-row .zoom-btn.wide { font-size: 12px; padding: 0 7px; }
+      .book-meta-row .zoom-label { min-width: 36px; font-size: 12px; }
+      #bookPdfInfo { font-size: 10px; padding: 2px 6px; }
+      #bookReadBtn { min-height: 32px; padding: 0 9px; font-size: 12.5px; }
+    }
     @media (max-width: 359px) {
-      #bookReadBtn { min-height: 34px; padding: 0 8px; font-size: 12px; min-width: 0; }
-      .book-meta-row { gap: 4px; }
-      .book-meta-row .book-meta { gap: 4px; }
-      .book-meta-row .pill { font-size: 11px; padding: 3px 6px; }
+      .book-zoom-group { gap: 2px; }
+      .book-meta-row .zoom-btn { min-width: 30px; min-height: 30px; padding: 0 5px; font-size: 14px; }
+      .book-meta-row .zoom-btn.wide { font-size: 11.5px; padding: 0 6px; }
+      .book-meta-row .zoom-label { min-width: 33px; font-size: 11.5px; }
+      #bookPdfInfo { font-size: 9.5px; padding: 2px 5px; letter-spacing: -0.03em; }
+      #bookReadBtn { min-height: 32px; padding: 0 8px; font-size: 12px; }
     }
 
     /* ===== v1.23: 교재 보기 — 상단 머리글(파일명 · 쪽 배지 · ▷ XX쪽 읽어주기 · 캡션)을 탭 바 바로 아래 상단 고정 =====
@@ -2459,8 +2477,9 @@
 
     /* ===== v1.26: 읽는 중(재생·일시정지·준비/OCR)에는 머리글(#bookHeadCard)의 중복 ■ 정지를 숨긴다 =====
        읽기 카드(#bookReadCard)가 떠 있는 동안 아래 카드 헤더의 ■ 정지 하나만 남기고,
-       머리글의 #bookReadBtn은 숨겨 머리글을 더 슬림하게(쪽 배지 줄이 버튼 높이만큼 낮아짐) 만든다.
-       멈추면(is-reading-active 해제) 곧바로 '▷ XX쪽 읽어주기'가 다시 보인다. */
+       머리글의 #bookReadBtn은 숨겨 머리글을 더 슬림하게 만든다(v1.46: 숨겨진 자리에는 확대·맞춤 그룹이 그대로 남아
+       머리글 높이는 변하지 않는다).
+       멈추면(is-reading-active 해제) 곧바로 '▷ 읽기'가 다시 보인다. */
     #bookHeadCard.is-reading-active #bookReadBtn { display: none; }
 
     /* ===== v1.28: 읽기 카드 중복 정리 — 단어 팝업의 '▷ 이어서 읽기' 제거(헤더 하나만) · 저장 버튼 라벨 구분 =====
@@ -2489,16 +2508,16 @@
     .read-caption-card.has-answer .read-note-btn.saved { background: #16803C; border-color: #16803C; color: #FFFFFF; }
         html[data-theme="dark"] .read-note-btn.saved, html[data-theme="dark"] .read-caption-card.has-answer .read-note-btn.saved { background: #4ADE80; border-color: #4ADE80; color: #0B1F12; }
 
-    /* ===== v1.29: 교재 보기 초슬림 머리글 · 툴바 정리 =====
-       - 머리글(#bookHeadCard): [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 한 줄뿐.
-         파일명(#bookFileName)·읽기 안내(#bookReadHint)은 #bookHeadAux(숨김)에만 두고 JS가 계속 갱신한다.
+    /* ===== v1.29 → v1.46: 교재 보기 초슬림 머리글 · 툴바 정리 =====
+       - 머리글(#bookHeadCard): v1.46부터 [－ 100% ＋ 맞춤] PDF XX / 322 [▷ 읽기] 한 줄뿐.
+         파일명(#bookFileName)·읽기 안내(#bookReadHint)·'책 XX쪽' 뱃지(#bookPageBadge)·쪽수 보정 안내(#bookOffsetNote)는
+         #bookHeadAux(숨김)에만 두고 JS가 계속 갱신한다(화면 중복 0).
        - 툴바: '단원 바로가기' 안내 줄 · '쪽수 보정' 안내 문구 · '+ 문장 저장' 옆 안내 문구를 화면에 내지 않는다.
          (쪽수 보정 기능 자체는 설정 탭에 그대로 남아 있다) */
     #bookTestChipsWrap { margin-top: 0; }
     #bookOffsetNote { display: none !important; }
     #bookReadNoteHint { display: none !important; }
-    /* 읽는 중(버튼 숨김)에는 배지 줄만 남는다 — 카드 높이 약 44px로 위상대칭 여백을 조금늘려 균형을 맞춘다 */
-    #bookHeadCard.is-reading-active { padding-top: 12px; padding-bottom: 12px; }
+    /* v1.46: 읽는 중(#bookReadBtn 숨김)에도 확대·맞춤 그룹이 그대로 남아 머리글 높이는 변하지 않는다 — 별도 여백 보정 없음 */
   </style>
 </head>
 <body>
@@ -2770,7 +2789,8 @@
       </div>
 
       <div id="bookViewer" class="hidden">
-        <!-- v1.29: 교재 보기 머리글은 한 줄 초슬림 — [책 XX쪽][PDF XX / 322] 배지 + '▷ XX쪽 읽어주기' 버튼뿐.
+        <!-- v1.29 → v1.46: 교재 보기 머리글은 한 줄 초슬림 — [－ 100% ＋ 맞춤] [PDF XX / 322] [▷ 읽기] 뿐.
+             쪽 번호는 위 #bookPageNav(TEST ▾ | ◀ [24] ▶)가 보여 주므로 '책 24쪽' 뱃지·'24쪽' 문구는 화면에서 뺐다(뱃지는 #bookHeadAux로).
              파일명(#bookFileName)·읽기 안내(#bookReadHint)은 화면에 내지 않고 아래 숨은 자리(#bookHeadAux)에만 둔다(JS가 계속 갱신).
              읽는 중이면 #bookReadCard가 같은 고정 띠 안에서 그 바로 아래에 함께 붙는다. -->
         <div class="book-top-sticky" id="bookTopSticky">
@@ -2788,11 +2808,15 @@
         <div class="card book-head-card" id="bookHeadCard">
           <div class="book-head-main">
             <div class="book-meta-row" id="bookMetaRow">
-              <div class="book-meta">
-                <span class="pill accent" id="bookPageBadge">책 1쪽</span>
-                <span class="pill" id="bookPdfInfo">PDF 1 / 1</span>
+              <!-- v1.46: 확대/맞춤(4번째 줄)을 이 머리글 줄로 올려 한 줄로 — [－ 100% ＋ 맞춤] PDF XX / 322 [▷ 읽기] -->
+              <div class="book-zoom-group" id="bookZoomGroup" role="group" aria-label="확대·맞춤">
+                <button type="button" class="zoom-btn" id="bookZoomOut" aria-label="축소">－</button>
+                <span class="zoom-label" id="bookZoomLabel">100%</span>
+                <button type="button" class="zoom-btn" id="bookZoomIn" aria-label="확대">＋</button>
+                <button type="button" class="zoom-btn wide" id="bookZoomReset">맞춤</button>
               </div>
-              <button type="button" class="read-aloud-btn" id="bookReadBtn" aria-pressed="false">▷ 1쪽 읽어주기</button>
+              <span class="pill book-pdf-pill" id="bookPdfInfo" title="PDF 쪽 위치">PDF 1 / 1</span>
+              <button type="button" class="read-aloud-btn" id="bookReadBtn" aria-pressed="false" aria-label="이 쪽 읽어주기">▷ 읽기</button>
             </div>
           </div>
         </div>
@@ -2865,15 +2889,9 @@
         <div class="hidden" id="bookHeadAux" hidden aria-hidden="true">
           <div id="bookFileName"></div>
           <div class="read-hint-row" id="bookHintRow"><span class="read-hint" id="bookReadHint"></span></div>
-        </div>
-        <div class="card book-toolbar">
-          <div class="zoom-row">
-            <button type="button" class="zoom-btn" id="bookZoomOut" aria-label="축소">－</button>
-            <span class="zoom-label" id="bookZoomLabel">100%</span>
-            <button type="button" class="zoom-btn" id="bookZoomIn" aria-label="확대">＋</button>
-            <button type="button" class="zoom-btn wide" id="bookZoomReset">맞춤</button>
-            <span class="book-offset-note hidden" id="bookOffsetNote" hidden></span>
-          </div>
+          <!-- v1.46: 화면에서 뺀 '책 XX쪽' 뱃지(쪽 번호는 위 #bookPageNav 가 보여 줌)와 쪽수 보정 안내 — JS가 계속 갱신 -->
+          <span class="pill accent" id="bookPageBadge">책 1쪽</span>
+          <span class="book-offset-note hidden" id="bookOffsetNote" hidden></span>
         </div>
         <div class="card book-stage-card" style="margin-top:12px;">
           <div id="bookCanvasWrap" class="pdf-stage">
@@ -3337,7 +3355,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.45";
+    const APP_VERSION = "1.46";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -7510,11 +7528,20 @@
       bookState.page = page;
       const offset = Number(state.settings.pdfOffset) || 0;
       const bookPage = page + offset;
-      $("bookPageBadge").textContent = "책 " + bookPage + "쪽";
-      $("bookPdfInfo").textContent = total ? ("PDF " + page + " / " + total) : ("PDF " + page);
-      // v1.29: 머리글 읽기 버튼도 지금 보이는 책 쪽수에 맞춘다 — '▷ 20쪽 읽어주기' (읽는 중에는 숨김 버튼이라 문구를 건드리지 않음)
+      // v1.46: '책 24쪽' 뱃지는 화면에서 뺀다(위 #bookPageNav 가 같은 쪽 번호를 이미 보여 줌) — 숨은 #bookHeadAux 안에서 계속 갱신
+      const pageBadgeEl = $("bookPageBadge");
+      if (pageBadgeEl) pageBadgeEl.textContent = "책 " + bookPage + "쪽";
+      const pdfInfoEl = $("bookPdfInfo");
+      if (pdfInfoEl) {
+        pdfInfoEl.textContent = total ? ("PDF " + page + " / " + total) : ("PDF " + page);
+        pdfInfoEl.title = total ? ("PDF " + page + " / " + total + " · 책 " + bookPage + "쪽") : ("PDF " + page + " · 책 " + bookPage + "쪽");
+      }
+      // v1.46: 머리글 읽기 버튼은 짧게 '▷ 읽기' — 쪽수는 위 줄이 보여 주므로 중복하지 않는다(스크린리더용 aria-label 에만 쪽수)
       const readBtnEl = $("bookReadBtn");
-      if (readBtnEl && !(bookRead.playing || bookRead.loading || bookRead.paused)) readBtnEl.textContent = "▷ " + bookPage + "쪽 읽어주기";
+      if (readBtnEl && !(bookRead.playing || bookRead.loading || bookRead.paused)) {
+        readBtnEl.textContent = "▷ 읽기";
+        readBtnEl.setAttribute("aria-label", bookPage + "쪽 읽어주기");
+      }
       const input = $("bookPageInput");
       if (document.activeElement !== input) input.value = String(bookPage);
       input.min = String(1 + offset);
@@ -11598,7 +11625,8 @@
         if (bookRead.ocrActive) btn.textContent = "■ 정지 · " + formatOcrProgressText(bookRead.ocrPct == null ? 0 : bookRead.ocrPct, bookRead.ocrLabel || "");
         else btn.textContent = "▷ 준비 중…";
       } else {
-        btn.textContent = on ? "■ 정지" : ("▷ " + getBookReadDisplayPage() + "쪽 읽어주기");
+        btn.textContent = on ? "■ 정지" : "▷ 읽기";
+        if (!on) btn.setAttribute("aria-label", getBookReadDisplayPage() + "쪽 읽어주기");
       }
       updateReadCardStopBtn();
       // v1.26: 버튼이 숨거나 나타나며 머리글 높이가 달라지면 --book-head-h를 곧바로 다시 실측한다
@@ -15946,7 +15974,7 @@
           pageBadge: $("bookPageBadge") ? $("bookPageBadge").textContent : "", pdfInfo: $("bookPdfInfo") ? $("bookPdfInfo").textContent : "",
           hint: $("bookReadHint") ? $("bookReadHint").textContent : "",
           headHasName: !!($("bookFileName") && head.contains($("bookFileName"))), headHasMeta: !!($("bookMetaRow") && head.contains($("bookMetaRow"))), headHasHint: !!($("bookHintRow") && head.contains($("bookHintRow"))),
-          toolbarHasChips: !!($("bookTestChips") && document.querySelector(".book-toolbar").contains($("bookTestChips"))),
+          toolbarHasChips: !!($("bookTestChips") && document.querySelector("#bookViewer .book-toolbar") && document.querySelector("#bookViewer .book-toolbar").contains($("bookTestChips"))),
           toolbarActionsInsideHead: !!($("bookAnswerBtn") && head.contains($("bookAnswerBtn"))),
           position: cs.position, zIndex: cs.zIndex, background: cs.backgroundColor,
           afterContent: acs.content, afterBg: acs.backgroundImage,
@@ -16097,22 +16125,80 @@
         }
         return out;
       },
-      // v1.24: 교재 보기 세로 순서 — 머리글 → (읽기 카드) → 칩 → 이전/다음 → 확대 → 교재 쪽 → 정답지·해설지·단어장 버튼
+      // v1.24 → v1.46: 교재 보기 세로 순서 — 쪽 이동 줄(TEST ▾ ◀ [쪽] ▶) → 머리글 한 줄([－ 100% ＋ 맞춤] PDF [▷ 읽기]) → (읽기 카드) → 교재 쪽 → 정답지·해설지·단어장 버튼
       bookViewOrder: function () {
         const round = function (v) { return Math.round(v * 10) / 10; };
-        const pick = function (sel) {
-          const el = document.querySelector(sel);
+        const view = $("bookViewer");
+        const pick = function (sel, root) {
+          const el = (root || document).querySelector(sel);
           if (!el) return null;
           const r = el.getBoundingClientRect();
           return { top: round(r.top), bottom: round(r.bottom), height: round(r.height), left: round(r.left), right: round(r.right), hidden: !!el.classList.contains("hidden") || !el.offsetParent, text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80) };
         };
-        const head = pick("#bookHeadCard"), read = pick("#bookReadCard"), chips = pick("#bookTestChipsWrap"), nav = pick(".book-toolbar .nav-row"), zoom = pick(".book-toolbar .zoom-row"), stage = pick(".book-stage-card"), canvas = pick("#bookCanvas"), actions = pick(".book-head-actions-card"), ansBtn = pick("#bookAnswerBtn");
-        const view = $("bookViewer");
+        const head = pick("#bookHeadCard", view), read = pick("#bookReadCard", view), chips = pick("#bookTestChipsWrap", view), nav = pick("#bookPageNav", view), zoom = pick("#bookMetaRow", view), stage = pick(".book-stage-card", view), canvas = pick("#bookCanvas", view), actions = pick(".book-head-actions-card", view), ansBtn = pick("#bookAnswerBtn", view);
         const kids = view ? Array.prototype.map.call(view.children, function (el) { return el.id || el.className; }) : [];
-        const inToolbar = !!(ansBtn && document.querySelector(".book-toolbar") && document.querySelector(".book-toolbar").contains($("bookAnswerBtn")));
-        const afterCanvasInView = !!(ansBtn && $("bookCanvas") && (ansBtn.top >= stage.bottom - 0.6));
+        const toolbarEl = view ? view.querySelector(".book-toolbar") : null;
+        const inToolbar = !!(ansBtn && toolbarEl && toolbarEl.contains($("bookAnswerBtn")));
+        const afterCanvasInView = !!(ansBtn && canvas && (ansBtn.top >= stage.bottom - 0.6));
         const lastChild = !!(view && view.lastElementChild && view.lastElementChild.classList.contains("book-head-actions-card"));
-        return { head: head, read: read, chips: chips, nav: nav, zoom: zoom, stage: stage, canvas: canvas, actions: actions, ansBtn: ansBtn, viewChildren: kids, actionsInToolbar: inToolbar, actionsAfterCanvas: afterCanvasInView, actionsCardIsLastChild: lastChild, vh: window.innerHeight, scrollY: round(window.scrollY || 0) };
+        return { head: head, read: read, chips: chips, nav: nav, zoom: zoom, stage: stage, canvas: canvas, actions: actions, ansBtn: ansBtn, viewChildren: kids, toolbarInView: !!toolbarEl, actionsInToolbar: inToolbar, actionsAfterCanvas: afterCanvasInView, actionsCardIsLastChild: lastChild, vh: window.innerHeight, scrollY: round(window.scrollY || 0) };
+      },
+      // v1.46: 교재 보기 머리글 한 줄(#bookMetaRow) — [－ 100% ＋ 맞춤] · PDF XX / 322 · ▷ 읽기 가 한 줄(줄바꿈·겹침·잘림 0)인지 진단하는 창구
+      bookHeadRowLayout: function () {
+        const round = function (v) { return Math.round(v * 10) / 10; };
+        const box = function (el) {
+          if (!el) return null;
+          const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+          return { id: el.id || "", text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40),
+            top: round(r.top), bottom: round(r.bottom), left: round(r.left), right: round(r.right), w: round(r.width), h: round(r.height),
+            display: cs.display, fs: cs.fontSize, hidden: !el.offsetParent || cs.display === "none" || el.hidden === true };
+        };
+        const row = $("bookMetaRow"), head = $("bookHeadCard"), band = $("bookTopSticky"), view = $("bookViewer");
+        if (!row || !head) return null;
+        const stageEl = view ? view.querySelector(".book-stage-card") : null;
+        const rowR = row.getBoundingClientRect();
+        const els = [["zoomGroup", $("bookZoomGroup")], ["zoomOut", $("bookZoomOut")], ["zoomLabel", $("bookZoomLabel")], ["zoomIn", $("bookZoomIn")], ["zoomReset", $("bookZoomReset")], ["pdfInfo", $("bookPdfInfo")], ["readBtn", $("bookReadBtn")]].map(function (p) { const b = box(p[1]); if (b) b.key = p[0]; return b; });
+        const measure = function (list) {
+          const v = list.filter(function (b) { return b && !b.hidden && b.w > 0 && b.h > 0; });
+          const cs2 = v.map(function (b) { return (b.top + b.bottom) / 2; });
+          const sr2 = v.slice().sort(function (a, b) { return a.left - b.left; });
+          let ov = 0, gm = 999, oor = 0;
+          v.forEach(function (b) { if (b.left < rowR.left - 0.6 || b.right > rowR.right + 0.6 || b.top < rowR.top - 0.6 || b.bottom > rowR.bottom + 0.6) oor++; });
+          for (let i = 1; i < sr2.length; i++) {
+            ov = Math.max(ov, round(sr2[i - 1].right - sr2[i].left));
+            gm = Math.min(gm, round(sr2[i].left - sr2[i - 1].right));
+          }
+          return { keys: v.map(function (b) { return b.key; }), count: v.length, sameRow: v.length > 0 && (Math.max.apply(null, cs2) - Math.min.apply(null, cs2)) <= 2.2, overlap: ov, gapMin: gm === 999 ? null : gm, outOfRow: oor };
+        };
+        const rowKids = measure([els[0], els[5], els[6]]); // #bookMetaRow 직접 자식: 확대 그룹 · PDF · 읽기
+        const zoomKids = measure([els[1], els[2], els[3], els[4]]); // .book-zoom-group 안: － 100% ＋ 맞춤
+        const sameRow = rowKids.sameRow && zoomKids.sameRow;
+        const overlap = Math.max(rowKids.overlap, zoomKids.overlap);
+        const gapMin = (rowKids.gapMin == null || zoomKids.gapMin == null) ? null : Math.min(rowKids.gapMin, zoomKids.gapMin);
+        const outOfRow = rowKids.outOfRow + zoomKids.outOfRow;
+        const vis = els.filter(function (b) { return b && !b.hidden && b.w > 0 && b.h > 0; });
+        let clipped = false;
+        vis.forEach(function (b) { const el = document.getElementById(b.id); if (el && el.scrollWidth > el.clientWidth + 1 && el.tagName !== "INPUT" && el.tagName !== "SELECT") clipped = true; });
+        const hr = head.getBoundingClientRect(), br = band ? band.getBoundingClientRect() : null;
+        const sr = stageEl ? stageEl.getBoundingClientRect() : null, cr = $("bookCanvas") ? $("bookCanvas").getBoundingClientRect() : null;
+        const pb = $("bookPageBadge");
+        const pbr = pb ? pb.getBoundingClientRect() : null;
+        return {
+          row: box(row), head: box(head), bandHeight: br ? round(br.height) : null, bandBottom: br ? round(br.bottom) : null,
+          headHeight: round(hr.height), els: els, visCount: vis.length, sameRow: sameRow, overlap: overlap, gapMin: gapMin,
+          rowKids: rowKids, zoomKids: zoomKids,
+          outOfRow: outOfRow, clipped: clipped, rowOverflowX: row.scrollWidth > row.clientWidth + 1,
+          headOverflowX: head.scrollWidth > head.clientWidth + 1, headOverflowY: head.scrollHeight > head.clientHeight + 1,
+          stageTop: sr ? round(sr.top) : null, canvasTop: cr ? round(cr.top) : null, canvasH: cr ? round(cr.height) : null, canvasBottom: cr ? round(cr.bottom) : null,
+          gapHeadToStage: (sr && hr) ? round(sr.top - hr.bottom) : null,
+          toolbarInViewer: !!(view && view.querySelector(".book-toolbar")), toolbarCardCount: view ? view.querySelectorAll(".book-toolbar").length : null,
+          pageBadgeVisible: !!(pb && pb.offsetParent && pbr && pbr.width > 0 && pbr.height > 0), pageBadgeInAux: !!(pb && $("bookHeadAux") && $("bookHeadAux").contains(pb)),
+          pageBadgeText: pb ? pb.textContent : "", pageInputValue: $("bookPageInput") ? $("bookPageInput").value : "",
+          readBtnText: $("bookReadBtn") ? $("bookReadBtn").textContent : "", readBtnAria: $("bookReadBtn") ? $("bookReadBtn").getAttribute("aria-label") : "",
+          pdfText: $("bookPdfInfo") ? $("bookPdfInfo").textContent : "", pdfTitle: $("bookPdfInfo") ? $("bookPdfInfo").getAttribute("title") : "",
+          zoomLabel: $("bookZoomLabel") ? $("bookZoomLabel").textContent : "",
+          docW: document.documentElement.scrollWidth, innerW: window.innerWidth, vh: window.innerHeight
+        };
       },
       // v1.16: 스캔 정답지 OCR 진단 창구
       answerOcrInfo: function () {
