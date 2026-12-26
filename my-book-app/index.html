@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.52 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.52: 한 쪽 다중 QR 정밀 인식 — PDF 고해상도 재렌더·3단 겹침 타일·다각형 마스킹·같은 호스트 링크 구분 표시) -->
+<!-- my-book-app v1.53 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.53: 좌우 여백 인덱스 탭(엄지 탭) 제외 · 서재 OCR 버튼 표지 아래 2줄 상자 · 모은 링크 이름 바꾸기(✏️) · 쪽 링크 칩 한 줄 콤팩트) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.52" />
+  <meta name="app-version" content="1.53" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1204,18 +1204,19 @@
     .book-audio-reset-btn.hidden { display: none; }
 
     /* v1.51: 🔗 쪽 링크 칩 바(독서 화면 — 링크가 있는 쪽에만 페이지 아래 슬림 한 줄) · ▶ 유튜브 모달 · 서재 '🔗 모은 링크' 목록 */
-    /* v1.52: 칩이 한 줄을 넘으면 줄바꿈(wrap)해 모두 보이게 — 같은 호스트 링크 3개(경로 꼬리 표시)가 390px에서도 숨김 없이 보인다 */
+    /* v1.53: 한 줄 콤팩트 — 칩 11px · 높이 28px · gap 5px · 줄바꿈 없이 한 줄(많으면 가로 스크롤) */
     .page-link-bar {
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      margin: 6px 2px 0; padding: 2px 2px 0; min-width: 0; overflow-x: auto;
+      display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+      margin: 6px 2px 0; padding: 2px 2px 0; min-width: 0; overflow-x: auto; overflow-y: hidden;
       -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
     }
     .page-link-bar.hidden { display: none; }
     .page-link-chip {
-      flex: 0 0 auto; min-height: 32px; padding: 0 9px;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex: 0 0 auto; height: 28px; min-height: 28px; padding: 0 8px;
       border: 1px solid var(--card-line); border-radius: 999px;
       background: var(--fill); color: var(--text);
-      font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer;
+      font-size: 11px; font-weight: 800; line-height: 1.1; letter-spacing: -0.1px; white-space: nowrap; cursor: pointer;
       transition: transform 120ms ease-out;
     }
     .page-link-chip:active { transform: scale(0.97); }
@@ -1240,6 +1241,11 @@
     .lib-link-item .lib-link-open-btn.type-kakao { background: rgba(250, 204, 21, 0.24); color: #92400E; }
     html[data-theme="dark"] .lib-link-item .lib-link-open-btn.type-kakao { color: #FDE68A; }
     .lib-link-item .lib-link-open-btn.type-web { background: var(--blue-bg); color: var(--blue); }
+    /* v1.53: 서재 '모은 링크' 이름 바꾸기(✏️) — 같은 행의 ✏️ 버튼 · 누르면 행 아래에 입력창 */
+    .lib-link-item.editing { box-shadow: inset 0 0 0 1px var(--blue); }
+    .lib-link-edit-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
+    .lib-link-edit-row .text-input { flex: 1 1 110px; min-height: 38px; padding: 0 10px; font-size: 16px; }
+    .lib-link-edit-row .ghost-btn.small { min-height: 38px; }
     .lib-link-url { display: inline-block; max-width: 100%; font-size: 11.5px; font-weight: 600; color: var(--quiet); overflow-wrap: anywhere; word-break: break-all; }
 
     /* ===== 책 쪽(캔버스) 카드 ===== */
@@ -1291,8 +1297,22 @@
     .book-ocr-label { font-size: 12px; font-weight: 800; color: var(--text); white-space: nowrap; flex: 0 0 auto; }
     .book-ocr-track { flex: 1 1 auto; min-width: 32px; height: 6px; border-radius: 999px; background: var(--card-line); overflow: hidden; }
     .book-ocr-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--blue-solid); transition: width 220ms linear; }
-    .lib-ocr-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; min-width: 0; }
-    .lib-ocr-btn { min-height: 38px; font-size: 12.5px; }
+    /* v1.53: 서재 책 카드 — 표지 아래 2줄 OCR 상자(표지와 같은 폭·왼쪽 정렬 · 둥근 사각형) */
+    .lib-cover-col { flex: 0 0 72px; width: 72px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+    .lib-cover-col .lib-cover { flex: 0 0 90px; }   /* 세로 flex 안에서도 표지 높이 90px 유지 */
+    .lib-ocr-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      width: 72px; max-width: 72px; min-height: 40px; padding: 4px 1px; margin: 0; box-sizing: border-box;
+      border: 1px solid var(--card-line); border-radius: 10px;
+      background: var(--fill); color: var(--text);
+      font-size: 10.5px; font-weight: 800; line-height: 1.25; letter-spacing: -0.2px;
+      white-space: nowrap; overflow: hidden; cursor: pointer; flex-shrink: 0;
+      transition: transform 100ms ease-out;
+    }
+    .lib-ocr-btn:active { transform: scale(0.97); }
+    .lib-ocr-btn:disabled { cursor: default; }
+    .lib-ocr-line { display: block; max-width: 100%; line-height: 1.25; }
+    .lib-ocr-l2 { font-variant-numeric: tabular-nums; }
     .pdf-stage {
       width: 100%;
       min-height: 160px;
@@ -1479,9 +1499,8 @@
     .lib-book-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
     .lib-book-actions .primary-btn { width: auto; flex: 1 1 120px; min-height: 42px; font-size: 13px; border-radius: 12px; padding: 0 12px; }
     .lib-book-actions .ghost-btn { min-height: 42px; font-size: 12.5px; }
-    .lib-ocr-btn.done { color: var(--green); background: var(--green-bg); opacity: 1; }
-    .lib-ocr-btn.running { color: var(--blue); background: var(--blue-bg); }
-    .lib-ocr-stat { font-size: 11.5px; font-weight: 700; color: var(--quiet); line-height: 1.4; word-break: keep-all; }
+    .lib-ocr-btn.done { color: var(--green); background: var(--green-bg); border-color: transparent; opacity: 1; }
+    .lib-ocr-btn.running { color: var(--blue); background: var(--blue-bg); border-color: transparent; }
     .lib-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--card-line); min-width: 0; }
     .lib-section-title { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--text); }
     .lib-section-empty { font-size: 12px; color: var(--faint); font-weight: 600; margin-top: 6px; }
@@ -2100,7 +2119,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.52</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.53</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2226,7 +2245,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.52";
+    const APP_VERSION = "1.53";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2250,7 +2269,7 @@
        버전이 바뀐 첫 실행에서만 '이전 추출 결과에서 파생된' 메모리 캐시(쪽 본문 state.pageTextCache · 쪽 제목 미리보기)를 비운다.
        사용자가 만든 북마크(marks)·요약(summaries)·책(books)·설정·API 키·OCR 결과(ocr 스토어)는 절대 건드리지 않는다.
        (내장 텍스트 쪽은 IndexedDB에 본문을 저장하지 않고 열 때마다 extractPdfText로 새로 뽑으며, ocr 스토어에는 Tesseract OCR 결과와 native/empty 표식만 있다.) */
-    const EXTRACT_TEXT_VERSION = "1.47";   /* v1.47: 표(grid table) 읽기 순서 추출 추가 — 파생 텍스트 캐시만 새로 계산 */
+    const EXTRACT_TEXT_VERSION = "1.53";   /* v1.53: 좌우 여백 인덱스 탭(엄지 탭) 제외 — 파생 텍스트 캐시만 새로 계산 */
     const EXTRACT_TEXT_VERSION_LS = "my_book_extract_text_version_v1";
     /* v1.2: pdf.js 3.11.174를 앱 안(vendor/)에 함께 넣어 같은 출처에서 먼저 불러온다 — CDN·오프라인 문제로 PDF가 안 열리던 경우를 줄임.
        같은 출처 로딩이 실패할 때만 cdnjs로 폴백. CMap·표준 폰트는 필요할 때만 jsdelivr에서 가져온다. */
@@ -2415,6 +2434,7 @@
     let pageLinkScanTimer = 0;
     let pageLinkScanned = {};                /* bookKey:page → 세션 내 QR 스캔 완료 표시 */
     let pageLinkScanStats = null;            /* v1.52: 마지막 QR 스캔 진단값(래스터 크기·패스·호출 수·찾은 URL·소요 ms) */
+    let linkEditKey = "";                    /* v1.53: 서재 '모은 링크' 이름 바꾸기(✏️) 편집 중인 행 — bookId + "|" + url */
     let ytModalState = { videoId: "", url: "", label: "" };
     let notesSheetOpen = false;
     let noteMemoEditKey = "";
@@ -3792,15 +3812,189 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return out.length ? out : null;
     }
 
-    /* items(PDF.js textContent) → 페이지 줄 배열. v1.47: 표 → 다단(2/3단) → 기존 1단 경로 순서로 판정 */
-    function extractPdfLinesFromItems(items) {
+    /* ---- v1.53: 좌우 여백 인덱스 탭(엄지 탭) 글자 제외 — filterPdfMarginThumbTabItems ----
+       수험서·전공서의 바깥 가장자리에는 '1과목 데이터의 이해'·'2장' 같은 색 띠 인덱스 탭이 세로로 붙어 있고,
+       내장 텍스트에서는 그 글자가 같은 높이(y)의 본문 줄 끝에 이어 붙어 TTS가 "재고 보충 시 1과목…"처럼 읽는다.
+       · 특정 책·글자 하드코딩 없이 PDF 글자 조각 좌표만으로 판정한다:
+           ① 줄(row)마다 x 합집합 구간을 구해 x 표본별 '이 x를 덮는 줄 수'(coverage)를 잰다.
+           ② 여러 줄이 채우는 본문 띠(core band)의 왼쪽 끝 coreL · 오른쪽 끝 coreR = coverage ≥ denseThr 인 x 의 최솟값·최댓값.
+           ③ 후보 조각 = 본문 띠 바깥으로 gapThr 이상 떨어진 곳에서 쪽 바깥 12% 띠 안에 있고, 짧고(공백 제외 ≤ PDF_TAB_MAX_CHARS),
+              좁고(가로 폭 ≤ 쪽 폭의 18%), 같은 줄의 다른 글자와도 gapThr 이상 떨어진 조각.
+           ④ 맨 위·맨 아래 10% 안의 쪽 번호 모양 글(29 · - 29 - · p. 29 · 29쪽)은 탭이 아니므로 그대로 둔다.
+           ⑤ 세로로 회전한 조각(transform[1] 이 세로 성분)도 같은 좌표 규칙(회전 행렬에서 가로 범위 보정)으로 판정한다.
+       · 오탐 0 우선 — 표 칸·다단 본문·여백이 아닌 짧은 본문 줄은 본문 띠 안에 있거나 같은 줄 이웃과 가까워 지우지 않는다.
+         한 쪽에서 지우는 조각이 12개 또는 전체의 25%를 넘으면 판정을 버리고 원래 목록을 그대로 돌려준다.
+       · PDF 그림·OCR 저장본·화면 표시는 그대로이고, 내장 텍스트 추출 결과(추출 텍스트·TTS)에서만 빠진다. */
+    const PDF_TAB_EDGE_RATIO = 0.12;            /* 쪽 바깥 12% 띠 안 */
+    const PDF_TAB_MAX_CHARS = 14;               /* 탭 글자 최대 글자 수(공백 제외) */
+    const PDF_TAB_MAX_WORDS = 5;                /* 탭 글자 최대 어절 수 */
+    const PDF_TAB_MAX_WIDTH_RATIO = 0.18;       /* 탭 가로 폭 최대(쪽 폭 대비) */
+    const PDF_TAB_DENSE_RATIO = 0.30;           /* 본문 띠로 보는 줄 점유 비율 */
+    const PDF_TAB_MIN_DENSE_ROWS = 4;           /* 위 비율과 별개 최소 줄 수(작은 쪽에서도 탭 몇 줄은 본문 띠가 되지 않게) */
+    const PDF_TAB_MAX_DROP = 12;                /* 한 쪽에서 지우는 최대 조각 수 */
+    const PDF_TAB_MAX_DROP_RATIO = 0.25;        /* 한 쪽에서 지우는 최대 비율 */
+    const PDF_TAB_MIN_TOKENS = 12;              /* 이보다 적은 조각의 쪽은 판정하지 않는다 */
+    const PDF_TAB_MIN_ROWS = 6;                 /* 이보다 적은 줄의 쪽은 판정하지 않는다 */
+    function isPdfMarginPageNumberLikeText(txt) {
+      const s = String(txt == null ? "" : txt).replace(/\s+/g, " ").trim();
+      if (!s) return false;
+      if (/^[\-–—·•\s]*\d{1,4}[\-–—·•\s]*$/.test(s)) return true;
+      if (/^(?:p\.?\s*|page\s*)\d{1,4}$/i.test(s)) return true;
+      if (/^\d{1,4}\s*(?:쪽|페이지|p\.?)$/i.test(s)) return true;
+      if (/^\d{1,4}\s*[\/／]\s*\d{1,4}$/.test(s)) return true;
+      return false;
+    }
+    function filterPdfMarginThumbTabItems(items, pageW) {
+      const list = items || [];
+      const toks = [];
+      for (let i = 0; i < list.length; i++) {
+        const it = list[i];
+        if (!it) continue;
+        const raw = typeof it.str === "string" ? it.str : "";
+        const st = raw.replace(/\s+/g, " ").trim();
+        if (!st) continue;
+        const tr = it.transform || [1, 0, 0, 1, 0, 0];
+        const ta = Number(tr[0]) || 0, tb = Number(tr[1]) || 0, tc = Number(tr[2]) || 0, td = Number(tr[3]) || 0;
+        const e = Number(tr[4]) || 0, f = Number(tr[5]) || 0;
+        const rotated = Math.abs(tb) > Math.abs(ta);
+        let h = Number(it.height) || Math.abs(td) || Math.abs(tb) || 0;
+        let w = Number(it.width) || 0;
+        if (!(h > 0)) h = 0;
+        if (!(w > 0)) w = st.length * (h > 0 ? h : 10) * 0.55;
+        let x0, x1;
+        if (rotated) {
+          /* 세로쓰기: 기준점(e)에서 글자 높이 방향(c) 쪽으로 가로 폭이 생긴다 */
+          if (Math.abs(tc) > 0) { x0 = e + Math.min(0, tc); x1 = e + Math.max(0, tc); }
+          else { x0 = e - h; x1 = e + h; }
+        } else { x0 = e; x1 = e + w; }
+        toks.push({ idx: i, s: st, x0: x0, x1: x1, y: f, h: h, rotated: rotated, row: -1 });
+      }
+      if (toks.length < PDF_TAB_MIN_TOKENS) return list;
+      const hmed = pdfTextMedianHeight(toks);
+      const ytol = Math.max(3, 0.35 * hmed);
+      const srt = toks.slice().sort(function (p, q) { return q.y - p.y; });
+      const rows = [];
+      for (let i = 0; i < srt.length; i++) {
+        const t = srt[i];
+        if (rows.length && Math.abs(t.y - rows[rows.length - 1].yref) <= ytol) {
+          rows[rows.length - 1].t.push(t);
+        } else {
+          rows.push({ yref: t.y, t: [t] });
+        }
+        t.row = rows.length - 1;
+      }
+      if (rows.length < PDF_TAB_MIN_ROWS) return list;
+      /* ① x 점유(coverage) */
+      let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+      for (let i = 0; i < toks.length; i++) {
+        const t = toks[i];
+        if (t.x0 < xmin) xmin = t.x0;
+        if (t.x1 > xmax) xmax = t.x1;
+        if (t.y < ymin) ymin = t.y;
+        if (t.y > ymax) ymax = t.y;
+      }
+      const span = xmax - xmin;
+      if (!(span > 0)) return list;
+      const step = Math.max(0.5, span / 600);
+      const n = Math.ceil(span / step) + 1;
+      const cov = [];
+      for (let i = 0; i <= n + 1; i++) cov.push(0);
+      for (let r = 0; r < rows.length; r++) {
+        const ivs = pdfUnionIntervals(rows[r].t);
+        for (let k = 0; k < ivs.length; k++) {
+          const i0 = Math.max(0, Math.floor((ivs[k][0] - xmin) / step));
+          const i1 = Math.min(n, Math.floor((ivs[k][1] - xmin) / step));
+          for (let j = i0; j <= i1; j++) cov[j]++;
+        }
+      }
+      /* ② 본문 띠(core band) — 여러 줄이 채우는 x 범위 */
+      const denseThr = Math.max(PDF_TAB_MIN_DENSE_ROWS, Math.ceil(rows.length * PDF_TAB_DENSE_RATIO));
+      let coreL = null, coreR = null;
+      for (let i = 0; i <= n; i++) {
+        if (cov[i] >= denseThr) { const x = xmin + i * step; if (coreL === null) coreL = x; coreR = x; }
+      }
+      if (coreL === null || !(coreR > coreL)) return list;
+      /* 쪽 폭: 호출부(extractPdfText)가 넘긴 실제 쪽 폭 → 없으면 본문 좌우 여백이 같다고 보고 추정한다 */
+      let W = Number(pageW) || 0;
+      if (!(W > 0)) W = coreL + coreR;
+      if (!(W > coreR)) W = coreR + (coreR - coreL) * 0.35;
+      const gapThr = Math.max(1.5 * hmed, 0.012 * W);
+      const yspan = Math.max(1, ymax - ymin);
+      /* 후보 자격(짧고 좁고 본문 띠 바깥 12% 안)을 먼저 표시해 둔다 — 세로로 쌓인 탭 판정에도 쓴다 */
+      const edgeShort = [];
+      for (let i = 0; i < toks.length; i++) {
+        const t = toks[i];
+        let ok = false;
+        const chars = t.s.replace(/\s+/g, "").length;
+        if (chars <= PDF_TAB_MAX_CHARS && t.s.split(" ").length <= PDF_TAB_MAX_WORDS && (t.x1 - t.x0) <= W * PDF_TAB_MAX_WIDTH_RATIO) {
+          let side = 0;
+          if (t.x0 - coreR >= gapThr) side = 1;
+          else if (coreL - t.x1 >= gapThr) side = -1;
+          if (side) {
+            const center = (t.x0 + t.x1) / 2;
+            if (side > 0) ok = center >= W * (1 - PDF_TAB_EDGE_RATIO);
+            else ok = center <= W * PDF_TAB_EDGE_RATIO;
+          }
+        }
+        edgeShort.push(ok);
+      }
+      /* 바로 위·아래 줄(≤ 2.5×글자높이)에 같은 x 띠의 짧은 여백 조각이 있으면 세로로 쌓인 탭 묶음(1·과·목 …)이다 */
+      const hasStackedNeighbor = function (i) {
+        const t = toks[i];
+        for (let j = 0; j < toks.length; j++) {
+          if (j === i || !edgeShort[j]) continue;
+          const o = toks[j];
+          const dy = Math.abs(o.y - t.y);
+          if (dy <= 0 || dy > 2.5 * hmed) continue;
+          const ov = Math.min(o.x1, t.x1) - Math.max(o.x0, t.x0);
+          if (ov > 0) return true;
+        }
+        return false;
+      };
+      const drop = {};
+      let dropped = 0;
+      for (let i = 0; i < toks.length; i++) {
+        const t = toks[i];
+        if (!edgeShort[i]) continue;
+        /* 같은 줄의 다른 글자와 gapThr 이상 떨어져 있어야 한다(표 칸 · 옆 칸 글자 보호) */
+        const rowToks = rows[t.row].t;
+        let isolated = true;
+        for (let j = 0; j < rowToks.length; j++) {
+          const o = rowToks[j];
+          if (o === t) continue;
+          let g;
+          if (o.x1 <= t.x0) g = t.x0 - o.x1;
+          else if (o.x0 >= t.x1) g = o.x0 - t.x1;
+          else g = -1;
+          if (g < gapThr) { isolated = false; break; }
+        }
+        if (!isolated) continue;
+        /* ④ 맨 위·맨 아래 10% 안의 쪽 번호 모양 글은 탭이 아니다 — 단, 세로로 쌓인 탭 묶음의 한 글자(1·과·목)는 예외 */
+        const yRel = (t.y - ymin) / yspan;
+        if ((yRel <= 0.10 || yRel >= 0.90) && isPdfMarginPageNumberLikeText(t.s) && !hasStackedNeighbor(i)) continue;
+        drop[t.idx] = true;
+        dropped++;
+      }
+      if (!dropped) return list;
+      /* 안전장치: 한 쪽에서 지운 조각이 너무 많으면 판정을 버린다 */
+      if (dropped > PDF_TAB_MAX_DROP || dropped > Math.max(1, Math.floor(toks.length * PDF_TAB_MAX_DROP_RATIO))) return list;
+      const out = [];
+      for (let i = 0; i < list.length; i++) { if (!drop[i]) out.push(list[i]); }
+      return out;
+    }
+
+    /* items(PDF.js textContent) → 페이지 줄 배열. v1.53: 여백 인덱스 탭 제외 → v1.47 표 → v1.27 다단 → 기존 1단 경로 순서로 판정 */
+    function extractPdfLinesFromItems(items, pageW) {
+      /* v1.53: 좌우 여백 인덱스 탭(엄지 탭) 글자를 먼저 걷어 낸다 — 표·다단 판정도 같은 정리된 조각으로 한다 */
+      let cleanItems = items || [];
+      try { cleanItems = filterPdfMarginThumbTabItems(cleanItems, pageW); } catch (e) { cleanItems = items || []; }
       /* v1.47: 2~3열 표의 칸 글이 가로 줄 순서로 섞인 내장 텍스트가 명백하면 행→칸 순서로 묶는다. 아니면 null → 아래 경로 그대로 */
       let tableLines = null;
-      try { tableLines = extractPdfTableLines(items); } catch (e) { tableLines = null; }
+      try { tableLines = extractPdfTableLines(cleanItems); } catch (e) { tableLines = null; }
       if (tableLines && tableLines.length) return tableLines;
       /* v1.27: 2단/3단 편집본이면 단별로 정렬해 읽는다. 1단이거나 판정이 확실하지 않으면 null → 아래 기존 경로 그대로 */
       let multiLines = null;
-      try { multiLines = extractPdfMulticolumnLines(items); } catch (e) { multiLines = null; }
+      try { multiLines = extractPdfMulticolumnLines(cleanItems); } catch (e) { multiLines = null; }
       if (multiLines && multiLines.length) return multiLines;
       const lines = [];
       let cur = "";
@@ -3811,8 +4005,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (t && !pdfIsPageNumberOnlyLine(t)) lines.push(t);
         cur = "";
       };
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
+      for (let i = 0; i < cleanItems.length; i++) {
+        const it = cleanItems[i];
         if (!it) continue;
         const str = typeof it.str === "string" ? it.str : "";
         if (!str) { if (it.hasEOL) flush(); continue; }
@@ -3830,7 +4024,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
     async function extractPdfText(doc, pageNum) {
       const page = await doc.getPage(pageNum);
       const tc = await page.getTextContent();
-      return extractPdfLinesFromItems((tc && tc.items) || []).join("\n");
+      let pageW = 0;
+      try { const vp = page.getViewport({ scale: 1 }); pageW = (vp && Number(vp.width)) || 0; } catch (e) { pageW = 0; }
+      return extractPdfLinesFromItems((tc && tc.items) || [], pageW).join("\n");
     }
     /* ---- v1.23 쪽 번호 자동 건너뛰기 (stripEdgePageNumbersForTts) ----
        스캔·OCR 책에서 쪽 맨 위(앞 2줄 이내)나 맨 아래(뒤 2줄 이내)에 홀로 놓인 쪽 번호를
@@ -5759,6 +5955,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           const cls = classifyBookLink(url);
           out.push({
             url: url, page: page, type: cls.type, label: cls.label, videoId: cls.videoId,
+            customLabel: normalizeBookLinkCustomLabel(r.customLabel),
             source: String(r.source || "qr"), savedAt: Number(r.savedAt) || 0, openedAt: Number(r.openedAt) || 0
           });
         }
@@ -5853,6 +6050,45 @@ ing 같은 하이픈은 위에서 이미 처리) */
       saveBookLinks();
       return rec;
     }
+    /* v1.53: 모은 링크 이름 바꾸기(✏️) — customLabel 저장 · 빈 값이면 자동 이름으로 되돌림 · 서재와 독서 쪽 칩 바에 함께 표시 */
+    function normalizeBookLinkCustomLabel(raw) {
+      const s = String(raw == null ? "" : raw).replace(/\s+/g, " ").replace(/[\u0000-\u001F\u007F]/g, "").trim();
+      return s.length > 30 ? s.slice(0, 30) : s;
+    }
+    function bookLinkCustomLabel(l) {
+      return normalizeBookLinkCustomLabel(l && l.customLabel);
+    }
+    function renameBookLink(bookId, rawUrl, rawLabel) {
+      const book = getBook(bookId);
+      const url = normalizeBookLinkUrl(rawUrl);
+      if (!book || !url) return null;
+      const rec = findBookLinkRecord(book, url);
+      if (!rec) return null;
+      const next = normalizeBookLinkCustomLabel(rawLabel);
+      if (next) rec.customLabel = next; else delete rec.customLabel;
+      saveBookLinks();
+      if (pageLinks && Array.isArray(pageLinks.items)) {
+        for (let i = 0; i < pageLinks.items.length; i++) {
+          if (pageLinks.items[i].url === url) pageLinks.items[i].customLabel = next;
+        }
+      }
+      updatePageLinkBar();
+      return rec;
+    }
+    function saveBookLinkRename(bookId, rawUrl) {
+      const url = normalizeBookLinkUrl(rawUrl);
+      if (!url) return false;
+      const inp = $("libraryList") ? $("libraryList").querySelector(".lib-link-name-input") : null;
+      const val = inp ? inp.value : "";
+      const rec = renameBookLink(bookId, url, val);
+      linkEditKey = "";
+      renderLibrary();
+      if (rec) {
+        const nm = bookLinkCustomLabel(rec);
+        toast(nm ? ("링크 이름을 「" + nm + "」로 바꿨어요.") : "링크 이름을 기본 이름으로 되돌렸어요.", 2400);
+      }
+      return !!rec;
+    }
     function deleteBookLink(bookId, rawUrl) {
       const book = getBook(bookId);
       const url = normalizeBookLinkUrl(rawUrl);
@@ -5900,6 +6136,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return "";
     }
     function bookLinkDisplayLabel(l, allLinks) {
+      /* v1.53: 사용자가 ✏️로 정한 이름(customLabel)이 있으면 그 이름을 먼저 보여 준다(서재) */
+      const custom = bookLinkCustomLabel(l);
+      if (custom) return custom;
       const base = String(l && l.label ? l.label : "");
       if (!l || String(l.type || "web") !== "web") return base;   /* ▶ 유튜브 · ☕ 카페 · 💬 카톡방 라벨은 v1.51 그대로 */
       const arr = allLinks || [];
@@ -5914,19 +6153,57 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const sep = (tail.charAt(0) === "?" || tail.charAt(0) === "#") ? "" : "/";
       return base + sep + tail;
     }
+    /* v1.53: 독서 쪽 칩 바용 짧은 이름 — 같은 호스트 링크가 여러 개면 호스트를 빼고 경로 꼬리만 짧게(🔗 1XIpu) · 사용자 이름(customLabel)이 있으면 그 이름 */
+    function bookLinkShortTail(l) {
+      const tail = bookLinkDistinctTail(l);
+      if (!tail) return "";
+      if (tail.length <= 12) return tail;
+      const pathPart = tail.split("?")[0].split("#")[0];
+      const segs = pathPart.split("/");
+      for (let i = segs.length - 1; i >= 0; i--) {
+        if (segs[i]) return segs[i].length > 10 ? (segs[i].slice(0, 9) + "…") : segs[i];
+      }
+      return tail.slice(0, 11) + "…";
+    }
+    function bookLinkChipLabel(l, allLinks) {
+      const custom = bookLinkCustomLabel(l);
+      if (custom) return custom;
+      const base = String(l && l.label ? l.label : "");
+      if (!l || String(l.type || "web") !== "web") return base;
+      const arr = allLinks || [];
+      let dup = false;
+      for (let i = 0; i < arr.length; i++) {
+        if (arr[i] === l) continue;
+        if (arr[i] && arr[i].label === (l && l.label)) { dup = true; break; }
+      }
+      if (!dup) return base;
+      const tail = bookLinkShortTail(l);
+      if (!tail) return base;
+      return "🔗 " + tail;
+    }
     function bookLinkItemHtml(l, bookId, allLinks) {
       const typeCls = "type-" + String(l.type || "web");
       const dateLabel = l.openedAt ? ("열어 봄 · " + fmtDate(l.openedAt)) : fmtDate(l.savedAt);
       const dispLabel = bookLinkDisplayLabel(l, allLinks);
-      return '<li class="lib-mark-item lib-link-item" data-link-url="' + esc(l.url) + '" data-book-id="' + esc(bookId) + '">' +
+      /* v1.53: ✏️ 링크 이름 바꾸기 — 누르면 그 행 아래에 이름 입력칸 + [저장] [취소] (비우고 저장하면 기본 이름으로 되돌림) */
+      const editing = linkEditKey === (bookId + "|" + l.url);
+      const editRow = editing
+        ? '<div class="lib-link-edit-row">' +
+            '<input type="text" class="text-input lib-link-name-input" data-role="link-label-input" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" value="' + esc(bookLinkCustomLabel(l)) + '" placeholder="새 이름 (비우면 기본 이름)" aria-label="링크 이름" maxlength="30" />' +
+            '<button type="button" class="ghost-btn small accent-blue" data-act="link-rename-save" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '">저장</button>' +
+            '<button type="button" class="ghost-btn small" data-act="link-rename-cancel" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '">취소</button>' +
+          '</div>'
+        : "";
+      return '<li class="lib-mark-item lib-link-item' + (editing ? ' editing' : '') + '" data-link-url="' + esc(l.url) + '" data-book-id="' + esc(bookId) + '">' +
         '<div class="lib-mark-row"><div class="lib-mark-text">' +
         '<span class="lib-mark-page">' + l.page + '쪽</span>' +
         '<button type="button" class="lib-link-open-btn ' + typeCls + '" data-act="link-open" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" title="' + esc(l.url) + '">' + esc(dispLabel) + '</button> ' +
         '<span class="lib-link-url">' + esc(shortBookLinkUrl(l.url)) + '</span> ' +
         '<span class="lib-sum-date">' + esc(dateLabel) + '</span></div>' +
         '<div class="lib-mark-actions">' +
+        '<button type="button" class="mini-btn lib-link-edit" data-act="link-rename" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" aria-label="링크 이름 바꾸기" title="링크 이름 바꾸기">✏️</button>' +
         '<button type="button" class="mini-btn del lib-link-del" data-act="link-del" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" aria-label="모은 링크 삭제" title="모은 링크 삭제">×</button>' +
-        '</div></div></li>';
+        '</div></div>' + editRow + '</li>';
     }
     /* ---- 쪽 링크 칩 바 ---- */
     function pageLinkItemsFromStore(book, page) {
@@ -5934,7 +6211,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const out = [];
       for (let i = 0; i < arr.length; i++) {
         if (Number(arr[i].page) !== Number(page)) continue;
-        out.push({ url: arr[i].url, type: arr[i].type, label: arr[i].label, videoId: arr[i].videoId || "" });
+        out.push({ url: arr[i].url, type: arr[i].type, label: arr[i].label, videoId: arr[i].videoId || "", customLabel: bookLinkCustomLabel(arr[i]) });
       }
       return out;
     }
@@ -5945,7 +6222,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (bk && isBookLinkHidden(bk, url)) return false;   /* 지운 링크는 쪽 칩 바에도 다시 띄우지 않는다 */
       for (let i = 0; i < pageLinks.items.length; i++) if (pageLinks.items[i].url === url) return false;
       const cls = classifyBookLink(url);
-      pageLinks.items.push({ url: url, type: cls.type, label: cls.label, videoId: cls.videoId });
+      const rec = bk ? findBookLinkRecord(bk, url) : null;
+      pageLinks.items.push({ url: url, type: cls.type, label: cls.label, videoId: cls.videoId, customLabel: rec ? bookLinkCustomLabel(rec) : "" });
       return true;
     }
     function updatePageLinkBar() {
@@ -5958,7 +6236,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let html = "";
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        const dispLabel = bookLinkDisplayLabel(it, items);   /* v1.52: 같은 라벨이 여러 개면 경로 꼬리로 구분 */
+        const dispLabel = bookLinkChipLabel(it, items);   /* v1.53: 칩 바는 짧게(🔗 1XIpu) · 사용자 이름(customLabel)이 있으면 그 이름 */
         html += '<button type="button" class="page-link-chip type-' + esc(it.type || "web") + '" data-link-url="' + esc(it.url) + '" title="' + esc(it.url) + '">' + esc(dispLabel) + '</button>';
       }
       bar.innerHTML = html;
@@ -10993,11 +11271,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return " · 약 " + sec + "초 남음";
     }
     function ocrButtonMeta(bookId) {
+      /* v1.53: 서재 책 카드 표지 아래 2줄 상자 — { l1, l2, title } 로 나눠 돌려준다 */
       const st = bookOcrState(bookId);
-      if (st.complete) return { text: "✅ OCR 완료 " + st.done + "/" + st.total, cls: "done", disabled: true, stat: "" };
-      if (st.running) return { text: "⏸ 일시정지", cls: "running", disabled: false, stat: st.done + "/" + st.total + "쪽" + etaText(bookId) };
-      if (st.done > 0) return { text: "▶ 이어서 인식 (" + st.done + "/" + st.total + ")", cls: "", disabled: false, stat: "" };
-      return { text: "📖 전체 글자 인식", cls: "", disabled: false, stat: "" };
+      if (st.complete) return { l1: "✅ OCR완료", l2: st.done + "/" + st.total, cls: "done", disabled: true, title: "OCR 완료 " + st.done + "/" + st.total + "쪽" };
+      if (st.running) return { l1: "⏳ OCR 중", l2: st.done + "/" + st.total, cls: "running", disabled: false, title: "전체 OCR 일시정지 (" + st.done + "/" + st.total + "쪽" + etaText(bookId) + ")" };
+      if (st.done > 0) return { l1: "▶ 이어OCR", l2: st.done + "/" + st.total, cls: "", disabled: false, title: "이어서 전체 글자 인식 (" + st.done + "/" + st.total + "쪽)" };
+      return { l1: "📖 전체 OCR", l2: "시작", cls: "", disabled: false, title: "이 책 전체 글자 인식(OCR) 시작 — " + st.total + "쪽" };
     }
     function updateLibraryOcrControls() {
       const list = $("libraryList");
@@ -11007,12 +11286,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const b = btns[i];
         const bookId = b.getAttribute("data-book-id") || "";
         const m = ocrButtonMeta(bookId);
-        if (b.textContent !== m.text) b.textContent = m.text;
+        const l1 = b.querySelector(".lib-ocr-l1"), l2 = b.querySelector(".lib-ocr-l2");
+        if (l1 && l1.textContent !== m.l1) l1.textContent = m.l1;
+        if (l2 && l2.textContent !== m.l2) l2.textContent = m.l2;
         b.disabled = m.disabled;
         b.classList.toggle("done", m.cls === "done");
         b.classList.toggle("running", m.cls === "running");
-        const stat = list.querySelector('.lib-ocr-stat[data-book-id="' + bookId + '"]');
-        if (stat) { if (stat.textContent !== m.stat) stat.textContent = m.stat; stat.classList.toggle("hidden", !m.stat); }
+        if (b.getAttribute("title") !== m.title) b.setAttribute("title", m.title);
+        if (b.getAttribute("aria-label") !== m.title) b.setAttribute("aria-label", m.title);
       }
     }
     /* v1.48: 3번째 줄 [OCR] 버튼 — 지금 열린 책의 전체 OCR 상태를 짧게 보여 주고(폭 고정) 누르면 서재 버튼과 같은 toggleBookOcr 경로로 시작·이어서·일시정지
@@ -11915,10 +12196,16 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const linksHtml = bLinks.length
         ? '<ul class="lib-item-list lib-link-list">' + bLinks.map(function (l) { return bookLinkItemHtml(l, book.id, bLinks); }).join("") + '</ul>'
         : '<div class="lib-section-empty">아직 모은 링크가 없어요. 책에서 QR코드·링크를 찾으면 여기에 자동으로 모여요.</div>';
-      const om = ocrButtonMeta(book.id); /* v1.3: 책 전체 글자 인식 버튼 상태 */
+      const om = ocrButtonMeta(book.id); /* v1.3: 책 전체 글자 인식 버튼 상태 · v1.53: 표지 아래 2줄 상자 */
       return '<div class="card lib-book" data-book-id="' + esc(book.id) + '">' +
         '<div class="lib-book-head">' +
-          coverHtml(book) +
+          '<div class="lib-cover-col">' +
+            coverHtml(book) +
+            '<button type="button" class="lib-ocr-btn' + (om.cls ? (" " + om.cls) : "") + '" data-act="ocr-book" data-book-id="' + esc(book.id) + '"' + (om.disabled ? " disabled" : "") + ' title="' + esc(om.title) + '" aria-label="' + esc(om.title) + '">' +
+              '<span class="lib-ocr-line lib-ocr-l1">' + esc(om.l1) + '</span>' +
+              '<span class="lib-ocr-line lib-ocr-l2">' + esc(om.l2) + '</span>' +
+            '</button>' +
+          '</div>' +
           '<div class="lib-book-main">' +
             titleHtml +
             '<div class="lib-book-meta">전체 ' + pages + '쪽 · ' + readState + '</div>' +
@@ -11926,10 +12213,6 @@ ing 같은 하이픈은 위에서 이미 처리) */
             '<div class="lib-book-actions">' +
               '<button type="button" class="primary-btn lib-continue" data-act="open" data-book-id="' + esc(book.id) + '">' + continueLabel + '</button>' +
               '<button type="button" class="ghost-btn small danger" data-act="delete-book" data-book-id="' + esc(book.id) + '">🗑 삭제</button>' +
-            '</div>' +
-            '<div class="lib-ocr-row">' +
-              '<button type="button" class="ghost-btn small lib-ocr-btn' + (om.cls ? (" " + om.cls) : "") + '" data-act="ocr-book" data-book-id="' + esc(book.id) + '"' + (om.disabled ? " disabled" : "") + '>' + esc(om.text) + '</button>' +
-              '<span class="lib-ocr-stat' + (om.stat ? "" : " hidden") + '" data-book-id="' + esc(book.id) + '">' + esc(om.stat) + '</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -13285,13 +13568,36 @@ ing 같은 하이픈은 위에서 이미 처리) */
           openBookLink(bookId, btn.getAttribute("data-link-url")); /* v1.51: ▶ 유튜브는 앱 안 모달 · 나머지는 새 창 */
         } else if (act === "link-del") {
           deleteBookLink(bookId, btn.getAttribute("data-link-url")); /* v1.51: 모은 링크 삭제 */
+        } else if (act === "link-rename") {
+          /* v1.53: 모은 링크 이름 바꾸기(✏️) — 그 행 아래에 입력칸을 연다 */
+          linkEditKey = bookId + "|" + btn.getAttribute("data-link-url");
+          renderLibrary();
+          const inp = $("libraryList").querySelector(".lib-link-name-input");
+          if (inp) { inp.focus(); try { inp.select(); } catch (err) { /* 무시 */ } }
+        } else if (act === "link-rename-save") {
+          saveBookLinkRename(bookId, btn.getAttribute("data-link-url"));
+        } else if (act === "link-rename-cancel") {
+          linkEditKey = "";
+          renderLibrary();
         }
       });
       // 서재: 편집 입력에서 Enter → 저장
       libList.addEventListener("keydown", function (e) {
-        if ((e.key === "Enter" || e.keyCode === 13) && e.target && e.target.getAttribute && e.target.getAttribute("data-role") === "title-input") {
+        const tgt = e.target;
+        if (tgt && tgt.getAttribute && tgt.getAttribute("data-role") === "link-label-input") {
+          if (e.key === "Enter" || e.keyCode === 13) {
+            e.preventDefault();
+            saveBookLinkRename(tgt.getAttribute("data-book-id"), tgt.getAttribute("data-link-url"));
+          } else if (e.key === "Escape" || e.key === "Esc") {
+            e.preventDefault();
+            linkEditKey = "";
+            renderLibrary();
+          }
+          return;
+        }
+        if ((e.key === "Enter" || e.keyCode === 13) && tgt && tgt.getAttribute && tgt.getAttribute("data-role") === "title-input") {
           e.preventDefault();
-          const card = e.target.closest(".lib-book");
+          const card = tgt.closest(".lib-book");
           if (card) saveBookTitle(card.getAttribute("data-book-id"));
         }
       });
@@ -13567,6 +13873,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         };
       },
       ocrBookState: bookOcrState,
+      ocrButtonMeta: ocrButtonMeta,
+      updateLibraryOcrControls: updateLibraryOcrControls,
       startBookOcr: startBookOcr,
       pauseBookOcr: pauseBookOcr,
       rowOcrButtonMeta: rowOcrButtonMeta,
@@ -13651,6 +13959,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.47 범용 표 읽기 순서 테스트용 */
       extractPdfTableLines: extractPdfTableLines,
       extractPdfLinesFromItems: extractPdfLinesFromItems,
+      /* v1.53: 좌우 여백 인덱스 탭(엄지 탭) 제외 진단·테스트용 */
+      filterPdfMarginThumbTabItems: filterPdfMarginThumbTabItems,
+      isPdfMarginPageNumberLikeText: isPdfMarginPageNumberLikeText,
+      PDF_TAB_EDGE_RATIO: PDF_TAB_EDGE_RATIO,
+      PDF_TAB_MAX_CHARS: PDF_TAB_MAX_CHARS,
+      PDF_TAB_MAX_WIDTH_RATIO: PDF_TAB_MAX_WIDTH_RATIO,
+      PDF_TAB_DENSE_RATIO: PDF_TAB_DENSE_RATIO,
       pdfEvalTableRegion: pdfEvalTableRegion,
       PDF_TBL_MAX_COLUMNS: PDF_TBL_MAX_COLUMNS,
       PDF_TBL_MIN_BANDS: PDF_TBL_MIN_BANDS,
@@ -13762,6 +14077,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       qrToneNormalizeImageData: qrToneNormalizeImageData,
       bookLinkDistinctTail: bookLinkDistinctTail,
       bookLinkDisplayLabel: bookLinkDisplayLabel,
+      /* v1.53: 모은 링크 이름 바꾸기(customLabel) · 칩 바용 짧은 이름 진단·테스트용 */
+      normalizeBookLinkCustomLabel: normalizeBookLinkCustomLabel,
+      bookLinkCustomLabel: bookLinkCustomLabel,
+      renameBookLink: renameBookLink,
+      bookLinkShortTail: bookLinkShortTail,
+      bookLinkChipLabel: bookLinkChipLabel,
       getPageLinkScanStats: function () { return pageLinkScanStats ? JSON.parse(JSON.stringify(pageLinkScanStats)) : null; },
       getPageLinksState: function () {
         return {
