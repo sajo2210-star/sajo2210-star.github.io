@@ -5730,7 +5730,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function loadBookLinks() {
       let raw = null;
       try { raw = JSON.parse(localStorage.getItem(BOOK_LINKS_LS) || "null"); } catch (e) { raw = null; }
-      if (!raw || typeof raw !== "object" || !raw.books || typeof raw.books !== "object") return { books: {} };
+      if (!raw || typeof raw !== "object" || !raw.books || typeof raw.books !== "object") return { books: {}, hidden: {} };
       const books = {};
       const keys = Object.keys(raw.books);
       for (let i = 0; i < keys.length; i++) {
@@ -5753,10 +5753,41 @@ ing 같은 하이픈은 위에서 이미 처리) */
         }
         if (out.length) books[keys[i]] = out;
       }
-      return { books: books };
+      /* v1.51: 서재에서 사용자가 × 로 지운 링크(hidden) — 같은 쪽을 다시 봐도 다시 모으지 않는다 */
+      const hidden = {};
+      if (raw.hidden && typeof raw.hidden === "object") {
+        const hks = Object.keys(raw.hidden);
+        for (let i = 0; i < hks.length; i++) {
+          const harr = raw.hidden[hks[i]];
+          if (!Array.isArray(harr)) continue;
+          const hout = [];
+          for (let j = 0; j < harr.length; j++) {
+            const hu = normalizeBookLinkUrl(harr[j]);
+            if (hu && hout.indexOf(hu) < 0) hout.push(hu);
+          }
+          if (hout.length) hidden[hks[i]] = hout;
+        }
+      }
+      return { books: books, hidden: hidden };
     }
     function saveBookLinks() {
-      try { localStorage.setItem(BOOK_LINKS_LS, JSON.stringify({ schema: 1, books: bookLinksState.books })); } catch (e) { /* 무시 */ }
+      try { localStorage.setItem(BOOK_LINKS_LS, JSON.stringify({ schema: 1, books: bookLinksState.books, hidden: bookLinksState.hidden || {} })); } catch (e) { /* 무시 */ }
+    }
+    function isBookLinkHidden(book, rawUrl) {
+      const key = book ? bookKeyOf(book) : "";
+      const url = normalizeBookLinkUrl(rawUrl);
+      if (!key || !url || !bookLinksState.hidden) return false;
+      const arr = bookLinksState.hidden[key];
+      return Array.isArray(arr) && arr.indexOf(url) >= 0;
+    }
+    function hideBookLinkUrl(book, rawUrl) {
+      const key = book ? bookKeyOf(book) : "";
+      const url = normalizeBookLinkUrl(rawUrl);
+      if (!key || !url) return;
+      if (!bookLinksState.hidden) bookLinksState.hidden = {};
+      let arr = bookLinksState.hidden[key];
+      if (!Array.isArray(arr)) arr = bookLinksState.hidden[key] = [];
+      if (arr.indexOf(url) < 0) arr.push(url);
     }
     function getBookLinks(book) {
       const key = book ? bookKeyOf(book) : "";
@@ -5779,6 +5810,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!book || !url) return null;
       const key = bookKeyOf(book);
       if (!key) return null;
+      if (isBookLinkHidden(book, url)) return null;   /* 사용자가 서재에서 × 로 지운 링크는 다시 모으지 않는다 */
       let arr = bookLinksState.books[key];
       if (!Array.isArray(arr)) arr = bookLinksState.books[key] = [];
       for (let i = 0; i < arr.length; i++) {
@@ -5819,6 +5851,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!Array.isArray(arr)) return false;
       const next = arr.filter(function (r) { return r.url !== url; });
       if (next.length) bookLinksState.books[key] = next; else delete bookLinksState.books[key];
+      hideBookLinkUrl(book, url);   /* v1.51: 지운 링크는 같은 쪽을 다시 봐도 다시 모이지 않게(hidden) */
       saveBookLinks();
       if (pageLinks.bookId === bookId && Number(pageLinks.page) === Number(state.currentPage)) {
         pageLinks.items = pageLinks.items.filter(function (it) { return it.url !== url; });
@@ -5829,9 +5862,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
     function removeBookLinksForBook(book) {
       const key = book ? bookKeyOf(book) : "";
-      if (!key || !bookLinksState.books[key]) return;
-      delete bookLinksState.books[key];
-      saveBookLinks();
+      if (!key) return;
+      let changed = false;
+      if (bookLinksState.books[key]) { delete bookLinksState.books[key]; changed = true; }
+      if (bookLinksState.hidden && bookLinksState.hidden[key]) { delete bookLinksState.hidden[key]; changed = true; }
+      if (changed) saveBookLinks();
     }
     function shortBookLinkUrl(url) {
       const s = String(url || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "");
@@ -5863,6 +5898,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function addPageLinkItem(bookId, page, rawUrl) {
       const url = normalizeBookLinkUrl(rawUrl);
       if (!url || pageLinks.bookId !== bookId || Number(pageLinks.page) !== Number(page)) return false;
+      const bk = getBook(bookId);
+      if (bk && isBookLinkHidden(bk, url)) return false;   /* 지운 링크는 쪽 칩 바에도 다시 띄우지 않는다 */
       for (let i = 0; i < pageLinks.items.length; i++) if (pageLinks.items[i].url === url) return false;
       const cls = classifyBookLink(url);
       pageLinks.items.push({ url: url, type: cls.type, label: cls.label, videoId: cls.videoId });
@@ -5923,7 +5960,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const annots = annotUrls || [];
       for (let i = 0; i < annots.length; i++) {
         const abs = resolveBookLinkCandidate(annots[i]);
-        if (!abs) continue;
+        if (!abs || isBookLinkHidden(book, abs)) continue;
         addBookLinkRecord(book, page, abs, "annotation");
         addPageLinkItem(bookId, page, abs);
       }
@@ -13508,6 +13545,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       addBookLinkRecord: addBookLinkRecord,
       deleteBookLink: deleteBookLink,
       removeBookLinksForBook: removeBookLinksForBook,
+      isBookLinkHidden: isBookLinkHidden,
       markBookLinkOpened: markBookLinkOpened,
       shortBookLinkUrl: shortBookLinkUrl,
       updatePageLinkBar: updatePageLinkBar,
