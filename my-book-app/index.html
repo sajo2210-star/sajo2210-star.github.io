@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.51 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.51: 책의 QR코드·PDF 링크 자동 수집→서재 '🔗 모은 링크') -->
+<!-- my-book-app v1.52 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.52: 한 쪽 다중 QR 정밀 인식 — PDF 고해상도 재렌더·3단 겹침 타일·다각형 마스킹·같은 호스트 링크 구분 표시) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.51" />
+  <meta name="app-version" content="1.52" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1204,17 +1204,18 @@
     .book-audio-reset-btn.hidden { display: none; }
 
     /* v1.51: 🔗 쪽 링크 칩 바(독서 화면 — 링크가 있는 쪽에만 페이지 아래 슬림 한 줄) · ▶ 유튜브 모달 · 서재 '🔗 모은 링크' 목록 */
+    /* v1.52: 칩이 한 줄을 넘으면 줄바꿈(wrap)해 모두 보이게 — 같은 호스트 링크 3개(경로 꼬리 표시)가 390px에서도 숨김 없이 보인다 */
     .page-link-bar {
-      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
       margin: 6px 2px 0; padding: 2px 2px 0; min-width: 0; overflow-x: auto;
       -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
     }
     .page-link-bar.hidden { display: none; }
     .page-link-chip {
-      flex: 0 0 auto; min-height: 32px; padding: 0 11px;
+      flex: 0 0 auto; min-height: 32px; padding: 0 9px;
       border: 1px solid var(--card-line); border-radius: 999px;
       background: var(--fill); color: var(--text);
-      font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer;
+      font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer;
       transition: transform 120ms ease-out;
     }
     .page-link-chip:active { transform: scale(0.97); }
@@ -2099,7 +2100,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.51</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.52</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2225,7 +2226,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.51";
+    const APP_VERSION = "1.52";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2397,13 +2398,23 @@
     /* v1.51: 🔗 책에서 찾은 링크(QR코드·PDF 링크 주석) 자동 수집 — localStorage myBookApp.bookLinks.v1 */
     const BOOK_LINKS_LS = "myBookApp.bookLinks.v1";
     const BOOK_LINKS_MAX_PER_BOOK = 200;     /* 책당 모은 링크 상한 */
-    const QR_SCAN_MAX_ATTEMPTS = 6;          /* 한 쪽에서 QR 최대 6개까지(찾은 QR 영역을 가리고 반복) */
-    const QR_SCAN_MAX_SIDE = 1400;           /* QR 스캔용 최대 변(px) — 더 큰 캔버스는 줄여서 스캔 */
+    /* v1.52: 다중 QR 정밀 스캔 상수 — 작은/촘촘히 붙은 QR 도 모두 찾는다 */
+    const QR_SCAN_MAX_ATTEMPTS = 12;         /* 한 쪽에서 QR 최대 12개까지(찾은 QR 영역을 가리고 반복) */
+    const QR_SCAN_MIN_SIDE = 1500;           /* QR 스캔 래스터의 짧은 변 목표(px) — 휴대폰 표시 캔버스(~690px)보다 2배 이상 크게 */
+    const QR_SCAN_MAX_SIDE = 2400;           /* QR 스캔 래스터의 긴 변 상한(px) — 메모리 안전 */
+    const QR_SCAN_TILE_OVERLAP = 0.3;        /* 이웃 타일 겹침 비율 */
+    const QR_SCAN_TILE_TRIES = 6;            /* 한 타일에서 찾은 QR 을 가리고 다시 읽는 최대 횟수 */
+    const QR_SCAN_PASSES = [                 /* [열, 행] — 세로 쪽 기준(가로 쪽은 뒤집는다) · 큰 QR → 중간 QR → 작은·촘촘한 QR */
+      [3, 4],
+      [5, 7],
+      [10, 14]
+    ];
     let bookLinksState = loadBookLinks();
     let pageLinks = { bookId: "", page: 0, items: [] };   /* 지금 쪽에서 찾은 링크(칩 바) — { bookId, page, items: [{ url, type, label, videoId }] } */
     let pageLinkScanSeq = 0;
     let pageLinkScanTimer = 0;
     let pageLinkScanned = {};                /* bookKey:page → 세션 내 QR 스캔 완료 표시 */
+    let pageLinkScanStats = null;            /* v1.52: 마지막 QR 스캔 진단값(래스터 크기·패스·호출 수·찾은 URL·소요 ms) */
     let ytModalState = { videoId: "", url: "", label: "" };
     let notesSheetOpen = false;
     let noteMemoEditKey = "";
@@ -5872,13 +5883,45 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const s = String(url || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "");
       return s.length > 56 ? (s.slice(0, 55) + "…") : s;
     }
-    function bookLinkItemHtml(l, bookId) {
+    /* v1.52: 같은 종류·호스트 링크가 한 쪽/한 책에 여러 개면(예: m.site.naver.com 단축 QR 3개) 글자만 같아 구분이 안 된다
+       → 🔗 웹 링크일 때만 주소의 경로 꼬리를 붙여 구분한다(🔗 m.site.naver.com/1XIpu). 하나뿐이거나 다른 종류면 v1.51 라벨 그대로. */
+    function bookLinkDistinctTail(l) {
+      const s = String(l && l.url ? l.url : "");
+      try {
+        if (typeof URL === "function") {
+          const u = new URL(s);
+          let tail = String(u.pathname || "").replace(/^\/+/, "");
+          if (u.search) tail = tail ? (tail + u.search) : u.search;
+          if (!tail && u.hash) tail = u.hash;
+          try { tail = decodeURIComponent(tail); } catch (e) { /* 그대로 */ }
+          return tail.length > 22 ? (tail.slice(0, 21) + "…") : tail;
+        }
+      } catch (e) { /* 무시 */ }
+      return "";
+    }
+    function bookLinkDisplayLabel(l, allLinks) {
+      const base = String(l && l.label ? l.label : "");
+      if (!l || String(l.type || "web") !== "web") return base;   /* ▶ 유튜브 · ☕ 카페 · 💬 카톡방 라벨은 v1.51 그대로 */
+      const arr = allLinks || [];
+      let dup = false;
+      for (let i = 0; i < arr.length; i++) {
+        if (arr[i] === l) continue;
+        if (arr[i] && arr[i].label === (l && l.label)) { dup = true; break; }
+      }
+      if (!dup) return base;
+      const tail = bookLinkDistinctTail(l);
+      if (!tail) return base;
+      const sep = (tail.charAt(0) === "?" || tail.charAt(0) === "#") ? "" : "/";
+      return base + sep + tail;
+    }
+    function bookLinkItemHtml(l, bookId, allLinks) {
       const typeCls = "type-" + String(l.type || "web");
       const dateLabel = l.openedAt ? ("열어 봄 · " + fmtDate(l.openedAt)) : fmtDate(l.savedAt);
+      const dispLabel = bookLinkDisplayLabel(l, allLinks);
       return '<li class="lib-mark-item lib-link-item" data-link-url="' + esc(l.url) + '" data-book-id="' + esc(bookId) + '">' +
         '<div class="lib-mark-row"><div class="lib-mark-text">' +
         '<span class="lib-mark-page">' + l.page + '쪽</span>' +
-        '<button type="button" class="lib-link-open-btn ' + typeCls + '" data-act="link-open" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" title="' + esc(l.url) + '">' + esc(l.label) + '</button> ' +
+        '<button type="button" class="lib-link-open-btn ' + typeCls + '" data-act="link-open" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" title="' + esc(l.url) + '">' + esc(dispLabel) + '</button> ' +
         '<span class="lib-link-url">' + esc(shortBookLinkUrl(l.url)) + '</span> ' +
         '<span class="lib-sum-date">' + esc(dateLabel) + '</span></div>' +
         '<div class="lib-mark-actions">' +
@@ -5915,7 +5958,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let html = "";
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        html += '<button type="button" class="page-link-chip type-' + esc(it.type || "web") + '" data-link-url="' + esc(it.url) + '" title="' + esc(it.url) + '">' + esc(it.label) + '</button>';
+        const dispLabel = bookLinkDisplayLabel(it, items);   /* v1.52: 같은 라벨이 여러 개면 경로 꼬리로 구분 */
+        html += '<button type="button" class="page-link-chip type-' + esc(it.type || "web") + '" data-link-url="' + esc(it.url) + '" title="' + esc(it.url) + '">' + esc(dispLabel) + '</button>';
       }
       bar.innerHTML = html;
       bar.classList.remove("hidden");
@@ -5976,76 +6020,233 @@ ing 같은 하이픈은 위에서 이미 처리) */
         scanPageQrCodes(bookId, page, seq, scanKey);
       }, 300);
     }
-    function scanPageQrCodes(bookId, page, seq, scanKey) {
+    /* v1.52: QR 스캔 래스터 배율 — 같은 PDF 쪽을 고해상도로 다시 그려 스캔한다.
+       휴대폰(390px·dpr2)의 표시 캔버스는 ~690px 뿐이라 ADsP 14쪽 같은 작은 QR(모듈 1.5~2px)을 jsQR 이 못 읽는다.
+       짧은 변 ≥ QR_SCAN_MIN_SIDE · 긴 변 ≤ QR_SCAN_MAX_SIDE 가 되게 배율을 정한다. */
+    function qrScanRasterScale(baseW, baseH) {
+      const bw = Math.max(1, Number(baseW) || 1), bh = Math.max(1, Number(baseH) || 1);
+      const shortSide = Math.min(bw, bh), longSide = Math.max(bw, bh);
+      let scale = QR_SCAN_MIN_SIDE / shortSide;
+      if (longSide * scale > QR_SCAN_MAX_SIDE) scale = QR_SCAN_MAX_SIDE / longSide;
+      if (!(scale > 0) || !isFinite(scale)) scale = 1;
+      return Math.min(scale, 8);
+    }
+    /* v1.52: 흰 종이가 아닌 배경(따뜻한 색지·어두운 사진·저대비) 감지 — 쪽 전체를 32×32 로 줄여 표본한다 */
+    function qrPageLooksDarkOrWarm(cv, c2d) {
+      try {
+        if (!cv || !(cv.width > 0 && cv.height > 0)) return false;
+        const sc = document.createElement("canvas");
+        sc.width = 32; sc.height = 32;
+        let sctx = null;
+        try { sctx = sc.getContext("2d", { willReadFrequently: true }); } catch (e) { sctx = null; }
+        if (!sctx) { try { sctx = sc.getContext("2d"); } catch (e) { sctx = null; } }
+        if (!sctx) return false;
+        sctx.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, 32, 32);
+        const im = sctx.getImageData(0, 0, 32, 32).data;
+        let n = 0, lumSum = 0, chromaSum = 0;
+        for (let i = 0; i < im.length; i += 4) {
+          const r = im[i], g = im[i + 1], b = im[i + 2];
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          lumSum += (r * 299 + g * 587 + b * 114) / 1000;
+          chromaSum += (mx - mn);
+          n++;
+        }
+        if (!n) return false;
+        /* 옅은 분홍(ADsP 쪽 bg: 밝기 ~208 · 채도 ~36) 정도는 정상 jsQR 로 읽히므로 제외 — 진한 색지·어두운 사진만 폴백 */
+        return (lumSum / n) < 195 || (chromaSum / n) > 48;
+      } catch (e) { return false; }
+    }
+    /* v1.52: 색지·어두운 사진·저대비 타일 폴백 — 회색조 Otsu 이진화(검/흰)로 다시 읽는다 */
+    function qrToneNormalizeImageData(img) {
+      const d = img.data, n = img.width * img.height;
+      const hist = new Array(256);
+      for (let i = 0; i < 256; i++) hist[i] = 0;
+      const lum = new Uint8Array(n);
+      for (let i = 0, p = 0; i < n; i++, p += 4) {
+        let l = Math.round((d[p] * 299 + d[p + 1] * 587 + d[p + 2] * 114) / 1000);
+        if (l < 0) l = 0; else if (l > 255) l = 255;
+        lum[i] = l; hist[l]++;
+      }
+      let sum = 0;
+      for (let i = 0; i < 256; i++) sum += i * hist[i];
+      let sumB = 0, wB = 0, best = -1, thr = 127;
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t];
+        if (!wB) continue;
+        const wF = n - wB;
+        if (!wF) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB, mF = (sum - sumB) / wF;
+        const between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > best) { best = between; thr = t; }
+      }
+      const out = new Uint8ClampedArray(n * 4);
+      for (let i = 0, p = 0; i < n; i++, p += 4) {
+        const v = lum[i] > thr ? 255 : 0;
+        out[p] = v; out[p + 1] = v; out[p + 2] = v; out[p + 3] = 255;
+      }
+      return { data: out, width: img.width, height: img.height };
+    }
+    /* v1.52: 스캔용 고해상도 래스터 — PDF 쪽을 다시 그린다. 실패하면 화면 캔버스를 키워서라도 폴백 */
+    async function buildQrScanRaster(book, page, stop) {
+      let doc = null;
+      try { doc = await getDocForBook(book); } catch (e) { doc = null; }
+      if (stop()) return null;
+      if (doc && typeof doc.getPage === "function") {
+        let pdfPage = null;
+        try {
+          pdfPage = await doc.getPage(page);
+          if (stop()) { try { if (pdfPage && pdfPage.cleanup) pdfPage.cleanup(); } catch (e) { /* 무시 */ } return null; }
+          const base = pdfPage.getViewport({ scale: 1 });
+          const sc = qrScanRasterScale(base.width, base.height);
+          const vp = pdfPage.getViewport({ scale: sc });
+          const w = Math.max(1, Math.floor(vp.width)), h = Math.max(1, Math.floor(vp.height));
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          let c2d = null;
+          try { c2d = cv.getContext("2d", { willReadFrequently: true }); } catch (e) { c2d = null; }
+          if (!c2d) { try { c2d = cv.getContext("2d"); } catch (e) { c2d = null; } }
+          if (c2d) {
+            c2d.fillStyle = "#ffffff";
+            c2d.fillRect(0, 0, w, h);
+            await pdfPage.render({ canvasContext: c2d, viewport: vp }).promise;
+            try { if (pdfPage.cleanup) pdfPage.cleanup(); } catch (e) { /* 무시 */ }
+            if (stop()) { cv.width = 0; cv.height = 0; return null; }
+            return { canvas: cv, width: w, height: h, source: "pdf-rerender" };
+          }
+        } catch (e) {
+          try { if (pdfPage && pdfPage.cleanup) pdfPage.cleanup(); } catch (e2) { /* 무시 */ }
+        }
+      }
+      const shown = $("bookCanvas");
+      if (!shown || !(shown.width > 0 && shown.height > 0)) return null;
+      const baseW = shown.width, baseH = shown.height;
+      let k = 1;
+      const shortSide = Math.min(baseW, baseH), longSide = Math.max(baseW, baseH);
+      if (shortSide < QR_SCAN_MIN_SIDE) k = QR_SCAN_MIN_SIDE / shortSide;
+      if (longSide * k > QR_SCAN_MAX_SIDE) k = QR_SCAN_MAX_SIDE / longSide;
+      const sw = Math.max(1, Math.round(baseW * k)), sh = Math.max(1, Math.round(baseH * k));
+      const cv = document.createElement("canvas");
+      cv.width = sw; cv.height = sh;
+      let c2d = null;
+      try { c2d = cv.getContext("2d", { willReadFrequently: true }); } catch (e) { c2d = null; }
+      if (!c2d) return null;
+      c2d.fillStyle = "#ffffff";
+      c2d.fillRect(0, 0, sw, sh);
+      c2d.drawImage(shown, 0, 0, baseW, baseH, 0, 0, sw, sh);
+      return { canvas: cv, width: sw, height: sh, source: "canvas-fallback" };
+    }
+    async function scanPageQrCodes(bookId, page, seq, scanKey) {
       const book = getBook(bookId);
-      const canvas = $("bookCanvas");
-      if (!book || !canvas || typeof window.jsQR !== "function") return;
+      if (!book || typeof window.jsQR !== "function") return;
       const stop = function () { return seq !== pageLinkScanSeq || state.currentBookId !== bookId || Number(state.currentPage) !== Number(page); };
-      const cw = canvas.width, ch = canvas.height;
-      if (!(cw > 0 && ch > 0)) return;
-      const maxSide = Math.max(cw, ch);
-      const k = maxSide > QR_SCAN_MAX_SIDE ? (QR_SCAN_MAX_SIDE / maxSide) : 1;
-      const sw = Math.max(1, Math.round(cw * k)), sh = Math.max(1, Math.round(ch * k));
-      const work = document.createElement("canvas");
-      work.width = sw; work.height = sh;
+      const nowMs = function () { return (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now(); };
+      const stats = { bookId: bookId, page: Number(page), source: "", rasterW: 0, rasterH: 0, passes: 0, tiles: 0, calls: 0, toneRetries: 0, toneNeeded: false, found: [], ms: 0 };
+      pageLinkScanStats = stats;
+      const t0 = nowMs();
+      let raster = null;
+      try { raster = await buildQrScanRaster(book, page, stop); } catch (e) { raster = null; }
+      if (!raster || !raster.canvas || stop()) {
+        if (raster && raster.canvas) { try { raster.canvas.width = 0; raster.canvas.height = 0; } catch (e) { /* 무시 */ } }
+        return;
+      }
+      const work = raster.canvas;
+      const sw = work.width, sh = work.height;
+      stats.source = raster.source; stats.rasterW = sw; stats.rasterH = sh;
       let wctx = null;
       try { wctx = work.getContext("2d", { willReadFrequently: true }); } catch (e) { wctx = null; }
+      if (!wctx) { try { wctx = work.getContext("2d"); } catch (e) { wctx = null; } }
       if (!wctx) return;
-      wctx.fillStyle = "#ffffff";
-      wctx.fillRect(0, 0, sw, sh);
-      wctx.drawImage(canvas, 0, 0, cw, ch, 0, 0, sw, sh);
-      /* v1.51: 한 쪽에 QR이 여러 개면 전체 그림 한 번의 jsQR 로는 잘 못 찾는다(파인더 패턴이 섞임)
-         → 30% 겹치는 타일(세로 쪽 3×4 · 가로 쪽 4×3)로 나눠 스캔 · 한 타일에서 찾은 QR 은 흰색으로 가리고 그 타일을 다시 스캔 */
-      const cols = sh >= sw ? 3 : 4;
-      const rows = sh >= sw ? 4 : 3;
-      const tileW = Math.min(sw, Math.ceil(sw / cols * 1.3));
-      const tileH = Math.min(sh, Math.ceil(sh / rows * 1.3));
-      const xs = [], ys = [];
-      for (let c = 0; c < cols; c++) xs.push(Math.max(0, Math.min(sw - tileW, Math.round(c * (sw / cols) - (tileW - sw / cols) / 2))));
-      for (let r = 0; r < rows; r++) ys.push(Math.max(0, Math.min(sh - tileH, Math.round(r * (sh / rows) - (tileH - sh / rows) / 2))));
-      const tiles = [];
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) tiles.push({ x: xs[c], y: ys[r], w: tileW, h: tileH });
+      const toneNeeded = qrPageLooksDarkOrWarm(work, wctx);
+      stats.toneNeeded = !!toneNeeded;
       const seenUrls = {};
-      let tileIdx = 0;
-      const nextTile = function () {
-        if (stop()) return;
-        if (tileIdx >= tiles.length) { if (scanKey) pageLinkScanned[scanKey] = true; return; }
-        const t = tiles[tileIdx++];
-        let tries = 0;
-        const runTile = function () {
-          if (stop()) return;
-          let res = null;
-          try {
-            const img = wctx.getImageData(t.x, t.y, t.w, t.h);
-            res = window.jsQR(img.data, t.w, t.h, { inversionAttempts: "dontInvert" });
-          } catch (e) { res = null; }
-          if (!res || !res.data) { setTimeout(nextTile, 0); return; }
-          const abs = resolveBookLinkCandidate(res.data);
-          if (abs && !seenUrls[abs]) {
-            seenUrls[abs] = true;
-            addBookLinkRecord(book, page, abs, "qr");
-            if (addPageLinkItem(bookId, page, abs)) updatePageLinkBar();
-          }
-          /* 찾은 QR 경계 상자를 작업 캔버스에서 흰색으로 가리고 같은 타일에서 다음 QR을 다시 찾는다 */
-          const loc = res.location || {};
-          const corners = [loc.topLeftCorner, loc.topRightCorner, loc.bottomRightCorner, loc.bottomLeftCorner];
-          let minX = t.w, minY = t.h, maxX = 0, maxY = 0;
-          for (let i = 0; i < corners.length; i++) {
-            const c = corners[i];
-            if (!c) continue;
-            minX = Math.min(minX, c.x); maxX = Math.max(maxX, c.x);
-            minY = Math.min(minY, c.y); maxY = Math.max(maxY, c.y);
-          }
-          if (!(maxX > minX && maxY > minY)) { setTimeout(nextTile, 0); return; }
-          const padX = Math.ceil((maxX - minX) * 0.05) + 3, padY = Math.ceil((maxY - minY) * 0.05) + 3;
-          wctx.fillStyle = "#ffffff";
-          wctx.fillRect(t.x + Math.floor(minX - padX), t.y + Math.floor(minY - padY), Math.ceil(maxX - minX) + padX * 2, Math.ceil(maxY - minY) + padY * 2);
-          tries++;
-          if (tries < QR_SCAN_MAX_ATTEMPTS) setTimeout(runTile, 0); else setTimeout(nextTile, 0);
-        };
-        runTile();
+      let foundCount = 0;
+      const record = function (raw) {
+        const abs = resolveBookLinkCandidate(raw);
+        if (!abs || seenUrls[abs]) return false;
+        seenUrls[abs] = true;
+        stats.found.push(abs);
+        addBookLinkRecord(book, page, abs, "qr");
+        if (addPageLinkItem(bookId, page, abs)) updatePageLinkBar();
+        return true;
       };
-      setTimeout(function () { if (!stop()) nextTile(); }, 0);
+      const qrYield = function () { return new Promise(function (res) { setTimeout(res, 0); }); };
+      try {
+        /* v1.52: 다중 스케일 겹침 타일 — 한 타일에 QR이 2개 이상 있으면 jsQR 1.4.0 은 못 읽는다(파인더 패턴 섞임).
+           큰 QR(3×4) → 중간 QR(5×7) → 작은·촘촘한 QR(10×14 · 30% 겹침) 순으로 훑고,
+           찾은 QR 은 qr.location 네 모서리 다각형만 6% 넓혀 흰색으로 가린 뒤 그 타일을 다시 읽는다. */
+        for (let pi = 0; pi < QR_SCAN_PASSES.length; pi++) {
+          if (stop() || foundCount >= QR_SCAN_MAX_ATTEMPTS) break;
+          const pass = QR_SCAN_PASSES[pi];
+          const cols = sh >= sw ? pass[0] : pass[1];
+          const rows = sh >= sw ? pass[1] : pass[0];
+          const tileW = Math.min(sw, Math.ceil(sw / cols * (1 + QR_SCAN_TILE_OVERLAP)));
+          const tileH = Math.min(sh, Math.ceil(sh / rows * (1 + QR_SCAN_TILE_OVERLAP)));
+          const xs = [], ys = [];
+          for (let c = 0; c < cols; c++) xs.push(Math.max(0, Math.min(sw - tileW, Math.round(c * (sw / cols) - (tileW - sw / cols) / 2))));
+          for (let r = 0; r < rows; r++) ys.push(Math.max(0, Math.min(sh - tileH, Math.round(r * (sh / rows) - (tileH - sh / rows) / 2))));
+          stats.passes++;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (stop() || foundCount >= QR_SCAN_MAX_ATTEMPTS) break;
+              const tx = xs[c], ty = ys[r];
+              stats.tiles++;
+              let tries = 0;
+              while (tries < QR_SCAN_TILE_TRIES && foundCount < QR_SCAN_MAX_ATTEMPTS) {
+                let img = null;
+                try { img = wctx.getImageData(tx, ty, tileW, tileH); } catch (e) { img = null; }
+                if (!img) break;
+                let res = null;
+                try { res = window.jsQR(img.data, tileW, tileH, { inversionAttempts: "dontInvert" }); } catch (e) { res = null; }
+                stats.calls++;
+                if (!res || !res.data) {
+                  if (toneNeeded) {
+                    /* v1.52: 색지·어두운 사진 등 흰 종이가 아닌 배경 — 회색조 Otsu 이진화본으로 한 번 더 시도 */
+                    let res2 = null;
+                    try { res2 = window.jsQR(qrToneNormalizeImageData(img).data, tileW, tileH, { inversionAttempts: "dontInvert" }); } catch (e) { res2 = null; }
+                    stats.toneRetries++;
+                    if (res2 && res2.data) res = res2;
+                  }
+                }
+                if (!res || !res.data) break;
+                record(res.data);
+                foundCount++;
+                const loc = res.location || {};
+                const corners = [loc.topLeftCorner, loc.topRightCorner, loc.bottomRightCorner, loc.bottomLeftCorner];
+                let okC = true, minX = tileW, minY = tileH, maxX = 0, maxY = 0;
+                for (let i = 0; i < 4; i++) {
+                  const cc = corners[i];
+                  if (!cc || typeof cc.x !== "number" || typeof cc.y !== "number") { okC = false; continue; }
+                  if (cc.x < minX) minX = cc.x;
+                  if (cc.x > maxX) maxX = cc.x;
+                  if (cc.y < minY) minY = cc.y;
+                  if (cc.y > maxY) maxY = cc.y;
+                }
+                if (!okC || !(maxX > minX && maxY > minY)) break;
+                /* v1.52: 경계 사각형 전체가 아니라 QR 네 모서리 다각형만 6% 넓혀 흰색으로 가린다
+                   — 사각 경계로 지우면 옆 QR의 흰 여백(quiet zone)을 먹는다 */
+                const cx = (corners[0].x + corners[2].x) / 2, cy = (corners[0].y + corners[2].y) / 2;
+                wctx.fillStyle = "#ffffff";
+                wctx.beginPath();
+                for (let i = 0; i < 4; i++) {
+                  const cp = corners[i];
+                  const px = cp.x + (cp.x - cx) * 0.06, py = cp.y + (cp.y - cy) * 0.06;
+                  if (i === 0) wctx.moveTo(tx + px, ty + py); else wctx.lineTo(tx + px, ty + py);
+                }
+                wctx.closePath();
+                wctx.fill();
+                tries++;
+              }
+            }
+            if (stop() || foundCount >= QR_SCAN_MAX_ATTEMPTS) break;
+            await qrYield();
+          }
+        }
+      } finally {
+        try { work.width = 0; work.height = 0; } catch (e) { /* 무시 */ }
+      }
+      if (!stop() && scanKey) pageLinkScanned[scanKey] = true;
+      stats.ms = Math.round(nowMs() - t0);
     }
     /* ---- 링크 열기: ▶ 유튜브(영상 ID 있음)는 앱 안 모달 · 나머지는 새 창(_blank noopener noreferrer) ---- */
     function youtubeEmbedUrl(videoId) {
@@ -11712,7 +11913,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         ? '<ul class="lib-item-list">' + bSums.map(function (s) { return summaryItemHtml(s); }).join("") + '</ul>'
         : '<div class="lib-section-empty">아직 저장한 요약이 없어요.</div>';
       const linksHtml = bLinks.length
-        ? '<ul class="lib-item-list lib-link-list">' + bLinks.map(function (l) { return bookLinkItemHtml(l, book.id); }).join("") + '</ul>'
+        ? '<ul class="lib-item-list lib-link-list">' + bLinks.map(function (l) { return bookLinkItemHtml(l, book.id, bLinks); }).join("") + '</ul>'
         : '<div class="lib-section-empty">아직 모은 링크가 없어요. 책에서 QR코드·링크를 찾으면 여기에 자동으로 모여요.</div>';
       const om = ocrButtonMeta(book.id); /* v1.3: 책 전체 글자 인식 버튼 상태 */
       return '<div class="card lib-book" data-book-id="' + esc(book.id) + '">' +
@@ -11732,6 +11933,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
             '</div>' +
           '</div>' +
         '</div>' +
+        /* v1.52: 서재 책 카드 절 순서 — 🔗 모은 링크(맨 위) → 📝 저장한 요약 → ⭐ 북마크·메모(맨 아래) */
+        '<div class="lib-section lib-links-section">' +
+          '<div class="lib-section-title">🔗 모은 링크 <span class="pill">(' + bLinks.length + ')</span></div>' +
+          linksHtml +
+        '</div>' +
+        '<div class="lib-section">' +
+          '<div class="lib-section-title">📝 저장한 요약 <span class="pill">' + bSums.length + '</span></div>' +
+          sumsHtml +
+        '</div>' +
         '<div class="lib-section">' +
           '<div class="lib-section-title">⭐ 북마크·메모 <span class="pill">' + bMarks.length + '</span></div>' +
           '<form class="memo-form" data-form="memo" autocomplete="off">' +
@@ -11740,15 +11950,6 @@ ing 같은 하이픈은 위에서 이미 처리) */
             '<button type="submit" class="memo-add-btn">+ 메모</button>' +
           '</form>' +
           marksHtml +
-        '</div>' +
-        '<div class="lib-section">' +
-          '<div class="lib-section-title">📝 저장한 요약 <span class="pill">' + bSums.length + '</span></div>' +
-          sumsHtml +
-        '</div>' +
-        /* v1.51: 🔗 모은 링크 — 📝 저장한 요약 바로 아래 · 쪽 번호·종류 배지(탭 열기)·삭제 × */
-        '<div class="lib-section lib-links-section">' +
-          '<div class="lib-section-title">🔗 모은 링크 <span class="pill">(' + bLinks.length + ')</span></div>' +
-          linksHtml +
         '</div>' +
       '</div>';
     }
@@ -13555,6 +13756,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
       youtubeEmbedUrl: youtubeEmbedUrl,
       scanPageQrCodes: scanPageQrCodes,
       extractPdfLinkAnnotationUrls: extractPdfLinkAnnotationUrls,
+      /* v1.52: 다중 QR 정밀 스캔·같은 호스트 링크 구분 표시 진단·테스트용 */
+      qrScanRasterScale: qrScanRasterScale,
+      qrPageLooksDarkOrWarm: qrPageLooksDarkOrWarm,
+      qrToneNormalizeImageData: qrToneNormalizeImageData,
+      bookLinkDistinctTail: bookLinkDistinctTail,
+      bookLinkDisplayLabel: bookLinkDisplayLabel,
+      getPageLinkScanStats: function () { return pageLinkScanStats ? JSON.parse(JSON.stringify(pageLinkScanStats)) : null; },
       getPageLinksState: function () {
         return {
           bookId: pageLinks.bookId, page: pageLinks.page,
