@@ -955,6 +955,8 @@
   - **실제 OCR 책 252쪽 전수**: v1.46 기준선 대비 같은 쪽 242 · 바뀐 쪽 10 = 표 감지 10쪽 · multiset 동일 · v127 다단 8쪽 · book_test 5쪽 완전 동일 · 15쪽(SYNC CODE 표) 문장 9개 순서 확인.
   - **회귀**: v1.46 `75/75` · v1.45 `65/65` · v1.44 `55/55` — 모두 그대로 통과(버전 상수만 v1.47 기준으로 갱신).
 
+- **배포 확인**: 커밋 `b0516fe`(초기 `7f233ea` + 표 후보 선택을 '열이 더 많은 후보' 우선으로 고친 커밋) → `git push` 후 실서버 `https://sajo2210-star.github.io/my-book-app/` 의 `index.html`(sha256 `5973e63b687348fac206f0348e78a197ba1b499ef8c8f398bb1f006cdace5bce` · 755,914바이트 · `meta app-version 1.47`) · `sw.js`(sha256 `392ad09bbcfe1caa33ab1cc99e0349490174c95e47f78b25b41b5cd8eddb901e` · 26,336바이트 · `CACHE_NAME = "my-book-app-v48"`) 가 로컬과 **sha256 일치**(`live_check.py` **ALL_OK: True**) · 실서버 스모크 `live_smoke_v147.py` **16/16 통과 · LIVE FAILURES: none** (live 1.47 · sw v48 · `EXTRACT_TEXT_VERSION 1.47` · 프롬프트 표·칸 읽기 순서 규칙 · 합성 3열 표 items 3열 감지 `S — Story 기록 …` · 1단 산문 표 감지 null · 합성 표 PDF 1쪽 `S — Story 기록 첫째 칸 설명은 이어지고…` · 3쪽 산문 그대로 · OCR SYNC 평문 → 모의 Gemini 재정렬 `S — Story · 기록 · 나와 …` → 내용 누락·지어냄 0 · 산문 순서 100% 보존 · 원본 불변 · 스크린샷 `tool-results/pwa_book_v147_live_390.png` (127,725바이트) · `pwa_book_v147_live_ocr_390.png` (118,835바이트) · pageerror 0 · 콘솔 오류 0)
+
 ## v1.46 🎧 딜레이 없는 다음 쪽 미리 다듬기 — 선행 프리페치(page+1 우선 · 최대 page+2) · 지금 쪽 재렌더 0 (2026-12-26)
 
 - **배경**: 우영님이 *"오타가 많아 귀에 거슬릴 정도로 오타수정하니 귀가 편해. 미리 다듬기 방식으로 다듬어줘"* 라고 했습니다 — v1.39~v1.45 의 `자동 오타 다듬기` 는 쪽을 열 때마다 **지금 쪽**을 큐 맨 앞에 넣고, 응답이 오면 `refreshCorrectionsAfterChange` 로 현재 쪽 문장 목록·지금 읽는 줄을 다시 그려서 쪽 넘김 딜레이·끊김이 생겼고, 끄면 OCR 오타가 그대로 들렸습니다. 이제는 **읽는 쪽은 건드리지 않고 다음 1~2쪽을 뒤에서 미리 다듬는** 선행 프리페치 방식입니다(범용 · 특정 책·문장 하드코딩 0).
