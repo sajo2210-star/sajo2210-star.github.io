@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.49 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
+<!-- my-book-app v1.50 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.49" />
+  <meta name="app-version" content="1.50" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2059,7 +2059,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.49</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.50</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2165,7 +2165,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.49";
+    const APP_VERSION = "1.50";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2242,6 +2242,10 @@
     const GCP_TTS_CAP_MIN = 10000;           /* 0 = 무제한, 0이 아니면 최소 10,000자 */
     const GCP_TTS_WARN_RATIO = 0.8;          /* 상한의 80% 도달 시 주황 경고 */
     const GCP_TTS_TEST_TEXT = "안녕하세요. 연결 테스트입니다.";
+    /* v1.50: Google Cloud TTS 400(BAD_REQUEST) 자동 재시도 — 문제 글자를 다듬고 길면 자연 경계에서 나눠 한 번만 다시 요청 */
+    const GCP_TTS_RETRY_MAX_CHARS = 260;     /* 재시도 조각 최대 글자 수(쉼표·공백 경계에서 자름) */
+    const GCP_TTS_RETRY_MAX_BYTES = 700;     /* 재시도 조각 최대 UTF-8 바이트(한글 약 230자) */
+    const GCP_TTS_RETRY_MAX_PIECES = 24;     /* 한 번의 재시도에서 나눌 수 있는 최대 조각 수(폭주·과금 방지) */
     const GCP_TTS_VOICES = [
       { name: "ko-KR-Chirp3-HD-Kore", label: "Chirp 3: HD · Kore — 차분·또렷한 여성 (추천)", group: "Chirp 3: HD — 여성" },
       { name: "ko-KR-Chirp3-HD-Aoede", label: "Chirp 3: HD · Aoede — 밝은 여성", group: "Chirp 3: HD — 여성" },
@@ -7021,6 +7025,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       retries: 0, skipped: 0, lastRetryReason: "", lastSkipReason: "",
       queueChunks: 0, queueRetries: 0, queueStarts: 0, queueEnds: 0, queueFinished: 0,
       gcpRequests: 0, gcpPieces: 0, gcpBytes: 0, gcpBlockedByCap: 0,
+      gcpRetries: 0, lastGcpRetryReason: "",   /* v1.50: 400(BAD_REQUEST) 자동 재시도 횟수·이유 */
       gcpChunks: 0, gcpChunkPlays: 0, gcpPrefetchCalls: 0, gcpPrefetchHits: 0,
       gcpNextPrefetchCalls: 0, gcpNextPrefetchHits: 0, autoAdvances: 0, autoAdvanceErrors: 0,
       /* v1.30: 쪽 넘김 자연스러움 진단 — 이어지는 문장(전환 텀 0) · 보통 쪽 경계 · 다음 쪽 글자/오디오 미리 준비 · 쪽 넘김 실제 전환 시간(ms) */
@@ -7812,14 +7817,23 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let data = null;
       try { data = await res.json(); } catch (e) { data = null; }
       if (!res.ok) {
-        let msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
-        msg = String(msg).split(key).join("***").slice(0, 160);
+        const rawMsg = (data && data.error && data.error.message) || ("HTTP " + res.status);
+        let msg = String(rawMsg).split(key).join("***").slice(0, 160);
         let code = "HTTP";
+        let detail = "";
+        /* v1.50: Gemini도 400(BAD_REQUEST)과 401/403(KEY)을 분리 — 400은 대개 이 문장을 TTS가 거절한 것.
+           서버가 API_KEY_INVALID(키 자체가 잘못됨)라고 밝힌 400만 KEY 로 안내한다. */
         if (res.status === 429) { code = "QUOTA"; msg = "무료 사용량을 넘었어요(429). 잠시 뒤 다시 시도해 주세요."; noteGeminiTtsQuota(); }
-        else if (res.status === 400 || res.status === 401 || res.status === 403) { code = "KEY"; msg = "API 키를 확인해 주세요. (" + msg + ")"; }
+        else if (res.status === 400) {
+          detail = sanitizeGcpErrorDetail(rawMsg, key);
+          if (detail === "HTTP 400") detail = "";
+          if (isApiKeyInvalidError(data, rawMsg)) { code = "KEY"; msg = "API 키를 확인해 주세요. (" + msg + ")"; detail = ""; }
+          else { code = "BAD_REQUEST"; msg = "HTTP 400" + (detail ? " · " + detail : ""); }
+        } else if (res.status === 401 || res.status === 403) { code = "KEY"; msg = "API 키를 확인해 주세요. (" + msg + ")"; }
         const err = new Error(msg);
         err.code = code;
         err.status = res.status;
+        if (detail) err.detail = detail;
         throw err;
       }
       const cand = data && data.candidates && data.candidates[0];
@@ -7867,17 +7881,21 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
     function geminiTtsErrorMessage(err) {
       const code = err && err.code;
+      const sfx = gcpStatusSuffix(err);
       if (code === "NO_KEY") return "Gemini API 키가 없어요. 설정 탭의 Gemini API 키를 먼저 넣어 주세요.";
       if (code === "QUOTA") return "Gemini 음성 무료 사용량을 넘었어요(429). 잠시 뒤 다시 시도해 주세요.";
-      if (code === "KEY") return "Gemini API 키가 맞지 않아요. 설정에서 키를 확인해 주세요.";
+      if (code === "KEY") return "Gemini API 키가 맞지 않아요" + sfx + ". 설정에서 키를 확인해 주세요.";
+      if (code === "BAD_REQUEST") return "Gemini TTS가 이 문장을 읽지 못했어요(400)" + ((err && err.detail) ? " · " + err.detail : "") + ". 잠시 뒤 다시 시도해 주세요.";
       if (code === "NETWORK") return "Gemini 음성 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
       return "Gemini 음성을 받지 못했어요: " + ((err && err.message) || "다시 시도해 주세요.");
     }
     function geminiFallbackToast(err) {
       const code = err && err.code;
+      const sfx = gcpStatusSuffix(err);
       if (code === "NO_KEY") return "Gemini API 키가 없어 기기 음성으로 이어 읽어요. (설정에서 키를 넣어 주세요)";
       if (code === "QUOTA") return "Gemini 음성 사용량(429)을 넘어 기기 음성으로 이어 읽어요.";
-      if (code === "KEY") return "Gemini API 키를 확인해 주세요 — 기기 음성으로 이어 읽어요.";
+      if (code === "KEY") return "Gemini API 키를 확인해 주세요" + sfx + " — 기기 음성으로 이어 읽어요.";
+      if (code === "BAD_REQUEST") return "이 문장을 Gemini TTS가 읽지 못했어요(400) — 기기 음성으로 이어 읽어요.";
       if (code === "NETWORK") return "Gemini 음성 서버에 연결하지 못해 기기 음성으로 이어 읽어요.";
       return "Gemini 음성을 쓰지 못해 기기 음성으로 이어 읽어요.";
     }
@@ -7904,10 +7922,37 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!wavBuf) {
         ttsStats.lastCacheUsed = false;
         try {
-          ttsStats.apiCalls++;
-          const audio = await callGeminiTts(cleaned, voice);
-          if (!tts.active || tts.token !== token) return;
-          wavBuf = pcmBase64ToWavArrayBuffer(audio.base64, audio.rate);
+          let pcmBytes = null;
+          let sampleRate = 24000;
+          try {
+            ttsStats.apiCalls++;
+            const audio = await callGeminiTts(cleaned, voice);
+            if (!tts.active || tts.token !== token) return;
+            pcmBytes = base64ToPcmBytes(audio.base64);
+            sampleRate = audio.rate;
+          } catch (e1) {
+            if (!e1 || e1.code !== "BAD_REQUEST" || !tts.active || tts.token !== token) throw e1;
+            /* v1.50: 400(BAD_REQUEST)이면 글자를 다듬고 나눠 딱 한 번 재시도 — 조각의 PCM을 차례로 합친다 */
+            const pieces = buildTtsRetryPieces(cleaned);
+            if (!pieces.length || pieces.length > GCP_TTS_RETRY_MAX_PIECES) throw e1;
+            ttsStats.gcpRetries++;
+            ttsStats.lastGcpRetryReason = "gemini-400";
+            const pcmParts = [];
+            let pcmTotal = 0;
+            for (let pi = 0; pi < pieces.length; pi++) {
+              if (!tts.active || tts.token !== token) return;
+              ttsStats.apiCalls++;
+              const a2 = await callGeminiTts(pieces[pi], voice);
+              const bytes2 = base64ToPcmBytes(a2.base64);
+              pcmParts.push(bytes2);
+              pcmTotal += bytes2.length;
+              if (pi === 0) sampleRate = a2.rate;
+            }
+            pcmBytes = new Uint8Array(pcmTotal);
+            let offP = 0;
+            for (let pi = 0; pi < pcmParts.length; pi++) { pcmBytes.set(pcmParts[pi], offP); offP += pcmParts[pi].length; }
+          }
+          wavBuf = pcm16ToWav(pcmBytes, sampleRate);
           try {
             await idbPut("tts_cache", {
               key: key,
@@ -8498,6 +8543,103 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function isGcpTtsCoolingDown() { return gcpTtsCooldownUntil > Date.now(); }
     function noteGcpTtsQuota() { gcpTtsCooldownUntil = Date.now() + GCP_TTS_COOLDOWN_MS; }
     function gcpTtsCooldownRemainingMs() { return Math.max(0, gcpTtsCooldownUntil - Date.now()); }
+    /* ---- v1.50 Google Cloud TTS HTTP 400(BAD_REQUEST) 구분 · 자동 재시도 도우미 (범용) ----
+       Google Cloud TTS의 HTTP 400(INVALID_ARGUMENT)은 API 키 문제가 아니라 그 문장·덩어리를 TTS가 거절한 것
+       (글자·바이트 한도, 제어문자·제로폭·깨진 서로게이트, 같은 기호 반복 잡음 등)이다.
+       · 401/403(그리고 서버가 API_KEY_INVALID 라고 밝힌 400)만 code="KEY" — 키·API 사용 설정 안내
+       · 그 밖의 400은 code="BAD_REQUEST" — '이 문장을 읽지 못했어요(400)' 안내(키 탓 금지)
+       · 400을 받으면 문제 글자를 다듬고(sanitizeTextForTtsRetry) 길면 자연 경계에서 나눠(buildTtsRetryPieces)
+         조각을 차례로 요청·합친다 — 재시도는 한 요청당 딱 한 번, 실패한 음성은 캐시하지 않는다. */
+    function sanitizeGcpErrorDetail(rawMsg, key) {
+      let s = String(rawMsg == null ? "" : rawMsg);
+      if (key) s = s.split(key).join("***");
+      s = s.replace(/[\u0000-\u001F\u007F]+/g, " ").replace(/\s+/g, " ").trim();
+      if (s.length > 140) s = s.slice(0, 140) + "…";
+      return s;
+    }
+    function isApiKeyInvalidError(data, rawMsg) {
+      let s = String(rawMsg == null ? "" : rawMsg) + " " + String((data && data.error && (data.error.status || "")) || "");
+      try {
+        const dets = (data && data.error && data.error.details) || [];
+        for (let i = 0; i < dets.length; i++) if (dets[i] && dets[i].reason) s += " " + String(dets[i].reason);
+      } catch (e) { /* 무시 */ }
+      return /API[_ ]?KEY[_ ]?(INVALID|EXPIRED)|API key not valid|API key expired|API key is invalid/i.test(s);
+    }
+    function sanitizeTextForTtsRetry(raw) {
+      let t = String(raw == null ? "" : raw);
+      /* 1) ASCII 제어문자(탭·줄바꿈 제외)·C1 제어문자 → 공백 */
+      t = t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, " ");
+      /* 2) 제로폭·방향 제어·BOM·소프트 하이픈 제거 */
+      t = t.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g, "");
+      /* 3) 짝 없는 서로게이트(깨진 UTF-16) 제거 — lookbehind 없이 */
+      t = t.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, "");
+      t = t.replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "$1");
+      /* 4) 깨진 글자(U+FFFD) → 공백 */
+      t = t.replace(/\uFFFD/g, " ");
+      /* 5) 탭·줄바꿈 → 공백 하나 */
+      t = t.replace(/[\t\n\r]+/g, " ");
+      /* 6) 같은 문장부호·잡음 기호가 3번 넘게 반복(===== · ~~~~ · !!!! · ㆍㆍㆍㆍ · ■■■■)되면 2개까지만 남긴다 */
+      t = t.replace(/([!-\/:-@\[-\x60{-~·•◆■□○●★☆※…◇◎△▲▽▼])\1{2,}/g, "$1$1");
+      /* 7) 공백 정리 */
+      t = t.replace(/\s+/g, " ").trim();
+      return t;
+    }
+    function buildTtsRetryPieces(raw) {
+      const sanitized = sanitizeTextForTtsRetry(raw);
+      if (!sanitized) return [];
+      const byChars = splitLongForTts(sanitized, GCP_TTS_RETRY_MAX_CHARS);
+      const out = [];
+      for (let i = 0; i < byChars.length; i++) {
+        const p = String(byChars[i] == null ? "" : byChars[i]).trim();
+        if (!p) continue;
+        if (utf8ByteLength(p) > GCP_TTS_RETRY_MAX_BYTES) {
+          const sub = splitByUtf8Bytes(p, GCP_TTS_RETRY_MAX_BYTES);
+          for (let j = 0; j < sub.length; j++) {
+            const q = String(sub[j] == null ? "" : sub[j]).trim();
+            if (q) out.push(q);
+          }
+        } else out.push(p);
+      }
+      return out;
+    }
+    function gcpStatusSuffix(err) {
+      const st = Number(err && err.status) || 0;
+      return (st === 400 || st === 401 || st === 403) ? "(" + st + ")" : "";
+    }
+    /* v1.50: 한 조각을 요청하고, 400(BAD_REQUEST)이면 다듬기·분할로 딱 한 번 재시도해 합친 음성을 돌려준다.
+       반환 { bytes, size, requests, pieces, usedChars, retried } · 중지·쪽 넘김(token 바뀜)이면 null */
+    async function callGcpTtsWithRetry(token, text, voice, rate) {
+      const srcText = String(text == null ? "" : text);
+      try {
+        ttsStats.gcpRequests++;
+        ttsStats.apiCalls++;
+        const audio = await callGcpTts(srcText, voice, { rate: rate });
+        return { bytes: audio.bytes, size: audio.size, requests: 1, pieces: 1, usedChars: srcText.length, retried: false };
+      } catch (err) {
+        if (!err || err.code !== "BAD_REQUEST") throw err;
+        if (!tts.active || tts.token !== token) return null;   /* v1.50: 재시도 전에 멈춤·쪽 넘김 → 추가 요청 0 */
+        const pieces = buildTtsRetryPieces(srcText);
+        if (!pieces.length || pieces.length > GCP_TTS_RETRY_MAX_PIECES) throw err;
+        ttsStats.gcpRetries++;
+        ttsStats.lastGcpRetryReason = "gcp-400";
+        const parts = [];
+        let total = 0, used = 0;
+        for (let i = 0; i < pieces.length; i++) {
+          if (!tts.active || tts.token !== token) return null;   /* v1.50: 조각 사이 멈춤·쪽 넘김 */
+          if (gcpCapBlockedFor(pieces[i].length)) { const cerr = new Error("CAP"); cerr.code = "CAP"; cerr.status = 0; throw cerr; }
+          ttsStats.gcpRequests++;
+          ttsStats.apiCalls++;
+          const audio = await callGcpTts(pieces[i], voice, { rate: rate });
+          parts.push(audio.bytes);
+          total += audio.bytes.length;
+          used += pieces[i].length;
+        }
+        const merged = new Uint8Array(total);
+        let off = 0;
+        for (let i = 0; i < parts.length; i++) { merged.set(parts[i], off); off += parts[i].length; }
+        return { bytes: merged, size: total, requests: pieces.length, pieces: pieces.length, usedChars: used, retried: true };
+      }
+    }
     async function callGcpTts(text, voiceName, opts) {
       const o = opts || {};
       const key = getGcpKey();
@@ -8529,15 +8671,27 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const reason = String((data && data.error && (data.error.status || "")) || "");
         let msg = String(rawMsg).split(key).join("***").slice(0, 160);
         let code = "HTTP";
-        if (res.status === 429 || /RESOURCE_EXHAUSTED|QUOTA_EXCEEDED|quota/i.test(reason + " " + String(rawMsg))) {
+        let detail = "";
+        /* v1.50: HTTP 400(BAD_REQUEST)과 401/403(KEY)을 분리 — 400은 대개 그 문장을 TTS가 거절한 것(키 탓 아님).
+           단, 서버가 API 키 자체가 잘못됐다고 밝힌 400(API_KEY_INVALID · API key not valid)만 KEY 로 안내한다. */
+        if (res.status === 400) {
+          detail = sanitizeGcpErrorDetail(rawMsg, key);
+          if (detail === "HTTP 400") detail = "";
+          if (isApiKeyInvalidError(data, rawMsg)) {
+            code = "KEY"; msg = "API 키를 확인해 주세요. (" + msg + ")"; detail = "";
+          } else {
+            code = "BAD_REQUEST"; msg = "HTTP 400" + (detail ? " · " + detail : "");
+          }
+        } else if (res.status === 401 || res.status === 403) {
+          code = "KEY"; msg = "API 키를 확인해 주세요. (" + msg + ")";
+        } else if (res.status === 429 || /RESOURCE_EXHAUSTED|QUOTA_EXCEEDED|quota/i.test(reason + " " + String(rawMsg))) {
           code = "QUOTA"; msg = "무료 사용량·요청 한도를 넘었어요(429).";
           if (!o.noCooldown) noteGcpTtsQuota();
-        } else if (res.status === 400 || res.status === 401 || res.status === 403) {
-          code = "KEY"; msg = "API 키를 확인해 주세요. (" + msg + ")";
         }
         const err = new Error(msg);
         err.code = code;
         err.status = res.status;
+        if (detail) err.detail = detail;
         throw err;
       }
       const b64 = data && data.audioContent;
@@ -8549,19 +8703,23 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
     function gcpTtsErrorMessage(err) {
       const code = err && err.code;
+      const sfx = gcpStatusSuffix(err);
       if (code === "NO_KEY") return "Google Cloud TTS API 키가 없어요. 설정 탭의 Google Cloud TTS 카드에서 키를 먼저 넣어 주세요.";
       if (code === "QUOTA") return "Google Cloud TTS 사용량·요청 한도를 넘었어요(429). 1분 뒤 다시 시도해 주세요.";
-      if (code === "KEY") return "Google Cloud TTS API 키가 맞지 않거나 Cloud Text-to-Speech API가 꺼져 있어요. 키와 API 사용 설정을 확인해 주세요.";
+      if (code === "KEY") return "Google Cloud TTS API 키가 맞지 않거나 Cloud Text-to-Speech API가 꺼져 있어요" + sfx + ". 키와 API 사용 설정을 확인해 주세요.";
+      if (code === "BAD_REQUEST") return "Google Cloud TTS가 이 문장을 읽지 못했어요(400)" + ((err && err.detail) ? " · " + err.detail : "") + ". 글자를 다듬어 다시 시도하거나 기기 음성으로 들어 보세요.";
       if (code === "NETWORK") return "Google Cloud TTS 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
       if (code === "CAP") return "이 기기의 월 안전 상한(" + getGcpMonthlyCap().toLocaleString("ko-KR") + "자)에 도달했어요. 무료 기기 음성으로 들을 수 있어요.";
       return "Google Cloud TTS 음성을 받지 못했어요: " + ((err && err.message) || "다시 시도해 주세요.");
     }
     function gcpFallbackToast(err) {
       const code = err && err.code;
+      const sfx = gcpStatusSuffix(err);
       if (code === "CAP") return "이 기기의 월 안전 상한(" + getGcpMonthlyCap().toLocaleString("ko-KR") + "자)에 도달해 무료 기기 음성으로 전환했어요.";
       if (code === "NO_KEY") return "Google Cloud TTS API 키가 없어 기기 음성으로 이어 읽어요. (설정에서 키를 넣어 주세요)";
       if (code === "QUOTA") return "Google Cloud TTS 사용량(429)을 넘어 기기 음성으로 이어 읽어요. (10분 동안 기기 음성)";
-      if (code === "KEY") return "Google Cloud TTS API 키를 확인해 주세요 — 기기 음성으로 이어 읽어요.";
+      if (code === "KEY") return "Google Cloud TTS API 키를 확인해 주세요" + sfx + " — 기기 음성으로 이어 읽어요.";
+      if (code === "BAD_REQUEST") return "이 문장을 Google Cloud TTS가 읽지 못했어요(400) — 기기 음성으로 이어 읽어요.";
       if (code === "NETWORK") return "Google Cloud TTS 서버에 연결하지 못해 기기 음성으로 이어 읽어요.";
       return "Google Cloud TTS를 쓰지 못해 기기 음성으로 이어 읽어요.";
     }
@@ -8599,15 +8757,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
             const piece = pieces[i];
             if (!piece) continue;
             if (gcpCapBlockedFor(piece.length)) { const cerr = new Error("CAP"); cerr.code = "CAP"; cerr.status = 0; throw cerr; }
-            ttsStats.gcpRequests++;
-            ttsStats.apiCalls++;
-            const audio = await callGcpTts(piece, voice, { rate: rate });
-            if (!tts.active || tts.token !== token) return;
+            /* v1.50: 400(BAD_REQUEST)이면 글자를 다듬고 나눠 딱 한 번 재시도 — 실패한 음성은 캐시하지 않는다 */
+            const audio = await callGcpTtsWithRetry(token, piece, voice, rate);
+            if (!audio || !tts.active || tts.token !== token) return;
             parts.push(audio.bytes);
-            total += audio.bytes.length;
-            ttsStats.gcpPieces++;
+            total += audio.size;
+            ttsStats.gcpPieces += audio.pieces;
             ttsStats.gcpBytes = total;
-            addGcpUsageChars(piece.length);
+            addGcpUsageChars(audio.usedChars);
           }
           if (!parts.length) { const err = new Error("빈 음성"); err.code = "EMPTY"; throw err; }
           const merged = new Uint8Array(total);
@@ -8770,12 +8927,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
         try {
           /* v1.12: 기기별 월 안전 상한 — API 호출 전에 덩어리 글자 수로 먼저 확인해 초과 과금을 막는다 */
           if (gcpCapBlockedFor(cleaned.length)) { const cerr = new Error("CAP"); cerr.code = "CAP"; cerr.status = 0; throw cerr; }
-          ttsStats.gcpRequests++;
-          ttsStats.apiCalls++;
-          const audio = await callGcpTts(cleaned, voice, { rate: rate });
-          addGcpUsageChars(cleaned.length);
-          ttsStats.gcpPieces++;
-          ttsStats.gcpBytes += audio.bytes.length;
+          /* v1.50: 400(BAD_REQUEST)이면 글자를 다듬고 나눠 딱 한 번 재시도 — 실패한 음성은 캐시하지 않는다 */
+          const audio = await callGcpTtsWithRetry(token, cleaned, voice, rate);
+          if (!audio) return;
+          addGcpUsageChars(audio.usedChars);
+          ttsStats.gcpPieces += audio.pieces;
+          ttsStats.gcpBytes += audio.size;
           mp3Buf = audio.bytes.buffer;
           try {
             await idbPut("tts_cache", {
@@ -8908,12 +9065,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
           } catch (e) { /* 캐시를 못 읽으면 API로 */ }
           if (!buf) {
             ttsStats.gcpNextPrefetchCalls++;
-            ttsStats.gcpRequests++;
-            ttsStats.apiCalls++;
-            const audio = await callGcpTts(cleaned, voice, { rate: rate });
-            addGcpUsageChars(cleaned.length);
-            ttsStats.gcpPieces++;
-            ttsStats.gcpBytes += audio.bytes.length;
+            /* v1.50: 400이면 다듬기·분할로 한 번만 재시도(중지·쪽 넘김이면 null) */
+            const audio = await callGcpTtsWithRetry(token, cleaned, voice, rate);
+            if (!audio) return;
+            addGcpUsageChars(audio.usedChars);
+            ttsStats.gcpPieces += audio.pieces;
+            ttsStats.gcpBytes += audio.size;
             buf = audio.bytes.buffer;
             try {
               await idbPut("tts_cache", {
@@ -8994,13 +9151,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
         } catch (e) { /* 캐시를 못 읽으면 API로 */ }
         if (!buf) {
           ttsStats.gcpPrefetchCalls++;
-          ttsStats.gcpRequests++;
-          ttsStats.apiCalls++;
-          const audio = await callGcpTts(cleaned, voice, { rate: rate });
+          /* v1.50: 400이면 다듬기·분할로 한 번만 재시도(중지·쪽 넘김이면 null) */
+          const audio = await callGcpTtsWithRetry(token, cleaned, voice, rate);
+          if (!audio) return;
           /* 응답을 받았으면 이미 전송된 글자 — 재생 여부와 상관없이 사용량·캐시에 반영한다 */
-          addGcpUsageChars(cleaned.length);
-          ttsStats.gcpPieces++;
-          ttsStats.gcpBytes += audio.bytes.length;
+          addGcpUsageChars(audio.usedChars);
+          ttsStats.gcpPieces += audio.pieces;
+          ttsStats.gcpBytes += audio.size;
           buf = audio.bytes.buffer;
           try {
             await idbPut("tts_cache", {
@@ -11539,7 +11696,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
         let m = "";
         if (code === "NETWORK") m = "네트워크에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
         else if (code === "QUOTA" || st === 429) m = "요청 한도를 넘었어요(429). 1분 뒤에 다시 시도해 주세요.";
-        else if (code === "KEY" || st === 400 || st === 401 || st === 403) m = "키가 맞지 않거나 Cloud Text-to-Speech API가 꺼져 있어요. 키와 API 사용 설정을 확인해 주세요.";
+        else if (code === "KEY") m = "키가 맞지 않거나 Cloud Text-to-Speech API가 꺼져 있어요" + ((st === 400 || st === 401 || st === 403) ? "(" + st + ")" : "") + ". 키와 API 사용 설정을 확인해 주세요.";
+        /* v1.50: 400은 키 문제가 아니라 이 테스트 문장을 TTS가 거절한 것 — 서버가 준 짧은 이유와 함께 따로 안내 */
+        else if (code === "BAD_REQUEST" || st === 400) m = "이 연결 테스트 문장을 Google Cloud TTS가 읽지 못했어요(400)" + ((err && err.detail) ? " · " + err.detail : "") + ". 잠시 뒤 다시 시도해 주세요.";
         else m = ("연결 실패 (" + st + ") " + String((err && err.message) || "").slice(0, 100)).trim();
         setStatus("gcpKeyStatus", "❌ " + m, "err");
       } finally {
@@ -12797,6 +12956,22 @@ ing 같은 하이픈은 위에서 이미 처리) */
       gcpVoiceLabel: gcpVoiceLabel,
       gcpTtsCacheKey: gcpTtsCacheKey,
       gcpTtsVoices: function () { return GCP_TTS_VOICES.map(function (v) { return { name: v.name, label: v.label, group: v.group }; }); },
+      /* v1.50: HTTP 400 구분 · 자동 재시도 진단·테스트용 (키·본문 없음) */
+      callGcpTts: callGcpTts,
+      callGcpTtsWithRetry: callGcpTtsWithRetry,
+      callGeminiTts: callGeminiTts,
+      gcpTtsErrorMessage: gcpTtsErrorMessage,
+      gcpFallbackToast: gcpFallbackToast,
+      geminiTtsErrorMessage: geminiTtsErrorMessage,
+      geminiFallbackToast: geminiFallbackToast,
+      sanitizeTextForTtsRetry: sanitizeTextForTtsRetry,
+      buildTtsRetryPieces: buildTtsRetryPieces,
+      sanitizeGcpErrorDetail: sanitizeGcpErrorDetail,
+      isApiKeyInvalidError: isApiKeyInvalidError,
+      gcpStatusSuffix: gcpStatusSuffix,
+      GCP_TTS_RETRY_MAX_CHARS: GCP_TTS_RETRY_MAX_CHARS,
+      GCP_TTS_RETRY_MAX_BYTES: GCP_TTS_RETRY_MAX_BYTES,
+      GCP_TTS_RETRY_MAX_PIECES: GCP_TTS_RETRY_MAX_PIECES,
       getGcpKeyLength: function () { return getGcpKey().length; },
       getGcpUsage: getGcpUsage,
       getGcpMonthlyCap: getGcpMonthlyCap,
