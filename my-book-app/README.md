@@ -977,7 +977,9 @@
   - **⑥ 기기 음성(8)** — Web Speech API 모의: **연속 큐(6)** 1쪽 → 백지 2쪽 건너뛰어 3쪽 재생(device · queueMode · 발화 `첫째 → 셋째` · 백지 발화 0 · `ocrRuns 0`) → 4~6쪽 건너뛰어 7쪽(`blankPagesSkipped 4` · 발화에 `일곱째`) → 8~9쪽 정상 종료(active false · 버튼 `▷ 읽기` · `blankSkipEnds 1` · 본문 3쪽만 발화). **문장별 모드(2)** 2쪽(백지)에서 ▷ 읽기 → 3쪽부터 문장별 낭독(queueMode false · 발화 `셋째 쪽은 …`).
   - **⑦ 기호·삭제(6)** — `v159_symbol_book.pdf` 4쪽: 3쪽 문장 3개 전부 삭제(`pageHasSpeakableText false`) · 2쪽은 기호만(■ ◆) 있는 쪽(문장 2개 있으나 speakable false) → 1쪽 재생 → 2·3쪽을 한 번에 건너뛰어 **4쪽 재생** (`blankSkips 1` · `blankPagesSkipped 2` · 토스트 `읽을 글자가 없는 쪽 2장을 건너뛰어요.`) → `마지막 쪽까지 읽었어요.`(normal 종료 · `blankSkipEnds 0`) · TTS 요청은 1쪽·4쪽 본문만.
   - **스크린샷(로컬 · `tool-results/`)**: `pwa_book_v159_end_390_dark.png`(56,367B · 390 다크 · 백지 8/9쪽 화면 · 토스트 `이후 읽을 내용이 없어 읽기를 마쳤어요.` · 버튼 `▷ 읽기`).
-- **배포 확인**: 커밋·push 후 기록 예정
+- **배포 확인(2026-12-28)**: 코드 커밋 **`5f4bea4`** → `git push` 뒤 `https://sajo2210-star.github.io/my-book-app/` 반영 확인 — `index.html` sha256 `e4255b4dfaa93333d25006cbc36960def331b4f39ffca8d89e6c08f0dbf8b2ba`(871,203B) 일치 · `sw.js` `8d7b3eaada6f9c3ef3b0be1ffa433ba9bc0567ffa4ab0d035da2d41de4ce6b82`(35,862B) 일치 · `manifest.webmanifest` `7f2e4ee7017b42d3d470b320fc32fd43d1d98271aae8360604e778e3bbbd7117`(729B) 일치.
+  - **실서버 스모크** `live_smoke_v159.py` **17/17 통과 · LIVE FAILURES: none** — 실서버 sha256 == 로컬(index.html · sw.js · manifest) · live 버전 1.59 · 진단 API 5개 · sw `my-book-app-v60` · 푸터 저작권 문구·v1.57 문구 그대로 · `pageHasSpeakableText` 동작 · **실서버 E2E**(v159_blank_book.pdf · GCP 모의 MP3 · 자동 넘김 ON): 1쪽 → 백지 2쪽 건너뛰어 3쪽 → 연속 백지 4~6쪽 건너뛰어 7쪽 → 맨 끝 백지 8~9쪽 `이후 읽을 내용이 없어 읽기를 마쳤어요.` 종료(재생 상태 해제 · `blankPagesSkipped 6` · `autoAdvances 3` · GCP 요청 본문 3쪽만 · 무한 루프 없음) · pageerror 0 · 콘솔 오류 0.
+  - **실서버 스크린샷(390 다크 · `tool-results/`)**: `pwa_book_v159_live_end_390_dark.png`(56,367B · 백지 8/9쪽 · `이후 읽을 내용이 없어 읽기를 마쳤어요.` 토스트 · `▷ 읽기`).
 
 
 ## v1.58 ©️ 푸터 저작권 문구 복원 — `© 2026 경남대학교 로컬크리에이터학과 최우영` (2026-12-27)
