@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.56 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.57 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.56" />
+  <meta name="app-version" content="1.57" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2056,7 +2056,7 @@
 
       <div class="card" id="voiceSettingsCard">
         <div class="section-title">🔊 읽어주기 (TTS) 목소리 &amp; 기본 속도</div>
-        <p class="section-desc">기본은 기기의 음성 설정을 그대로 따르는 <b>시스템에 따름</b>이고, 목록에서 직접 고르거나 <b>자동(고급 음성 우선)</b>을 선택할 수도 있어요. <b>Google Cloud · Chirp 3: HD</b>(월 100만 자 무료 · 추천)를 고르면 아이폰·갤럭시·아이패드·PC 어디서든 같은 고품질 한국어 AI 목소리로 들을 수 있어요.</p>
+        <p class="section-desc">기본은 기기의 음성 설정을 그대로 따르는 <b>시스템에 따름</b>이고, 목록에서 직접 고르거나 <b>자동(고급 음성 우선)</b>을 선택할 수도 있어요. <b>Google Cloud · Chirp 3: HD</b>(월 100만 자 무료 · 추천)를 고르면 어느 기기에서든 같은 고품질 한국어 AI 목소리로 들을 수 있어요.</p>
         <div class="setting-row">
           <span class="field-label" id="ttsModeLabel">낭독 방식</span>
           <div class="tts-mode-segment" id="ttsModeSegment" role="group" aria-labelledby="ttsModeLabel">
@@ -2080,7 +2080,7 @@
         <!-- v1.12: Google Cloud TTS · Chirp 3: HD 전용 설정 카드 (ttsEngine === "gcp"일 때 표시) -->
         <div class="gcp-tts-box hidden" id="gcpTtsCard">
           <div class="gcp-box-title">☁️ Google Cloud TTS · Chirp 3: HD</div>
-          <div class="hint-text">Google Cloud TTS API 키는 이 기기(localStorage)에만 저장되고, JSON 백업·피클 서버에는 담기지 않아요. 이제 한 문장씩이 아니라 한 단락(최대 1,400바이트 · 한글 약 450자)씩 묶어 받아 호흡이 자연스럽고 요청 수도 적어요. 같은 단락은 이 기기 캐시에 남아 다시 들을 때 API 호출 0회·0원이에요.</div>
+          <div class="hint-text">Google Cloud TTS API 키는 이 기기(localStorage)에만 저장되고, JSON 백업·외부 서버에는 담기지 않아요. 이제 한 문장씩이 아니라 한 단락(최대 1,400바이트 · 한글 약 450자)씩 묶어 받아 호흡이 자연스럽고 요청 수도 적어요. 같은 단락은 이 기기 캐시에 남아 다시 들을 때 API 호출 0회·0원이에요.</div>
           <!-- v1.56: 초보자용 API 키 발급 안내 — 아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console 링크 · 3단계 -->
           <div class="gcp-issue-guide" id="gcpIssueGuide">
             <div class="gcp-issue-head">🔑 처음이라면 — 이렇게 발급해요</div>
@@ -2120,7 +2120,7 @@
               <input type="number" id="gcpCapInput" class="num-input gcp-cap-input" inputmode="numeric" min="0" step="10000" value="200000" aria-describedby="gcpCapHint" />
               <span class="gcp-cap-unit">자 · 0 = 무제한</span>
             </div>
-            <div class="hint-text" id="gcpCapHint">4개 기기 합산 80만 자(기본 200,000자 × 4)면 Chirp 3: HD 월 100만 자 무료 안에 안전하게 들어와요. 상한에 도달하면 API 호출을 멈추고 무료 기기 음성(시스템에 따름)으로 자동 전환해요.</div>
+            <div class="hint-text" id="gcpCapHint">Chirp 3: HD는 월 100만 자까지 무료예요. 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 정도로 낮춰 잡아 주세요. (예: 혼자 쓰면 90만 자, 4대면 20만 자) 상한에 도달하면 API 호출을 멈추고 무료 기기 음성(시스템에 따름)으로 자동 전환해요.</div>
           </div>
           <div class="gcp-usage-line" id="gcpUsageLine">이번 달 사용량(이 기기): 약 0 / 200,000자 (캐시 절약 0회)</div>
           <div class="gcp-usage-warn hidden" id="gcpUsageWarn" role="status" aria-live="polite"></div>
@@ -2176,7 +2176,7 @@
 
       <div class="card" id="geminiSettingsCard">
         <div class="section-title">✨ Gemini API 키 (선택)</div>
-        <p class="section-desc">요약 탭의 <b>Gemini 깊은 요약</b>과 <b>Gemini AI 읽어주기</b>에 함께 쓰는 내 무료 Gemini API 키예요. 키는 이 기기(localStorage)에만 저장되고, 요약하거나 음성을 받을 때만 내 브라우저가 Google 서버로 직접 보내요. 피클 서버·저장소·로그·요약 결과에는 절대 남지 않아요.</p>
+        <p class="section-desc">요약 탭의 <b>Gemini 깊은 요약</b>과 <b>Gemini AI 읽어주기</b>에 함께 쓰는 내 무료 Gemini API 키예요. 키는 이 기기(localStorage)에만 저장되고, 요약하거나 음성을 받을 때만 내 브라우저가 Google 서버로 직접 보내요. 외부 서버·저장소·로그·요약 결과에는 절대 남지 않아요.</p>
         <div class="setting-row">
           <label class="field-label" for="geminiKeyInput">API 키</label>
           <input type="password" id="geminiKeyInput" class="text-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza... (붙여넣기)" />
@@ -2224,8 +2224,8 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.56</span></div>
-        <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.57</span></div>
+        <div>© 2026 내 책 읽기 · 요약</div>
       </footer>
     </section>
   </div>
@@ -2351,7 +2351,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.56";
+    const APP_VERSION = "1.57";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2424,7 +2424,7 @@
     const GCP_TTS_API_MAX_BYTES = 5000;      /* Google Cloud TTS text:synthesize 1건 한도(참고값) */
     const GCP_TTS_COOLDOWN_MS = 10 * 60 * 1000; /* 429·할당량 초과 시 세션 10분 쿨다운 */
     const GCP_TTS_FREE_MONTHLY_CHARS = 1000000; /* Chirp 3: HD 월 무료 100만 자 */
-    const GCP_TTS_DEFAULT_CAP = 200000;      /* 이 기기의 월 안전 상한 기본값 — 4개 기기 합산 80만 자로 무료 한도 안전권 */
+    const GCP_TTS_DEFAULT_CAP = 200000;      /* 이 기기의 월 안전 상한 기본값 — 월 100만 자 무료 안에서 여러 기기에 같은 키를 써도 안전한 보수적 기본값(기기 수가 적으면 더 올릴 수 있음) */
     const GCP_TTS_CAP_MIN = 10000;           /* 0 = 무제한, 0이 아니면 최소 10,000자 */
     const GCP_TTS_WARN_RATIO = 0.8;          /* 상한의 80% 도달 시 주황 경고 */
     const GCP_TTS_TEST_TEXT = "안녕하세요. 연결 테스트입니다.";
@@ -3919,7 +3919,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
 
     /* ---- v1.53: 좌우 여백 인덱스 탭(엄지 탭) 글자 제외 — filterPdfMarginThumbTabItems ----
-       수험서·전공서의 바깥 가장자리에는 '1과목 데이터의 이해'·'2장' 같은 색 띠 인덱스 탭이 세로로 붙어 있고,
+       수험서·전공서의 바깥 가장자리에는 '제1과목 …'·'2장' 같은 색 띠 인덱스 탭이 세로로 붙어 있고,
        내장 텍스트에서는 그 글자가 같은 높이(y)의 본문 줄 끝에 이어 붙어 TTS가 "재고 보충 시 1과목…"처럼 읽는다.
        · 특정 책·글자 하드코딩 없이 PDF 글자 조각 좌표만으로 판정한다:
            ① 줄(row)마다 x 합집합 구간을 구해 x 표본별 '이 x를 덮는 줄 수'(coverage)를 잰다.
@@ -6543,7 +6543,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }, 300);
     }
     /* v1.52: QR 스캔 래스터 배율 — 같은 PDF 쪽을 고해상도로 다시 그려 스캔한다.
-       휴대폰(390px·dpr2)의 표시 캔버스는 ~690px 뿐이라 ADsP 14쪽 같은 작은 QR(모듈 1.5~2px)을 jsQR 이 못 읽는다.
+       휴대폰(390px·dpr2)의 표시 캔버스는 ~690px 뿐이라 아주 작은 QR(모듈 1.5~2px)은 jsQR 이 못 읽는다.
        짧은 변 ≥ QR_SCAN_MIN_SIDE · 긴 변 ≤ QR_SCAN_MAX_SIDE 가 되게 배율을 정한다. */
     function qrScanRasterScale(baseW, baseH) {
       const bw = Math.max(1, Number(baseW) || 1), bh = Math.max(1, Number(baseH) || 1);
@@ -6574,7 +6574,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           n++;
         }
         if (!n) return false;
-        /* 옅은 분홍(ADsP 쪽 bg: 밝기 ~208 · 채도 ~36) 정도는 정상 jsQR 로 읽히므로 제외 — 진한 색지·어두운 사진만 폴백 */
+        /* 옅은 분홍빛 색지(밝기 ~208 · 채도 ~36) 정도는 정상 jsQR 로 읽히므로 제외 — 진한 색지·어두운 사진만 폴백 */
         return (lumSum / n) < 195 || (chromaSum / n) > 48;
       } catch (e) { return false; }
     }
@@ -9805,7 +9805,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       t = t.replace(/[\t\n\r]+/g, " ");
       /* 6) 같은 문장부호·잡음 기호가 3번 넘게 반복(===== · ~~~~ · !!!! · ㆍㆍㆍㆍ · ■■■■)되면 2개까지만 남긴다 */
       t = t.replace(/([!-\/:-@\[-\x60{-~·•◆■□○●★☆※…◇◎△▲▽▼])\1{2,}/g, "$1$1");
-      /* 7) v1.51(우영님 실제 400 로그 사례): 로그·코드 잡음 — 슬래시(/ \ |)는 공백으로(Chrome/95.0.4638.69 · H1TP/1.1 · /537.36 · 07/NOV/2021 · Moz11a/S.0) */
+      /* 7) v1.51(실제 400 로그 사례): 로그·코드 잡음 — 슬래시(/ \ |)는 공백으로(Chrome/95.0.4638.69 · H1TP/1.1 · /537.36 · 07/NOV/2021 · Moz11a/S.0) */
       t = t.replace(/[\/\\|]+/g, " ");
       /* 8) 공백 없이 2개 이상 이어진 잡음 기호 묶음(-- :: ** ## __ == [] ~~ ■■ ··) → 공백 (! ? . , 는 호흡용으로 남김) */
       t = t.replace(/[#$%&()*+,:\-;\x3c\x3d\x3e@\[\\\]^_\x60{|}~\/·•◆■□○●★☆※…◇◎△▲▽▼]{2,}/g, " ");
@@ -12149,7 +12149,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const prompt = buildSummaryPrompt(input.book.title, input.start, input.end, input.bodyText);
       lastPromptText = prompt;
       const ok = await copyText(prompt);
-      if (ok) toast("요약 프롬프트를 복사했어요. 제미나이·AI이솦에 붙여넣어 보세요.", 3200);
+      if (ok) toast("요약 프롬프트를 복사했어요. 쓰고 있는 AI 앱에 붙여넣어 보세요.", 3200);
       else toast("복사하지 못했어요. 다시 눌러 주세요.");
     }
     /* v1.16: 요약 자동 저장 — 내장·Gemini 요약이 만들어지는 즉시 IndexedDB summaries에 저장한다.
