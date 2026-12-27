@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.58 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.59 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.58" />
+  <meta name="app-version" content="1.59" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2224,7 +2224,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.58</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.59</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2351,7 +2351,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.58";
+    const APP_VERSION = "1.59";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -7792,7 +7792,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       el.classList.remove("playing");
       const info = currentPageInfo || {};
       if (readWait) {
-        el.textContent = "지금 읽는 줄 — 스캔 이미지 글자를 인식한 뒤 바로 읽어요…";
+        /* v1.59: 백지·읽을 문장 없는 쪽을 건너뛰며 다음 읽을 쪽을 찾는 중이면 그 안내를 보여 준다 */
+        el.textContent = readWait.skipping ? "지금 읽는 줄 — 읽을 글자가 없는 쪽을 건너뛰는 중…" : "지금 읽는 줄 — 스캔 이미지 글자를 인식한 뒤 바로 읽어요…";
       } else if (info.sentences && info.sentences.length) {
         if (countActiveSentences(info.sentences)) el.textContent = "지금 읽는 줄 — ▷ 읽기를 누르면 여기에 현재 문장이 표시돼요.";
         else el.textContent = "지금 읽는 줄 — 삭제한 문장만 있어요. 목록의 [원본 복원]으로 되살릴 수 있어요.";
@@ -8039,9 +8040,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.17: 자동 넘김으로 들어온 쪽은 글자가 이미 준비됐으면 캔버스 그림을 그리기 전에 바로 낭독을 시작한다.
          (그림 렌더를 기다리지 않고 다음 쪽을 바로 이어 읽는다. 스캔 쪽은 아래 autoplay에서 OCR 뒤 읽는다.) */
       let autoplayStarted = false;
-      if (o.autoplay && info.sentences && info.sentences.length && tts.token === playToken) {
-        autoplayStarted = true;
-        beginPageSequence(0);
+      /* v1.59: TTS로 읽을 문장이 하나 이상 있을 때만 바로 낭독을 시작한다(삭제된 문장·기호·쪽 번호뿐인 쪽은 건너뛰기로 간다) */
+      if (o.autoplay && pageHasSpeakableText(info) && tts.token === playToken) {
+        autoplayStarted = beginPageSequence(0);
       }
 
       // 2) 캔버스 렌더링
@@ -8067,15 +8068,19 @@ ing 같은 하이픈은 위에서 이미 처리) */
 
       // 3) v1.3: 스캔 쪽이면 자동 OCR 시작(기본 ON) · 자동 넘김으로 들어온 경우 이어서 읽기
       const scanLike = isScanInfo(info);
-      if (scanLike && state.settings.ocrAuto !== false) {
+      /* v1.59: 글자 레이어가 없는 쪽이 흰 종이뿐인 진짜 백지면(자동 넘김으로 들어온 경우) OCR을 걸지 않고 바로 다음 읽을 쪽으로 건너뛴다 */
+      const canvasBlank = (o.autoplay && scanLike) ? canvasLooksBlank($("bookCanvas")) : false;
+      if (scanLike && state.settings.ocrAuto !== false && !canvasBlank) {
         startAutoOcrForPage(book.id, p);
       }
       if (o.autoplay && !autoplayStarted) {
         if (tts.token !== playToken) { /* 그새 ■ 중지로 멈췄다 → 시작하지 않는다 */ }
-        else if (info.sentences && info.sentences.length) beginPageSequence(0);
-        else if (scanLike) startPageRead(0, { autoNext: true });
-        else if (info.empty || info.source === "empty") handleAutoNextEmpty();
-        else { stopSpeech(); toast("다음 쪽에서 글자를 찾지 못했어요."); }
+        else if (pageHasSpeakableText(info)) beginPageSequence(0);
+        else if (scanLike && !canvasBlank) startPageRead(0, { autoNext: true });
+        else {
+          /* v1.59: 백지·사진/간지·기호만·삭제된 문장만인 쪽 → 멈추지 않고 다음 읽을 문장이 있는 첫 쪽으로 자동 건너뛴다 */
+          try { skipUnreadablePagesAndContinue(state.currentPage, { autoNext: true }); } catch (e) { /* 무시 */ }
+        }
       }
     }
 
@@ -8259,7 +8264,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.22: 구형 iPadOS 3단 폴백 진단 — 마지막 재생 단계(blob/data/webaudio/fail/done)와 실패 원인 */
       audioStage: "", lastPlaybackError: "", webaudioPlays: 0,
       /* v1.25: 멈춤·이어 읽기 진단 — pauses(멈춤 횟수) · resumes(이어 읽기 횟수) · resumeDirect(같은 재생기 그대로 재개) · resumeReloads(같은 덩어리 재로드+시크) · v1.26: resumeWatchdogs(재개가 진행하지 않아 재로드 폴백을 건 횟수) */
-      pauses: 0, resumes: 0, resumeDirect: 0, resumeReloads: 0, resumeWatchdogs: 0
+      pauses: 0, resumes: 0, resumeDirect: 0, resumeReloads: 0, resumeWatchdogs: 0,
+      /* v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — blankSkips(건너뛰어 이어 읽은 횟수) · blankPagesSkipped(건너뛴 쪽 합계) · blankSkipEnds(뒤가 다 백지라 읽기를 마친 횟수) */
+      blankSkips: 0, blankPagesSkipped: 0, blankSkipEnds: 0
     };
     function isSpeechSupported() {
       return (typeof window !== "undefined") && ("speechSynthesis" in window) && (typeof window.SpeechSynthesisUtterance !== "undefined");
@@ -10570,29 +10577,138 @@ ing 같은 하이픈은 위에서 이미 처리) */
         renderPage(state.currentPage + 1, { autoplay: true });
       }, typeof delayMs === "number" ? delayMs : 900);
     }
-    /* 그림만 있는 쪽: 자동 넘김 중이면 짧게 안내하고 다음 쪽으로, 아니면 멈춤 */
-    function handleAutoNextEmpty() {
-      const book = getBook(state.currentBookId);
-      const total = book ? Math.max(1, Number(book.pages) || 1) : 1;
-      /* v1.41: 🌙 이 쪽 끝 모드 — 그림만 있는 쪽도 '이 쪽 끝'으로 보고 멈추고 북마크 */
-      if (sleepTimerPageEndMatches()) { finishSleepTimerAtPageEnd(); return; }
-      if (state.settings.autoNext && state.currentPage < total) {
-        toast("그림만 있는 쪽이라 건너뛰어요.", 1500);
-        scheduleAutoNext(900);
-      } else {
-        stopSpeech();
-        toast("그림만 있는 쪽이에요 — 읽을 글자가 없어 멈췄어요.", 2800);
+    /* ---- v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 ----
+       · 문장 배열이 비어 있거나(텍스트 레이어 없음), 공백·기호·쪽 번호만 있어 TTS로 읽을 문장이 하나도 없거나,
+         문장이 모두 삭제("")된 쪽은 '읽을 문장이 없는 쪽'으로 본다(pageHasSpeakableText).
+       · 연속 읽기(자동 넘김)로 들어온 쪽이나 ▷ 읽기를 누른 쪽이 그런 쪽이면 멈추지 않고 다음 쪽부터
+         읽을 문장이 있는 첫 쪽을 찾아 그 쪽부터 이어 읽는다(skipUnreadablePagesAndContinue).
+       · 연속 백지 여러 장도 한 번에 건너뛰고, 살펴보는 쪽 수는 책 전체 쪽 수를 넘지 않는다(무한 루프 가드).
+       · 글자 레이어가 없는 쪽은 아주 작은 썸네일로 그려 흰 종이뿐인지 본다(pdfPageLooksBlank · canvasLooksBlank) —
+         흰 백지면 OCR을 기다리지 않고 바로 건너뛰고, 그림이 있는 스캔 쪽이면 그 쪽에서 평소 OCR 읽기 흐름을 탄다.
+       · 끝까지 읽을 쪽이 없으면 읽기를 깔끔히 끝내고 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내를 띄운다.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
+    const BLANK_SKIP_INK_MIN_RATIO = 0.002;   /* 48×48 썸네일에서 잉크(어두운 픽셀)가 이 비율 미만이면 백지 */
+    const BLANK_SKIP_INK_DARK = 200;          /* 이 값보다 어두운 픽셀을 잉크로 센다 */
+    /* TTS로 실제 읽을 문장이 하나 이상 있는지 — 빈 배열 · 공백/기호/쪽 번호뿐 · 삭제된 문장("")만 있는 쪽은 false */
+    function pageHasSpeakableText(info) {
+      const sents = (info && info.sentences) ? info.sentences : [];
+      for (let i = 0; i < sents.length; i++) {
+        if (!isActiveSentenceText(sents[i])) continue;      /* v1.37: 삭제된 문장("") 제외 */
+        if (cleanTextForTts(sents[i])) return true;         /* 기호·쪽 번호뿐이라 읽을 글자가 없으면 제외 */
       }
+      return false;
     }
-    /* v1.3: ▷ 이 쪽 읽기 — 글자가 없고 스캔 쪽이면 자동 OCR(또는 진행 중 OCR 완료 대기) 후 바로 읽는다 */
+    /* 캔버스(bookCanvas 또는 썸네일)가 흰 종이뿐인지 — 48×48로 줄여 픽셀을 표본한다. 판단이 어려우면 false(백지 아님) */
+    function canvasLooksBlank(canvas) {
+      try {
+        const cv = canvas || $("bookCanvas");
+        if (!cv || !cv.width || !cv.height) return false;
+        const tw = 48, th = 48;
+        const tmp = document.createElement("canvas");
+        tmp.width = tw; tmp.height = th;
+        const c2d = tmp.getContext("2d");
+        if (!c2d) return false;
+        c2d.fillStyle = "#ffffff";
+        c2d.fillRect(0, 0, tw, th);
+        c2d.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, tw, th);
+        const data = c2d.getImageData(0, 0, tw, th).data;
+        let ink = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 24) continue;
+          if (data[i] < BLANK_SKIP_INK_DARK || data[i + 1] < BLANK_SKIP_INK_DARK || data[i + 2] < BLANK_SKIP_INK_DARK) ink++;
+        }
+        return (ink / (tw * th)) < BLANK_SKIP_INK_MIN_RATIO;
+      } catch (e) { return false; }
+    }
+    /* 글자 레이어가 없는 쪽을 아주 작은 해상도로 그려 백지인지 본다 — 그리지 못하면 false(스캔 쪽으로 보고 OCR 흐름 유지) */
+    async function pdfPageLooksBlank(doc, pageNum) {
+      if (!doc) return false;
+      try {
+        const page = await doc.getPage(pageNum);
+        const base = page.getViewport({ scale: 1 });
+        const scale = 48 / Math.max(1, base.width);
+        const vp = page.getViewport({ scale: scale });
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(8, Math.ceil(vp.width));
+        cv.height = Math.max(8, Math.ceil(vp.height));
+        const c2d = cv.getContext("2d");
+        if (!c2d) return false;
+        c2d.fillStyle = "#ffffff";
+        c2d.fillRect(0, 0, cv.width, cv.height);
+        await page.render({ canvasContext: c2d, viewport: vp }).promise;
+        try { if (page.cleanup) page.cleanup(); } catch (e) { /* 무시 */ }
+        return canvasLooksBlank(cv);
+      } catch (e) { return false; }
+    }
+    /* 지금 쪽이 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)일 때 — 다음 쪽부터 읽을 문장이 있는
+       첫 쪽을 찾아 그 쪽을 열어 이어 읽는다. 살펴보는 쪽 수는 책 전체 쪽 수를 넘지 않는다(무한 루프 가드).
+       반환: "advanced"(이어 읽음) · "ended"(뒤가 다 백지라 읽기 마침) · "cancelled"(그사이 쪽 이동·정지) · "sleep"(🌙 이 쪽 끝) */
+    async function skipUnreadablePagesAndContinue(fromPage, opts) {
+      const o = opts || {};
+      const book = getBook(state.currentBookId);
+      if (!book) { stopSpeech(); return "none"; }
+      /* v1.41: 🌙 이 쪽 끝 모드 — 백지 쪽도 '이 쪽 끝'으로 보고 멈추고 북마크 */
+      if (sleepTimerPageEndMatches()) { await finishSleepTimerAtPageEnd(); return "sleep"; }
+      const total = Math.max(1, Number(book.pages) || 1);
+      const startPage = clampInt(fromPage == null ? state.currentPage : fromPage, 1, total, state.currentPage);
+      const rTok = renderToken;
+      const tok = ++readWaitToken;
+      readWait = { token: tok, renderToken: rTok, bookId: book.id, page: startPage, autoNext: !!o.autoNext, skipping: true };
+      updatePlayButton(true);   /* 버튼을 ⏸ 멈춤으로 — 누르면 건너뛰기 탐색을 깔끔히 중단 */
+      const nl0 = $("nowLine");
+      if (nl0) nl0.textContent = "지금 읽는 줄 — 읽을 글자가 없는 쪽을 건너뛰는 중…";
+      const alive = function () { return rTok === renderToken && !!readWait && readWait.token === tok; };
+      let doc = null;
+      try { doc = await getDocForBook(book); } catch (e) { doc = null; }
+      if (!alive()) return "cancelled";
+      let found = 0;
+      let skipped = 1;   /* 지금 이 쪽(읽을 문장이 없어 막 만난 쪽)도 건너뛴 쪽에 포함 */
+      let looked = 0;
+      /* v1.59: 살펴보는 쪽 수는 책 전체 쪽 수 한도 — 무한 루프 방지 가드 */
+      for (let p = startPage + 1; p <= total && looked < total; p++, looked++) {
+        let info = null;
+        try { info = await getPageText(book.id, doc, p); } catch (e) { info = null; }
+        if (!alive()) return "cancelled";
+        if (pageHasSpeakableText(info)) { found = p; break; }
+        if (info && isScanInfo(info)) {
+          /* 글자 레이어가 없는 쪽 — 흰 백지면 건너뛰고, 그림이 있는 스캔 쪽이면 거기서 평소 OCR 읽기 흐름을 탄다 */
+          let blank = false;
+          if (doc) blank = await pdfPageLooksBlank(doc, p);
+          if (!alive()) return "cancelled";
+          if (!blank) { found = p; break; }
+        }
+        skipped++;
+      }
+      if (!alive()) return "cancelled";
+      readWait = null;
+      if (found) {
+        ttsStats.blankSkips++;
+        ttsStats.blankPagesSkipped += skipped;
+        autoAdvancePending = null;
+        if (skipped > 1) toast("읽을 글자가 없는 쪽 " + skipped + "장을 건너뛰어요.", 1500);
+        else toast("읽을 글자가 없는 쪽이라 건너뛰어요.", 1500);
+        try { await renderPage(found, { autoplay: true }); } catch (e) { /* 무시 */ }
+        return "advanced";
+      }
+      ttsStats.blankSkipEnds++;
+      ttsStats.blankPagesSkipped += skipped;
+      stopSpeech();
+      toast("이후 읽을 내용이 없어 읽기를 마쳤어요.", 3000);
+      return "ended";
+    }
+    /* v1.59: 예전 '그림만 있는 쪽' 안내 함수 — 이제 백지·읽을 문장 없는 쪽 자동 건너뛰기로 이어 준다(호환용 이름 유지) */
+    function handleAutoNextEmpty() {
+      try { skipUnreadablePagesAndContinue(state.currentPage, { autoNext: !!state.settings.autoNext }); } catch (e) { /* 무시 */ }
+    }
+    /* v1.3: ▷ 이 쪽 읽기 — 글자가 없고 스캔 쪽이면 자동 OCR(또는 진행 중 OCR 완료 대기) 후 바로 읽는다.
+       v1.59: 백지·읽을 문장 없는 쪽(텍스트 없음 · 기호만 · 삭제된 문장만 · 그림만)이면 멈추지 않고 다음 읽을 쪽으로 건너뛰어 이어 읽는다. */
     async function startPageRead(fromIdx, opts) {
       const o = opts || {};
       const info = currentPageInfo || { text: "", source: "none", sentences: [] };
       if (info.sentences && info.sentences.length) {
-        /* v1.37: 삭제한 문장("")을 뺀 남은 문장이 있어야 읽는다 */
-        if (!countActiveSentences(info.sentences)) {
-          toast("이 쪽에는 읽을 문장이 없어요. 목록의 [원본 복원]으로 되살릴 수 있어요.", 3000);
-          return "none";
+        /* v1.37: 삭제한 문장("")을 뺀 남은 문장이 있어야 읽는다 · v1.59: 기호·쪽 번호뿐이라 읽을 문장이 없으면 건너뛴다 */
+        if (!pageHasSpeakableText(info)) {
+          return await skipUnreadablePagesAndContinue(state.currentPage, { autoNext: !!o.autoNext });
         }
         if (beginPageSequence(fromIdx || 0)) return "read";
       }
@@ -10602,9 +10718,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return "none";
       }
       if (info.empty || info.source === "empty") {
-        if (o.autoNext) handleAutoNextEmpty();
-        else toast("이 쪽은 그림만 있어 읽을 글자가 없어요. 다른 쪽을 열어 주세요.", 2800);
-        return "empty";
+        return await skipUnreadablePagesAndContinue(state.currentPage, { autoNext: !!o.autoNext });
+      }
+      /* v1.59: 글자 레이어가 없는 쪽이 흰 종이뿐인 진짜 백지면 OCR을 기다리지 않고 곧장 다음 읽을 쪽으로 건너뛴다 */
+      if (canvasLooksBlank($("bookCanvas"))) {
+        return await skipUnreadablePagesAndContinue(state.currentPage, { autoNext: !!o.autoNext });
       }
       const rTok = renderToken;
       const tok = ++readWaitToken;
@@ -10629,18 +10747,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
         applyPageText(res.info);
         syncSummaryScopeUI();
       }
-      if (res.info && res.info.sentences && res.info.sentences.length) {
-        /* v1.37: 삭제한 문장("")을 뺀 남은 문장이 있으면 그 문장부터 읽는다 */
-        if (countActiveSentences(res.info.sentences) && beginPageSequence(fromIdx || 0)) return "read";
-        updatePlayButton(false);
-        resetNowLine();
-        return "none";
-      }
+      if (res.info && pageHasSpeakableText(res.info) && beginPageSequence(fromIdx || 0)) return "read";
+      /* v1.59: OCR 결과에도 읽을 문장이 없으면(그림/백지 쪽) 멈추지 않고 다음 읽을 쪽으로 건너뛴다 */
       updatePlayButton(false);
       resetNowLine();
-      if (o.autoNext) handleAutoNextEmpty();
-      else toast("이 쪽은 그림만 있어 읽을 글자가 없어요.", 2600);
-      return "empty";
+      return await skipUnreadablePagesAndContinue(state.currentPage, { autoNext: !!o.autoNext });
     }
     /* v1.17: 자동 넘김 — 현재 쪽 낭독이 끝나면 다음 쪽으로 넘겨 바로 이어 읽는다.
        finished(end)·error가 겹쳐 onDone이 두 번 불려도 busy 가드로 딱 한 번만 넘긴다.
@@ -10865,6 +10976,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const doc = await getDocForBook(book);
         const info = await getPageText(book.id, doc, next, { fresh: true });
         if (!isScanInfo(info)) return;
+        /* v1.59: 글자 레이어가 없고 흰 종이뿐인 진짜 백지 쪽은 미리 OCR 하지 않는다(건너뛰기로 이어 읽음) */
+        if (await pdfPageLooksBlank(doc, next)) return;
         requestOcr(book.id, next, { priority: 1, tone: "prefetch" });
       } catch (e) { /* 프리페치 실패는 조용히 무시(다음 쪽에서 다시 시도) */ }
       finally { prefetchBusy = false; }
@@ -14156,7 +14269,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           counts: Object.assign({}, ocrCounts),
           cacheKeys: Array.from(ocrCacheKeys),
           queue: { bookId: bookOcr.bookId, active: bookOcr.active, paused: bookOcr.paused, total: bookOcr.total, cursor: bookOcr.cursor, avgSec: bookOcr.avgSec, error: bookOcr.error },
-          readWait: readWait ? { token: readWait.token, page: readWait.page, autoNext: readWait.autoNext } : null,
+          readWait: readWait ? { token: readWait.token, page: readWait.page, autoNext: readWait.autoNext, skipping: !!readWait.skipping } : null,
           failKeys: Array.from(ocrFailByKey.keys()),
           stats: Object.assign({}, ocrStats)
         };
@@ -14212,6 +14325,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
       resumePageSpeech: resumePageSpeech,
       restartCurrentPageFromTop: restartCurrentPageFromTop,
       togglePageRead: togglePageRead,
+      /* v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 진단·테스트용 */
+      pageHasSpeakableText: pageHasSpeakableText,
+      canvasLooksBlank: canvasLooksBlank,
+      pdfPageLooksBlank: pdfPageLooksBlank,
+      skipUnreadablePagesAndContinue: skipUnreadablePagesAndContinue,
+      handleAutoNextEmpty: handleAutoNextEmpty,
+      BLANK_SKIP_INK_MIN_RATIO: BLANK_SKIP_INK_MIN_RATIO,
+      BLANK_SKIP_INK_DARK: BLANK_SKIP_INK_DARK,
       /* v1.23 쪽 번호 자동 건너뛰기 테스트용 */
       stripEdgePageNumbersForTts: stripEdgePageNumbersForTts,
       /* v1.30: 불릿·장식 기호 TTS 건너뛰기 · 긴 머리글 판정 · 쪽 넘김 이어짐 판정 테스트용 */

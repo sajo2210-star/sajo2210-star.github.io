@@ -56,7 +56,8 @@
 /* v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내 추가 — 아래 Gemini API 키(Google AI Studio)와 다른 곳에서 발급받는다는 한 줄 안내 · Google Cloud Console(https://console.cloud.google.com/)과 Cloud Text-to-Speech API 바로가기(https://console.cloud.google.com/apis/library/texttospeech.googleapis.com) 외부 링크(.ext-link · target=_blank rel=noopener noreferrer) · 쉬운 3단계(① 결제 계정 연결 — 월 100만 자 무료 한도 안에서는 0원 ② Cloud Text-to-Speech API 검색 → 사용 누르기 ③ API 및 서비스 → 사용자 인증 정보 → API 키 만들기 — 키 제한에서 Text-to-Speech API만 허용 권장) · 다크/라이트 CSS 변수(--card·--card-line·--text·--quiet·--blue)로 기존 카드와 조화 · 기존 키 저장·연결 테스트·키 삭제·보기·목소리 선택·미리듣기·Gemini API 키 카드 그대로 — 앱 셸은 index.html(1.56)로 갱신 */
 /* v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 → '외부 서버'(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · 기능·로직·레이아웃 무변경 — 앱 셸은 index.html(1.57)로 갱신 */
 /* v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비·기능·로직·레이아웃은 그대로) — 앱 셸은 index.html(1.58)로 갱신 */
-const CACHE_NAME = "my-book-app-v59";
+/* v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) — 앱 셸은 index.html(1.59)로 갱신 */
+const CACHE_NAME = "my-book-app-v60";
 const APP_SHELL = [
   "./",
   "./index.html",
