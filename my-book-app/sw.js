@@ -55,7 +55,8 @@
 /* v1.55: 문장 수정 편집창 확대 — 한 줄 input → 여러 줄 textarea(자동 줄바꿈 soft wrap · 내용만큼 자동 높이 최소 4줄 122px ~ 최대 가시 영역 45% · 넘치면 세로 스크롤 · 16px 글자 · 줄 간격 1.55 · 시트 가로 여백 6px · Enter 저장/Shift+Enter 줄바꿈/Esc 취소 · 한글 조합 중 Enter 가드) · 요약 삭제 확인 창('이 요약을 삭제할까요?\n(「책 제목」 1~5쪽 · 내장 요약)') · 책 삭제 확인 창('이 책을 삭제할까요?\n(「책 제목」 · 저장한 요약은 보관함에 남아요)') — 앱 셸은 index.html(1.55)로 갱신 */
 /* v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내 추가 — 아래 Gemini API 키(Google AI Studio)와 다른 곳에서 발급받는다는 한 줄 안내 · Google Cloud Console(https://console.cloud.google.com/)과 Cloud Text-to-Speech API 바로가기(https://console.cloud.google.com/apis/library/texttospeech.googleapis.com) 외부 링크(.ext-link · target=_blank rel=noopener noreferrer) · 쉬운 3단계(① 결제 계정 연결 — 월 100만 자 무료 한도 안에서는 0원 ② Cloud Text-to-Speech API 검색 → 사용 누르기 ③ API 및 서비스 → 사용자 인증 정보 → API 키 만들기 — 키 제한에서 Text-to-Speech API만 허용 권장) · 다크/라이트 CSS 변수(--card·--card-line·--text·--quiet·--blue)로 기존 카드와 조화 · 기존 키 저장·연결 테스트·키 삭제·보기·목소리 선택·미리듣기·Gemini API 키 카드 그대로 — 앱 셸은 index.html(1.56)로 갱신 */
 /* v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 → '외부 서버'(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · 기능·로직·레이아웃 무변경 — 앱 셸은 index.html(1.57)로 갱신 */
-const CACHE_NAME = "my-book-app-v58";
+/* v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비·기능·로직·레이아웃은 그대로) — 앱 셸은 index.html(1.58)로 갱신 */
+const CACHE_NAME = "my-book-app-v59";
 const APP_SHELL = [
   "./",
   "./index.html",
