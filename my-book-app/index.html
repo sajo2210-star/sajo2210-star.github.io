@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.53 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.53: 좌우 여백 인덱스 탭(엄지 탭) 제외 · 서재 OCR 버튼 표지 아래 2줄 상자 · 모은 링크 이름 바꾸기(✏️) · 쪽 링크 칩 한 줄 콤팩트) -->
+<!-- my-book-app v1.54 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.54: 서재 '🔗 모은 링크' 편집(연필)·삭제(×) 버튼을 책 읽기 문장 편집과 같은 밝은 SVG 아이콘 + 둥근 네모 테두리 버튼으로 — 라이트/다크 CSS 변수 · 삭제 확인 창 · 지운 링크 복원(지운 링크 복원 (M))) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.53" />
+  <meta name="app-version" content="1.54" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -56,6 +56,19 @@
       --radius-card: 20px;
       --radius-inner: 12px;
       --card-line: rgba(17, 18, 20, 0.07);
+      /* v1.54: 서재 '🔗 모은 링크' 편집(연필)·삭제(×) 아이콘 버튼 — 책 읽기 문장 편집 ✎ 버튼(라이트 #1E40AF)과 같은 진한 대비 */
+      --link-act: #1E40AF;
+      --link-act-line: rgba(30, 64, 175, 0.55);
+      --link-act-bg: rgba(30, 64, 175, 0.10);
+      --link-act-hover-bg: rgba(30, 64, 175, 0.20);
+      --link-act-active-bg: rgba(30, 64, 175, 0.24);
+      --link-act-active: #1E3A8A;
+      --link-del: #B91C1C;
+      --link-del-line: rgba(185, 28, 28, 0.55);
+      --link-del-bg: rgba(185, 28, 28, 0.10);
+      --link-del-hover-bg: rgba(185, 28, 28, 0.20);
+      --link-del-active-bg: rgba(185, 28, 28, 0.24);
+      --link-del-active: #7F1D1D;
       /* 책 선택 드롭다운 = 선명한 블루 솔리드(#2563EB · 흰 글자/화살표) · 쪽 이동 캡슐 · 진한 구분선 토큰 */
       --test-sel-bg: #2563EB;
       --test-sel-bg-hover: #1D4ED8;
@@ -88,6 +101,19 @@
       --blue-bg: rgba(147, 197, 253, 0.14);
       --ring: rgba(244, 245, 247, 0.22);
       --card-line: rgba(255, 255, 255, 0.07);
+      /* v1.54: 모은 링크 편집(연필)·삭제(×) — 어두운 배경에서 밝고 선명하게 (책 읽기 ✎ 다크 #E0F2FE와 같은 결) */
+      --link-act: #E0F2FE;
+      --link-act-line: rgba(255, 255, 255, 0.42);
+      --link-act-bg: rgba(255, 255, 255, 0.16);
+      --link-act-hover-bg: rgba(255, 255, 255, 0.24);
+      --link-act-active-bg: rgba(255, 255, 255, 0.30);
+      --link-act-active: #FFFFFF;
+      --link-del: #FCA5A5;
+      --link-del-line: rgba(252, 165, 165, 0.78);
+      --link-del-bg: rgba(252, 165, 165, 0.20);
+      --link-del-hover-bg: rgba(252, 165, 165, 0.30);
+      --link-del-active-bg: rgba(252, 165, 165, 0.38);
+      --link-del-active: #FEE2E2;
       --test-sel-bg: #2563EB;
       --test-sel-bg-hover: #1D4ED8;
       --test-sel-text: #FFFFFF;
@@ -1246,6 +1272,49 @@
     .lib-link-edit-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
     .lib-link-edit-row .text-input { flex: 1 1 110px; min-height: 38px; padding: 0 10px; font-size: 16px; }
     .lib-link-edit-row .ghost-btn.small { min-height: 38px; }
+    /* v1.54: 서재 '모은 링크' 편집(연필)·삭제(×) 아이콘 버튼 — 책 읽기 문장 편집(.sent-edit-btn)과 같은
+       밝고 선명한 단색 SVG(18px · currentColor) + 뚜렷한 둥근 네모 테두리(2px) + 누르기 편한 터치 영역(34×34px).
+       라이트: 연필 #1E40AF · 삭제 #B91C1C / 다크: 연필 #E0F2FE · 삭제 #FCA5A5 — 색·테두리·배경 모두 CSS 변수 */
+    .lib-link-act {
+      flex: 0 0 auto;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; padding: 0; margin: 0;
+      border: 2px solid var(--link-act-line);
+      border-radius: 10px;
+      background: var(--link-act-bg);
+      color: var(--link-act);
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 100ms ease-out;
+    }
+    .lib-link-act:active { transform: scale(0.96); }
+    /* hover 는 :active 보다 먼저 둔다 — 마우스로 누르는 동안(hover+active)에는 뒤에 있는 :active 색이 이기게 */
+    @media (hover: hover) {
+      .lib-link-edit:hover { background: var(--link-act-hover-bg); color: var(--link-act-active); }
+      .lib-link-del:hover { background: var(--link-del-hover-bg); color: var(--link-del-active); }
+    }
+    .lib-link-edit:active { background: var(--link-act-active-bg); color: var(--link-act-active); }
+    .lib-link-del { border-color: var(--link-del-line); background: var(--link-del-bg); color: var(--link-del); }
+    .lib-link-del:active { background: var(--link-del-active-bg); color: var(--link-del-active); }
+    .lib-link-item.editing .lib-link-edit { background: var(--link-act-active-bg); color: var(--link-act-active); }
+    .lib-link-ico { display: block; width: 18px; height: 18px; pointer-events: none; }
+    .lib-link-ico path { fill: currentColor; }
+    /* v1.54: 모은 링크 제목 줄 — 오른쪽에 '지운 링크 복원 (M)' 버튼(이 책에 지운 링크(hidden)가 1개 이상일 때만) — 작고 깔끔한 알약 */
+    .lib-links-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .lib-links-head .lib-section-title { flex: 0 1 auto; min-width: 0; }
+    .lib-link-restore-btn {
+      flex: 0 0 auto; margin-left: auto;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 26px; padding: 0 9px;
+      border: 1px solid var(--card-line); border-radius: 999px;
+      background: var(--fill); color: var(--quiet);
+      font-size: 11px; font-weight: 800; line-height: 1; letter-spacing: -0.2px; white-space: nowrap;
+      cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+    .lib-link-restore-btn:active { background: var(--blue-bg); color: var(--blue); }
+    @media (hover: hover) { .lib-link-restore-btn:hover { background: var(--blue-bg); color: var(--blue); } }
     .lib-link-url { display: inline-block; max-width: 100%; font-size: 11.5px; font-weight: 600; color: var(--quiet); overflow-wrap: anywhere; word-break: break-all; }
 
     /* ===== 책 쪽(캔버스) 카드 ===== */
@@ -2119,7 +2188,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.53</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.54</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2245,7 +2314,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.53";
+    const APP_VERSION = "1.54";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -4657,6 +4726,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
        형광펜이 켜진 줄(is-highlighted)에서 CSS가 낱알을 채운다(.sent-hl-btn .sent-ico path). */
     const SENT_STAR_ICON_SVG = '<svg class="sent-ico sent-ico-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2.6l2.86 5.8 6.4.93-4.63 4.51 1.09 6.37L12 17.21l-5.72 3 1.09-6.37L2.74 9.33l6.4-.93z"/></svg>';
     const SENT_PEN_ICON_SVG = '<svg class="sent-ico sent-ico-pen" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+    /* v1.54: 서재 '🔗 모은 링크' 편집(연필)·삭제(×) 아이콘 — 책 읽기 문장 편집 연필(SENT_PEN_ICON_SVG)과 같은 18px 단색 SVG.
+       연필 path 는 SENT_PEN_ICON_SVG 와 같고, 삭제 × 는 같은 굵기의 선명한 채운 X(바깥 4.3~19.7 · 두께 2.4). */
+    const LINK_PEN_ICON_SVG = '<svg class="lib-link-ico lib-link-ico-pen" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+    const LINK_X_ICON_SVG = '<svg class="lib-link-ico lib-link-ico-x" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M19.7 6L18 4.3 12 10.3 6 4.3 4.3 6 10.3 12 4.3 18 6 19.7 12 13.7 18 19.7 19.7 18 13.7 12z"/></svg>';
     function sentenceListHtml(info) {
       const sents = (info && info.sentences) ? info.sentences : [];
       const origs = (info && info.origSentences) ? info.origSentences : null;
@@ -5937,7 +6010,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function loadBookLinks() {
       let raw = null;
       try { raw = JSON.parse(localStorage.getItem(BOOK_LINKS_LS) || "null"); } catch (e) { raw = null; }
-      if (!raw || typeof raw !== "object" || !raw.books || typeof raw.books !== "object") return { books: {}, hidden: {} };
+      if (!raw || typeof raw !== "object" || !raw.books || typeof raw.books !== "object") return { books: {}, hidden: {}, hiddenRecords: {} };
       const books = {};
       const keys = Object.keys(raw.books);
       for (let i = 0; i < keys.length; i++) {
@@ -5976,10 +6049,35 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (hout.length) hidden[hks[i]] = hout;
         }
       }
-      return { books: books, hidden: hidden };
+      /* v1.54: 지운 링크 복원 — 삭제할 때 기억해 둔 링크 기록(page·label·customLabel·savedAt …) */
+      const hiddenRecords = {};
+      if (raw.hiddenRecords && typeof raw.hiddenRecords === "object") {
+        const rks = Object.keys(raw.hiddenRecords);
+        for (let i = 0; i < rks.length; i++) {
+          const rarr = raw.hiddenRecords[rks[i]];
+          if (!Array.isArray(rarr)) continue;
+          const rout = [];
+          const rseen = {};
+          for (let j = 0; j < rarr.length; j++) {
+            const r = rarr[j];
+            if (!r || typeof r !== "object") continue;
+            const ru = normalizeBookLinkUrl(r.url);
+            if (!ru || rseen[ru]) continue;
+            rseen[ru] = true;
+            const rcls = classifyBookLink(ru);
+            rout.push({
+              url: ru, page: Math.max(1, Math.floor(Number(r.page) || 1)), type: rcls.type, label: rcls.label, videoId: rcls.videoId,
+              customLabel: normalizeBookLinkCustomLabel(r.customLabel),
+              source: String(r.source || "qr"), savedAt: Number(r.savedAt) || 0, openedAt: Number(r.openedAt) || 0
+            });
+          }
+          if (rout.length) hiddenRecords[rks[i]] = rout;
+        }
+      }
+      return { books: books, hidden: hidden, hiddenRecords: hiddenRecords };
     }
     function saveBookLinks() {
-      try { localStorage.setItem(BOOK_LINKS_LS, JSON.stringify({ schema: 1, books: bookLinksState.books, hidden: bookLinksState.hidden || {} })); } catch (e) { /* 무시 */ }
+      try { localStorage.setItem(BOOK_LINKS_LS, JSON.stringify({ schema: 1, books: bookLinksState.books, hidden: bookLinksState.hidden || {}, hiddenRecords: bookLinksState.hiddenRecords || {} })); } catch (e) { /* 무시 */ }
     }
     function isBookLinkHidden(book, rawUrl) {
       const key = book ? bookKeyOf(book) : "";
@@ -5996,6 +6094,69 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let arr = bookLinksState.hidden[key];
       if (!Array.isArray(arr)) arr = bookLinksState.hidden[key] = [];
       if (arr.indexOf(url) < 0) arr.push(url);
+    }
+    /* v1.54: 지운 링크 복원 — 삭제할 때 그 링크 기록을 hiddenRecords[key] 에 기억해 둔다(같은 URL 하나만) */
+    function rememberHiddenBookLinkRecord(book, rec) {
+      const key = book ? bookKeyOf(book) : "";
+      if (!key || !rec || !rec.url) return;
+      if (!bookLinksState.hiddenRecords) bookLinksState.hiddenRecords = {};
+      let arr = bookLinksState.hiddenRecords[key];
+      if (!Array.isArray(arr)) arr = bookLinksState.hiddenRecords[key] = [];
+      const next = arr.filter(function (r) { return r && r.url !== rec.url; });
+      next.push({
+        url: rec.url, page: Math.max(1, Math.floor(Number(rec.page) || 1)), type: String(rec.type || ""), label: String(rec.label || ""), videoId: String(rec.videoId || ""),
+        customLabel: normalizeBookLinkCustomLabel(rec.customLabel),
+        source: String(rec.source || "qr"), savedAt: Number(rec.savedAt) || 0, openedAt: Number(rec.openedAt) || 0
+      });
+      bookLinksState.hiddenRecords[key] = next;
+    }
+    function hiddenBookLinkUrls(book) {
+      const key = book ? bookKeyOf(book) : "";
+      if (!key || !bookLinksState.hidden) return [];
+      const arr = bookLinksState.hidden[key];
+      return Array.isArray(arr) ? arr : [];
+    }
+    function hiddenBookLinkCount(book) {
+      return hiddenBookLinkUrls(book).length;
+    }
+    /* v1.54: 지운 링크 복원 — 그 책의 hidden 목록과 hiddenRecords 를 비우고, 기억해 둔 기록은 바로 '모은 링크'로 되살린다.
+       기록이 없는 예전 hidden URL 은 hidden 만 비우므로 그 쪽을 다시 열거나 다시 스캔하면 다시 모인다. */
+    function restoreBookLinks(bookId) {
+      const book = getBook(bookId);
+      const key = book ? bookKeyOf(book) : "";
+      const hids = key ? hiddenBookLinkUrls(book).slice() : [];
+      if (!key || !hids.length) return { restored: 0, pending: 0, hidden: 0 };
+      const recs = (bookLinksState.hiddenRecords && Array.isArray(bookLinksState.hiddenRecords[key])) ? bookLinksState.hiddenRecords[key] : [];
+      let arr = bookLinksState.books[key];
+      if (!Array.isArray(arr)) arr = bookLinksState.books[key] = [];
+      let restored = 0, pending = 0;
+      for (let i = 0; i < hids.length; i++) {
+        const url = hids[i];
+        let rec = null;
+        for (let j = 0; j < recs.length; j++) if (recs[j] && recs[j].url === url) { rec = recs[j]; break; }
+        if (!rec) { pending++; continue; }
+        let exists = false;
+        for (let k = 0; k < arr.length; k++) if (arr[k].url === url) { exists = true; break; }
+        if (!exists && arr.length < BOOK_LINKS_MAX_PER_BOOK) {
+          const cls = classifyBookLink(url);
+          arr.push({
+            url: url, page: Math.max(1, Math.floor(Number(rec.page) || 1)), type: cls.type, label: cls.label, videoId: cls.videoId,
+            customLabel: normalizeBookLinkCustomLabel(rec.customLabel),
+            source: String(rec.source || "qr"), savedAt: Number(rec.savedAt) || Date.now(), openedAt: Number(rec.openedAt) || 0
+          });
+        }
+        restored++;
+      }
+      if (bookLinksState.hidden) delete bookLinksState.hidden[key];
+      if (bookLinksState.hiddenRecords) delete bookLinksState.hiddenRecords[key];
+      if (!arr.length) delete bookLinksState.books[key];
+      saveBookLinks();
+      if (state.currentBookId === bookId && Number(pageLinks.page) === Number(state.currentPage)) {
+        pageLinks.items = pageLinkItemsFromStore(book, state.currentPage);
+        updatePageLinkBar();
+      }
+      renderLibrary();
+      return { restored: restored, pending: pending, hidden: hids.length };
     }
     function getBookLinks(book) {
       const key = book ? bookKeyOf(book) : "";
@@ -6097,6 +6258,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const arr = bookLinksState.books[key];
       if (!Array.isArray(arr)) return false;
       const next = arr.filter(function (r) { return r.url !== url; });
+      let gone = null;
+      for (let i = 0; i < arr.length; i++) if (arr[i].url === url) { gone = arr[i]; break; }
+      if (gone) rememberHiddenBookLinkRecord(book, gone);   /* v1.54: 지운 링크 기록을 기억해 두어 복원 버튼으로 되살릴 수 있게 */
       if (next.length) bookLinksState.books[key] = next; else delete bookLinksState.books[key];
       hideBookLinkUrl(book, url);   /* v1.51: 지운 링크는 같은 쪽을 다시 봐도 다시 모이지 않게(hidden) */
       saveBookLinks();
@@ -6113,6 +6277,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let changed = false;
       if (bookLinksState.books[key]) { delete bookLinksState.books[key]; changed = true; }
       if (bookLinksState.hidden && bookLinksState.hidden[key]) { delete bookLinksState.hidden[key]; changed = true; }
+      if (bookLinksState.hiddenRecords && bookLinksState.hiddenRecords[key]) { delete bookLinksState.hiddenRecords[key]; changed = true; }
       if (changed) saveBookLinks();
     }
     function shortBookLinkUrl(url) {
@@ -6201,8 +6366,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         '<span class="lib-link-url">' + esc(shortBookLinkUrl(l.url)) + '</span> ' +
         '<span class="lib-sum-date">' + esc(dateLabel) + '</span></div>' +
         '<div class="lib-mark-actions">' +
-        '<button type="button" class="mini-btn lib-link-edit" data-act="link-rename" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" aria-label="링크 이름 바꾸기" title="링크 이름 바꾸기">✏️</button>' +
-        '<button type="button" class="mini-btn del lib-link-del" data-act="link-del" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" aria-label="모은 링크 삭제" title="모은 링크 삭제">×</button>' +
+        '<button type="button" class="lib-link-act lib-link-edit" data-act="link-rename" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" aria-label="링크 이름 바꾸기" title="링크 이름 바꾸기">' + LINK_PEN_ICON_SVG + '</button>' +
+        '<button type="button" class="lib-link-act lib-link-del" data-act="link-del" data-book-id="' + esc(bookId) + '" data-link-url="' + esc(l.url) + '" aria-label="모은 링크 삭제" title="모은 링크 삭제">' + LINK_X_ICON_SVG + '</button>' +
         '</div></div>' + editRow + '</li>';
     }
     /* ---- 쪽 링크 칩 바 ---- */
@@ -12181,6 +12346,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const bMarks = state.marks.filter(function (m) { return m.bookId === book.id; });
       const bSums = state.summaries.filter(function (s) { return s.bookId === book.id; });
       const bLinks = sortedBookLinks(book);   /* v1.51: 🔗 모은 링크 — 쪽 번호→등록순 */
+      const hiddenLinkCount = hiddenBookLinkCount(book);   /* v1.54: 지운 링크(hidden) 수 — 1개 이상일 때만 복원 버튼 */
       const editing = state.editingBookId === book.id;
       const titleHtml = editing
         ? '<div class="lib-edit-row"><input type="text" class="text-input" data-role="title-input" value="' + esc(book.title) + '" maxlength="80" aria-label="책 제목" /><button type="button" class="ghost-btn small accent-blue" data-act="edit-save" data-book-id="' + esc(book.id) + '">저장</button><button type="button" class="ghost-btn small" data-act="edit-cancel" data-book-id="' + esc(book.id) + '">취소</button></div>'
@@ -12218,7 +12384,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
         '</div>' +
         /* v1.52: 서재 책 카드 절 순서 — 🔗 모은 링크(맨 위) → 📝 저장한 요약 → ⭐ 북마크·메모(맨 아래) */
         '<div class="lib-section lib-links-section">' +
-          '<div class="lib-section-title">🔗 모은 링크 <span class="pill">(' + bLinks.length + ')</span></div>' +
+          '<div class="lib-links-head">' +
+            '<div class="lib-section-title">🔗 모은 링크 <span class="pill">(' + bLinks.length + ')</span></div>' +
+            (hiddenLinkCount > 0 ? '<button type="button" class="lib-link-restore-btn" data-act="link-restore" data-book-id="' + esc(book.id) + '" aria-label="지운 링크 ' + hiddenLinkCount + '개 복원" title="지운 링크 ' + hiddenLinkCount + '개 복원">지운 링크 복원 (' + hiddenLinkCount + ')</button>' : '') +
+          '</div>' +
           linksHtml +
         '</div>' +
         '<div class="lib-section">' +
@@ -13567,7 +13736,27 @@ ing 같은 하이픈은 위에서 이미 처리) */
         } else if (act === "link-open") {
           openBookLink(bookId, btn.getAttribute("data-link-url")); /* v1.51: ▶ 유튜브는 앱 안 모달 · 나머지는 새 창 */
         } else if (act === "link-del") {
-          deleteBookLink(bookId, btn.getAttribute("data-link-url")); /* v1.51: 모은 링크 삭제 */
+          /* v1.54: 손가락이 잘못 닿아 지워지는 일이 없게 브라우저 확인 창을 먼저 띄운다 — 취소하면 링크·hidden 모두 그대로 */
+          const delUrl = btn.getAttribute("data-link-url");
+          const delBook = getBook(bookId);
+          if (delBook) {
+            const allLinks = sortedBookLinks(delBook);
+            let delRec = null;
+            for (let i = 0; i < allLinks.length; i++) if (allLinks[i].url === delUrl) { delRec = allLinks[i]; break; }
+            const delName = delRec ? bookLinkDisplayLabel(delRec, allLinks) : shortBookLinkUrl(delUrl);
+            if (!window.confirm("이 링크를 삭제할까요?\n(" + delName + ")")) return;
+          }
+          deleteBookLink(bookId, delUrl); /* v1.51: 모은 링크 삭제 */
+        } else if (act === "link-restore") {
+          /* v1.54: 지운 링크 복원 — 확인 후 이 책의 hidden 목록을 비우고 기억해 둔 기록을 바로 되살린다 */
+          const resBook = getBook(bookId);
+          const resCount = resBook ? hiddenBookLinkCount(resBook) : 0;
+          if (!resBook || resCount < 1) return;
+          if (!window.confirm("지운 링크 " + resCount + "개를 다시 모을 수 있게 복원할까요?")) return;
+          const rr = restoreBookLinks(bookId);
+          if (rr.restored > 0 && rr.pending > 0) toast("지운 링크 " + rr.restored + "개를 바로 되살렸어요 · " + rr.pending + "개는 해당 쪽을 다시 열면 다시 모여요");
+          else if (rr.restored > 0) toast("지운 링크 " + rr.restored + "개를 다시 모았어요");
+          else toast("지운 링크 " + rr.hidden + "개를 복원했어요 · 해당 쪽을 다시 열면 다시 수집돼요");
         } else if (act === "link-rename") {
           /* v1.53: 모은 링크 이름 바꾸기(✏️) — 그 행 아래에 입력칸을 연다 */
           linkEditKey = bookId + "|" + btn.getAttribute("data-link-url");
@@ -14083,6 +14272,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       renameBookLink: renameBookLink,
       bookLinkShortTail: bookLinkShortTail,
       bookLinkChipLabel: bookLinkChipLabel,
+      /* v1.54: 지운 링크 복원 · 지운 링크 수 진단·테스트용 */
+      restoreBookLinks: restoreBookLinks,
+      hiddenBookLinkCount: hiddenBookLinkCount,
       getPageLinkScanStats: function () { return pageLinkScanStats ? JSON.parse(JSON.stringify(pageLinkScanStats)) : null; },
       getPageLinksState: function () {
         return {
