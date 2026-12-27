@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.54 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.54: 서재 '🔗 모은 링크' 편집(연필)·삭제(×) 버튼을 책 읽기 문장 편집과 같은 밝은 SVG 아이콘 + 둥근 네모 테두리 버튼으로 — 라이트/다크 CSS 변수 · 삭제 확인 창 · 지운 링크 복원(지운 링크 복원 (M))) -->
+<!-- my-book-app v1.55 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.55: 문장 수정 편집창을 한 줄 input 대신 여러 줄 textarea 로 최대 확대(자동 줄바꿈 soft wrap · 내용만큼 자동 높이 최소 4줄~최대 45% · 넘치면 세로 스크롤 · 16px 글자 · 시트 가로 여백 최소화 · Enter 저장/Shift+Enter 줄바꿈/Esc 취소) · 요약 삭제·책 삭제 확인 창('이 요약을 삭제할까요?' / '이 책을 삭제할까요?')) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.54" />
+  <meta name="app-version" content="1.55" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1063,32 +1063,39 @@
     /* v1.33: 편집 줄은 scrollIntoView({block:'center'}) 로 화면 가운데에 오게 하고, 옵션을 모르는 구형 Safari의 alignToTop=true 에도 상단 고정 띠에 가리지 않도록 scroll-margin 을 둔다 */
     .sent-item.sent-editing { align-items: flex-start; cursor: default; scroll-margin-top: 132px; scroll-margin-bottom: 28px; }
     .sent-edit-box { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    /* v1.55: 문장 수정 편집창 확대 — 한 줄 <input> → 여러 줄 <textarea>. 줄바꿈 없는 긴 문장도 화면 폭에 맞춰
+       자동 줄바꿈(soft wrap)되어 문장 전체가 한눈에 보이고, 내용만큼 높이가 늘어난다(최소 4줄 ≈ 122px ~ 최대 45%). */
     .sent-edit-input {
-      width: 100%; min-width: 0; box-sizing: border-box; min-height: 36px; padding: 6px 9px;
-      border-radius: 8px; border: 1px solid var(--blue); background: var(--card); color: var(--text);
-      font-size: 16px; line-height: 1.35; font-family: inherit;
+      display: block; width: 100%; min-width: 0; box-sizing: border-box;
+      min-height: 122px;                /* v1.55: 최소 4줄(16px × 1.55 × 4 + 위아래 여백 20px + 테두리 2px) */
+      padding: 10px 12px;
+      border-radius: 10px; border: 1px solid var(--blue); background: var(--card); color: var(--text);
+      font-size: 16px; line-height: 1.55; font-family: inherit;   /* v1.55: 16px 이상 → iOS 자동 확대 방지 · 줄 간격 1.55 */
+      white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;   /* v1.55: 긴 문장 자동 줄바꿈(soft wrap) */
+      resize: none;                     /* v1.55: 크기 손잡이 대신 JS 자동 높이(autoGrowSentenceEditInput) */
+      overflow-y: hidden;               /* v1.55: 최대 높이를 넘을 때만 JS 가 auto(세로 스크롤)로 바꾼다 */
       -webkit-user-select: text; user-select: text;   /* v1.33: 편집 입력칸은 항상 글자 선택·커서 허용 */
     }
     .sent-edit-input:focus { outline: 2px solid var(--key); outline-offset: 1px; }   /* v1.33: 포커스 표시를 테두리로 한눈에 */
-    .sent-edit-actions { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }   /* v1.37: [저장] [삭제] [취소] (+[원본 복원]) 한 줄 */
+    .sent-edit-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }   /* v1.37: [저장] [삭제] [취소] (+[원본 복원]) 한 줄 · v1.55: 좁은 화면에선 줄바꿈 허용 */
     /* v1.34: 문장 편집 시트 — #sentenceList(overflow-y:auto) 바깥 · 화면 아래 고정 · display:block 일반 문서 흐름.
        구형 iPadOS 홈 화면 앱(Standalone PWA)에서 내부 스크롤 컨테이너 안의 input 에 자판이 안 뜨던 WebKit 버그를 피한다. */
     .sent-item.sent-editing { background: var(--blue-bg); box-shadow: inset 3px 0 0 var(--blue); }
     .sent-edit-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; display: block;
-      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));   /* v1.55: 모바일 가로 여백 최소화(6px) → 편집칸이 화면 폭을 거의 다 쓴다 */
       background: var(--card); border-top: 1px solid var(--card-line);
       box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.28);
     }
     .sent-edit-bar.hidden { display: none; }
     .sent-edit-bar-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .sent-edit-bar-title { font-size: 11.5px; font-weight: 800; color: var(--blue); }
-    .sent-edit-bar .sent-edit-input { min-height: 40px; }
-    /* v1.34: 편집 중에는 목록 아래에 여유를 두어 편집 시트에 가리지 않고 편집 중인 줄이 보이게 한다 */
-    body.sent-editing-open #sentenceList { padding-bottom: 96px; }
+    .sent-edit-bar .sent-edit-input { min-height: 122px; max-height: 45vh; }   /* v1.55: 최소 4줄 · 최대 화면 높이의 45% (JS 가 visualViewport 기준으로 더 좁히면 그 높이) */
+    /* v1.34: 편집 중에는 목록 아래에 여유를 두어 편집 시트에 가리지 않고 편집 중인 줄이 보이게 한다 · v1.55: 시트 실제 높이(--sent-edit-bar-h)만큼 */
+    body.sent-editing-open #sentenceList { padding-bottom: calc(var(--sent-edit-bar-h, 190px) + 20px); }
     .sent-act-btn {
-      min-height: 30px; padding: 0 10px; border: 1px solid var(--card-line); border-radius: 7px;
-      background: var(--fill); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer;
+      min-height: 38px; padding: 0 14px; border: 1px solid var(--card-line); border-radius: 8px;
+      background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 800; cursor: pointer;
       flex: 0 0 auto; white-space: nowrap;
     }
     .sent-act-btn.primary { background: var(--blue-solid); border-color: transparent; color: #FFFFFF; }
@@ -2188,7 +2195,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.54</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.55</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2210,7 +2217,8 @@
   <div class="sent-edit-bar hidden" id="sentenceEditBar" role="dialog" aria-label="문장 수정" aria-hidden="true">
     <div class="sent-edit-bar-inner">
       <div class="sent-edit-bar-title" id="sentEditTitle">문장 수정</div>
-      <input type="text" class="sent-edit-input" id="sentEditInput" value="" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text" aria-label="문장 수정" />
+      <!-- v1.55: 한 줄 input → 여러 줄 textarea. wrap=soft 로 긴 문장도 화면 폭에 맞춰 자동 줄바꿈, 높이는 JS 가 내용만큼 늘린다(최소 4줄 ~ 최대 45%) -->
+      <textarea class="sent-edit-input" id="sentEditInput" rows="4" wrap="soft" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text" aria-label="문장 수정"></textarea>
       <div class="sent-edit-actions">
         <button type="button" class="sent-act-btn primary" id="sentEditSave">저장</button>
         <button type="button" class="sent-act-btn danger" id="sentEditDelete">삭제</button>
@@ -2314,7 +2322,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.54";
+    const APP_VERSION = "1.55";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -4762,6 +4770,41 @@ ing 같은 하이픈은 위에서 이미 처리) */
        구형 iPadOS 홈 화면 앱(Standalone PWA)에서는 내부 스크롤 컨테이너 안에 동적으로 만든 input 에 touchend→focus() 를 걸어도
        커서만 찍히고 화상 자판이 안 뜨는 WebKit 버그가 있다(사파리 주소창에서는 자판이 정상으로 떴음).
        → 편집 입력칸을 정적 <input> 으로 시트에 두어 ✎ 탭의 동기 focus() 뿐 아니라, 입력칸을 손가락으로 직접 한 번 더 탭해도 자판이 열린다. */
+    /* v1.55: 문장 수정 편집창(textarea) 자동 높이 — 한 줄 input 을 여러 줄 textarea 로 바꿔 줄바꿈 없는 긴 문장도
+       화면 폭에 맞춰 자동 줄바꿈(soft wrap)되어 문장 전체가 한눈에 보인다.
+       높이는 내용만큼 늘어난다 — 최소 4줄(약 122px) ~ 최대 자판 위 가시 영역(visualViewport) 높이의 45%.
+       그보다 길면 세로 스크롤(overflow-y:auto). 자판이 올라오면 가시 영역이 줄어 최대 높이도 함께 줄어든다. */
+    function sentenceEditInputMaxHeight() {
+      let vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      try {
+        const vv = window.visualViewport;
+        if (vv && typeof vv.height === "number" && vv.height > 0) vh = vv.height;
+      } catch (e) { /* 무시 */ }
+      /* 가시 영역의 45% 까지 — 단, 시트 제목·버튼(~96px)이 남을 만큼은 줄인다 */
+      return Math.max(120, Math.min(Math.floor(vh * 0.45), Math.max(120, vh - 96)));
+    }
+    function autoGrowSentenceEditInput() {
+      const inp = $("sentEditInput");
+      if (!inp) return false;
+      try {
+        const maxH = sentenceEditInputMaxHeight();
+        inp.style.height = "auto";
+        const sh = inp.scrollHeight || 0;
+        const h = Math.max(122, Math.min(maxH, sh + 2));   /* +2 = border 1px×2 (box-sizing: border-box) */
+        inp.style.height = h + "px";
+        inp.style.overflowY = (sh + 2 > maxH) ? "auto" : "hidden";
+      } catch (e) { /* 무시 */ }
+      return true;
+    }
+    /* v1.55: 편집 시트가 화면 아래에서 차지하는 실제 높이를 --sent-edit-bar-h 에 넣어
+       편집 중 문장 목록(#sentenceList) 아래 여백이 시트에 가리지 않을 만큼 넉넉해지게 한다 */
+    function syncSentenceEditBarHeightVar() {
+      try {
+        const bar = $("sentenceEditBar");
+        const h = (bar && bar.getClientRects().length) ? Math.round(bar.getBoundingClientRect().height) : 0;
+        document.body.style.setProperty("--sent-edit-bar-h", h + "px");
+      } catch (e) { /* 무시 */ }
+    }
     function positionSentenceEditBarForKeyboard() {
       const bar = $("sentenceEditBar");
       if (!bar) return false;
@@ -4788,6 +4831,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       try {
         const inp = $("sentEditInput");
         if (inp && document.activeElement === inp) inp.blur();
+        /* v1.55: 자동 높이 인라인 값과 목록 여백 변수도 초기화 */
+        if (inp) { inp.style.height = ""; inp.style.overflowY = ""; }
+        document.body.style.removeProperty("--sent-edit-bar-h");
       } catch (e) { /* 무시 */ }
       return true;
     }
@@ -4843,6 +4889,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
        목록 안 편집 중인 줄도 자판·상단 고정 띠·편집 시트에 가리지 않게 창을 스크롤한다 */
     function adjustSentenceEditorForKeyboard() {
       positionSentenceEditBarForKeyboard();
+      autoGrowSentenceEditInput();   /* v1.55: 가시 영역(visualViewport) 높이에 맞춰 최대 높이를 다시 계산 */
+      syncSentenceEditBarHeightVar();
       if (sentenceEditIdx === -1) return false;
       const bar = $("sentenceEditBar");
       const row = document.querySelector("#sentenceList .sent-item.sent-editing");
@@ -4907,10 +4955,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       bar.classList.remove("hidden");
       bar.setAttribute("aria-hidden", "false");
       try { document.body.classList.add("sent-editing-open"); } catch (e) { /* 무시 */ }
+      autoGrowSentenceEditInput();   /* v1.55: 문장 전체가 보이게 내용만큼 높이를 늘린다(최소 4줄 ~ 최대 45%) */
       positionSentenceEditBarForKeyboard();
       /* v1.33: 같은 제스처 콜스택 안에서 동기 focus() → 커서 끝 → 화면 가운데로 (이 동기 focus() 로 자판이 뜬다) */
       focusSentenceEditorInput();
       revealSentenceEditorRow();
+      syncSentenceEditBarHeightVar();
       return true;
     }
     function cancelSentenceEditor() { rerenderSentenceListOnly(); }
@@ -12603,13 +12653,23 @@ ing 같은 하이픈은 위에서 이미 처리) */
       } catch (e) { toast("삭제하지 못했어요."); }
     }
     async function deleteSummary(sumId) {
+      const rec = state.summaries.find(function (s) { return s.id === sumId; });
+      if (!rec) return false;
+      /* v1.55: 손가락이 잘못 닿아 지워지는 일이 없게 요약 삭제도 확인 창을 먼저 띄운다 —
+         취소면 요약 그대로, 확인 때만 지운다. 문구는 v1.54 링크 삭제 확인 창과 같은 모양
+         ('이 요약을 삭제할까요?\n(「책 제목」 1~5쪽 · 내장 요약)'). */
+      const sumTitle = rec.bookTitle || "삭제된 책";
+      const sumKind = (rec.kind === "gemini") ? "Gemini 요약" : "내장 요약";
+      const sumScope = (rec.start != null && rec.end != null) ? (" " + scopeLabelOf(rec)) : "";
+      if (!window.confirm("이 요약을 삭제할까요?\n(「" + sumTitle + "」" + sumScope + " · " + sumKind + ")")) return false;
       try {
         await idbDelete("summaries", sumId);
         state.summaries = state.summaries.filter(function (s) { return s.id !== sumId; });
         if (state.currentSummary && state.currentSummary.savedId === sumId) { state.currentSummary.savedId = ""; state.currentSummary.saving = false; renderSummaryResult(); }
         renderLibrary();
         toast("요약을 삭제했어요.");
-      } catch (e) { toast("삭제하지 못했어요."); }
+        return true;
+      } catch (e) { toast("삭제하지 못했어요."); return false; }
     }
     async function saveBookTitle(bookId) {
       const book = getBook(bookId);
@@ -12645,7 +12705,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.16: 책 PDF·메타·표지·OCR 캐시·북마크만 지우고, 저장한 요약(summaries)은 절대 지우지 않는다.
          요약은 서재 맨 아래 '📝 보관된 요약'에 제목 스냅숏(bookTitle)과 함께 그대로 남는다.
          요약을 지우고 싶을 때만 보관된 요약 카드의 개별 삭제 버튼을 쓴다. */
-      const ok = window.confirm("이 책 PDF를 서재에서 삭제할까요? 저장된 요약은 보관함에 남아요.");
+      const ok = window.confirm("이 책을 삭제할까요?\n(「" + (book.title || "제목 없음") + "」 · 저장한 요약은 보관함에 남아요)");
       if (!ok) return;
       try {
         stopSpeech();
@@ -13578,10 +13638,19 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const inp = (t && t.closest) ? t.closest(".sent-edit-input") : null;
         if (inp) { try { inp.focus(); } catch (err) { /* 무시 */ } return; }
       }, { passive: true });
+      /* v1.55: textarea 로 바뀐 편집창 — 칠수록 높이가 늘고(최대 45%) 넘치면 세로 스크롤 */
+      $("sentenceEditBar").addEventListener("input", function (e) {
+        const t = e.target;
+        if (!t || t.id !== "sentEditInput") return;
+        autoGrowSentenceEditInput();
+        syncSentenceEditBarHeightVar();
+      });
       $("sentenceEditBar").addEventListener("keydown", function (e) {
         const t = e.target;
         if (!t || !t.closest || !t.closest(".sent-edit-input")) return;
+        if (e.isComposing || e.keyCode === 229) return;   /* v1.55: 한글 조합 중 Enter 는 조합 확정 — 저장하지 않는다 */
         if (e.key === "Enter") {
+          if (e.shiftKey) return;   /* v1.55: Shift+Enter = 줄바꿈(저장하면 공백 하나로 합쳐진다) */
           e.preventDefault();
           const idx = sentenceEditIdx;
           if (isFinite(idx) && idx >= 0) saveSentenceEdit(idx);
@@ -13901,6 +13970,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let resizeTimer = 0;
       window.addEventListener("resize", function () {
         scheduleStickyLayoutRefresh();
+        /* v1.55: 문장 수정 편집창이 열려 있으면 창 크기 변화에 맞춰 높이·자판 위치를 다시 맞춘다 */
+        if (sentenceEditIdx !== -1) { autoGrowSentenceEditInput(); adjustSentenceEditorForKeyboard(); }
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
           if (state.currentTab === "read" && state.currentBookId) ensureCanvasFit();
@@ -14142,6 +14213,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       focusSentenceEditorInput: focusSentenceEditorInput,
       revealSentenceEditorRow: revealSentenceEditorRow,
       adjustSentenceEditorForKeyboard: adjustSentenceEditorForKeyboard,
+      /* v1.55: 문장 수정 편집창 확대(textarea 자동 높이) 진단·테스트용 */
+      autoGrowSentenceEditInput: autoGrowSentenceEditInput,
+      sentenceEditInputMaxHeight: sentenceEditInputMaxHeight,
+      syncSentenceEditBarHeightVar: syncSentenceEditBarHeightVar,
       /* v1.27 다단 감지·단별 정렬 · 추출 버전 테스트용 */
       extractPdfMulticolumnLines: extractPdfMulticolumnLines,
       pdfCollectTextTokens: pdfCollectTextTokens,
@@ -14541,6 +14616,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.37 문장 삭제(빈칸 저장·[삭제]·[복원]) 진단·테스트용 */
       applyCorrectionsToSentences: applyCorrectionsToSentences,
       deleteSentenceEdit: deleteSentenceEdit,
+      deleteSummary: deleteSummary,   /* v1.55: 요약 삭제 확인 창 검증용 */
       restoreDeletedSentence: restoreDeletedSentence,
       countActiveSentences: countActiveSentences,
       findActiveSentenceIndex: findActiveSentenceIndex,
