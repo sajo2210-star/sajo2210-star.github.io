@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.55 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.55: 문장 수정 편집창을 한 줄 input 대신 여러 줄 textarea 로 최대 확대(자동 줄바꿈 soft wrap · 내용만큼 자동 높이 최소 4줄~최대 45% · 넘치면 세로 스크롤 · 16px 글자 · 시트 가로 여백 최소화 · Enter 저장/Shift+Enter 줄바꿈/Esc 취소) · 요약 삭제·책 삭제 확인 창('이 요약을 삭제할까요?' / '이 책을 삭제할까요?')) -->
+<!-- my-book-app v1.56 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.55" />
+  <meta name="app-version" content="1.56" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1726,6 +1726,24 @@
     .gcp-console-list { margin: 6px 0 0; padding-left: 18px; }
     .gcp-console-list li { margin: 3px 0; }
     .gcp-console-list code { font-size: 11px; font-weight: 800; background: var(--fill); padding: 1px 4px; border-radius: 5px; overflow-wrap: anywhere; }
+    /* v1.56: 초보자용 Google Cloud TTS API 키 발급 안내 — 카드 안 · 아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console 링크 · 3단계 */
+    .gcp-issue-guide {
+      margin-top: 10px; padding: 9px 11px 10px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--card-line);
+      font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.55;
+      word-break: keep-all; overflow-wrap: anywhere; min-width: 0;
+    }
+    .gcp-issue-head { font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.4; }
+    .gcp-issue-diff { margin-top: 3px; }
+    .gcp-issue-diff b { color: var(--text); font-weight: 800; }
+    .gcp-issue-links { margin-top: 4px; }
+    .gcp-issue-links .ext-link { font-size: 12px; }
+    .gcp-issue-sep { color: var(--faint); font-weight: 800; }
+    .gcp-issue-steps { margin: 5px 0 0; padding-left: 18px; }
+    .gcp-issue-steps li { margin: 3px 0; }
+    .gcp-issue-steps li::marker { color: var(--blue); font-weight: 800; }
+    .gcp-issue-steps b { color: var(--text); font-weight: 800; }
+    .gcp-issue-sub { font-weight: 600; color: var(--quiet); }
 
     /* ===== 구형 WebKit(iPadOS 15 이하 Safari) 안전망 — sticky가 풀리는 환경에만 JS가 한 번 켜는 html.sticky-fallback.
        정상 환경에서는 절대 켜지지 않는다. 폴백에서는 탭 바·고정 띠 모두 순수 CSS position: fixed + 컴포지터 승격으로 고정(스크롤 중 JS 0). */
@@ -2063,6 +2081,17 @@
         <div class="gcp-tts-box hidden" id="gcpTtsCard">
           <div class="gcp-box-title">☁️ Google Cloud TTS · Chirp 3: HD</div>
           <div class="hint-text">Google Cloud TTS API 키는 이 기기(localStorage)에만 저장되고, JSON 백업·피클 서버에는 담기지 않아요. 이제 한 문장씩이 아니라 한 단락(최대 1,400바이트 · 한글 약 450자)씩 묶어 받아 호흡이 자연스럽고 요청 수도 적어요. 같은 단락은 이 기기 캐시에 남아 다시 들을 때 API 호출 0회·0원이에요.</div>
+          <!-- v1.56: 초보자용 API 키 발급 안내 — 아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console 링크 · 3단계 -->
+          <div class="gcp-issue-guide" id="gcpIssueGuide">
+            <div class="gcp-issue-head">🔑 처음이라면 — 이렇게 발급해요</div>
+            <div class="gcp-issue-diff">이 키는 아래 <b>Gemini API 키</b>(Google AI Studio)와 <b>다른 곳</b>에서 발급받아요.</div>
+            <div class="gcp-issue-links"><a class="ext-link" href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> <span class="gcp-issue-sep">·</span> <a class="ext-link" href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener noreferrer">Cloud Text-to-Speech API 바로가기</a></div>
+            <ol class="gcp-issue-steps">
+              <li><b>결제 계정</b>을 연결해요. <span class="gcp-issue-sub">(월 100만 자 무료 한도 안에서는 0원)</span></li>
+              <li><b>Cloud Text-to-Speech API</b> 검색 → <b>사용</b> 누르기</li>
+              <li><b>API 및 서비스 → 사용자 인증 정보 → API 키 만들기</b> <span class="gcp-issue-sub">(키 제한에서 Text-to-Speech API만 허용 권장)</span></li>
+            </ol>
+          </div>
           <div class="setting-row">
             <label class="field-label" for="gcpKeyInput">Google Cloud TTS API 키</label>
             <div class="gcp-key-row">
@@ -2195,7 +2224,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.55</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.56</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2322,7 +2351,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.55";
+    const APP_VERSION = "1.56";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
