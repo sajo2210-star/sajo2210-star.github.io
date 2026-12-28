@@ -191,7 +191,7 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 
 ## 버전 기록 (v1.48)
 
-- **v1.48 (2026-12-29) — 📖 사용설명서·화면 문구 쉬운 우리말 정비 (BYO·IndexedDB 등 낯선 영어 약어 → 쉬운 말)**
+- **v1.48 (2026-12-29) — 📖 사용설명서·화면 문구 쉬운 우리말 정비 (BYO·IndexedDB 등 낯선 영어 약어 → 쉬운 말) + 학우분께 드리는 인사말**
   - **사용자 요청**: 사용설명서 첫 카드의 `BYO`가 무슨 뜻인지 물었고("여기에 있는 BYO는 뭔뜻이지?" 사진 `attachments/2026-12-29/IMG_5707-47b3d2c304e5469fb6784538e534ded3.jpg`), `BYO`, `(IndexedDB)` 같은 낯선 영어 약어를 "내 자료 직접 넣기"처럼 쉬운 우리말로 바꿔 달라고 했습니다("그래줘~~^^").
   - **바꾼 문구** — 기능·로직·데이터 구조·저장 키·CSS·레이아웃·색상은 그대로 두고 **화면·설명서 글자만** 바꿨습니다. 앱 안 설명서와 공유용 PDF는 `guide_content.py`·`gen_guide_html.py` 한 곳에서 다시 생성했습니다.
 
@@ -213,11 +213,12 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | meta description·manifest 설명 | … 나만의 토익 학습 PWA / … 토익·어학 학습 PWA. | … 나만의 토익 학습 앱 / … 토익·어학 학습 앱. |
 | PDF 표지·목차 | (BYO · 저작권 0%) · ② BYO 자료 올리기 · BYO 범용 앱 · 무료 Google TTS · API 키 | (내 자료 직접 넣기 · 저작권 0%) · ② 내 자료 직접 넣기 · 범용 앱 · 무료 구글 음성 · 음성 서비스 키 |
 
+  - **학우분께 드리는 인사말 추가(추가 요청)**: “이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서” — 원문 그대로(띄어쓰기만 정리) 세 곳에 넣었습니다. ① 앱 안 사용설명서 맨 위 소개 카드 끝(`#guide-intro .guide-wish`, 파란 라운드 상자·가운데 정렬) ② 설정 탭 저작권 푸터 바로 위(`.app-footer-wish` → 기존 `.app-footer-copy`) ③ 공유용 PDF 표지(제목 아래 노란 줄)와 마지막 마무리 쪽(저작권 바로 위). 새 CSS는 `.guide-wish`·`.app-footer-wish`·`.app-footer-copy` 3줄과 PDF용 `.cover-wish`·`.end-wish`뿐이고 기존 레이아웃·색상 변수는 그대로입니다.
   - **그대로 둔 것**: `PDF`·`MP3`·`TEST`·`Day`·`Part`·`API`·`CSV`·`TXT`·`JSON`처럼 파일 형식·일상에서 그대로 쓰는 약어, 코드 안의 변수·함수·저장 키(`my_toeic_*_v1` 13개)·`DB_NAME "my-toeic-app-db"`·`DB_VERSION 1`·CSS 선택자·파일명·URL·코드 주석. `localStorage`·`캐시`·`서비스 워커`는 화면에 노출되는 곳이 없어(주석·내부 변수만) 그대로 두었습니다.
   - **버전**: `APP_VERSION` `"1.47"` → `"1.48"` · 머리글 주석 · `<meta name="app-version" content="1.48">` · 사용설명서 배지 `v1.48`(헤더·푸터·FAQ) · `sw.js` `CACHE_NAME` `my-toeic-app-v48` → `my-toeic-app-v49`(APP_SHELL 목록·캐시 구조 무변경).
-  - **공유용 PDF 다시 생성**: `guide/my-toeic-app-guide.pdf`(앱 안 다운로드 버튼)와 `downloads/my-toeic-app-사용설명서-v1.48.pdf`(대화 첨부용) — A4 12쪽 · 1,983,296 B · sha256 `e332bc6a790d…` · 두 파일 바이트 동일. 12쪽 전부 PNG(`guide/pdf_preview/page-01~12.png`)로 눈으로 검수 — 표지·목차·2장·FAQ의 새 문구 확인, 넘침 0(`sheet overflow` 전 쪽 ≤ 0px)·글자 잘림 0.
-  - **검증**: Playwright 헤드리스 `verify_v148`(v1.47 검증을 v1.48용으로 갱신) **60/60 통과** — 정적 25 · PDF 7 · 화면(390×844 라이트·다크) 28. 확인한 것: 머리글·meta·APP_VERSION 1.48 · `CACHE_NAME="my-toeic-app-v49"` · APP_SHELL 무변경 · CSS `<style>` 전체가 v1.47과 동일 · HTML id 351개 동일 · my_toeic_* 키 13개 동일 · 구형 문법 0 · 화면에 보이는 HTML 글 전체와 `#guideView`·PDF에 BYO·IndexedDB·PWA·localStorage·캐시·TTS·OCR·pdf.js 0 · 설명서 첫 카드 새 문구 그대로 · 설정 설명·버튼 라벨 새 문구 · 설명서 열림→그림 8장 로드→목차 5번 점프→↑ 맨 위로→✕/Esc 닫힘→초점 복귀→localStorage 새 키 0→가로 넘침 0·pageerror 0.
-  - **스크린샷**: `tool-results/pwa_toeic_v148_guide_open_390_light.png` · `tool-results/pwa_toeic_v148_guide_open_390_dark.png` · `tool-results/pwa_toeic_v148_settings_top_390_light.png`
+  - **공유용 PDF 다시 생성**: `guide/my-toeic-app-guide.pdf`(앱 안 다운로드 버튼)와 `downloads/my-toeic-app-사용설명서-v1.48.pdf`(대화 첨부용) — A4 12쪽 · 1,986,478 B · sha256 `d6efd592d432…` · 두 파일 바이트 동일. 12쪽 전부 PNG(`guide/pdf_preview/page-01~12.png`)로 눈으로 검수 — 표지·목차·2장·FAQ의 새 문구 확인, 넘침 0(`sheet overflow` 전 쪽 ≤ 0px)·글자 잘림 0.
+  - **검증**: Playwright 헤드리스 `verify_v148`(v1.47 검증을 v1.48용으로 갱신 + 인사말 검증 6개 추가) **66/66 통과** — 정적 26 · PDF 8 · 화면(390×844 라이트·다크) 32. 확인한 것: 머리글·meta·APP_VERSION 1.48 · `CACHE_NAME="my-toeic-app-v49"` · APP_SHELL 무변경 · CSS `<style>` 전체가 v1.47과 동일 · HTML id 351개 동일 · my_toeic_* 키 13개 동일 · 구형 문법 0 · 화면에 보이는 HTML 글 전체와 `#guideView`·PDF에 BYO·IndexedDB·PWA·localStorage·캐시·TTS·OCR·pdf.js 0 · 설명서 첫 카드 새 문구 그대로 · 설정 설명·버튼 라벨 새 문구 · 인사말이 설명서 소개 카드·설정 푸터(저작권 바로 위)·PDF 표지(1쪽)·마무리(12쪽)에 원문 그대로 · 인사말 CSS 외 기존 CSS 동일 · 설명서 열림→그림 8장 로드→목차 5번 점프→↑ 맨 위로→✕/Esc 닫힘→초점 복귀→localStorage 새 키 0→가로 넘침 0·pageerror 0.
+  - **스크린샷**: `tool-results/pwa_toeic_v148_guide_open_390_light.png` · `tool-results/pwa_toeic_v148_guide_open_390_dark.png`(맨 위 소개 카드 끝에 인사말 보임) · `tool-results/pwa_toeic_v148_settings_top_390_light.png` · `tool-results/pwa_toeic_v148_settings_footer_390_light.png`(저작권 바로 위 인사말)
   - **남은 참고(그림 속 문구)**: 기존 설명서 그림 `guide/guide-02-upload.jpg`(설정 화면 캡처)에는 바꾸기 전 화면 글자 `이 브라우저(IndexedDB)에만 저장돼요` · `자동 OCR로 읽어요`가 **사진 속 글자로** 남아 있습니다. 그림 아래 설명 글과 설명서 본문·PDF·앱 화면은 모두 새 문구로 맞췄고, 그림 8장은 이번에 다시 찍지 않았습니다(지시대로 참고 보고).
 
 ## 버전 기록 (v1.47)

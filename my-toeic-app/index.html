@@ -2581,6 +2581,10 @@
     .guide-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
     .guide-top-btn { align-self: center; min-width: 140px; }
     .guide-foot-note { text-align: center; font-size: 12px; font-weight: 700; color: var(--quiet); }
+    /* v1.48: 학우분께 드리는 인사말 — 사용설명서 맨 위 소개 카드 · 설정 저작권 푸터 바로 위 */
+    .guide-wish { margin: 12px 0 0; padding: 11px 12px; border-radius: 12px; background: var(--blue-bg); color: var(--text); font-size: 13px; font-weight: 800; line-height: 1.6; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+    .app-footer-wish { display: block; margin-bottom: 3px; font-size: 12.5px; font-weight: 700; letter-spacing: 0; color: var(--quiet); line-height: 1.55; word-break: keep-all; }
+    .app-footer-copy { display: block; }
   </style>
 </head>
 <body>
@@ -3208,7 +3212,7 @@
         <button type="button" class="danger-btn" id="resetAllBtn">모든 데이터 초기화</button>
       </div>
 
-      <footer class="app-footer" id="appFooter">© 2026 경남대학교 로컬크리에이터학과 최우영</footer>
+      <footer class="app-footer" id="appFooter"><span class="app-footer-wish">이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서</span><span class="app-footer-copy">© 2026 경남대학교 로컬크리에이터학과 최우영</span></footer>
     </section>
   </div>
 
@@ -3248,6 +3252,7 @@
             <div class="guide-compare-card"><b>② 내 교재·정답지·해설지 PDF를 올리면 단원·정답을 스스로 찾아요</b><span>설정 탭의 📁 내 교재 자료함에서 올려요. (2장)</span></div>
             <div class="guide-compare-card"><b>③ 단어 듣기·교재 읽어주기·4지선다 퀴즈·복습 노트까지</b><span>하나씩 따라 하다 보면 금방 익숙해져요. (3~6장)</span></div>
           </div>
+          <p class="guide-wish">이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서</p>
         </section>
         <section class="guide-sec" id="guide-sec-1">
           <div class="guide-sec-head"><span class="guide-sec-num">1</span><span class="guide-sec-title">홈 화면에 추가하고 첫 화면 보기</span></div>
