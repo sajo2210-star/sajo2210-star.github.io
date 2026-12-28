@@ -959,6 +959,10 @@
   - **PDF 전수 검수(전 12쪽)**: 인사말이 **표지(1쪽)와 마무리(12쪽) 두 곳에만** 있음(쪽 텍스트 추출 `[1, 12]`) · 빈 쪽 0 · 쪽 밖으로 나간 글자·그림 0 · 필수 문구 75개 키워드 확인 · 쪽 번호 `2 / 12`~`12 / 12` · 그림 10개(설명서 8 + QR 2) · 글자 깨짐 0 — 변경 쪽(1·11·12쪽) PNG(`guide/pdf_preview/page-01.png`·`page-11.png`·`page-12.png`)를 눈으로 확인(표지 노란 글씨 한 줄 · 마무리 남색 글씨 한 줄 · FAQ ‘v1.61’).
   - **스크린샷(`tool-results/`)**: `pwa_book_v161_guide_intro_390_dark.png`(390 다크 · 인사말 보임) · `pwa_book_v161_guide_intro_390_light.png`(390 라이트 · 인사말 보임) · `pwa_book_v161_guide_open_390_dark.png`(390 다크 · 설명서 끝).
 
+- **배포 확인(2026-12-29)**: 코드 커밋 **`8b7b6a0`** → `git push` 뒤 실서버 `https://sajo2210-star.github.io/my-book-app/` 반영 확인 — `index.html` sha256 `c9227c023574…`(918,464B) · `sw.js` `b0c1f8a71ea6…`(36,812B) · `guide/my-book-app-guide.pdf` `f3b98e69f2e0…`(1,695,192B) · manifest `7f2e4ee7017b…`(729B) 로컬과 일치.
+  - **실서버 스모크** `live_smoke_v161.py` **29/29 통과 · LIVE FAILURES: none** — 실서버 sha256 == 로컬(index.html · sw.js · manifest · guide PDF · 그림 8장) · live 버전 1.61 · sw `my-book-app-v62`(앱 셸에 guide 없음) · 푸터 저작권 문구 그대로 · 설정 맨 위 📖 사용설명서 카드 → 뷰 열림(9장 · 목차 9 · 그림 8 · PDF 링크 2곳) · **인사말(.guide-wish) 다크·라이트 모두 보임**(다크 rgba(147, 197, 253, 0.14) · 라이트 rgba(37, 99, 235, 0.10)) · 그림 8장 `complete && naturalWidth 780` · 목차 점프 · ↑ 맨 위로 · ✕ 닫기 초점 복귀 · Esc 닫기 · PDF 링크 fetch HTTP 200 · `application/pdf` · 1,695,192B · sha256 로컬과 일치 · pageerror 0 · 콘솔 오류 0.
+  - **실서버 스크린샷(390 · `tool-results/`)**: `pwa_book_v161_live_guide_390_dark.png`(227,022B · 390 다크 · 인사말 보임) · `pwa_book_v161_live_guide_390_light.png`(225,351B · 390 라이트 · 인사말 보임).
+
 ## v1.60 📖 그림 사용설명서 & 공유용 PDF — 설정 맨 위 `📖 사용설명서 보기` (2026-12-28)
 
 - **배경(우영님 원칙)**: `"다들 나처럼 초보라서 손잡고 걸어야해."` — 처음 쓰는 분이 실제 화면 그림을 보며 **1→2→3 순서로 따라 할 수 있는 그림 사용설명서**를 앱 안과 공유용 PDF 두 가지로 만들었습니다. 범용 앱 원칙(개인 이름·기기 수·피클 서버 표현 없음)과 구형 iPadOS 호환(금지 문법 0), 기존 기능·`localStorage` 키 18개·`DB v4`·`ETV 1.53`·`GCP_TTS_DEFAULT_CAP 200000`은 그대로입니다.
