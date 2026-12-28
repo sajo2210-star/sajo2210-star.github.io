@@ -966,6 +966,10 @@
   - **스크린샷(`tool-results/`)**: `pwa_book_v160_guide_open_390_dark.png`(126,557B · 390 다크 · 설명서 8장 끝 화면) · `pwa_book_v160_guide_390_light.png`(142,513B · 390 라이트 · 설명서 위쪽).
   - **회귀**: `verify_v160_v159regress.py` 50/50(정적 9·단위 3·GCP 자동 넘김 13·백지에서 ▷ 읽기 8·OCR CDN 차단 3·기기 음성 큐 6·문장별 2·기호·삭제 6 — v1.59 기능 그대로) · `verify_v160_v158regress.py` 20/20 · `verify_v160_v157regress.py` 45/45(정적·390 다크/라이트·320·1024·768 터치 화면 전수 키워드 0).
 
+- **배포 확인(2026-12-28)**: 코드 커밋 **`0f6abcb`** → `git push` 뒤 실서버 `https://sajo2210-star.github.io/my-book-app/` 반영 확인 — `index.html` sha256 `aa045999cc2bff00…`(917,709B) · `sw.js` `3ead4dabd1ec950c…`(36,454B) · `guide/my-book-app-guide.pdf` `8189a82979bec64f…`(1,689,674B) · 설명서 그림 8장 sha256 모두 로컬과 일치 · manifest `7f2e4ee7017b42d3…`(729B) 그대로.
+  - **실서버 스모크** `live_smoke_v160.py` **28/28 통과 · LIVE FAILURES: none** — 실서버 sha256 == 로컬(index.html · sw.js · manifest · guide PDF · 그림 8장) · live 버전 1.60 · sw `my-book-app-v61`(앱 셸에 guide 없음) · 푸터 저작권 문구 그대로 · 설정 맨 위 📖 사용설명서 카드 → 뷰 열림(9장 · 목차 9 · 그림 8 · PDF 링크 2곳) · 첫 그림 바로 로드 · **그림 8장 모두 `complete && naturalWidth 780`** · 목차 점프(guide-sec-5 · scrollTop 6,366 · 헤더 아래 8px) · ↑ 맨 위로 scrollTop 0 · ✕ 닫기 초점 복귀 · Esc 닫기 · 라이트 모드 rgb(246, 247, 249) · PDF 링크 페이지 fetch HTTP 200 · `application/pdf` · 1,689,674B · sha256 로컬과 일치 · pageerror 0 · 콘솔 오류 0.
+  - **실서버 스크린샷(390 · `tool-results/`)**: `pwa_book_v160_live_guide_390_dark.png`(145,825B · 390 다크 · 설명서 위쪽) · `pwa_book_v160_live_guide_390_light.png`(142,513B · 390 라이트 · 설명서 위쪽).
+
 
 ## v1.59 ⏭️ 백지 쪽 자동 건너뛰기 — 읽을 문장이 없는 쪽은 멈추지 않고 다음 쪽으로 (2026-12-28)
 
