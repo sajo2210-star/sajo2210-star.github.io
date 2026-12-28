@@ -184,8 +184,38 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v47`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처만 네트워크 우선 캐시, 캐시 이름 `my-toeic-app-v48`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
+| `guide/guide-01-install.jpg` … `guide-08-settings2.jpg` | 📖 그림 사용설명서 그림 8장(실제 화면 캡처 + 번호·테두리·라벨 범례, 폭 780px JPEG) |
+| `guide/my-toeic-app-guide.pdf` | 📄 인쇄·공유용 A4 12쪽 사용설명서 PDF (앱 안 [📄 인쇄·공유용 PDF 내려받기] 버튼이 가리키는 파일) |
+
+## 버전 기록 (v1.47)
+
+- **v1.47 (2026-12-28) — 📖 그림 사용설명서 (앱 안) & 공유용 PDF**
+  - **배경·원칙**: “다들 나처럼 초보라서 손잡고 걸어야 해” — 실제 화면 사진에 번호·테두리·라벨 범례를 달아 1→2→3 순서로 따라 하는 초보자용 그림 설명서를 만들었습니다. **저작권 0% BYO** · **범용 앱** 문구를 지키고, 특정 개인 이름·기기 수·특정 서비스 맞춤 표현 없이 작성했습니다. (푸터 저작권 줄은 그대로 유지)
+  - **앱 안 사용설명서 (`my-toeic-app v1.47`)**:
+    - 설정 탭 **맨 위(첫 카드)**에 눈에 띄는 `📖 처음이신가요? 그림 사용설명서` 카드(`#guideEntryCard`) + `[📖 사용설명서 보기]` 버튼(`#guideOpenBtn`)을 추가했습니다.
+    - 누르면 **전체 화면 설명서 뷰**(`#guideView`, role=dialog aria-modal)가 열립니다 — 고정 헤더 `📖 사용설명서 v1.47` + `✕ 닫기`(`#guideCloseBtn`), 본문만 스크롤(`#guideScroll`), **목차 점프 버튼 9개**(`data-guide-jump="guide-sec-1~9"`), `↑ 맨 위로`(`#guideTopBtn`), Esc 닫기 · 닫으면 버튼으로 초점 복귀.
+    - 맨 위·맨 아래에 **`📄 인쇄·공유용 PDF 내려받기`** 버튼(`#guidePdfTop`·`#guidePdfBottom`, `href="./guide/my-toeic-app-guide.pdf"` target=_blank rel=noopener).
+    - 다크·라이트 모두 **기존 CSS 변수만** 사용해 자동 대응. 기존 탭·기능·로직·`localStorage` 키·IndexedDB 구조는 그대로이고 설명서는 어떤 저장소도 쓰지 않습니다.
+    - `sw.js` 프리캐시(APP_SHELL)에는 **설명서 그림·PDF를 넣지 않았습니다** — 열 때만 네트워크 → 기존 런타임 캐시.
+  - **그림 8장** (`guide/guide-01~08.jpg`, 폭 780px JPEG · 118~155KB · 라이트 390×844 ×2 실제 화면 캡처 + 빨간 번호 동그라미 + 둥근 강조 테두리 + 아래 2열 짧은 라벨 범례):
+    1. `guide-01-install.jpg` 홈 화면에 추가(아이폰 Safari·갤럭시 Chrome 4단계) & 첫 화면(오늘의 공부)
+    2. `guide-02-upload.jpg` BYO 구조 & 내 교재·정답지·해설지·단어장·MP3 올리기(설정 → 내 교재 자료함)
+    3. `guide-03-words.jpg` 오늘 단어 — 단어 카드 · 듣기 · 뜻 가리기 · 예문 펼침
+    4. `guide-04-book.jpg` 교재 보기 & TEST 펼침 메뉴 — 초슬림 머리글·바로 이동 UX
+    5. `guide-05-read.jpg` 읽어주기 — 정답·해설 확인 & 문장 저장
+    6. `guide-06-review.jpg` 복습 노트 — 4지선다 퀴즈·별표·오답·학습 메모
+    7. `guide-07-settings.jpg` 화면 테마(다크·라이트·자동) · 소리(MP3 플레이어·음성 전환 쉼 간격) · 사용설명서 진입
+    8. `guide-08-settings2.jpg` 책 인쇄 쪽수 보정 · 자동 90등분 · 단원/회차 선택 설정
+    - 본문은 9장(1~8장 + 9장 FAQ/문제 해결) · 번호 범례는 장별로 그림의 번호와 같습니다(5/6/11/9/10/10/8/8/0개).
+  - **공유용 PDF**: A4 **12쪽** — 표지(QR · 앱 주소) + 목차·이 앱은? + 1~8장(그림+번호 설명) + 9장 FAQ + 마무리(다섯 걸음 · QR). 두 곳에 바이트 동일하게 저장:
+    - `downloads/my-toeic-app-사용설명서-v1.47.pdf` (대화 첨부용)
+    - `guide/my-toeic-app-guide.pdf` (앱 안 다운로드 버튼용, 배포 포함 · 1,985,293 B · sha256 `fe91e43e1a83…`)
+  - **설명서 캡처용 샘플 자료**: 모두 이 작업에서 새로 만든 **가상의 예시** — 예시 교재 PDF 12쪽(TEST 1~3 · Q101~Q127), 예시 정답지 PDF 1쪽(27문항), 예시 해설지 PDF 3쪽(27문항), 예시 단어장 CSV 20개(품사·발음 포함), 2초짜리 합성 톤 MP3 2개. 실제 출판사 교재·기출 문제·원어민 음성은 하나도 없습니다.
+  - **검증**: Playwright 헤드리스 `verify_v147` **49/49 통과** — 정적 18 · PDF 6 · 화면(390×844 라이트·다크) 25. 주요 결과: 머리글 v1.47 · `CACHE_NAME="my-toeic-app-v48"` · APP_SHELL 무변경(설명서 없음) · 그림 8장 780px·118~155KB · PDF 12쪽·두 곳 sha256 일치·빈 쪽 0·그림 10개(설명서 8+QR 2)·쪽 밖 넘침 0 · 설정 맨 위 `#guideEntryCard` · 목차 9 · 본문 9장 · 숫자 범례 개수 그림과 일치 · 뷰 열림(헤더 고정 · 초점 guideCloseBtn) · 그림 8장 `complete && naturalWidth>0` · 목차 5번 점프(그 장 top 8px) · ↑ 맨 위로 0 · ✕/Esc 닫힘 초점 복귀 · localStorage 새 키 0 · 가로 넘침 0 · 다크에서 `--ground` `#101114` 적용 · PDF 링크 HTTP 200(`application/pdf`, 1,985,293 B) · pageerror 0. 기존 CSS 무변경(백업 대비 v1.47 블록만 추가) · my_toeic_* 키 13개 동일 · 구형 문법(`?.`·`??`·`=>`·`replaceAll`·`flatMap`) 0.
+  - 스크린샷: `tool-results/pwa_toeic_v147_guide_open_390_light.png` · `tool-results/pwa_toeic_v147_guide_open_390_dark.png` · `tool-results/pwa_toeic_v147_settings_top_390_light.png`
+  - 서비스 워커 캐시를 `my-toeic-app-v47`에서 `my-toeic-app-v48`로 올렸습니다.
 
 ## 버전 기록 (v1.46)
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.46 — 교재 보기: 쪽 번호 중복 제거(책 XX쪽 뱃지·XX쪽 문구) · 확대/맞춤 줄을 머리글 한 줄로 통합([－ 100% ＋ 맞춤] PDF XX / 322 [▷ 읽기]) -->
+<!-- my-toeic-app v1.47 — 📖 그림 사용설명서: 설정 맨 위 '📖 사용설명서 보기' → 전체 화면 설명서 뷰(그림 8장 guide/guide-01~08.jpg · 목차 9 점프 · ↑ 맨 위로 · ✕/Esc 닫기 · 📄 인쇄·공유용 PDF ./guide/my-toeic-app-guide.pdf) · v1.46 교재 보기 머리글 한 줄 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.46" />
+  <meta name="app-version" content="1.47" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2518,6 +2518,69 @@
     #bookOffsetNote { display: none !important; }
     #bookReadNoteHint { display: none !important; }
     /* v1.46: 읽는 중(#bookReadBtn 숨김)에도 확대·맞춤 그룹이 그대로 남아 머리글 높이는 변하지 않는다 — 별도 여백 보정 없음 */
+
+    /* ===== v1.47: 📖 그림 사용설명서 — 설정 맨 위 진입 카드 · 전체 화면 사용설명서 뷰 =====
+       기존 CSS 변수(--ground·--card·--fill·--text·--quiet·--blue·--blue-bg·--card-line)만 써서 다크·라이트가 함께 바뀐다.
+       기능·레이아웃(탭·오늘의 공부·복습 노트·오늘 단어·교재 보기)은 건드리지 않고, 새 화면은 fixed 전체 화면 오버레이(#guideView) 하나뿐이다. */
+    .guide-entry-card { border: 1px solid rgba(37, 99, 235, 0.32); }
+    html[data-theme="dark"] .guide-entry-card { border-color: rgba(147, 197, 253, 0.36); }
+    .guide-open-btn { margin-top: 12px; }
+    .guide-view {
+      position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 95;
+      display: flex; flex-direction: column;
+      background: var(--ground); color: var(--text);
+    }
+    .guide-view.hidden { display: none; }
+    .guide-head { flex: 0 0 auto; background: var(--ground); border-bottom: 1px solid var(--card-line); padding-top: env(safe-area-inset-top, 0px); }
+    .guide-head-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px; }
+    .guide-head-title { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .guide-head-ver { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 11.5px; font-weight: 800; vertical-align: 1px; }
+    .guide-close-btn { flex: 0 0 auto; min-height: 36px; padding: 0 12px; border: none; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .guide-close-btn:active { transform: scale(0.97); }
+    .guide-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 10px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .guide-inner { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .guide-top { display: flex; flex-direction: column; gap: 10px; }
+    .guide-title { font-size: 20px; font-weight: 900; line-height: 1.3; }
+    .guide-title small { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--quiet); }
+    .guide-pdf-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 14px; border-radius: 12px; background: #2563EB; color: #FFFFFF; font-size: 14px; font-weight: 800; text-decoration: none; text-align: center; }
+    .guide-pdf-btn:active { transform: scale(0.98); }
+    .guide-toc { display: flex; flex-wrap: wrap; gap: 6px; }
+    .guide-toc-btn { min-height: 34px; padding: 0 10px; border: 1px solid var(--card-line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .guide-toc-btn:active { background: var(--blue-bg); color: var(--blue); }
+    .guide-intro { background: var(--card); border-radius: 18px; padding: 14px; min-width: 0; }
+    .guide-intro-title { font-size: 15px; font-weight: 800; line-height: 1.4; }
+    .guide-sec { background: var(--card); border-radius: 18px; padding: 14px; min-width: 0; }
+    .guide-sec-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .guide-sec-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; background: var(--blue-bg); color: var(--blue); font-size: 13px; font-weight: 900; }
+    .guide-sec-title { font-size: 17px; font-weight: 900; line-height: 1.35; min-width: 0; }
+    .guide-lead { margin: 8px 0 0; font-size: 13.5px; line-height: 1.65; color: var(--quiet); font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-img-wrap { margin-top: 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--card-line); background: #FFFFFF; }
+    .guide-img { display: block; width: 100%; height: auto; }
+    .guide-nums { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .guide-num-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--fill); font-size: 13px; line-height: 1.55; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+    .guide-num-dot { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 999px; background: #E11D48; color: #FFFFFF; font-size: 12px; font-weight: 900; }
+    .guide-num-text { flex: 1 1 auto; min-width: 0; }
+    .guide-num-text b { font-weight: 800; }
+    .guide-h4 { margin: 14px 0 0; font-size: 14px; font-weight: 800; line-height: 1.4; }
+    .guide-p { margin: 6px 0 0; font-size: 13px; line-height: 1.65; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-steps { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .guide-steps li { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--fill); font-size: 13px; line-height: 1.55; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+    .guide-step-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: var(--key); color: var(--on-key); font-size: 12px; font-weight: 800; }
+    .guide-steps li b { font-weight: 800; }
+    .guide-tip { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--blue-bg); color: var(--text); font-size: 12.5px; line-height: 1.6; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-tip.warn { background: var(--amber-bg); }
+    .guide-tip b { font-weight: 800; }
+    .guide-compare { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .guide-compare-card { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--card-line); background: var(--fill); min-width: 0; }
+    .guide-compare-card b { display: block; font-size: 13.5px; font-weight: 800; }
+    .guide-compare-card span { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.55; font-weight: 600; color: var(--quiet); }
+    .guide-faq { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .guide-faq-item { padding: 10px 12px; border-radius: 12px; background: var(--fill); min-width: 0; }
+    .guide-faq-q { font-size: 13.5px; font-weight: 800; line-height: 1.45; }
+    .guide-faq-a { margin: 4px 0 0; font-size: 13px; line-height: 1.6; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .guide-top-btn { align-self: center; min-width: 140px; }
+    .guide-foot-note { text-align: center; font-size: 12px; font-weight: 700; color: var(--quiet); }
   </style>
 </head>
 <body>
@@ -2913,6 +2976,13 @@
 
     <!-- ================= TAB 5: 설정 ================= -->
     <section id="tab-settings" class="content hidden">
+      <!-- v1.47: 📖 그림 사용설명서 — 설정 맨 위(가장 찾기 쉬운 곳)의 진입 카드. 누르면 전체 화면 사용설명서(#guideView)가 열린다. -->
+      <div class="card guide-entry-card" id="guideEntryCard">
+        <div class="section-title">📖 처음이신가요? 그림 사용설명서</div>
+        <p class="section-desc">설치부터 내 교재·단어·MP3 올리기, 단어 학습·교재 보기·읽어주기·복습 노트까지 — 실제 화면 사진을 따라 한 단계씩 알려 드려요.</p>
+        <button type="button" class="primary-btn guide-open-btn" id="guideOpenBtn" aria-haspopup="dialog" aria-controls="guideView">📖 사용설명서 보기</button>
+      </div>
+
       <!-- v1.36: 화면 테마 — 기본은 다크, 여기서 다크/라이트/자동을 고른다(누르면 즉시 적용·저장) -->
       <div class="card" id="themeSettingsCard">
         <div class="section-title">🌙 화면 테마</div>
@@ -3142,6 +3212,134 @@
     </section>
   </div>
 
+  <!-- v1.47: 📖 그림 사용설명서 뷰 — 설정 맨 위 [📖 사용설명서 보기] 로 열리는 전체 화면 안내.
+       헤더(제목·✕ 닫기)는 고정, 본문(#guideScroll)만 스크롤 · 목차 버튼(data-guide-jump)은 해당 장으로 점프 · 맨 위로 · PDF 내려받기(./guide/my-toeic-app-guide.pdf).
+       설명서 본문은 아래 GUIDE_CONTENT_START~END 사이에 정적으로 들어 있다(그림 8장은 ./guide/guide-01~08.jpg · lazy 로드). -->
+  <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
+    <div class="guide-head">
+      <div class="guide-head-inner">
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.47</span></div>
+        <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기" title="닫기">✕ 닫기</button>
+      </div>
+    </div>
+    <div class="guide-scroll" id="guideScroll">
+      <div class="guide-inner" id="guideInner">
+        <div class="guide-top">
+          <div class="guide-title">나만의 토익 학습<small>그림으로 따라 하는 초보자 사용설명서</small></div>
+          <a class="guide-pdf-btn" id="guidePdfTop" href="./guide/my-toeic-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
+        </div>
+        <nav class="guide-toc" id="guideToc" aria-label="사용설명서 목차">
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-1">1. 설치·첫 화면</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-2">2. BYO 올리기</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-3">3. 오늘 단어</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-4">4. 교재 보기·TEST</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-5">5. 읽어주기·정답·해설</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-6">6. 복습 노트</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-7">7. 화면·소리 설정</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-8">8. 쪽수·학습 목표</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-9">9. FAQ</button>
+        </nav>
+        <!-- GUIDE_CONTENT_START -->
+        <section class="guide-intro" id="guide-intro">
+          <div class="guide-intro-title">📖 이 설명서 보는 법</div>
+          <p class="guide-lead">나만의 토익 학습은 내 교재 PDF·정답지·해설지·단어장·MP3를 <b>내 기기에만</b> 올려서 단어를 듣고, 교재를 넘겨 보고, 읽어 주고, 복습하는 무료 토익 학습 앱이에요. 실제 화면 사진에 <b>빨간 번호 동그라미</b>와 <b>둥근 테두리</b>로 표시했고, 사진 아래 <b>같은 번호의 짧은 라벨</b>로 하나씩 설명해요.</p>
+          <div class="guide-compare">
+            <div class="guide-compare-card"><b>① 올린 교재·단어장·MP3는 이 기기 안에만</b><span>브라우저 저장소(IndexedDB)에만 저장되고 어디로도 보내지지 않아요. (저작권 0% · BYO)</span></div>
+            <div class="guide-compare-card"><b>② 내 교재·정답지·해설지 PDF를 올리면 단원·정답을 스스로 찾아요</b><span>설정 탭의 📁 내 교재 자료함에서 올려요. (2장)</span></div>
+            <div class="guide-compare-card"><b>③ 단어 듣기·교재 읽어주기·4지선다 퀴즈·복습 노트까지</b><span>하나씩 따라 하다 보면 금방 익숙해져요. (3~6장)</span></div>
+          </div>
+        </section>
+        <section class="guide-sec" id="guide-sec-1">
+          <div class="guide-sec-head"><span class="guide-sec-num">1</span><span class="guide-sec-title">홈 화면에 추가하고 첫 화면 보기</span></div>
+          <p class="guide-lead">먼저 앱을 홈 화면에 올려 두면 앱처럼 한 번에 열려요. 첫 화면(오늘의 공부)에서는 오늘의 문제와 오늘의 단어가 배정돼 있어요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-01-install.jpg" alt="오늘의 공부 첫 화면 — 맨 위 5개 탭 바(오늘의 공부·복습 노트·오늘 단어·교재 보기·설정), Day 1 / 90 히어로 카드, ◀ 이전 Day·다음 Day ▶ 줄, 오늘의 문제 카드(교재 열기·완료), 오늘의 단어 카드(단어 듣기·완료)에 번호 1~5가 붙어 있고, 아래에 아이폰(Safari)·갤럭시(Chrome) 홈 화면 추가 4단계 안내가 있다" width="780" height="1609" loading="eager" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>탭 바 (5개 메뉴)</b> — 오늘의 공부 · 복습 노트 · 오늘 단어 · 교재 보기 · 설정. 화면 맨 위에 고정되어 스크롤해도 그대로 있어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>오늘의 학습 진행률</b> — Day 1 / 90 · 연속 학습일 · 완료 일수 · 90일 진행률을 한눈에 보여 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>◀ 이전 Day · Day 1 / 90 · 다음 Day ▶</b> — 어제·내일 분량으로 바로 옮겨요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>오늘의 문제 — 교재 열기 · 완료</b> — 그날 배정된 교재 쪽(예: TEST 1 · 책 3쪽)이에요. [교재 열기]로 바로 이동하고, 다 하면 [완료]를 눌러요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>오늘의 단어 — 단어 듣기 · 완료</b> — 그날 배정된 단어(예: TEST 1 · 1번 (1단어))예요. [단어 듣기]로 오늘 단어 탭에 가서 듣고, [완료]로 체크해요.</span></li></ol>
+        <div class="guide-h4">홈 화면에 추가하는 방법 (한 번만 해 두세요)</div>
+        <div class="guide-compare"><div class="guide-compare-card"><b>📱 아이폰 · Safari</b><span>Safari로 앱 주소를 연다 → 아래 공유 버튼(□↑) → ‘홈 화면에 추가’ → 오른쪽 위 ‘추가’</span></div><div class="guide-compare-card"><b>🤖 갤럭시 · Chrome</b><span>Chrome으로 앱 주소를 연다 → 오른쪽 위 메뉴 ⋮ → ‘앱 설치’(또는 ‘홈 화면에 추가’) → ‘설치’</span></div></div>
+        <p class="guide-p">앱 주소: <b>sajo2210-star.github.io/my-toeic-app/</b> — 브라우저 주소창에 그대로 입력해도 열려요. 설정 탭 맨 아래 [홈 화면 앱 설치 안내 보기]에서도 같은 안내를 볼 수 있어요.</p>
+        <div class="guide-tip"><b>처음 한 번은 인터넷이 필요해요.</b> 올린 교재·단어장·MP3는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-2">
+          <div class="guide-sec-head"><span class="guide-sec-num">2</span><span class="guide-sec-title">BYO 구조 이해 &amp; 내 교재·정답·해설·단어장·MP3 올리기</span></div>
+          <p class="guide-lead">이 앱은 교재·정답지·해설지·단어장·MP3를 내 기기에만 올려 쓰는 Bring Your Own(BYO) 앱이에요. 설정 탭의 내 교재 자료함에서 올려요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-02-upload.jpg" alt="설정 탭의 내 교재 자료함 — 초록 배지 &#x27;기기 안에만 저장 · 서버 전송 0%&#x27;, 교재 PDF 올리기(sample_toeic_book.pdf · 12쪽), 정답지 PDF 올리기(정답지 연결됨 · 27문항), 해설지 PDF 올리기(27문항 해설)에 번호 1~4, 이어서 단어장 올리기(sample_wordbook.csv · 20개)와 MP3 파일 올리기(2개)에 번호 5~6이 붙어 있다" width="780" height="2286" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>내 교재 자료함 (기기 안에만 저장)</b> — 설정 탭의 ‘📁 내 교재 자료함’. 초록 배지 ‘기기 안에만 저장 · 서버 전송 0%’가 이 자료함의 규칙이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>교재 PDF 올리기</b> — [올리기]를 눌러 내 교재 PDF(.pdf)를 골라요. 올리면 파일명·용량·쪽 수(예: sample_toeic_book.pdf · 36.3 KB · 12쪽)가 초록색으로 보여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>정답지 PDF (연결됨 · 27문항)</b> — 정답지 PDF를 올리면 ‘✓ 정답지 연결됨 · 27문항 자동 채우기 준비 완료’. 글자가 든 PDF는 바로, 스캔 이미지 PDF는 자동 OCR로 읽어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>해설지 PDF (27문항 해설)</b> — 해설지 PDF를 올리면 ‘✓ 해설지 연결됨 (27문항 해설)’. 문제를 읽을 때 읽기 카드의 ‘▾ 해설 보기’로 펼쳐 봐요. (5장)</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>단어장 CSV (20개)</b> — CSV · TXT · JSON · PDF. 올리면 ‘내 단어장’으로 바뀌고, 올리지 않으면 직접 쓴 샘플 20단어로 연습해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>MP3 파일 (2개)</b> — 여러 개를 한 번에 고를 수 있어요. 단어명과 정확히 같은 파일(schedule.mp3)은 단어 카드의 ▷ 듣기에, 회차 합본은 전체 MP3 플레이어에서 재생돼요.</span></li></ol>
+        <div class="guide-h4">BYO(Bring Your Own) — 교재는 내 기기에만</div>
+        <div class="guide-compare"><div class="guide-compare-card"><b>① 올린 파일은 이 기기 안에만 저장</b><span>교재·정답지·해설지·단어장·MP3는 이 브라우저의 저장소(IndexedDB ‘my-toeic-app-db’)에만 들어가요. 서버로 전송하지 않아요.</span></div><div class="guide-compare-card"><b>② 저작권 0% — 앱에는 교재 내용이 없어요</b><span>공개된 앱 코드에는 직접 새로 쓴 샘플 단어 20개뿐이에요. 각자 가진 자료를 각자 기기에 올려 쓰는 범용 앱이에요.</span></div><div class="guide-compare-card"><b>③ 어떤 교재든 OK</b><span>교재·정답지·단어장 PDF의 머리글(TEST 1 · DAY 1 · UNIT 1 · 1강 …)을 앱이 스스로 찾아 단원과 정답을 연결해요.</span></div></div>
+        <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">설정 → <b>📁 내 교재 자료함</b>에서 <b>교재 PDF → 정답지 PDF → 해설지 PDF → 단어장 → MP3</b> 차례대로 [올리기]를 눌러요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">초록색으로 파일명과 ‘연결됨’ 상태가 보이면 준비 끝이에요. 잘못 올렸으면 [고치기] 또는 [삭제]를 눌러요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text"><b>오늘의 공부</b> 탭으로 가면 오늘의 문제·단어가 바로 배정돼 있어요. (처음 한 번 교재를 읽으면서 단원을 찾아요)</span></li></ol>
+        <div class="guide-tip">이 설명서 사진에 나오는 교재·정답지·해설지·단어장·MP3는 모두 설명서용으로 새로 만든 <b>가상의 예시 자료</b>예요. 실제 출판사 교재나 기출 문제는 하나도 들어 있지 않아요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-3">
+          <div class="guide-sec-head"><span class="guide-sec-num">3</span><span class="guide-sec-title">오늘 단어 — 단어 카드 · 듣기 · 뜻 가리기</span></div>
+          <p class="guide-lead">오늘 단어 탭에서는 그날 배정된 단어를 카드로 보고, 발음을 듣고, 뜻을 가려 스스로 확인해요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-03-words.jpg" alt="위: 오늘 단어 탭 — TEST 1 선택 1, ◀ Day 1 ▶ 2, 뜻 듣기 3 · 예문 포함 4 · 간격 1.0초 5, 예문 채우기 6 · 오늘 단어 듣기 7, 지금 재생 중 자막 카드 8, 뜻 가리기·예문 보기 9, 첫 단어 카드 10. 아래: 별표한 단어 카드의 펼친 예문 11" width="780" height="2180" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>TEST 1 ▼ — 단원(회차) 선택</b> — 교재·단어장에서 감지한 단원을 고르면 그 단원 첫 날로 이동해요. 단원이 1개뿐이면 이 메뉴는 숨겨져요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>◀ Day 1 ▼ ▶ — 날짜 이동</b> — 화살표로 앞뒤 날짜를 오가거나, 가운데 Day 목록에서 원하는 날을 골라요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>✓ 뜻 듣기</b> — 체크하면 영어 단어 다음에 한국어 뜻을 읽어 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>✓ 예문 포함</b> — 체크하면 영어 예문까지 읽어 줘요. 예문의 한글 해석은 화면에만 보여 주고 읽지 않아요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>간격 1.0초</b> — 단어 → 뜻 → 예문 사이에 쉬는 시간이에요. 0.5초 / 1.0초 / 1.5초 중에서 골라요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>예문 채우기</b> — 예문이 비어 있는 단어만 내 정답지·교재 PDF → 무료 사전 순서로 찾아 채워요. (인터넷 필요)</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>▷ 오늘 단어 듣기 (누르면 ■ 중지)</b> — 오늘 단어를 순서대로 읽어 줘요. 다시 누르면 중지해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>지금 재생 중 — 지금 읽는 줄</b> — 지금 읽는 줄만 초록색으로 강조해요. 영어 단어 → 한국어 뜻 → 영어 예문 순서예요.</span></li><li class="guide-num-item"><span class="guide-num-dot">9</span><span class="guide-num-text"><b>뜻 가리기 · 예문 보기</b> — 뜻 가리기는 뜻을 흐리게 가려 퀴즈처럼 보게 해요. 예문 보기는 오늘 카드의 예문을 한 번에 펼치거나 접어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">10</span><span class="guide-num-text"><b>단어 카드 — ▷ 듣기 · ☆ 별표</b> — 카드마다 ▷ 이 단어만 듣기, ☆ 별표(복습 노트의 ★ 별표 단어에 모여요), ⌄ 예문 보기가 있어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">11</span><span class="guide-num-text"><b>펼친 예문·해석 · ▷ 예문만 듣기</b> — ⌄ 예문 보기를 펼치면 발음·영어 예문·한글 해석과 작은 ▷(그 영어 예문만 듣기)가 보여요.</span></li></ol>
+        <div class="guide-h4">단어 카드 이렇게 써요</div>
+        <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">오늘 단어 탭을 열면 그날 단어 카드가 보여요. 맨 위 고정 띠에서 TEST·Day를 바꿔도 돼요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">카드의 <b>▷</b>를 누르면 그 단어만 읽어 줘요. <b>☆</b>를 누르면 복습 노트의 <b>★ 별표 단어</b>에 모여요. (6장)</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text">뜻이 기억나지 않으면 <b>[뜻 가리기]</b>로 뜻을 흐리게 가린 뒤 스스로 답해 보고, <b>[예문 보기]</b>로 확인해요.</span></li><li><span class="guide-step-num">4</span><span class="guide-step-text">맨 아래 <b>🎵 전체 MP3 플레이어</b>에서는 올린 합본·회차 MP3를 골라 재생해요. (7장)</span></li></ol>
+        <p class="guide-p">단어장에 품사·발음이 있으면 단어 옆에 함께 보여요. 예: <b>1. schedule 명사 [스케줄]</b></p>
+        <div class="guide-tip">읽어 주는 목소리는 무료 Google TTS를 쓰고, 인터넷이 안 되면 기기의 음성으로 대신 읽어요. 앱에 따로 넣을 음성 API 키나 유료 결제는 없어요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-4">
+          <div class="guide-sec-head"><span class="guide-sec-num">4</span><span class="guide-sec-title">교재 보기 &amp; TEST 펼침 메뉴</span></div>
+          <p class="guide-lead">교재 보기에서는 내 교재 PDF를 넘겨 보며, 맨 위 한 줄 머리글의 TEST 메뉴와 쪽 번호 칸으로 바로 이동해요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-04-book.jpg" alt="교재 보기 탭 — 맨 위 TEST 1 펼침 메뉴 1과 ◀ 3 ▶ 쪽 이동 캡슐 2, 초슬림 머리글 [－ 100% ＋ 3] [맞춤 4] [PDF 3 / 12 5] [▷ 읽기 6], 교재 쪽 그림 7, 맨 아래 해설지 열기 8 · 정답지 열기 9 버튼에 번호가 붙어 있다" width="780" height="2452" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>TEST 1 ▼ — 회차(단원) 펼침 메뉴</b> — 교재 PDF에서 찾은 단원을 고르면 그 단원의 시작 쪽으로 바로 점프해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>◀ 3 ▶ — 이전·다음 쪽 · 숫자 넣고 Enter</b> — 가운데 칸에 쪽 번호를 넣고 Enter를 누르거나 바깥을 터치하면 바로 그 쪽으로 가요. 따로 ‘이동’ 버튼이 없어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>－ 100% ＋ — 글자 크기(확대·축소)</b> — 교재 쪽을 50%~300%로 줄이고 늘려요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>맞춤 — 화면에 꼭 맞추기</b> — 누르면 화면에 꼭 맞는 크기(100%)로 돌아와요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>PDF 3 / 12 — 지금 쪽 위치</b> — PDF 전체 쪽 중 몇 번째인지 보여 줘요. (툴팁에는 ‘책 3쪽’이 함께 보여요)</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>▷ 읽기 — 이 쪽 읽어주기</b> — 지금 쪽 글을 읽어 줘요. 읽는 동안 위에 읽기 카드가 열려요. (5장)</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>교재 쪽 그림</b> — 교재 PDF 쪽이에요. 위아래로 스크롤하며 읽어요. 쪽을 그리는 동안 ‘PDF를 불러오는 중…’이 보여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>해설지 열기 — 27문항 해설</b> — 해설지 PDF를 전체 화면으로 넘겨 봐요. 문제를 읽다가도 ‘▾ 해설 보기’로 해설과 바로 연결돼요.</span></li><li class="guide-num-item"><span class="guide-num-dot">9</span><span class="guide-num-text"><b>정답지 열기 — 연결됨 (27문항)</b> — 정답지 PDF를 전체 화면으로 넘겨 봐요. 정답이 연결되면 초록 점과 문항 수가 보여요.</span></li></ol>
+        <div class="guide-h4">바로 반응하는 한 줄 머리글</div>
+        <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text"><b>[TEST 1 ▼]</b>에서 회차를 고르면 그 회차 시작 쪽으로 바로 가요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">쪽 번호 칸에 숫자를 넣고 <b>Enter</b>(또는 바깥 터치)만 누르면 바로 이동해요. ‘이동’ 버튼을 한 번 더 누를 필요가 없어요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text"><b>[－ 100% ＋ 맞춤]</b> 한 줄로 쪽을 키우거나 줄여요. 스크롤해도 이 머리글은 탭 바 아래에 그대로 고정돼 있어요.</span></li><li><span class="guide-step-num">4</span><span class="guide-step-text"><b>[▷ 읽기]</b>를 누르면 이 쪽을 읽어 주고, 읽는 동안 위에 읽기 카드가 열려요.</span></li></ol>
+        <div class="guide-tip">교재 쪽에 회차 머리글(TEST 1 · DAY 1 · UNIT 1 · 1강 …)이 있으면 앱이 스스로 찾아 단원을 만들어요. 시작 쪽이 안 맞으면 설정의 <b>📑 단원/회차 선택 설정</b>에서 고칠 수 있어요. (8장)</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-5">
+          <div class="guide-sec-head"><span class="guide-sec-num">5</span><span class="guide-sec-title">읽어주기 — 정답·해설 확인 &amp; 문장 저장</span></div>
+          <p class="guide-lead">▷ 읽기를 누르면 지금 쪽을 읽어 주고, 정답지·해설지 PDF를 올려 두면 정답·해설이 읽기 카드에 연결돼요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-05-read.jpg" alt="위: 교재 보기에서 읽는 중 — 읽기 카드에 4 / 6 · 읽는 중 · Q101 (책 3쪽) 8, 정답: (B) review 1, 정답 단어에 초록 밑줄이 있는 완성 문장 2, 한국어 번역문 3, + 문장 저장 5, ▾ 해설 보기 4, 이 쪽 문장 목록 7, ■ 정지 6. 아래: ▾ 해설 보기를 펼친 모습 — 해설 본문 9와 해설 원본 쪽 열기 (p.1) 버튼 10" width="780" height="2036" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>정답: (B) review — 정답지에서 채운 정답</b> — 정답지 PDF의 정답을 빈칸에 채우고, 어떤 보기가 정답인지 배지로 보여 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>완성 문장 — 정답 단어에 초록 밑줄</b> — 빈칸이 정답으로 채워진 완성 문장이에요. 문장 속 단어를 누르면 그 자리에서 뜻을 찾아 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>한국어 번역문</b> — 완성 문장을 한국어로 번역해 보여 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>▼ 해설 보기 — 지금 문항 해설</b> — 누르면 지금 문항의 해설을 펼쳐요. (해설지 PDF가 연결돼 있을 때)</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>+ 문장 저장 → 복습 노트</b> — 지금 문장을 복습 노트의 학습 메모에 저장해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>■ 정지</b> — 읽기를 멈추고 읽기 카드를 닫아요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>이 쪽 문장 목록 — 누르면 그 문장부터</b> — 이 쪽 문장 전체를 보여 줘요. 아무 문장이나 누르면 그 문장부터 읽어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>읽는 문장 번호 · 문항 (4 / 6 · Q101)</b> — 지금 몇 번째 문장인지, 어느 문항인지, 책 쪽수가 몇 쪽인지 보여 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">9</span><span class="guide-num-text"><b>해설 본문 — 정답과 풀이</b> — 해설지 PDF에서 찾은 이 문항의 해설이에요. 아래 영어 문장은 예문으로도 쓰여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">10</span><span class="guide-num-text"><b>해설 원본 쪽 열기 (p.1)</b> — 해설지 PDF의 그 쪽을 전체 화면으로 열어요.</span></li></ol>
+        <div class="guide-h4">읽으면서 이렇게 써요</div>
+        <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">교재 보기에서 문제 쪽을 열고 <b>[▷ 읽기]</b>를 눌러요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">정답이 연결된 문항이 나오면 <b>정답 배지 + 완성 문장 + 한국어 번역</b>이 한 카드에 보여요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text">모르는 단어를 콕 누르면 그 자리에서 읽기가 <b>일시정지</b>되고 단어 뜻 팝업이 열려요. 팝업의 ▷는 단어만 읽고, <b>▷ 이어서 읽기</b>로 계속 들을 수 있어요.</span></li><li><span class="guide-step-num">4</span><span class="guide-step-text"><b>▾ 해설 보기</b> → 해설을 읽고 <b>📘 해설 원본 쪽 열기 (p.1)</b>로 해설지의 원본 쪽을 확인해요.</span></li><li><span class="guide-step-num">5</span><span class="guide-step-text">기억하고 싶은 문장은 <b>+ 문장 저장</b> → 복습 노트의 학습 메모에 저장돼요.</span></li></ol>
+        <div class="guide-tip">글자가 없는 스캔 이미지 쪽은 무료 OCR로 글자를 읽어 같은 흐름으로 읽어 줘요. 첫 한 번만 인터넷이 필요해요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-6">
+          <div class="guide-sec-head"><span class="guide-sec-num">6</span><span class="guide-sec-title">복습 노트 — 4지선다 퀴즈 · 별표 · 오답 · 학습 메모</span></div>
+          <p class="guide-lead">복습 노트 탭에서는 4지선다 미니 퀴즈를 풀고, 별표 단어·퀴즈 오답·학습 메모를 한곳에서 복습해요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-06-review.jpg" alt="위: 복습 노트의 4지선다 미니 퀴즈 — 문제 1 / 10 1, 단어 review 2, 내가 고른 보기 예산(빨강) 3, 정답 보기 검토하다, 후기(초록) 4, 피드백 5, 다음 문제 ▶ 6. 아래: 퀴즈를 마친 뒤 ★ 별표 단어 7, × 퀴즈 오답 8, 학습 메모 9와 메모 추가 10" width="780" height="2480" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>문제 1 / 10 — 진행</b> — 4지선다 미니 퀴즈는 내 단어장(또는 샘플 20단어)에서 10문제가 나와요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>단어 — 알맞은 뜻 고르기</b> — 영어 단어를 보고 알맞은 뜻을 4개 보기에서 골라요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>내가 고른 보기 (빨강)</b> — 틀리면 내가 고른 보기가 빨간색으로 표시돼요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>정답 보기 (초록)</b> — 맞는 보기는 초록색으로 알려 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>피드백 — 틀리면 오답 노트에 자동 저장</b> — ‘아쉬워요. 정답은 …’ 안내와 함께 틀린 단어가 ❌ 퀴즈 오답에 자동으로 모여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>다음 문제 ▶</b> — 다음 문제로 넘어가요. 마지막 문제 뒤에는 결과(점수)가 나와요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>★ 별표 단어 — 오늘 단어에서 ☆ 누른 단어</b> — 오늘 단어에서 ☆를 누른 단어가 여기에 모여요. [★ 해제]로 뺄 수 있어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>× 퀴즈 오답 — 외움 ✓ 로 지우기</b> — 틀린 횟수(예: 오답 1회)와 함께 모여요. 외운 단어는 [외움 ✓]로 지워요.</span></li><li class="guide-num-item"><span class="guide-num-dot">9</span><span class="guide-num-text"><b>학습 메모 — 직접 적는 메모</b> — 헷갈리는 점이나 예문을 자유롭게 적어 둬요. [+ 문장 저장]으로 넣은 문장도 여기에 모여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">10</span><span class="guide-num-text"><b>메모 추가</b> — 메모를 적고 [메모 추가]를 누르면 바로 저장돼요.</span></li></ol>
+        <div class="guide-h4">복습 노트 이렇게 써요</div>
+        <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">복습 노트 탭 맨 위의 <b>4지선다 미니 퀴즈</b>에서 <b>[퀴즈 시작 ▶]</b>을 눌러요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">단어를 보고 4개 보기 중 알맞은 뜻을 골라요. 틀리면 정답(초록)과 내가 고른 보기(빨강)가 함께 보이고, 그 단어는 <b>❌ 퀴즈 오답</b>에 자동으로 저장돼요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text"><b>★ 별표 단어</b> · <b>❌ 퀴즈 오답</b> · <b>📝 학습 메모</b>가 한 탭에 모여 있어요. 외운 오답은 [외움 ✓]로 지우고, 메모는 [메모 추가]로 적어요.</span></li></ol>
+        <div class="guide-tip">퀴즈 카드는 스크롤해도 탭 바 아래에 고정돼 있어요. 퀴즈를 마치면 결과 카드가 짧아져 아래 목록이 한눈에 보여요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-7">
+          <div class="guide-sec-head"><span class="guide-sec-num">7</span><span class="guide-sec-title">화면 테마 · 소리(MP3·TTS) · 학습 목표 설정</span></div>
+          <p class="guide-lead">화면 테마는 설정 맨 위에서, 소리(음성 전환 쉼 간격·전체 MP3 플레이어)는 설정 아래와 오늘 단어 맨 아래에서 바꿔요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-07-settings.jpg" alt="위: 설정 맨 위 — 처음이신가요? 그림 사용설명서 카드 1과 화면 테마 카드(다크 2 · 라이트 3 · 자동 4). 가운데: 학습 목표 설정 카드의 음성 전환 쉼 간격 5. 아래: 오늘 단어 맨 아래 전체 MP3 플레이어 6 · MP3 고르기 7 · ▷ 재생 8" width="780" height="2170" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>사용설명서 보기 — 이 설명서가 열려요</b> — 설정 탭 맨 위의 [📖 사용설명서 보기]를 누르면 지금 보고 있는 이 설명서가 앱 안에서 바로 열려요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>다크 (기본)</b> — 어두운 화면이에요. 앱의 기본 테마예요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>라이트</b> — 밝은 화면이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>자동 — 기기 설정을 따라가요</b> — 기기가 낮/밤 모드로 바뀌면 앱도 따라 바뀌어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>음성 전환 쉼 간격 — 0.5 / 1.0 / 1.5초</b> — 단어 → 뜻 → 예문 사이에 쉬는 시간이에요. 오늘 단어 탭의 [간격]과 같은 설정이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>전체 MP3 플레이어</b> — 오늘 단어 탭 맨 아래의 🎵 전체 MP3 플레이어예요. 올린 합본·회차 MP3를 여기서 골라 재생해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>올린 합본·회차 MP3 고르기</b> — 올린 MP3 중 회차 합본(예: VOCA-TEST 01)이나 500KB 이상 파일이 여기에 나와요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>▷ 재생 · ■ 정지</b> — 고른 MP3를 재생하거나 멈춰요.</span></li></ol>
+        <div class="guide-h4">소리는 두 가지 — 앱 안에서 다 돼요</div>
+        <div class="guide-compare"><div class="guide-compare-card"><b>① 단어·뜻·예문·교재 읽어주기 (TTS)</b><span>무료 Google TTS로 읽어 줘요. 인터넷이 안 되면 기기의 음성으로 대신 읽어요. 앱에 따로 넣을 음성 API 키나 유료 결제는 없어요.</span></div><div class="guide-compare-card"><b>② 내가 올린 MP3</b><span>단어명과 같은 파일(schedule.mp3)은 단어 카드의 ▷ 듣기에 먼저 쓰이고, 회차 합본은 전체 MP3 플레이어에서 재생해요.</span></div></div>
+        <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">설정 맨 위 <b>🌙 화면 테마</b>에서 다크·라이트·자동 중 하나를 눌러요. 누르는 즉시 이 기기에 저장돼요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">소리 사이 쉬는 시간은 <b>오늘 단어</b> 탭의 <b>[간격]</b> 또는 <b>설정 → 🎯 학습 목표 설정의 [음성 전환 쉼 간격]</b>에서 0.5 / 1.0 / 1.5초로 바꿔요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text">MP3는 <b>설정 → 🎧 MP3 파일 올리기</b>로 올린 뒤, <b>오늘 단어</b> 맨 아래 <b>🎵 전체 MP3 플레이어</b>에서 파일을 고르고 [▷ 재생]을 눌러요.</span></li></ol>
+        <div class="guide-tip">앱에는 목소리를 고르는 기능이나 유료 음성 API 설정이 없어요. 인터넷이 되면 Google TTS, 안 되면 기기 음성으로 자동으로 이어 읽어요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-8">
+          <div class="guide-sec-head"><span class="guide-sec-num">8</span><span class="guide-sec-title">쪽수 보정 · 자동 등분 · 단원/회차 설정</span></div>
+          <p class="guide-lead">책 쪽수 보정, 90일 자동 등분, 단원/회차 이름과 시작 쪽은 모두 설정 탭에서 바꾸고 바로 저장돼요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-08-settings2.jpg" alt="위: 설정의 책 인쇄 쪽수 보정 카드 1과 보정값 스테퍼(－ 0 ＋) 2, 오늘의 공부 · 자동 등분 설정 카드 3 · 총 학습일 90일 4 · 자동 등분 결과 안내 5. 아래: 단원/회차 선택 설정 카드 — 표시 이름 6, 감지 결과 7, 단원별 시작 쪽(TEST 1=3 · TEST 2=6 · TEST 3=9) 8" width="780" height="2420" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>책 인쇄 쪽수 보정</b> — PDF 앞부분의 표지·목차 쪽수만큼 보정값을 넣으면 교재 보기에서 실제 책 쪽수로 표시돼요. (책 쪽수 = PDF 쪽수 + 보정값)</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>보정값 (－/＋ · 직접 입력)</b> — －/＋ 버튼으로 1씩 조절하거나 -2처럼 직접 입력해요. (-50 ~ +50)</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>오늘의 공부 · 자동 등분 설정</b> — 교재·정답지·단어장에서 감지한 단원을 총 학습일에 맞춰 자동으로 고르게 나눠요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>총 학습일 (30·60·90·120일)</b> — 30 / 60 / 90(기본) / 120일 중에서 골라요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>자동 등분 결과 안내</b> — 예: ‘90일 → 3개 단원(TEST 1, TEST 2, TEST 3) 자동 90등분 · 회차당 30일 · 총 90일’</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>표시 이름 (자동 감지·TEST…)</b> — 단원 이름을 ‘자동 감지(PDF 머리글 그대로)’ 또는 TEST · DAY · UNIT · CHAPTER · 1일차 · 1강 · 1과 · 1회 · 1단원 중에서 골라요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>감지 결과 (TEST 1~3)</b> — 앱이 찾은 단원 목록이에요. 예: ‘자동 감지 · 정답지 PDF 기준 — TEST 1, TEST 2, TEST 3 (총 3개)’</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>단원별 시작 쪽 (TEST 1=3 …)</b> — 단원마다 시작 책 쪽수예요. 값을 바꾸거나, 교재 보기에서 원하는 단원을 길게 눌러 지금 보는 쪽을 시작 쪽으로 저장해요.</span></li></ol>
+        <p class="guide-p">쪽수 보정 · 자동 등분 · 단원 설정은 모두 <b>설정</b> 탭에 있어요. 값을 바꾸면 바로 이 기기에 자동 저장돼요.</p>
+        <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text"><b>📐 책 인쇄 쪽수 보정</b> — PDF 3쪽이 책 1쪽이라면 보정값에 -2를 넣어요. 교재 보기에서 보이는 책 쪽수가 함께 바뀌어요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text"><b>📚 오늘의 공부 · 자동 등분 설정</b> — 총 학습일을 고르면 감지된 단원이 고르게 나뉘어요. (90일 · 3개 단원이면 회차당 30일)</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text"><b>📑 단원/회차 선택 설정</b> — 표시 이름과 단원별 시작 쪽을 바꿔요. [시작 쪽 기본값으로 되돌리기]로 처음 상태로 돌아가요.</span></li></ol>
+        <div class="guide-tip">설정 맨 아래에는 <b>📲 홈 화면 앱 설치</b>(설치 안내)와 <b>🧹 모든 데이터 초기화</b>가 있어요. 초기화하면 학습 기록과 올린 자료가 모두 지워지니 조심하세요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-9">
+          <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
+          <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② 오늘 단어 탭에서 [▷ 오늘 단어 듣기]나 카드의 ▷를 눌러요. ③ 인터넷이 끊기면 기기 음성으로 자동으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📕 파일이 안 올라가요.</div><p class="guide-faq-a">① 교재·정답지·해설지는 .pdf만, 단어장은 CSV·TXT·JSON·PDF, MP3는 .mp3·.m4a·.wav를 고를 수 있어요. ② 브라우저 저장 공간이 남아 있는지 확인해요. ③ 아이폰은 파일 앱의 ‘다운로드’ 폴더에서 골라 보세요. ④ 큰 PDF는 올리는 동안 잠시 기다려 주세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📄 교재 PDF가 안 열리거나 하얗게 보여요.</div><p class="guide-faq-a">① PDF 보기 도구(pdf.js)를 처음 한 번 내려받아야 해서 인터넷이 필요해요. 인터넷을 확인하고 새로고침해요. ② 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸려요. ③ 안 되면 [다시 시도] 또는 [원본 PDF 열기]를 눌러 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 스캔 교재에서 글자가 이상하게 읽혀요.</div><p class="guide-faq-a">스캔 이미지 쪽은 무료 OCR(영어)로 글자를 읽어요. 글자가 들어 있는 전자책 PDF가 훨씬 빠르고 정확해요. 스캔 쪽은 OCR이 끝난 뒤에 읽어 줘요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧐 정답이나 해설이 안 보여요.</div><p class="guide-faq-a">① 설정 → 내 교재 자료함에서 정답지 PDF·해설지 PDF가 ‘연결됨’인지 확인해요. ② 정답지 PDF의 회차 머리글(TEST 1 …)과 문항 번호가 교재와 맞아야 연결돼요. ③ 스캔 이미지 정답지는 ‘🔍 스캔 정답지 OCR로 읽기’를 눌러요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. 버전은 설정 맨 위 [📖 사용설명서 보기]를 열면 맨 위 ‘📖 사용설명서 v1.47’처럼 보여요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📱 새 휴대폰으로 옮기고 싶어요.</div><p class="guide-faq-a">올린 교재·정답지·해설지·단어장·MP3와 학습 기록은 이 기기 브라우저 안에만 저장돼서 자동으로 옮겨지지 않아요. 새 기기에서 같은 주소를 열고 홈 화면에 추가한 뒤, 같은 파일을 다시 올려 주세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a">설정 맨 아래 <b>🧹 모든 데이터 초기화</b>를 누르고 ‘정말 초기화’를 확인해요. 학습 기록과 올린 자료가 모두 지워지고 되돌릴 수 없어요.</p></div></div>
+        </section>
+        <!-- GUIDE_CONTENT_END -->
+        <div class="guide-foot">
+          <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-toeic-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
+          <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
+          <div class="guide-foot-note">나만의 토익 학습 · 그림 사용설명서 v1.47</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 정답지 PDF 오버레이 ================= -->
   <div class="overlay answer-overlay" id="answerOverlay" role="dialog" aria-modal="true" aria-labelledby="answerTitle">
     <div class="answer-panel">
@@ -3355,7 +3553,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.46";
+    const APP_VERSION = "1.47";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -15499,6 +15697,26 @@
       $("resetConfirmBtn").addEventListener("click", function () { resetAllData(); });
       $("resetOverlay").addEventListener("click", function (e) { if (e.target === $("resetOverlay")) $("resetOverlay").classList.remove("open"); });
 
+      /* v1.47: 📖 그림 사용설명서 — 설정 맨 위 [📖 사용설명서 보기] → 전체 화면 뷰(#guideView) · 목차 점프(data-guide-jump) · ↑ 맨 위로 · ✕/Esc 닫기 */
+      if ($("guideOpenBtn")) $("guideOpenBtn").addEventListener("click", function () { openGuide(); });
+      if ($("guideCloseBtn")) $("guideCloseBtn").addEventListener("click", function () { closeGuide(); });
+      if ($("guideTopBtn")) $("guideTopBtn").addEventListener("click", function () { guideScrollToTop(); });
+      if ($("guideView")) {
+        $("guideView").addEventListener("click", function (e) {
+          const t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest("#guideCloseBtn")) { closeGuide(); return; }
+          const jump = t.closest("[data-guide-jump]");
+          if (jump) { jumpToGuideSection(jump.getAttribute("data-guide-jump")); return; }
+        });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (!guideOpen) return;
+        if (e.defaultPrevented) return;
+        if (e.key !== "Escape" && e.key !== "Esc") return;
+        e.preventDefault();
+        closeGuide();
+      });
       // 키보드 ESC로 모달 닫기
       document.addEventListener("keydown", function (e) {
         if (e.key !== "Escape") return;
@@ -15587,6 +15805,46 @@
       if ("serviceWorker" in navigator) {
         try { navigator.serviceWorker.register("./sw.js").catch(function () {}); } catch (e) { /* 무시 */ }
       }
+    }
+
+    /* ============================================================
+       v1.47: 📖 그림 사용설명서 뷰 — 설정 맨 위 [📖 사용설명서 보기]
+       · 전체 화면 오버레이(#guideView) — 헤더(제목·✕ 닫기) 고정, 본문(#guideScroll)만 스크롤
+       · 목차 버튼(data-guide-jump="guide-sec-N") → 그 장으로 점프 · ↑ 맨 위로 · ✕/Esc 닫기(닫으면 버튼으로 초점 복귀)
+       · localStorage 는 쓰지 않는다 — 기능·기존 저장소 키 무변경
+    ============================================================ */
+    let guideOpen = false;
+    function openGuide() {
+      const view = $("guideView");
+      if (!view) return false;
+      guideOpen = true;
+      view.classList.remove("hidden");
+      view.setAttribute("aria-hidden", "false");
+      const sc = $("guideScroll");
+      if (sc) sc.scrollTop = 0;
+      try { if ($("guideCloseBtn")) $("guideCloseBtn").focus(); } catch (e) { /* 무시 */ }
+      return true;
+    }
+    function closeGuide() {
+      const view = $("guideView");
+      if (!view) return false;
+      guideOpen = false;
+      view.classList.add("hidden");
+      view.setAttribute("aria-hidden", "true");
+      try { if ($("guideOpenBtn")) $("guideOpenBtn").focus(); } catch (e) { /* 무시 */ }
+      return true;
+    }
+    function jumpToGuideSection(id) {
+      const sc = $("guideScroll");
+      const sec = id ? document.getElementById(id) : null;
+      if (!sc || !sec) return false;
+      const top = sec.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
+      sc.scrollTop = Math.max(0, Math.round(top));
+      return true;
+    }
+    function guideScrollToTop() {
+      const sc = $("guideScroll");
+      if (sc) sc.scrollTop = 0;
     }
 
     // 테스트용 최소 진단 창구 (앱 동작에는 영향 없음)
@@ -16344,6 +16602,38 @@
       matchAudio: function (word, globalIndex, dayIndex) {
         const hit = findMatchedAudio(word, globalIndex, dayIndex);
         return hit ? { id: hit.id, name: hit.name, size: hit.size } : null;
+      },
+      /* v1.47: 📖 그림 사용설명서 진단·테스트용 (민감정보 없음) */
+      openGuide: openGuide,
+      closeGuide: closeGuide,
+      jumpToGuideSection: jumpToGuideSection,
+      guideScrollToTop: guideScrollToTop,
+      getGuideState: function () {
+        const view = $("guideView"), sc = $("guideScroll"), toc = $("guideToc");
+        const imgs = view ? Array.prototype.slice.call(view.querySelectorAll(".guide-img")) : [];
+        const secs = view ? Array.prototype.slice.call(view.querySelectorAll(".guide-sec")) : [];
+        const pdfA = $("guidePdfTop"), pdfB = $("guidePdfBottom");
+        const card = $("guideEntryCard"), setSec = $("tab-settings");
+        return {
+          open: guideOpen, hidden: view ? view.classList.contains("hidden") : null,
+          visible: !!(view && view.getClientRects().length > 0),
+          scrollTop: sc ? Math.round(sc.scrollTop) : 0, scrollHeight: sc ? sc.scrollHeight : 0, clientHeight: sc ? sc.clientHeight : 0,
+          tocCount: toc ? toc.querySelectorAll("[data-guide-jump]").length : 0,
+          tocIds: toc ? Array.prototype.map.call(toc.querySelectorAll("[data-guide-jump]"), function (b) { return b.getAttribute("data-guide-jump"); }) : [],
+          secCount: secs.length, secIds: secs.map(function (s) { return s.id; }),
+          imgCount: imgs.length, imgLoaded: imgs.filter(function (i) { return i.complete && i.naturalWidth > 0; }).length,
+          imgSrcs: imgs.map(function (i) { return i.getAttribute("src"); }),
+          imgLoadedSrcs: imgs.filter(function (i) { return i.complete && i.naturalWidth > 0; }).map(function (i) { return i.getAttribute("src"); }),
+          pdfHrefTop: pdfA ? pdfA.getAttribute("href") : "", pdfHrefBottom: pdfB ? pdfB.getAttribute("href") : "",
+          pdfTargetTop: pdfA ? pdfA.getAttribute("target") : "",
+          closeText: $("guideCloseBtn") ? $("guideCloseBtn").textContent : "",
+          topBtn: !!$("guideTopBtn"), entryBtnText: $("guideOpenBtn") ? $("guideOpenBtn").textContent : "",
+          entryInSettingsTop: !!(setSec && card && setSec.firstElementChild === card),
+          entryVisible: !!(setSec && card && card.getClientRects().length > 0 && setSec.getClientRects().length > 0),
+          headSticky: (function () { const hd = view ? view.querySelector(".guide-head") : null; if (!hd || !view) return null; return hd.getBoundingClientRect().top <= view.getBoundingClientRect().top + 1; })(),
+          activeEl: document.activeElement ? document.activeElement.id : "",
+          bodySW: document.documentElement.scrollWidth, vw: window.innerWidth
+        };
       }
     };
 
