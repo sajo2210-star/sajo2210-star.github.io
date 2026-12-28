@@ -1,5 +1,5 @@
-/* 오프라인 앱 셸 서비스 워커 — 같은 출처만 캐시(네트워크 우선), 외부 CDN(pdf.js·Tesseract.js/언어 모델)·TTS·사전/번역 API 요청은 가로채지 않음 · v1.47: 사용설명서 이미지(guide/*.jpg)·PDF 는 앱 셸 프리캐시에 넣지 않고 열 때만 네트워크 → 런타임 캐시 */
-const CACHE_NAME = "my-toeic-app-v48";
+/* 오프라인 앱 셸 서비스 워커 — 같은 출처만 캐시(네트워크 우선), 외부 CDN(pdf.js·Tesseract.js/언어 모델)·TTS·사전/번역 API 요청은 가로채지 않음 · v1.47: 사용설명서 이미지(guide/*.jpg)·PDF 는 앱 셸 프리캐시에 넣지 않고 열 때만 네트워크 → 런타임 캐시 · v1.48: 사용설명서·화면 문구 쉬운 우리말 정비(기능·캐시 구조 무변경) */
+const CACHE_NAME = "my-toeic-app-v49";
 const APP_SHELL = [
   "./",
   "./index.html",

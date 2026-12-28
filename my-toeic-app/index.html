@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.47 — 📖 그림 사용설명서: 설정 맨 위 '📖 사용설명서 보기' → 전체 화면 설명서 뷰(그림 8장 guide/guide-01~08.jpg · 목차 9 점프 · ↑ 맨 위로 · ✕/Esc 닫기 · 📄 인쇄·공유용 PDF ./guide/my-toeic-app-guide.pdf) · v1.46 교재 보기 머리글 한 줄 그대로 -->
+<!-- my-toeic-app v1.48 — 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.47" />
+  <meta name="app-version" content="1.48" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
-  <meta name="description" content="교재·정답지·해설지·단어장·MP3를 내 기기에만 올려 쓰는 나만의 토익 학습 PWA" />
+  <meta name="description" content="교재·정답지·해설지·단어장·MP3를 내 기기에만 올려 쓰는 나만의 토익 학습 앱" />
   <title>나만의 토익 학습</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
@@ -3000,7 +3000,7 @@
           <div class="section-title">📁 내 교재 자료함</div>
           <span class="pill accent">기기 안에만 저장 · 서버 전송 0%</span>
         </div>
-        <p class="section-desc">교재·정답지·해설지·단어장·MP3는 오직 이 브라우저(IndexedDB)에만 저장돼요. 앱 코드에는 어떤 교재 내용도 포함되어 있지 않아요.</p>
+        <p class="section-desc">교재·정답지·해설지·단어장·MP3는 오직 이 기기 안 저장공간에만 저장돼요. 앱 코드에는 어떤 교재 내용도 포함되어 있지 않아요.</p>
 
         <!-- 1. 교재 PDF -->
         <div class="upload-card" id="upload-book">
@@ -3022,7 +3022,7 @@
           <div class="upload-icon">📗</div>
           <div class="upload-main">
             <div class="upload-title">정답지 PDF 올리기</div>
-            <div class="upload-desc">.pdf · 교재 보기 탭에서 즉시 열어 봐요 · 글자가 들어 있는 정답지 PDF는 바로 연결되고, 스캔 이미지 PDF는 자동 OCR로 읽어요</div>
+            <div class="upload-desc">.pdf · 교재 보기 탭에서 즉시 열어 봐요 · 글자가 들어 있는 정답지 PDF는 바로 연결되고, 스캔 이미지 PDF는 글자를 자동으로 읽어요</div>
             <div class="upload-status none" id="answerFileInfo">아직 올리지 않았어요</div>
             <div class="upload-status none hidden" id="answerKeyStatusInfo"></div>
           </div>
@@ -3033,21 +3033,21 @@
           </div>
         </div>
         <!-- v1.16: 스캔 정답지 PDF 자동 OCR -->
-        <div class="ans-ocr-panel hidden" id="answerOcrPanel" role="region" aria-label="스캔 정답지 자동 OCR">
+        <div class="ans-ocr-panel hidden" id="answerOcrPanel" role="region" aria-label="스캔 정답지 자동 글자 읽기">
           <div class="ans-ocr-head">
-            <span class="ans-ocr-badge" id="answerOcrBadge">🔍 스캔 정답지 자동 OCR</span>
+            <span class="ans-ocr-badge" id="answerOcrBadge">🔍 스캔 정답지 자동 글자 읽기</span>
             <span class="ans-ocr-pages" id="answerOcrPagesInfo"></span>
           </div>
           <div class="ans-ocr-desc" id="answerOcrDesc"></div>
           <div class="ans-ocr-range" id="answerOcrRangeRow">
             <label class="ans-ocr-range-label" for="answerOcrStart">쪽 범위</label>
-            <input type="number" id="answerOcrStart" class="num-input ans-ocr-num" inputmode="numeric" min="1" step="1" value="1" aria-label="OCR 시작 쪽" />
+            <input type="number" id="answerOcrStart" class="num-input ans-ocr-num" inputmode="numeric" min="1" step="1" value="1" aria-label="글자 읽기 시작 쪽" />
             <span class="ans-ocr-tilde" aria-hidden="true">~</span>
-            <input type="number" id="answerOcrEnd" class="num-input ans-ocr-num" inputmode="numeric" min="1" step="1" value="1" aria-label="OCR 끝 쪽" />
+            <input type="number" id="answerOcrEnd" class="num-input ans-ocr-num" inputmode="numeric" min="1" step="1" value="1" aria-label="글자 읽기 끝 쪽" />
             <span class="ans-ocr-range-total" id="answerOcrRangeTotal"></span>
           </div>
           <div class="ans-ocr-actions">
-            <button type="button" class="ans-ocr-start-btn" id="answerOcrStartBtn">🔍 스캔 정답지 OCR로 읽기</button>
+            <button type="button" class="ans-ocr-start-btn" id="answerOcrStartBtn">🔍 스캔 정답지 글자 읽기</button>
             <button type="button" class="read-caption-stop ans-ocr-stop-btn hidden" id="answerOcrStopBtn">■ 정지</button>
           </div>
           <div class="ans-ocr-progress" id="answerOcrProgress" role="status" aria-live="polite"></div>
@@ -3218,7 +3218,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.47</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.48</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -3230,7 +3230,7 @@
         </div>
         <nav class="guide-toc" id="guideToc" aria-label="사용설명서 목차">
           <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-1">1. 설치·첫 화면</button>
-          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-2">2. BYO 올리기</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-2">2. 내 자료 직접 넣기</button>
           <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-3">3. 오늘 단어</button>
           <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-4">4. 교재 보기·TEST</button>
           <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-5">5. 읽어주기·정답·해설</button>
@@ -3244,7 +3244,7 @@
           <div class="guide-intro-title">📖 이 설명서 보는 법</div>
           <p class="guide-lead">나만의 토익 학습은 내 교재 PDF·정답지·해설지·단어장·MP3를 <b>내 기기에만</b> 올려서 단어를 듣고, 교재를 넘겨 보고, 읽어 주고, 복습하는 무료 토익 학습 앱이에요. 실제 화면 사진에 <b>빨간 번호 동그라미</b>와 <b>둥근 테두리</b>로 표시했고, 사진 아래 <b>같은 번호의 짧은 라벨</b>로 하나씩 설명해요.</p>
           <div class="guide-compare">
-            <div class="guide-compare-card"><b>① 올린 교재·단어장·MP3는 이 기기 안에만</b><span>브라우저 저장소(IndexedDB)에만 저장되고 어디로도 보내지지 않아요. (저작권 0% · BYO)</span></div>
+            <div class="guide-compare-card"><b>① 올린 교재·단어장·MP3는 이 기기 안에만</b><span>이 기기 안 저장공간에만 저장되고 어디로도 보내지지 않아요. (저작권 0% · 내 자료 직접 넣기)</span></div>
             <div class="guide-compare-card"><b>② 내 교재·정답지·해설지 PDF를 올리면 단원·정답을 스스로 찾아요</b><span>설정 탭의 📁 내 교재 자료함에서 올려요. (2장)</span></div>
             <div class="guide-compare-card"><b>③ 단어 듣기·교재 읽어주기·4지선다 퀴즈·복습 노트까지</b><span>하나씩 따라 하다 보면 금방 익숙해져요. (3~6장)</span></div>
           </div>
@@ -3257,15 +3257,15 @@
         <div class="guide-h4">홈 화면에 추가하는 방법 (한 번만 해 두세요)</div>
         <div class="guide-compare"><div class="guide-compare-card"><b>📱 아이폰 · Safari</b><span>Safari로 앱 주소를 연다 → 아래 공유 버튼(□↑) → ‘홈 화면에 추가’ → 오른쪽 위 ‘추가’</span></div><div class="guide-compare-card"><b>🤖 갤럭시 · Chrome</b><span>Chrome으로 앱 주소를 연다 → 오른쪽 위 메뉴 ⋮ → ‘앱 설치’(또는 ‘홈 화면에 추가’) → ‘설치’</span></div></div>
         <p class="guide-p">앱 주소: <b>sajo2210-star.github.io/my-toeic-app/</b> — 브라우저 주소창에 그대로 입력해도 열려요. 설정 탭 맨 아래 [홈 화면 앱 설치 안내 보기]에서도 같은 안내를 볼 수 있어요.</p>
-        <div class="guide-tip"><b>처음 한 번은 인터넷이 필요해요.</b> 올린 교재·단어장·MP3는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</div>
+        <div class="guide-tip"><b>처음 한 번은 인터넷이 필요해요.</b> 올린 교재·단어장·MP3는 이 기기 안에만 저장되고 어디로도 보내지지 않아요.</div>
         </section>
         <section class="guide-sec" id="guide-sec-2">
-          <div class="guide-sec-head"><span class="guide-sec-num">2</span><span class="guide-sec-title">BYO 구조 이해 &amp; 내 교재·정답·해설·단어장·MP3 올리기</span></div>
-          <p class="guide-lead">이 앱은 교재·정답지·해설지·단어장·MP3를 내 기기에만 올려 쓰는 Bring Your Own(BYO) 앱이에요. 설정 탭의 내 교재 자료함에서 올려요.</p>
+          <div class="guide-sec-head"><span class="guide-sec-num">2</span><span class="guide-sec-title">내 자료 직접 넣기 &amp; 내 교재·정답·해설·단어장·MP3 올리기</span></div>
+          <p class="guide-lead">이 앱은 교재·정답지·해설지·단어장·MP3를 내 기기에만 직접 올려 쓰는 ‘내 자료 직접 넣기’ 앱이에요. 설정 탭의 내 교재 자료함에서 올려요.</p>
           <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-02-upload.jpg" alt="설정 탭의 내 교재 자료함 — 초록 배지 &#x27;기기 안에만 저장 · 서버 전송 0%&#x27;, 교재 PDF 올리기(sample_toeic_book.pdf · 12쪽), 정답지 PDF 올리기(정답지 연결됨 · 27문항), 해설지 PDF 올리기(27문항 해설)에 번호 1~4, 이어서 단어장 올리기(sample_wordbook.csv · 20개)와 MP3 파일 올리기(2개)에 번호 5~6이 붙어 있다" width="780" height="2286" loading="lazy" decoding="async" /></div>
-          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>내 교재 자료함 (기기 안에만 저장)</b> — 설정 탭의 ‘📁 내 교재 자료함’. 초록 배지 ‘기기 안에만 저장 · 서버 전송 0%’가 이 자료함의 규칙이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>교재 PDF 올리기</b> — [올리기]를 눌러 내 교재 PDF(.pdf)를 골라요. 올리면 파일명·용량·쪽 수(예: sample_toeic_book.pdf · 36.3 KB · 12쪽)가 초록색으로 보여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>정답지 PDF (연결됨 · 27문항)</b> — 정답지 PDF를 올리면 ‘✓ 정답지 연결됨 · 27문항 자동 채우기 준비 완료’. 글자가 든 PDF는 바로, 스캔 이미지 PDF는 자동 OCR로 읽어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>해설지 PDF (27문항 해설)</b> — 해설지 PDF를 올리면 ‘✓ 해설지 연결됨 (27문항 해설)’. 문제를 읽을 때 읽기 카드의 ‘▾ 해설 보기’로 펼쳐 봐요. (5장)</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>단어장 CSV (20개)</b> — CSV · TXT · JSON · PDF. 올리면 ‘내 단어장’으로 바뀌고, 올리지 않으면 직접 쓴 샘플 20단어로 연습해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>MP3 파일 (2개)</b> — 여러 개를 한 번에 고를 수 있어요. 단어명과 정확히 같은 파일(schedule.mp3)은 단어 카드의 ▷ 듣기에, 회차 합본은 전체 MP3 플레이어에서 재생돼요.</span></li></ol>
-        <div class="guide-h4">BYO(Bring Your Own) — 교재는 내 기기에만</div>
-        <div class="guide-compare"><div class="guide-compare-card"><b>① 올린 파일은 이 기기 안에만 저장</b><span>교재·정답지·해설지·단어장·MP3는 이 브라우저의 저장소(IndexedDB ‘my-toeic-app-db’)에만 들어가요. 서버로 전송하지 않아요.</span></div><div class="guide-compare-card"><b>② 저작권 0% — 앱에는 교재 내용이 없어요</b><span>공개된 앱 코드에는 직접 새로 쓴 샘플 단어 20개뿐이에요. 각자 가진 자료를 각자 기기에 올려 쓰는 범용 앱이에요.</span></div><div class="guide-compare-card"><b>③ 어떤 교재든 OK</b><span>교재·정답지·단어장 PDF의 머리글(TEST 1 · DAY 1 · UNIT 1 · 1강 …)을 앱이 스스로 찾아 단원과 정답을 연결해요.</span></div></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>내 교재 자료함 (기기 안에만 저장)</b> — 설정 탭의 ‘📁 내 교재 자료함’. 초록 배지 ‘기기 안에만 저장 · 서버 전송 0%’가 이 자료함의 규칙이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>교재 PDF 올리기</b> — [올리기]를 눌러 내 교재 PDF(.pdf)를 골라요. 올리면 파일명·용량·쪽 수(예: sample_toeic_book.pdf · 36.3 KB · 12쪽)가 초록색으로 보여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>정답지 PDF (연결됨 · 27문항)</b> — 정답지 PDF를 올리면 ‘✓ 정답지 연결됨 · 27문항 자동 채우기 준비 완료’. 글자가 든 PDF는 바로, 스캔 이미지 PDF는 글자를 자동으로 읽어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>해설지 PDF (27문항 해설)</b> — 해설지 PDF를 올리면 ‘✓ 해설지 연결됨 (27문항 해설)’. 문제를 읽을 때 읽기 카드의 ‘▾ 해설 보기’로 펼쳐 봐요. (5장)</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>단어장 CSV (20개)</b> — CSV · TXT · JSON · PDF. 올리면 ‘내 단어장’으로 바뀌고, 올리지 않으면 직접 쓴 샘플 20단어로 연습해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>MP3 파일 (2개)</b> — 여러 개를 한 번에 고를 수 있어요. 단어명과 정확히 같은 파일(schedule.mp3)은 단어 카드의 ▷ 듣기에, 회차 합본은 전체 MP3 플레이어에서 재생돼요.</span></li></ol>
+        <div class="guide-h4">내 자료 직접 넣기 — 교재는 내 기기에만</div>
+        <div class="guide-compare"><div class="guide-compare-card"><b>① 올린 파일은 이 기기 안에만 저장</b><span>교재·정답지·해설지·단어장·MP3는 이 기기 안 저장공간에만 들어가요. 어디로도 보내지 않아요.</span></div><div class="guide-compare-card"><b>② 저작권 0% — 앱에는 교재 내용이 없어요</b><span>공개된 앱 코드에는 직접 새로 쓴 샘플 단어 20개뿐이에요. 각자 가진 자료를 각자 기기에 올려 쓰는 범용 앱이에요.</span></div><div class="guide-compare-card"><b>③ 어떤 교재든 OK</b><span>교재·정답지·단어장 PDF의 머리글(TEST 1 · DAY 1 · UNIT 1 · 1강 …)을 앱이 스스로 찾아 단원과 정답을 연결해요.</span></div></div>
         <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">설정 → <b>📁 내 교재 자료함</b>에서 <b>교재 PDF → 정답지 PDF → 해설지 PDF → 단어장 → MP3</b> 차례대로 [올리기]를 눌러요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">초록색으로 파일명과 ‘연결됨’ 상태가 보이면 준비 끝이에요. 잘못 올렸으면 [고치기] 또는 [삭제]를 눌러요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text"><b>오늘의 공부</b> 탭으로 가면 오늘의 문제·단어가 바로 배정돼 있어요. (처음 한 번 교재를 읽으면서 단원을 찾아요)</span></li></ol>
         <div class="guide-tip">이 설명서 사진에 나오는 교재·정답지·해설지·단어장·MP3는 모두 설명서용으로 새로 만든 <b>가상의 예시 자료</b>예요. 실제 출판사 교재나 기출 문제는 하나도 들어 있지 않아요.</div>
         </section>
@@ -3277,7 +3277,7 @@
         <div class="guide-h4">단어 카드 이렇게 써요</div>
         <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">오늘 단어 탭을 열면 그날 단어 카드가 보여요. 맨 위 고정 띠에서 TEST·Day를 바꿔도 돼요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">카드의 <b>▷</b>를 누르면 그 단어만 읽어 줘요. <b>☆</b>를 누르면 복습 노트의 <b>★ 별표 단어</b>에 모여요. (6장)</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text">뜻이 기억나지 않으면 <b>[뜻 가리기]</b>로 뜻을 흐리게 가린 뒤 스스로 답해 보고, <b>[예문 보기]</b>로 확인해요.</span></li><li><span class="guide-step-num">4</span><span class="guide-step-text">맨 아래 <b>🎵 전체 MP3 플레이어</b>에서는 올린 합본·회차 MP3를 골라 재생해요. (7장)</span></li></ol>
         <p class="guide-p">단어장에 품사·발음이 있으면 단어 옆에 함께 보여요. 예: <b>1. schedule 명사 [스케줄]</b></p>
-        <div class="guide-tip">읽어 주는 목소리는 무료 Google TTS를 쓰고, 인터넷이 안 되면 기기의 음성으로 대신 읽어요. 앱에 따로 넣을 음성 API 키나 유료 결제는 없어요.</div>
+        <div class="guide-tip">읽어 주는 목소리는 무료 구글 음성으로 읽어 주고, 인터넷이 안 되면 기기의 음성으로 대신 읽어요. 앱에 따로 넣을 음성 서비스 키나 유료 결제는 없어요.</div>
         </section>
         <section class="guide-sec" id="guide-sec-4">
           <div class="guide-sec-head"><span class="guide-sec-num">4</span><span class="guide-sec-title">교재 보기 &amp; TEST 펼침 메뉴</span></div>
@@ -3295,7 +3295,7 @@
           <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>정답: (B) review — 정답지에서 채운 정답</b> — 정답지 PDF의 정답을 빈칸에 채우고, 어떤 보기가 정답인지 배지로 보여 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>완성 문장 — 정답 단어에 초록 밑줄</b> — 빈칸이 정답으로 채워진 완성 문장이에요. 문장 속 단어를 누르면 그 자리에서 뜻을 찾아 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>한국어 번역문</b> — 완성 문장을 한국어로 번역해 보여 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>▼ 해설 보기 — 지금 문항 해설</b> — 누르면 지금 문항의 해설을 펼쳐요. (해설지 PDF가 연결돼 있을 때)</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>+ 문장 저장 → 복습 노트</b> — 지금 문장을 복습 노트의 학습 메모에 저장해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>■ 정지</b> — 읽기를 멈추고 읽기 카드를 닫아요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>이 쪽 문장 목록 — 누르면 그 문장부터</b> — 이 쪽 문장 전체를 보여 줘요. 아무 문장이나 누르면 그 문장부터 읽어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>읽는 문장 번호 · 문항 (4 / 6 · Q101)</b> — 지금 몇 번째 문장인지, 어느 문항인지, 책 쪽수가 몇 쪽인지 보여 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">9</span><span class="guide-num-text"><b>해설 본문 — 정답과 풀이</b> — 해설지 PDF에서 찾은 이 문항의 해설이에요. 아래 영어 문장은 예문으로도 쓰여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">10</span><span class="guide-num-text"><b>해설 원본 쪽 열기 (p.1)</b> — 해설지 PDF의 그 쪽을 전체 화면으로 열어요.</span></li></ol>
         <div class="guide-h4">읽으면서 이렇게 써요</div>
         <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">교재 보기에서 문제 쪽을 열고 <b>[▷ 읽기]</b>를 눌러요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">정답이 연결된 문항이 나오면 <b>정답 배지 + 완성 문장 + 한국어 번역</b>이 한 카드에 보여요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text">모르는 단어를 콕 누르면 그 자리에서 읽기가 <b>일시정지</b>되고 단어 뜻 팝업이 열려요. 팝업의 ▷는 단어만 읽고, <b>▷ 이어서 읽기</b>로 계속 들을 수 있어요.</span></li><li><span class="guide-step-num">4</span><span class="guide-step-text"><b>▾ 해설 보기</b> → 해설을 읽고 <b>📘 해설 원본 쪽 열기 (p.1)</b>로 해설지의 원본 쪽을 확인해요.</span></li><li><span class="guide-step-num">5</span><span class="guide-step-text">기억하고 싶은 문장은 <b>+ 문장 저장</b> → 복습 노트의 학습 메모에 저장돼요.</span></li></ol>
-        <div class="guide-tip">글자가 없는 스캔 이미지 쪽은 무료 OCR로 글자를 읽어 같은 흐름으로 읽어 줘요. 첫 한 번만 인터넷이 필요해요.</div>
+        <div class="guide-tip">글자가 없는 스캔 이미지 쪽은 무료 글자 인식으로 글자를 읽어 같은 흐름으로 읽어 줘요. 첫 한 번만 인터넷이 필요해요.</div>
         </section>
         <section class="guide-sec" id="guide-sec-6">
           <div class="guide-sec-head"><span class="guide-sec-num">6</span><span class="guide-sec-title">복습 노트 — 4지선다 퀴즈 · 별표 · 오답 · 학습 메모</span></div>
@@ -3307,14 +3307,14 @@
         <div class="guide-tip">퀴즈 카드는 스크롤해도 탭 바 아래에 고정돼 있어요. 퀴즈를 마치면 결과 카드가 짧아져 아래 목록이 한눈에 보여요.</div>
         </section>
         <section class="guide-sec" id="guide-sec-7">
-          <div class="guide-sec-head"><span class="guide-sec-num">7</span><span class="guide-sec-title">화면 테마 · 소리(MP3·TTS) · 학습 목표 설정</span></div>
+          <div class="guide-sec-head"><span class="guide-sec-num">7</span><span class="guide-sec-title">화면 테마 · 소리(MP3·읽어주기) · 학습 목표 설정</span></div>
           <p class="guide-lead">화면 테마는 설정 맨 위에서, 소리(음성 전환 쉼 간격·전체 MP3 플레이어)는 설정 아래와 오늘 단어 맨 아래에서 바꿔요.</p>
           <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-07-settings.jpg" alt="위: 설정 맨 위 — 처음이신가요? 그림 사용설명서 카드 1과 화면 테마 카드(다크 2 · 라이트 3 · 자동 4). 가운데: 학습 목표 설정 카드의 음성 전환 쉼 간격 5. 아래: 오늘 단어 맨 아래 전체 MP3 플레이어 6 · MP3 고르기 7 · ▷ 재생 8" width="780" height="2170" loading="lazy" decoding="async" /></div>
           <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>사용설명서 보기 — 이 설명서가 열려요</b> — 설정 탭 맨 위의 [📖 사용설명서 보기]를 누르면 지금 보고 있는 이 설명서가 앱 안에서 바로 열려요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>다크 (기본)</b> — 어두운 화면이에요. 앱의 기본 테마예요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>라이트</b> — 밝은 화면이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>자동 — 기기 설정을 따라가요</b> — 기기가 낮/밤 모드로 바뀌면 앱도 따라 바뀌어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>음성 전환 쉼 간격 — 0.5 / 1.0 / 1.5초</b> — 단어 → 뜻 → 예문 사이에 쉬는 시간이에요. 오늘 단어 탭의 [간격]과 같은 설정이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>전체 MP3 플레이어</b> — 오늘 단어 탭 맨 아래의 🎵 전체 MP3 플레이어예요. 올린 합본·회차 MP3를 여기서 골라 재생해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>올린 합본·회차 MP3 고르기</b> — 올린 MP3 중 회차 합본(예: VOCA-TEST 01)이나 500KB 이상 파일이 여기에 나와요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>▷ 재생 · ■ 정지</b> — 고른 MP3를 재생하거나 멈춰요.</span></li></ol>
         <div class="guide-h4">소리는 두 가지 — 앱 안에서 다 돼요</div>
-        <div class="guide-compare"><div class="guide-compare-card"><b>① 단어·뜻·예문·교재 읽어주기 (TTS)</b><span>무료 Google TTS로 읽어 줘요. 인터넷이 안 되면 기기의 음성으로 대신 읽어요. 앱에 따로 넣을 음성 API 키나 유료 결제는 없어요.</span></div><div class="guide-compare-card"><b>② 내가 올린 MP3</b><span>단어명과 같은 파일(schedule.mp3)은 단어 카드의 ▷ 듣기에 먼저 쓰이고, 회차 합본은 전체 MP3 플레이어에서 재생해요.</span></div></div>
+        <div class="guide-compare"><div class="guide-compare-card"><b>① 단어·뜻·예문·교재 읽어주기 (음성)</b><span>무료 구글 음성으로 읽어 줘요. 인터넷이 안 되면 기기의 음성으로 대신 읽어요. 앱에 따로 넣을 음성 서비스 키나 유료 결제는 없어요.</span></div><div class="guide-compare-card"><b>② 내가 올린 MP3</b><span>단어명과 같은 파일(schedule.mp3)은 단어 카드의 ▷ 듣기에 먼저 쓰이고, 회차 합본은 전체 MP3 플레이어에서 재생해요.</span></div></div>
         <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text">설정 맨 위 <b>🌙 화면 테마</b>에서 다크·라이트·자동 중 하나를 눌러요. 누르는 즉시 이 기기에 저장돼요.</span></li><li><span class="guide-step-num">2</span><span class="guide-step-text">소리 사이 쉬는 시간은 <b>오늘 단어</b> 탭의 <b>[간격]</b> 또는 <b>설정 → 🎯 학습 목표 설정의 [음성 전환 쉼 간격]</b>에서 0.5 / 1.0 / 1.5초로 바꿔요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text">MP3는 <b>설정 → 🎧 MP3 파일 올리기</b>로 올린 뒤, <b>오늘 단어</b> 맨 아래 <b>🎵 전체 MP3 플레이어</b>에서 파일을 고르고 [▷ 재생]을 눌러요.</span></li></ol>
-        <div class="guide-tip">앱에는 목소리를 고르는 기능이나 유료 음성 API 설정이 없어요. 인터넷이 되면 Google TTS, 안 되면 기기 음성으로 자동으로 이어 읽어요.</div>
+        <div class="guide-tip">앱에는 목소리를 고르는 기능이나 유료 음성 서비스 설정이 없어요. 인터넷이 되면 구글 음성, 안 되면 기기 음성으로 자동으로 이어 읽어요.</div>
         </section>
         <section class="guide-sec" id="guide-sec-8">
           <div class="guide-sec-head"><span class="guide-sec-num">8</span><span class="guide-sec-title">쪽수 보정 · 자동 등분 · 단원/회차 설정</span></div>
@@ -3328,13 +3328,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② 오늘 단어 탭에서 [▷ 오늘 단어 듣기]나 카드의 ▷를 눌러요. ③ 인터넷이 끊기면 기기 음성으로 자동으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📕 파일이 안 올라가요.</div><p class="guide-faq-a">① 교재·정답지·해설지는 .pdf만, 단어장은 CSV·TXT·JSON·PDF, MP3는 .mp3·.m4a·.wav를 고를 수 있어요. ② 브라우저 저장 공간이 남아 있는지 확인해요. ③ 아이폰은 파일 앱의 ‘다운로드’ 폴더에서 골라 보세요. ④ 큰 PDF는 올리는 동안 잠시 기다려 주세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📄 교재 PDF가 안 열리거나 하얗게 보여요.</div><p class="guide-faq-a">① PDF 보기 도구(pdf.js)를 처음 한 번 내려받아야 해서 인터넷이 필요해요. 인터넷을 확인하고 새로고침해요. ② 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸려요. ③ 안 되면 [다시 시도] 또는 [원본 PDF 열기]를 눌러 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 스캔 교재에서 글자가 이상하게 읽혀요.</div><p class="guide-faq-a">스캔 이미지 쪽은 무료 OCR(영어)로 글자를 읽어요. 글자가 들어 있는 전자책 PDF가 훨씬 빠르고 정확해요. 스캔 쪽은 OCR이 끝난 뒤에 읽어 줘요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧐 정답이나 해설이 안 보여요.</div><p class="guide-faq-a">① 설정 → 내 교재 자료함에서 정답지 PDF·해설지 PDF가 ‘연결됨’인지 확인해요. ② 정답지 PDF의 회차 머리글(TEST 1 …)과 문항 번호가 교재와 맞아야 연결돼요. ③ 스캔 이미지 정답지는 ‘🔍 스캔 정답지 OCR로 읽기’를 눌러요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. 버전은 설정 맨 위 [📖 사용설명서 보기]를 열면 맨 위 ‘📖 사용설명서 v1.47’처럼 보여요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📱 새 휴대폰으로 옮기고 싶어요.</div><p class="guide-faq-a">올린 교재·정답지·해설지·단어장·MP3와 학습 기록은 이 기기 브라우저 안에만 저장돼서 자동으로 옮겨지지 않아요. 새 기기에서 같은 주소를 열고 홈 화면에 추가한 뒤, 같은 파일을 다시 올려 주세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a">설정 맨 아래 <b>🧹 모든 데이터 초기화</b>를 누르고 ‘정말 초기화’를 확인해요. 학습 기록과 올린 자료가 모두 지워지고 되돌릴 수 없어요.</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② 오늘 단어 탭에서 [▷ 오늘 단어 듣기]나 카드의 ▷를 눌러요. ③ 인터넷이 끊기면 기기 음성으로 자동으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📕 파일이 안 올라가요.</div><p class="guide-faq-a">① 교재·정답지·해설지는 .pdf만, 단어장은 CSV·TXT·JSON·PDF, MP3는 .mp3·.m4a·.wav를 고를 수 있어요. ② 기기 저장공간이 남아 있는지 확인해요. ③ 아이폰은 파일 앱의 ‘다운로드’ 폴더에서 골라 보세요. ④ 큰 PDF는 올리는 동안 잠시 기다려 주세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📄 교재 PDF가 안 열리거나 하얗게 보여요.</div><p class="guide-faq-a">① PDF 보기 도구를 처음 한 번 내려받아야 해서 인터넷이 필요해요. 인터넷을 확인하고 새로고침해요. ② 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸려요. ③ 안 되면 [다시 시도] 또는 [원본 PDF 열기]를 눌러 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 스캔 교재에서 글자가 이상하게 읽혀요.</div><p class="guide-faq-a">스캔 이미지 쪽은 무료 글자 인식(영어)으로 글자를 읽어요. 글자가 들어 있는 전자책 PDF가 훨씬 빠르고 정확해요. 스캔 쪽은 글자 인식이 끝난 뒤에 읽어 줘요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧐 정답이나 해설이 안 보여요.</div><p class="guide-faq-a">① 설정 → 내 교재 자료함에서 정답지 PDF·해설지 PDF가 ‘연결됨’인지 확인해요. ② 정답지 PDF의 회차 머리글(TEST 1 …)과 문항 번호가 교재와 맞아야 연결돼요. ③ 스캔 이미지 정답지는 ‘🔍 스캔 정답지 글자 읽기’를 눌러요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. 버전은 설정 맨 위 [📖 사용설명서 보기]를 열면 맨 위 ‘📖 사용설명서 v1.48’처럼 보여요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📱 새 휴대폰으로 옮기고 싶어요.</div><p class="guide-faq-a">올린 교재·정답지·해설지·단어장·MP3와 학습 기록은 이 기기 안 저장공간에만 저장돼서 자동으로 옮겨지지 않아요. 새 기기에서 같은 주소를 열고 홈 화면에 추가한 뒤, 같은 파일을 다시 올려 주세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a">설정 맨 아래 <b>🧹 모든 데이터 초기화</b>를 누르고 ‘정말 초기화’를 확인해요. 학습 기록과 올린 자료가 모두 지워지고 되돌릴 수 없어요.</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-toeic-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">나만의 토익 학습 · 그림 사용설명서 v1.47</div>
+          <div class="guide-foot-note">나만의 토익 학습 · 그림 사용설명서 v1.48</div>
         </div>
       </div>
     </div>
@@ -3359,7 +3359,7 @@
         </div>
         <div class="ans-ocr-overlay-strip hidden" id="answerOverlayOcrStrip" role="status">
           <span class="ans-ocr-overlay-text" id="answerOverlayOcrText"></span>
-          <button type="button" class="ans-ocr-overlay-btn" id="answerOverlayOcrBtn">🔍 OCR로 읽기</button>
+          <button type="button" class="ans-ocr-overlay-btn" id="answerOverlayOcrBtn">🔍 글자 읽기</button>
         </div>
         <div class="nav-row">
           <button type="button" class="nav-step-btn" id="answerPrevBtn" aria-label="이전 쪽">◀ 이전</button>
@@ -3553,7 +3553,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.47";
+    const APP_VERSION = "1.48";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -4041,7 +4041,7 @@
     function openDB() {
       if (dbPromise) return dbPromise;
       dbPromise = new Promise(function (resolve, reject) {
-        if (!("indexedDB" in window)) { reject(new Error("IndexedDB를 사용할 수 없음")); return; }
+        if (!("indexedDB" in window)) { reject(new Error("이 기기 저장공간을 사용할 수 없음")); return; }
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = function () {
           const db = req.result;
@@ -8611,9 +8611,9 @@
       const st = getAnswerKeyStatus();
       let label = "📗 정답지 열기", dot = "none";
       if (st.state === "none") { dot = "none"; label = "📗 정답지 올리기"; }
-      else if (st.state === "ok") { dot = "ok"; label = "📗 정답지 열기 · 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항" + (st.ocr ? " · OCR" : "") + ")"; }
+      else if (st.state === "ok") { dot = "ok"; label = "📗 정답지 열기 · 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항" + (st.ocr ? " · 글자 읽기" : "") + ")"; }
       else if (st.state === "loading") { dot = "loading"; label = "📗 정답지 확인 중…"; }
-      else if (st.state === "empty") { dot = "warn"; label = st.ocrRunning ? "📗 스캔 정답지 OCR 읽는 중…" : "📗 정답지 열기 · 스캔 PDF · OCR 필요"; }
+      else if (st.state === "empty") { dot = "warn"; label = st.ocrRunning ? "📗 스캔 정답지 글자 읽는 중…" : "📗 정답지 열기 · 스캔 PDF · 글자 읽기 필요"; }
       else if (st.state === "unparsed") { dot = "warn"; label = "📗 정답지 열기 · 연결 안 됨"; }
       else if (st.state === "error") { dot = "warn"; label = "📗 정답지 열기 · 확인 실패"; }
       if (btn) {
@@ -8636,18 +8636,18 @@
       const st = getAnswerKeyStatus();
       el.classList.remove("hidden", "none", "warn", "ok");
       if (st.state === "ok") {
-        if (st.ocr) el.textContent = "✓ 정답지 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항 · OCR) · 자동 채우기 준비 완료";
+        if (st.ocr) el.textContent = "✓ 정답지 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항 · 글자 읽기) · 자동 채우기 준비 완료";
         else el.textContent = "✓ 정답지 연결됨 · " + Number(st.total).toLocaleString("ko-KR") + "문항 자동 채우기 준비 완료";
         el.classList.add("ok");
       }
       else if (st.state === "loading" || st.state === "idle") { el.textContent = "정답지 PDF에서 정답을 확인하는 중…"; el.classList.add("none"); }
       else if (st.state === "empty") {
-        if (st.ocrRunning) { el.textContent = "⏳ 스캔 이미지 정답지 OCR로 읽는 중…"; el.classList.add("none"); }
-        else { el.textContent = "⚠ 스캔 이미지 PDF로 보여요 (글자 0) · 아래 [🔍 스캔 정답지 OCR로 읽기]로 정답을 자동으로 읽을 수 있어요"; el.classList.add("warn"); }
+        if (st.ocrRunning) { el.textContent = "⏳ 스캔 이미지 정답지 글자 읽는 중…"; el.classList.add("none"); }
+        else { el.textContent = "⚠ 스캔 이미지 PDF로 보여요 (글자 0) · 아래 [🔍 스캔 정답지 글자 읽기]로 정답을 자동으로 읽을 수 있어요"; el.classList.add("warn"); }
       }
       else if (st.state === "unparsed") {
-        if (st.ocrRunning) { el.textContent = "⏳ 스캔 이미지 정답지 OCR로 다시 읽는 중…"; el.classList.add("none"); }
-        else { el.textContent = "⚠ 글자는 있지만 정답 문항을 찾지 못했어요 · 아래 [🔍 스캔 정답지 OCR로 읽기]로 다시 읽어 볼 수 있어요"; el.classList.add("warn"); }
+        if (st.ocrRunning) { el.textContent = "⏳ 스캔 이미지 정답지 글자로 다시 읽는 중…"; el.classList.add("none"); }
+        else { el.textContent = "⚠ 글자는 있지만 정답 문항을 찾지 못했어요 · 아래 [🔍 스캔 정답지 글자 읽기]로 다시 읽어 볼 수 있어요"; el.classList.add("warn"); }
       }
       else if (st.state === "error") { el.textContent = "⚠ 정답지 PDF를 읽지 못했어요 · 다시 시도하거나 바꿔 주세요"; el.classList.add("warn"); }
       else { el.textContent = "정답지 PDF가 올라가 있어요 · 교재 보기를 열면 연결 상태를 확인해요"; el.classList.add("none"); }
@@ -10754,11 +10754,11 @@
       if (resEl) resEl.textContent = "";
       const ov = $("answerOverlay");
       const overlayText = $("answerOverlayOcrText");
-      if (overlayText && ov && ov.classList.contains("open")) overlayText.textContent = "스캔 정답지 OCR로 읽는 중… " + formatAnswerOcrShortProgress();
+      if (overlayText && ov && ov.classList.contains("open")) overlayText.textContent = "스캔 정답지 글자 읽는 중… " + formatAnswerOcrShortProgress();
       const notice = $("bookReadAnswerNotice");
       if (notice && !notice.classList.contains("hidden")) {
         const nb = $("bookReadAnswerNoticeText"), btn = $("bookReadAnswerNoticeBtn");
-        if (nb) nb.textContent = "스캔 정답지 OCR로 읽는 중… " + ((run.pageIdx || 0) + 1) + " / " + run.pagesInRun + "쪽 " + pct + "% · 인식된 정답 " + Number(run.recognized || 0).toLocaleString("ko-KR") + "문항";
+        if (nb) nb.textContent = "스캔 정답지 글자 읽는 중… " + ((run.pageIdx || 0) + 1) + " / " + run.pagesInRun + "쪽 " + pct + "% · 인식된 정답 " + Number(run.recognized || 0).toLocaleString("ko-KR") + "문항";
         if (btn && !btn.classList.contains("hidden")) btn.textContent = "■ 정지";
       }
     }
@@ -10775,7 +10775,7 @@
       const totalPages = getAnswerPdfTotalPages();
       if (st.state === "ok" && st.ocr) {
         const remain = countAnswerOcrRemaining(totalPages, pagesDone);
-        let txt = "✓ 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항 · OCR)";
+        let txt = "✓ 연결됨 (" + Number(st.total).toLocaleString("ko-KR") + "문항 · 글자 읽기)";
         if (pagesDone.length) txt += " · 읽은 쪽 " + answerOcrPagesLabel(pagesDone);
         if (remain > 0) txt += " · 안 읽은 쪽 " + remain + "쪽";
         resEl.textContent = txt;
@@ -10816,21 +10816,21 @@
       const rangeTotal = $("answerOcrRangeTotal");
       if (rangeTotal) rangeTotal.textContent = totalPages ? ("/ " + totalPages + "쪽") : "";
       const pagesInfo = $("answerOcrPagesInfo");
-      if (pagesInfo) pagesInfo.textContent = totalPages ? ("정답지 " + totalPages + "쪽" + (pagesDone.length ? (" · OCR 완료 " + pagesDone.length + "쪽") : "")) : "";
+      if (pagesInfo) pagesInfo.textContent = totalPages ? ("정답지 " + totalPages + "쪽" + (pagesDone.length ? (" · 글자 읽기 완료 " + pagesDone.length + "쪽") : "")) : "";
       const badge = $("answerOcrBadge");
-      if (badge) badge.textContent = running ? "🔍 스캔 정답지 OCR 읽는 중" : ((st.state === "ok" && st.ocr) ? "🔍 스캔 정답지 OCR 완료" : "🔍 스캔 정답지 자동 OCR");
+      if (badge) badge.textContent = running ? "🔍 스캔 정답지 글자 읽는 중" : ((st.state === "ok" && st.ocr) ? "🔍 스캔 정답지 글자 읽기 완료" : "🔍 스캔 정답지 자동 글자 읽기");
       const desc = $("answerOcrDesc");
       if (desc) {
-        if (running) desc.textContent = "OCR로 정답 표를 읽는 중이에요 · 정지해도 지금까지 읽은 쪽은 저장돼요.";
-        else if (st.state === "ok" && st.ocr) desc.textContent = "OCR로 읽은 정답 " + Number(totalAnswers).toLocaleString("ko-KR") + "문항이 연결돼 있어요. 안 읽은 쪽이 있으면 이어서 읽어 더 합칠 수 있어요.";
-        else if (st.state === "unparsed") desc.textContent = "글자는 있지만 정답 문항을 찾지 못했어요. OCR로 다시 읽어 보면 정답을 찾을 수 있어요.";
+        if (running) desc.textContent = "글자로 정답 표를 읽는 중이에요 · 정지해도 지금까지 읽은 쪽은 저장돼요.";
+        else if (st.state === "ok" && st.ocr) desc.textContent = "글자로 읽은 정답 " + Number(totalAnswers).toLocaleString("ko-KR") + "문항이 연결돼 있어요. 안 읽은 쪽이 있으면 이어서 읽어 더 합칠 수 있어요.";
+        else if (st.state === "unparsed") desc.textContent = "글자는 있지만 정답 문항을 찾지 못했어요. 글자 읽기로 다시 읽어 보면 정답을 찾을 수 있어요.";
         else desc.textContent = (totalPages && totalPages <= ANSWER_OCR_SMALL_PAGES)
-          ? ("스캔 이미지 PDF로 보여요 — 글자가 없어 바로 읽을 수 없어요. 한 번만 누르면 전체 " + totalPages + "쪽을 OCR로 읽어 정답을 자동으로 연결해요.")
-          : ("스캔 이미지 PDF로 보여요 — 글자가 없어 바로 읽을 수 없어요. 한 번에 " + ANSWER_OCR_BATCH_PAGES + "쪽씩 범위를 골라 OCR로 읽을 수 있어요(쪽이 많으면 나눠 읽고 합쳐요).");
+          ? ("스캔 이미지 PDF로 보여요 — 글자가 없어 바로 읽을 수 없어요. 한 번만 누르면 전체 " + totalPages + "쪽을 글자로 읽어 정답을 자동으로 연결해요.")
+          : ("스캔 이미지 PDF로 보여요 — 글자가 없어 바로 읽을 수 없어요. 한 번에 " + ANSWER_OCR_BATCH_PAGES + "쪽씩 범위를 골라 글자로 읽을 수 있어요(쪽이 많으면 나눠 읽고 합쳐요).");
       }
       const startBtn = $("answerOcrStartBtn");
       if (startBtn) {
-        let label = "🔍 스캔 정답지 OCR로 읽기";
+        let label = "🔍 스캔 정답지 글자 읽기";
         if (!running) {
           const sv = parseInt(inS && inS.value, 10);
           const ev = parseInt(inE && inE.value, 10);
@@ -10838,14 +10838,14 @@
           const e = isFinite(ev) ? ev : suggestion.end;
           const remain = countAnswerOcrRemaining(totalPages, pagesDone);
           if (!pagesDone.length) {
-            if (s === 1 && e === totalPages && totalPages > 0 && totalPages <= ANSWER_OCR_SMALL_PAGES) label = "🔍 스캔 정답지 OCR로 읽기 (전체 " + totalPages + "쪽)";
-            else label = "🔍 " + s + "~" + e + "쪽 OCR로 읽기";
+            if (s === 1 && e === totalPages && totalPages > 0 && totalPages <= ANSWER_OCR_SMALL_PAGES) label = "🔍 스캔 정답지 글자 읽기 (전체 " + totalPages + "쪽)";
+            else label = "🔍 " + s + "~" + e + "쪽 글자 읽기";
           } else if (remain === 0 && s === suggestion.start && e === suggestion.end) {
-            label = "🔍 선택한 " + s + "~" + e + "쪽 다시 OCR로 읽기";
+            label = "🔍 선택한 " + s + "~" + e + "쪽 다시 글자 읽기";
           } else if (s === suggestion.start && e === suggestion.end) {
-            label = "🔍 이어서 OCR로 읽기 (" + s + "~" + e + "쪽)";
+            label = "🔍 이어서 글자 읽기 (" + s + "~" + e + "쪽)";
           } else {
-            label = "🔍 선택한 " + s + "~" + e + "쪽 OCR로 읽기";
+            label = "🔍 선택한 " + s + "~" + e + "쪽 글자 읽기";
           }
         }
         startBtn.textContent = label;
@@ -10857,16 +10857,16 @@
       const overlayText = $("answerOverlayOcrText"), overlayBtn = $("answerOverlayOcrBtn");
       if (overlayText && overlayBtn) {
         if (running) {
-          overlayText.textContent = "스캔 정답지 OCR로 읽는 중… " + formatAnswerOcrShortProgress();
+          overlayText.textContent = "스캔 정답지 글자 읽는 중… " + formatAnswerOcrShortProgress();
           overlayBtn.textContent = "■ 정지";
           overlayBtn.classList.add("stop");
         } else if (st.state === "empty") {
-          overlayText.textContent = "이 정답지는 스캔 이미지 PDF예요 · OCR로 정답을 자동으로 읽을 수 있어요";
-          overlayBtn.textContent = "🔍 OCR로 읽기";
+          overlayText.textContent = "이 정답지는 스캔 이미지 PDF예요 · 글자로 정답을 자동으로 읽을 수 있어요";
+          overlayBtn.textContent = "🔍 글자 읽기";
           overlayBtn.classList.remove("stop");
         } else {
-          overlayText.textContent = "글자는 있지만 정답 문항을 찾지 못했어요 · OCR로 다시 읽어 볼 수 있어요";
-          overlayBtn.textContent = "🔍 OCR로 읽기";
+          overlayText.textContent = "글자는 있지만 정답 문항을 찾지 못했어요 · 글자 읽기로 다시 읽어 볼 수 있어요";
+          overlayBtn.textContent = "🔍 글자 읽기";
           overlayBtn.classList.remove("stop");
         }
         overlayBtn.disabled = false;
@@ -10921,7 +10921,7 @@
       try { updateAnswerOcrPanel(); } catch (e) { /* 무시 */ }
       try { refreshReadAnswerNotice(); } catch (e) { /* 무시 */ }
       const o = opts || {};
-      if (!o.silent) toast(total > 0 ? ("스캔 정답지 OCR 정지 · 이미 읽은 " + doneCount + "쪽 " + Number(total).toLocaleString("ko-KR") + "문항은 저장돼 있어요") : "스캔 정답지 OCR을 정지했어요", 3600);
+      if (!o.silent) toast(total > 0 ? ("스캔 정답지 글자 읽기 정지 · 이미 읽은 " + doneCount + "쪽 " + Number(total).toLocaleString("ko-KR") + "문항은 저장돼 있어요") : "스캔 정답지 글자 읽기를 정지했어요", 3600);
       return true;
     }
     async function startAnswerKeyOcr(startOpt, endOpt) {
@@ -10929,7 +10929,7 @@
       if (!rec || !rec.blob) { toast("정답지 PDF가 아직 없어요. 설정 탭에서 올려 주세요."); return null; }
       if (answerOcrRun && answerOcrRun.active) return null;
       const st = getAnswerKeyStatus();
-      if (st.state === "ok" && !st.ocr) { toast("이 정답지는 글자로 바로 연결돼 있어요 · OCR이 필요하지 않아요."); return null; }
+      if (st.state === "ok" && !st.ocr) { toast("이 정답지는 글자로 바로 연결돼 있어요 · 글자 읽기가 필요하지 않아요."); return null; }
       const totalPages = getAnswerPdfTotalPages();
       if (!totalPages) { toast("정답지 PDF 쪽수를 확인하지 못했어요."); return null; }
       const entry = answerOcrEntryGet(rec) || createEmptyAnswerOcrEntry(rec);
@@ -11070,8 +11070,8 @@
         }
         try { updateAnswerOcrPanel(); } catch (e2) { /* 무시 */ }
         try { refreshReadAnswerNotice(); } catch (e2) { /* 무시 */ }
-        if (total > 0) toast("스캔 정답지 OCR 완료 · " + Number(total).toLocaleString("ko-KR") + "문항 연결" + (entry.pagesDone.length ? (" (" + answerOcrPagesLabel(entry.pagesDone) + ")") : ""), 4200);
-        else toast("스캔 정답지 OCR로 정답을 찾지 못했어요 · 범위를 바꿔 다시 시도해 주세요.", 4200);
+        if (total > 0) toast("스캔 정답지 글자 읽기 완료 · " + Number(total).toLocaleString("ko-KR") + "문항 연결" + (entry.pagesDone.length ? (" (" + answerOcrPagesLabel(entry.pagesDone) + ")") : ""), 4200);
+        else toast("스캔 정답지 글자로 정답을 찾지 못했어요 · 범위를 바꿔 다시 시도해 주세요.", 4200);
         return { total: total, pagesDone: entry.pagesDone.slice() };
       } catch (e) {
         if (answerOcrRun && answerOcrRun.runId === runId) {
@@ -11086,7 +11086,7 @@
           try { updateBookAnswerButton(); } catch (e2) { /* 무시 */ }
           try { updateAnswerOcrPanel(); } catch (e2) { /* 무시 */ }
           try { refreshReadAnswerNotice(); } catch (e2) { /* 무시 */ }
-          toast("스캔 정답지 OCR에 실패했어요 · 인터넷 연결을 확인하고 다시 시도해 주세요.", 4200);
+          toast("스캔 정답지 글자 읽기에 실패했어요 · 인터넷 연결을 확인하고 다시 시도해 주세요.", 4200);
         }
         return null;
       }
@@ -12336,12 +12336,12 @@
       else if (running) {
         const run = answerOcrRun;
         const pct = computeAnswerOcrPct(run);
-        msg = "스캔 정답지 OCR로 읽는 중… " + ((run.pageIdx || 0) + 1) + " / " + run.pagesInRun + "쪽 " + pct + "% · 인식된 정답 " + Number(run.recognized || 0).toLocaleString("ko-KR") + "문항";
+        msg = "스캔 정답지 글자 읽는 중… " + ((run.pageIdx || 0) + 1) + " / " + run.pagesInRun + "쪽 " + pct + "% · 인식된 정답 " + Number(run.recognized || 0).toLocaleString("ko-KR") + "문항";
         btnLabel = "■ 정지"; showBtn = true; stateAttr = "ocr-running"; stopStyle = true;
       }
       else if (st.state === "loading" || st.state === "idle") { msg = "정답지 PDF에서 정답을 확인하는 중이에요…"; btnLabel = ""; showBtn = false; }
-      else if (st.state === "ok") { msg = (st.ocr && !st.ocrMatched) ? "이 문항의 정답을 OCR 정답지에서 찾지 못했어요 · OCR 범위를 넓혀 보세요" : "이 문항의 정답을 정답지에서 찾지 못했어요 · 교재 보기의 단원 시작 쪽을 확인해 보세요"; btnLabel = "정답지 열기"; }
-      else if (st.state === "empty") { msg = "스캔 이미지 정답지 PDF예요 · OCR로 정답을 읽으면 빈칸을 채워요"; btnLabel = "🔍 OCR로 읽기"; }
+      else if (st.state === "ok") { msg = (st.ocr && !st.ocrMatched) ? "이 문항의 정답을 글자로 읽은 정답지에서 찾지 못했어요 · 읽을 쪽 범위를 넓혀 보세요" : "이 문항의 정답을 정답지에서 찾지 못했어요 · 교재 보기의 단원 시작 쪽을 확인해 보세요"; btnLabel = "정답지 열기"; }
+      else if (st.state === "empty") { msg = "스캔 이미지 정답지 PDF예요 · 글자로 정답을 읽으면 빈칸을 채워요"; btnLabel = "🔍 글자 읽기"; }
       else if (st.state === "unparsed") { msg = "정답지 PDF에서 정답 문항을 찾지 못했어요 · 정답지 PDF를 바꿔 주세요"; btnLabel = "정답지 바꾸기"; }
       else { msg = "정답지 PDF를 확인하지 못했어요 · 정답지 PDF를 다시 올려 주세요"; btnLabel = "정답지 바꾸기"; }
       txt.textContent = msg;
@@ -12622,14 +12622,14 @@
           settled = true;
           tesseractLibPromise = null;
           try { s.remove(); } catch (e) { /* 무시 */ }
-          reject(new Error("OCR 도구 로딩 시간 초과"));
+          reject(new Error("글자 읽기 도구 로딩 시간 초과"));
         }, 25000);
         s.onload = function () {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
           if (window.Tesseract && typeof window.Tesseract.createWorker === "function") resolve(window.Tesseract);
-          else { tesseractLibPromise = null; reject(new Error("OCR 도구를 찾을 수 없음")); }
+          else { tesseractLibPromise = null; reject(new Error("글자 읽기 도구를 찾을 수 없음")); }
         };
         s.onerror = function () {
           if (settled) return;
@@ -12637,7 +12637,7 @@
           clearTimeout(timer);
           tesseractLibPromise = null;
           try { s.remove(); } catch (e) { /* 무시 */ }
-          reject(new Error("OCR 도구를 내려받지 못함"));
+          reject(new Error("글자 읽기 도구를 내려받지 못함"));
         };
         document.head.appendChild(s);
       });
@@ -12656,7 +12656,7 @@
           logger: function (m) { if (ocrProgressSink && m) { try { ocrProgressSink(m); } catch (e) { /* 무시 */ } } },
           errorHandler: function () { /* 워커 오류는 recognize() 예외로 처리 */ }
         });
-        if (gen !== ocrWorkerGen) { try { await w.terminate(); } catch (e) { /* 무시 */ } throw new Error("OCR 취소됨"); }
+        if (gen !== ocrWorkerGen) { try { await w.terminate(); } catch (e) { /* 무시 */ } throw new Error("글자 읽기 취소됨"); }
         cachedTesseractWorker = w;
         return w;
       })();
@@ -12939,7 +12939,7 @@
     }
     function formatOcrProgressText(pct, label) {
       const n = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-      if (label) return "OCR " + label + " 인식 중… " + n + "%";
+      if (label) return label + " 글자 읽는 중… " + n + "%";
       return "글자 읽는 중… " + n + "%";
     }
     function showOcrProgressCard(pct, label) {
@@ -13231,7 +13231,7 @@
     }
     async function onBookReadBtnClick() {
       if (bookRead.playing || bookRead.loading || bookRead.paused) { stopBookRead(); return; }
-      if (answerOcrRun && answerOcrRun.active) { toast("스캔 정답지 OCR을 읽는 중이에요 · 끝나거나 정지한 뒤에 다시 눌러 주세요.", 2800); return; }
+      if (answerOcrRun && answerOcrRun.active) { toast("스캔 정답지 글자를 읽는 중이에요 · 끝나거나 정지한 뒤에 다시 눌러 주세요.", 2800); return; }
       if (!pdfRecords.book) { toast("먼저 교재 PDF를 올려 주세요."); return; }
       unlockAudio();
       stopPlayback();
