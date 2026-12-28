@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.59 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.60 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.59" />
+  <meta name="app-version" content="1.60" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1773,6 +1773,68 @@
       backface-visibility: hidden;
       will-change: transform;
     }
+    /* ===== v1.60: 📖 그림 사용설명서 — 설정 맨 위 진입 카드 · 전체 화면 사용설명서 뷰 =====
+       기존 CSS 변수(--ground·--card·--fill·--text·--quiet·--blue·--blue-solid·--card-line)만 써서 다크·라이트가 함께 바뀐다.
+       기능·레이아웃(탭·책 읽기·서재·요약)은 건드리지 않고, 새 화면은 fixed 전체 화면 오버레이(#guideView) 하나뿐이다. */
+    .guide-entry-card { border: 1px solid rgba(37, 99, 235, 0.32); }
+    html[data-theme="dark"] .guide-entry-card { border-color: rgba(147, 197, 253, 0.36); }
+    .guide-open-btn { margin-top: 12px; }
+    .guide-view {
+      position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 95;
+      display: flex; flex-direction: column;
+      background: var(--ground); color: var(--text);
+    }
+    .guide-view.hidden { display: none; }
+    .guide-head { flex: 0 0 auto; background: var(--ground); border-bottom: 1px solid var(--card-line); padding-top: env(safe-area-inset-top, 0px); }
+    .guide-head-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px; }
+    .guide-head-title { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .guide-head-ver { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 11.5px; font-weight: 800; vertical-align: 1px; }
+    .guide-close-btn { flex: 0 0 auto; min-height: 36px; padding: 0 12px; border: none; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .guide-close-btn:active { transform: scale(0.97); }
+    .guide-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 10px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .guide-inner { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .guide-top { display: flex; flex-direction: column; gap: 10px; }
+    .guide-title { font-size: 20px; font-weight: 900; line-height: 1.3; }
+    .guide-title small { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--quiet); }
+    .guide-pdf-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 14px; border-radius: 12px; background: var(--blue-solid); color: #FFFFFF; font-size: 14px; font-weight: 800; text-decoration: none; text-align: center; }
+    .guide-pdf-btn:active { transform: scale(0.98); }
+    .guide-toc { display: flex; flex-wrap: wrap; gap: 6px; }
+    .guide-toc-btn { min-height: 34px; padding: 0 10px; border: 1px solid var(--card-line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .guide-toc-btn:active { background: var(--blue-bg); color: var(--blue); }
+    .guide-intro { background: var(--card); border-radius: 18px; padding: 14px; min-width: 0; }
+    .guide-intro-title { font-size: 15px; font-weight: 800; line-height: 1.4; }
+    .guide-sec { background: var(--card); border-radius: 18px; padding: 14px; min-width: 0; }
+    .guide-sec-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .guide-sec-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; background: var(--blue-bg); color: var(--blue); font-size: 13px; font-weight: 900; }
+    .guide-sec-title { font-size: 17px; font-weight: 900; line-height: 1.35; min-width: 0; }
+    .guide-lead { margin: 8px 0 0; font-size: 13.5px; line-height: 1.65; color: var(--quiet); font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-img-wrap { margin-top: 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--card-line); background: #FFFFFF; }
+    .guide-img { display: block; width: 100%; height: auto; }
+    .guide-nums { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .guide-num-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--fill); font-size: 13px; line-height: 1.55; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+    .guide-num-dot { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 999px; background: #E11D48; color: #FFFFFF; font-size: 12px; font-weight: 900; }
+    .guide-num-text { flex: 1 1 auto; min-width: 0; }
+    .guide-num-text b { font-weight: 800; }
+    .guide-h4 { margin: 14px 0 0; font-size: 14px; font-weight: 800; line-height: 1.4; }
+    .guide-p { margin: 6px 0 0; font-size: 13px; line-height: 1.65; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-steps { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .guide-steps li { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--fill); font-size: 13px; line-height: 1.55; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+    .guide-step-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: var(--key); color: var(--on-key); font-size: 12px; font-weight: 800; }
+    .guide-steps li b { font-weight: 800; }
+    .guide-tip { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--blue-bg); color: var(--text); font-size: 12.5px; line-height: 1.6; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-tip.warn { background: var(--amber-bg); }
+    .guide-tip b { font-weight: 800; }
+    .guide-compare { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .guide-compare-card { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--card-line); background: var(--fill); min-width: 0; }
+    .guide-compare-card b { display: block; font-size: 13.5px; font-weight: 800; }
+    .guide-compare-card span { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.55; font-weight: 600; color: var(--quiet); }
+    .guide-faq { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .guide-faq-item { padding: 10px 12px; border-radius: 12px; background: var(--fill); min-width: 0; }
+    .guide-faq-q { font-size: 13.5px; font-weight: 800; line-height: 1.45; }
+    .guide-faq-a { margin: 4px 0 0; font-size: 13px; line-height: 1.6; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .guide-top-btn { align-self: center; min-width: 140px; }
+    .guide-foot-note { text-align: center; font-size: 12px; font-weight: 700; color: var(--quiet); }
   </style>
 </head>
 <body>
@@ -2036,6 +2098,13 @@
 
     <!-- ================= TAB 4: 설정 ================= -->
     <section id="tab-settings" class="content hidden">
+      <!-- v1.60: 📖 그림 사용설명서 — 설정 맨 위(가장 찾기 쉬운 곳)의 진입 카드. 누르면 전체 화면 사용설명서(#guideView)가 열린다. -->
+      <div class="card guide-entry-card" id="guideEntryCard">
+        <div class="section-title">📖 처음이신가요? 그림 사용설명서</div>
+        <p class="section-desc">설치부터 책 읽기·읽어주기·무료 키 발급·AI 요약까지 — 실제 화면 사진을 따라 한 단계씩 알려 드려요.</p>
+        <button type="button" class="primary-btn guide-open-btn" id="guideOpenBtn" aria-haspopup="dialog" aria-controls="guideView">📖 사용설명서 보기</button>
+      </div>
+
       <div class="card" id="themeSettingsCard">
         <div class="section-title">🎨 화면 테마</div>
         <p class="section-desc">기본은 눈이 편한 다크 화면이에요. 라이트·자동(기기 설정 따라가기)으로 바꿀 수 있어요.</p>
@@ -2224,7 +2293,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.59</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.60</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2342,6 +2411,132 @@
     </div>
   </div>
 
+  <!-- v1.60: 📖 그림 사용설명서 뷰 — 설정 맨 위 [📖 사용설명서 보기] 로 열리는 전체 화면 안내.
+       헤더(제목·✕ 닫기)는 고정, 본문(#guideScroll)만 스크롤 · 목차 버튼(data-guide-jump)은 해당 장으로 점프 · 맨 위로 · PDF 내려받기(./guide/my-book-app-guide.pdf).
+       설명서 본문은 아래 GUIDE_CONTENT_START~END 사이에 정적으로 들어 있다(그림 8장은 ./guide/guide-01~08.jpg · lazy 로드). -->
+  <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
+    <div class="guide-head">
+      <div class="guide-head-inner">
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.60</span></div>
+        <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
+      </div>
+    </div>
+    <div class="guide-scroll" id="guideScroll">
+      <div class="guide-inner" id="guideInner">
+        <div class="guide-top">
+          <div class="guide-title">내 책 읽기 · 요약<small>그림으로 따라 하는 초보자 사용설명서</small></div>
+          <a class="guide-pdf-btn" id="guidePdfTop" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
+        </div>
+        <nav class="guide-toc" id="guideToc" aria-label="사용설명서 목차">
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-1">1. 설치·서재</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-2">2. 책 읽기</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-3">3. 도구·화면 테마</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-4">4. 읽어주기(TTS)</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-5">5. Google Cloud 키</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-6">6. 무료 상한</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-7">7. Gemini 키·요약</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-8">8. 서재 꿀기능</button>
+          <button type="button" class="guide-toc-btn" data-guide-jump="guide-sec-9">9. FAQ</button>
+        </nav>
+        <!-- GUIDE_CONTENT_START -->
+        <section class="guide-intro" id="guide-intro">
+          <div class="guide-intro-title">📖 이 설명서 보는 법</div>
+          <p class="guide-lead">내 책 읽기 · 요약은 어떤 책이든 PDF로 올려서 쪽을 넘기며 보고, 읽어 주고, 요약하는 무료 책 읽기 앱이에요. 실제 화면 사진에 <b>빨간 번호 동그라미</b>와 <b>둥근 테두리</b>로 표시했고, 사진 아래 <b>같은 번호의 짧은 라벨</b>로 하나씩 설명해요.</p>
+          <div class="guide-compare">
+            <div class="guide-compare-card"><b>① 올린 PDF·요약·메모는 이 기기 안에만</b><span>브라우저 안에만 저장되고 어디로도 보내지지 않아요.</span></div>
+            <div class="guide-compare-card"><b>② 읽어주기(TTS)는 무료 기기 음성부터</b><span>아무것도 넣지 않아도 바로 읽어 줘요. 더 자연스러운 목소리는 Google Cloud 무료 키로 (4~6장).</span></div>
+            <div class="guide-compare-card"><b>③ AI 요약은 무료 Gemini 키로</b><span>키가 없어도 ‘⚡ 내장 핵심 요약’은 바로 돼요. (7장)</span></div>
+          </div>
+        </section>
+        <section class="guide-sec" id="guide-sec-1">
+          <div class="guide-sec-head"><span class="guide-sec-num">1</span><span class="guide-sec-title">홈 화면에 추가하고 첫 화면 보기</span></div>
+          <p class="guide-lead">먼저 앱을 홈 화면에 올려 두면 앱처럼 한 번에 열 수 있어요. 그다음 서재에서 책 PDF를 올려요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-01-install.jpg" alt="서재 첫 화면 — 내 서재의 책 PDF 올리기 버튼, 천천히 읽는 연습 책 카드와 이어 읽기 버튼, 모은 링크, 설정 탭에 번호 1~4가 붙어 있고 아래에 아이폰(Safari)·갤럭시(Chrome) 홈 화면 추가 4단계 안내가 있다" width="780" height="1416" loading="eager" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>＋ 책 PDF 올리기</b> — 내 기기에 있는 책 PDF를 골라요. 여러 권을 한 번에 올려도 돼요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>책 카드 · ▶ 이어 읽기</b> — 표지·전체 쪽 수·마지막 읽던 쪽이 보여요. ‘▶ 이어 읽기’를 누르면 그 쪽에서 바로 이어져요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>모은 링크 · 저장한 요약 · 북마크·메모</b> — 책에서 찾은 링크, 저장한 요약, 북마크·메모가 여기에 차곡차곡 쌓여요. (8장에서 자세히)</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>설정 탭</b> — 목소리·API 키·화면 테마, 그리고 이 설명서(📖 사용설명서 보기)는 모두 ‘설정’ 맨 위와 안쪽에 있어요.</span></li></ol>
+        <div class="guide-h4">홈 화면에 추가하는 방법 (한 번만 해 두세요)</div>
+        <div class="guide-compare"><div class="guide-compare-card"><b>📱 아이폰 · Safari</b><span>Safari로 앱 주소를 연다 → 아래 공유 버튼(⬆) → ‘홈 화면에 추가’ → 오른쪽 위 ‘추가’</span></div><div class="guide-compare-card"><b>🤖 갤럭시 · Chrome</b><span>Chrome으로 앱 주소를 연다 → 오른쪽 위 메뉴 → ‘앱 설치’(또는 ‘홈 화면에 추가’) → ‘설치’</span></div></div>
+        <p class="guide-p">앱 주소: <b>sajo2210-star.github.io/my-book-app/</b> — 브라우저 주소창에 그대로 입력해도 열려요.</p>
+        <div class="guide-tip"><b>처음 한 번은 인터넷이 필요해요.</b> 올린 PDF·요약·메모는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-2">
+          <div class="guide-sec-head"><span class="guide-sec-num">2</span><span class="guide-sec-title">책 읽기 화면 기본 사용법</span></div>
+          <p class="guide-lead">책을 고르면 쪽 그림이 먼저 보이고, 위쪽 컨트롤로 읽어 주기와 쪽 넘기기를 해요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-02-read.jpg" alt="책 읽기 화면 — 맨 위 책 선택 드롭다운, 쪽 넘기기 캡슐, 도구 펼치기·요약·읽기 버튼, 책 쪽 그림, 아래 북마크와 텍스트 펼치기 바에 번호 1~7이 붙어 있다" width="780" height="1662" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>책 선택</b> — 다른 책으로 바로 바꿔요. 지금 연 책 이름이 보여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>◀ 쪽 넘기기 ▶</b> — 이전·다음 쪽으로 넘겨요. 가운데 칸에 쪽 번호를 넣고 Enter를 눌러도 돼요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>▾ 도구 펼치기</b> — 글자 크기·자동 넘김·취침 타이머·검색·읽기 속도가 열려요. (3장)</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>✨ 요약</b> — 지금 쪽을 바로 요약하러 ‘요약’ 탭으로 가요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>▷ 읽기</b> — 누르면 지금 쪽을 읽어 줘요. 읽는 중에는 ‘⏸ 멈춤’ → ‘▷ 이어 읽기’로 바뀌어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>▾ 텍스트 펼치기 (8)</b> — 이 쪽에서 뽑은 글을 문장별로 보여 줘요. ✎ 고치기, ☆ 모으기도 여기서 해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>쪽 그림</b> — PDF 쪽이에요. 위아래로 넘겨 보며 읽어요.</span></li></ol>
+        <div class="guide-h4">백지·빈 쪽은 알아서 건너뛰어요 (v1.59)</div>
+        <div class="guide-tip"><b>백지·빈 쪽 자동 건너뛰기</b> — 백지나 그림만 있는 쪽처럼 읽을 글자가 없는 쪽이 나오면 멈추지 않고 <b>다음 읽을 글이 있는 쪽으로 알아서 건너뛰어</b> 이어서 읽어요. 화면에 ‘읽을 글자가 없는 쪽 N장을 건너뛰어요.’라고 알려 줘요. 맨 끝까지 읽을 글이 없으면 ‘이후 읽을 내용이 없어 읽기를 마쳤어요.’라고 안내하고 멈춰요.</div>
+        <p class="guide-p">쪽을 다 읽었을 때 다음 쪽으로 넘어가 이어 읽게 하려면 ‘설정’의 <b>쪽을 다 읽으면 자동으로 다음 쪽 넘겨 읽기</b>를 켜거나, 도구의 <b>자동</b>을 체크하세요.</p>
+        </section>
+        <section class="guide-sec" id="guide-sec-3">
+          <div class="guide-sec-head"><span class="guide-sec-num">3</span><span class="guide-sec-title">도구 펼치기 &amp; 화면 테마</span></div>
+          <p class="guide-lead">‘▾ 도구 펼치기’를 누르면 글자 크기와 편한 기능이 한 줄 더 열려요. 화면 색은 설정 맨 위에서 바꿔요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-03-tools.jpg" alt="위: 도구를 펼친 책 읽기 화면(자동 넘김, － 100% ＋ 맞춤, 취침, 검색, 1.0x 속도에 번호 1~5). 아래: 설정 맨 위 화면 테마(다크·라이트·자동에 번호 6~8)" width="780" height="1202" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>자동 넘김</b> — 체크하면 쪽을 다 읽었을 때 다음 쪽으로 넘어가 이어서 읽어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>글자 크기 (－ ＋ 맞춤)</b> — 쪽 그림(글자) 크기를 줄이고 늘려요. ‘맞춤’은 화면에 꼭 맞춰요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>🌙 취침</b> — 정한 시간(15/30/60분)이나 이 쪽이 끝나면 멈추고 북마크해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>🔍 검색</b> — 이 책 전체에서 낱말을 찾아요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>1.0x 읽기 속도</b> — 0.8x~2.0x. 책마다 따로 기억해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>🌙 다크</b> — 어두운 화면 (기본값)</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>☀️ 라이트</b> — 밝은 화면</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>🖥️ 자동</b> — 기기 설정(낮/밤)을 따라가요</span></li></ol>
+        <p class="guide-p">화면 테마는 <b>설정 → 맨 위 🎨 화면 테마</b>에서 바꿔요. 어두운 곳에서는 다크, 밝은 곳에서는 라이트가 편해요.</p>
+        <div class="guide-tip">‘맞춤’을 누르면 화면에 꼭 맞는 크기로 돌아와요. 직접 키운 배율은 그때까지 기억해요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-4">
+          <div class="guide-sec-head"><span class="guide-sec-num">4</span><span class="guide-sec-title">설정 ① — 읽어주기(TTS) 목소리 고르기</span></div>
+          <p class="guide-lead">읽어 주는 목소리는 두 가지예요. 무료 기기 음성은 바로 쓸 수 있고, Google Cloud의 자연스러운 목소리는 무료 API 키를 넣으면 써요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-04-tts.jpg" alt="설정의 읽어주기(TTS) 목소리 &amp; 기본 속도 카드 — 낭독 방식(연속 큐·문장별)에 1, 읽어주기 방식 드롭다운에 2, 읽기 목소리·미리듣기에 3이 붙어 있고 아래에 무료 기기 음성과 Google Cloud Chirp 3: HD 비교 패널이 있다" width="780" height="1498" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>낭독 방식</b> — ‘연속 큐 (안 끊김 · 추천)’는 문장이 끊기지 않고 이어져요. ‘문장별 (하이라이트 강조)’은 읽는 문장을 콕 짚어 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>읽어주기 방식</b> — 아래 두 가지 중에서 골라요 — ‘시스템에 따름 (무료 · 오프라인)’ 또는 ‘Google Cloud · Chirp 3: HD (월 100만 자 무료 · 추천)’.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>읽기 목소리 · ▶ 미리듣기</b> — 기기에 있는 목소리를 고르고 미리 들어 봐요. ‘읽기 언어’와 ‘기본 속도(0.8x~2.0x)’도 이 카드 아래에 있어요.</span></li></ol>
+        <div class="guide-h4">두 목소리 방식, 이렇게 달라요</div>
+        <div class="guide-compare"><div class="guide-compare-card"><b>시스템에 따름 (무료 · 오프라인) — 기본값</b><span>기기에 있는 음성으로 읽어요. 인터넷도, API 키도, 돈도 들지 않아요. 바로 쓸 수 있어요.</span></div><div class="guide-compare-card"><b>Google Cloud · Chirp 3: HD (월 100만 자 무료 · 추천)</b><span>훨씬 자연스러운 AI 한국어 목소리. Google Cloud에서 받은 무료 API 키를 넣으면 써요. (5~6장)</span></div></div>
+        <p class="guide-p">기기 목소리를 더 좋게 쓰고 싶다면 — 아이폰·아이패드: <b>설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어</b>에서 ‘유나(고급)’를 받아 보세요. (구 iOS: 콘텐츠 말하기) 안드로이드: <b>설정 → 접근성 → 텍스트 음성 변환 → 음성 데이터 설치</b>.</p>
+        <p class="guide-p">아래쪽 <b>쪽을 다 읽으면 자동으로 다음 쪽 넘겨 읽기</b>를 체크하면 쪽을 다 읽었을 때 자동으로 넘어가요. <b>쪽 번호는 읽지 않고 건너뛰기</b>는 기본으로 켜져 있어요.</p>
+        <div class="guide-tip">키가 없거나 이 기기의 월 안전 상한을 넘거나 인터넷이 끊기면 <b>무료 기기 음성으로 자동으로 이어 읽어요.</b></div>
+        </section>
+        <section class="guide-sec" id="guide-sec-5">
+          <div class="guide-sec-head"><span class="guide-sec-num">5</span><span class="guide-sec-title">설정 ② — Google Cloud TTS 키 발급 3단계</span></div>
+          <p class="guide-lead">Chirp 3: HD 목소리를 쓰려면 Google Cloud에서 무료 API 키를 받아 넣어요. 겁먹지 마세요, 세 단계면 돼요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-05-gcp-key.jpg" alt="설정의 Google Cloud TTS · Chirp 3: HD 카드 — 처음이라면 이렇게 발급해요 안내 상자에 번호 1~5(다른 곳에서 발급, 콘솔 바로가기, 3단계), 키 입력칸에 6, 키 저장·연결 테스트 버튼에 7이 붙어 있다" width="780" height="1432" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>AI Studio와 다른 곳!</b> — 이 키는 아래 Gemini API 키(Google AI Studio)와 다른 곳에서 발급받아요. 이름이 비슷해 보여도 서로 바꿔 넣으면 안 돼요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>콘솔 바로가기 링크</b> — ‘Google Cloud Console’ 또는 ‘Cloud Text-to-Speech API 바로가기’를 눌러요. Google 계정으로 로그인해요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>1단계 · 결제 계정 연결</b> — 결제 계정을 연결해요. 월 100만 자 무료 한도 안에서는 0원이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>2단계 · API 사용 누르기</b> — Cloud Text-to-Speech API를 검색하고 ‘사용’을 눌러요. 바로가기 링크로 가면 더 빨라요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>3단계 · API 키 만들기</b> — API 및 서비스 → 사용자 인증 정보 → API 키 만들기. (키 제한에서 Text-to-Speech API만 허용 권장)</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>API 키 붙여넣기</b> — 만든 키(AIza…)를 복사해 Google Cloud TTS API 키 칸에 붙여넣어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>키 저장 · 연결 테스트</b> — ‘키 저장’을 누르고 ‘연결 테스트’로 잘 되는지 확인해요.</span></li></ol>
+        <div class="guide-tip"><b>잠깐! 이 키와 Gemini API 키는 서로 다른 키예요.</b> Google Cloud TTS 키는 Google Cloud Console에서, Gemini 키는 Google AI Studio에서 받아요. (Gemini 키는 7장)</div>
+        <p class="guide-p">키는 이 기기(브라우저)에만 저장되고 외부로 전송되지 않아요. JSON 백업에도 담기지 않아요.</p>
+        <p class="guide-p">아래 <b>목소리</b>에서 원하는 목소리를 고르고 <b>▶ 미리듣기</b>로 들어 볼 수 있어요.</p>
+        </section>
+        <section class="guide-sec" id="guide-sec-6">
+          <div class="guide-sec-head"><span class="guide-sec-num">6</span><span class="guide-sec-title">설정 ② — 무료 상한 맞추기 (100만 자 ÷ 기기 수)</span></div>
+          <p class="guide-lead">Chirp 3: HD는 한 달에 100만 자까지 무료예요. 같은 키를 여러 기기에서 쓰면 기기 수만큼 나눠 잡아야 안전해요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-06-gcp-cap.jpg" alt="Google Cloud TTS 카드의 이 기기의 월 안전 상한 입력칸과 100만 자 ÷ 기기 수 안내, 이번 달 사용량 줄, Google Cloud 콘솔 세팅 4줄에 번호 1~4가 붙어 있다" width="780" height="660" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>이 기기의 월 안전 상한</b> — 이 기기에서 이번 달에 쓸 최대 글자 수예요. 기본값은 200,000자예요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>100만 자 ÷ 기기 수 안내</b> — 여러 기기에서 같은 키를 쓰면 100만 자를 기기 수로 나눠 잡아요. (예: 혼자 쓰면 90만 자, 넷이 함께 쓰면 20만 자)</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>이번 달 사용량</b> — 이 기기에서 쓴 글자 수와 캐시로 아낀 횟수를 보여 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>Google Cloud 콘솔 세팅 4줄</b> — 더 안전하게 쓰는 방법(예산 알림 등)을 펼쳐 볼 수 있어요.</span></li></ol>
+        <div class="guide-h4">100만 자 ÷ 기기 수 — 이렇게 정해요</div>
+        <div class="guide-compare"><div class="guide-compare-card"><b>혼자 쓴다</b><span>90만 자 (안전하게 남겨 둬요)</span></div><div class="guide-compare-card"><b>둘이서 쓴다</b><span>45만 자</span></div><div class="guide-compare-card"><b>넷이서 쓴다</b><span>20만 자</span></div></div>
+        <div class="guide-tip">상한에 이르면 API 호출을 멈추고 <b>무료 기기 음성(시스템에 따름)으로 자동 전환</b>해요. 0은 무제한이에요. 같은 단락은 한 번 받은 음성을 이 기기에 캐시해 다시 들을 때 요금이 들지 않아요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-7">
+          <div class="guide-sec-head"><span class="guide-sec-num">7</span><span class="guide-sec-title">설정 ③ — Gemini API 키(AI Studio)와 AI 요약</span></div>
+          <p class="guide-lead">AI 요약(✨ Gemini 깊은 요약)을 쓰려면 Google AI Studio에서 받은 무료 Gemini API 키를 넣어요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-07-gemini.jpg" alt="위: 설정의 Gemini API 키 카드(API 키 입력칸 1, 키 저장·연결 테스트 2, 자동 오타 다듬기 3, Gemini 모델 4, 무료 키 발급 링크 5). 아래: 요약 탭(요약 범위 6, 내장 핵심 요약 7, Gemini 깊은 요약 8, 요약 프롬프트 복사 9)" width="780" height="2312" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>API 키 붙여넣기</b> — Google AI Studio에서 받은 무료 Gemini API 키(AIza…)를 붙여넣어요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>키 저장 · 연결 테스트</b> — ‘키 저장’을 누르고 ‘연결 테스트’로 키가 맞는지 확인해요. 키는 이 기기에만 저장돼요.</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>자동 오타 다듬기</b> — 켜 두면 읽는 쪽은 그대로 두고 다음 1~2쪽을 미리 다듬어요. 기본은 꺼짐이에요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>Gemini 모델</b> — ‘gemini-3.5-flash-lite (기본 · 추천)’을 그대로 쓰면 돼요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>무료 키 발급 링크</b> — ‘Google AI Studio (aistudio.google.com/apikey)’에서 [Create API key]를 누르면 무료 키가 나와요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>요약 범위</b> — ‘현재 쪽’ · ‘최근 5쪽’ · ‘지정 범위’ 중에서 골라요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>⚡ 내장 핵심 요약</b> — 인터넷·키 없이 이 기기에서 바로! 핵심 문장과 키워드를 뽑아 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>✨ Gemini 깊은 요약</b> — 키를 넣은 뒤 누르면 내용을 깊게 요약해 줘요.</span></li><li class="guide-num-item"><span class="guide-num-dot">9</span><span class="guide-num-text"><b>📋 요약 프롬프트 복사</b> — 다른 AI 앱에 붙여넣어 요약할 수 있어요.</span></li></ol>
+        <div class="guide-h4">AI 요약 이렇게 해요</div>
+        <ol class="guide-steps"><li><span class="guide-step-num">1</span><span class="guide-step-text"><b>설정 → ✨ Gemini API 키</b>에서 ① 키를 붙여넣고 ② <b>키 저장</b> → ③ <b>연결 테스트</b></span></li><li><span class="guide-step-num">2</span><span class="guide-step-text"><b>요약</b> 탭에서 범위를 고르고 <b>✨ Gemini 깊은 요약</b>(또는 <b>⚡ 내장 핵심 요약</b>)을 눌러요.</span></li><li><span class="guide-step-num">3</span><span class="guide-step-text">만든 요약은 <b>서재 → 📝 저장한 요약</b>에 자동으로 저장돼요. ‘✓ 자동 저장됨’ 배지가 보이면 저장된 거예요.</span></li></ol>
+        <div class="guide-tip">키는 이 기기에만 저장되고, 요약하거나 음성을 받을 때만 내 브라우저가 Google 서버로 직접 보내요. 그 밖에는 어디로도 보내지 않고, 로그·요약 결과에도 남지 않아요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-8">
+          <div class="guide-sec-head"><span class="guide-sec-num">8</span><span class="guide-sec-title">서재 꿀기능 — 모은 링크(QR) · 저장한 요약 · 삭제 복원 · 문장 고치기</span></div>
+          <p class="guide-lead">서재 책 카드에는 이 책에서 모은 것들이 차곡차곡 쌓여요. 실수로 지워도 되살릴 수 있어요.</p>
+          <div class="guide-img-wrap"><img class="guide-img" src="./guide/guide-08-library.jpg" alt="위: 서재 책 카드의 모은 링크(1~4)·저장한 요약(5)·북마크·메모(6). 아래: 책 읽기의 문장 고치기 — 문장 목록 연필 버튼 7, 여러 줄 편집창 8, 삭제 9, 취소 10" width="780" height="2290" loading="lazy" decoding="async" /></div>
+          <ol class="guide-nums"><li class="guide-num-item"><span class="guide-num-dot">1</span><span class="guide-num-text"><b>🔗 모은 링크</b> — 책을 보다가 QR코드·링크를 찾으면 여기에 자동으로 모여요. 누르면 열려요.</span></li><li class="guide-num-item"><span class="guide-num-dot">2</span><span class="guide-num-text"><b>✎ 이름 바꾸기</b> — 링크에 알아보기 쉬운 이름을 붙여요. (비우면 기본 이름으로 돌아가요)</span></li><li class="guide-num-item"><span class="guide-num-dot">3</span><span class="guide-num-text"><b>✕ 링크 삭제</b> — 이 링크를 지워요. 누르기 전에 ‘이 링크를 삭제할까요?’ 하고 한 번 물어봐요.</span></li><li class="guide-num-item"><span class="guide-num-dot">4</span><span class="guide-num-text"><b>지운 링크 복원 (1)</b> — 실수로 지운 링크를 다시 살려요. 지운 링크가 있을 때만 보여요.</span></li><li class="guide-num-item"><span class="guide-num-dot">5</span><span class="guide-num-text"><b>📝 저장한 요약</b> — 만든 요약이 자동으로 저장돼요. 책을 지워도 보관함에 남아요.</span></li><li class="guide-num-item"><span class="guide-num-dot">6</span><span class="guide-num-text"><b>⭐ 북마크·메모</b> — 한 줄 메모를 더하거나, 북마크한 쪽으로 ‘열기’로 바로 가요.</span></li><li class="guide-num-item"><span class="guide-num-dot">7</span><span class="guide-num-text"><b>문장 ✎ 고치기</b> — ‘▾ 텍스트 펼치기’ → 고치고 싶은 문장 오른쪽의 연필(✎) 버튼을 눌러요.</span></li><li class="guide-num-item"><span class="guide-num-dot">8</span><span class="guide-num-text"><b>여러 줄 편집창</b> — 긴 문장도 줄바꿈되어 한눈에 보여요. 고쳐 쓰고 ‘저장’(또는 Enter). 줄바꿈은 Shift+Enter예요.</span></li><li class="guide-num-item"><span class="guide-num-dot">9</span><span class="guide-num-text"><b>삭제</b> — 이 문장을 지우고 읽지 않아요. (원본 PDF는 그대로예요)</span></li><li class="guide-num-item"><span class="guide-num-dot">10</span><span class="guide-num-text"><b>취소</b> — 고치지 않고 닫아요. 이미 고친 문장은 ‘원본 복원’으로 되돌려요.</span></li></ol>
+        <p class="guide-p">‘✕ 삭제’·요약 삭제·책 삭제는 실수하지 않게 <b>한 번 물어봐요</b> (‘이 링크를 삭제할까요?’ · ‘이 요약을 삭제할까요?’ · ‘이 책을 삭제할까요?’). ‘취소’를 누르면 그대로 남아요.</p>
+        <p class="guide-p">고친 문장은 이 기기에만 저장되고 원본 PDF는 바뀌지 않아요. 문장 목록 머리의 <b>교정 내보내기</b>로 고친 줄만 JSON 파일로 만들어 다른 기기에서 <b>교정 가져오기</b>로 옮길 수 있어요.</p>
+        <div class="guide-tip">같은 책을 다른 기기에서도 똑같이 보고 싶다면 ‘교정 내보내기’ → 다른 기기에서 ‘교정 가져오기’를 눌러 보세요.</div>
+        </section>
+        <section class="guide-sec" id="guide-sec-9">
+          <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
+          <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.60’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        </section>
+        <!-- GUIDE_CONTENT_END -->
+        <div class="guide-foot">
+          <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
+          <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.60</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- v1.51: 로컬 QR 디코더(jsQR 1.4.0 · Apache-2.0 · 오프라인·기기 내에서만 동작) -->
   <script src="./vendor/jsqr/1.4.0/jsQR.js"></script>
   <script>
@@ -2351,7 +2546,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.59";
+    const APP_VERSION = "1.60";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -13675,6 +13870,26 @@ ing 같은 하이픈은 위에서 이미 처리) */
         e.preventDefault();
         closeSleepTimerSheet();
       });
+      /* v1.60: 📖 그림 사용설명서 — 설정 맨 위 [📖 사용설명서 보기] → 전체 화면 뷰(#guideView) · 목차 점프(data-guide-jump) · ↑ 맨 위로 · ✕/Esc 닫기 */
+      if ($("guideOpenBtn")) $("guideOpenBtn").addEventListener("click", function () { openGuide(); });
+      if ($("guideCloseBtn")) $("guideCloseBtn").addEventListener("click", function () { closeGuide(); });
+      if ($("guideTopBtn")) $("guideTopBtn").addEventListener("click", function () { guideScrollToTop(); });
+      if ($("guideView")) {
+        $("guideView").addEventListener("click", function (e) {
+          const t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest("#guideCloseBtn")) { closeGuide(); return; }
+          const jump = t.closest("[data-guide-jump]");
+          if (jump) { jumpToGuideSection(jump.getAttribute("data-guide-jump")); return; }
+        });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (!guideOpen) return;
+        if (e.defaultPrevented) return;
+        if (e.key !== "Escape" && e.key !== "Esc") return;
+        e.preventDefault();
+        closeGuide();
+      });
       /* v1.43: 🔍 책 전체 검색 — 도구 패널 [🔍 검색] → 바텀 시트(#bookSearchSheet) · Enter/검색 버튼 · 결과 클릭 → 쪽 이동 · ✕/backdrop/Esc 닫기 · 진행 중 [취소] */
       if ($("bookSearchBtn")) $("bookSearchBtn").addEventListener("click", function () { openBookSearchSheet(); });
       if ($("bookSearchBackdrop")) $("bookSearchBackdrop").addEventListener("click", function () { closeBookSearchSheet(); });
@@ -14210,6 +14425,46 @@ ing 같은 하이픈은 위에서 이미 처리) */
           navigator.serviceWorker.register("./sw.js").catch(function () { /* 무시 */ });
         }
       } catch (e) { /* 무시 */ }
+    }
+
+    /* ============================================================
+       v1.60: 📖 그림 사용설명서 뷰 — 설정 맨 위 [📖 사용설명서 보기]
+       · 전체 화면 오버레이(#guideView) — 헤더(제목·✕ 닫기) 고정, 본문(#guideScroll)만 스크롤
+       · 목차 버튼(data-guide-jump="guide-sec-N") → 그 장으로 점프 · ↑ 맨 위로 · ✕/Esc 닫기(뒤로)
+       · localStorage 는 쓰지 않는다 — 기능·기존 저장소 키 무변경
+    ============================================================ */
+    let guideOpen = false;
+    function openGuide() {
+      const view = $("guideView");
+      if (!view) return false;
+      guideOpen = true;
+      view.classList.remove("hidden");
+      view.setAttribute("aria-hidden", "false");
+      const sc = $("guideScroll");
+      if (sc) sc.scrollTop = 0;
+      try { if ($("guideCloseBtn")) $("guideCloseBtn").focus(); } catch (e) { /* 무시 */ }
+      return true;
+    }
+    function closeGuide() {
+      const view = $("guideView");
+      if (!view) return false;
+      guideOpen = false;
+      view.classList.add("hidden");
+      view.setAttribute("aria-hidden", "true");
+      try { if ($("guideOpenBtn")) $("guideOpenBtn").focus(); } catch (e) { /* 무시 */ }
+      return true;
+    }
+    function jumpToGuideSection(id) {
+      const sc = $("guideScroll");
+      const sec = id ? document.getElementById(id) : null;
+      if (!sc || !sec) return false;
+      const top = sec.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
+      sc.scrollTop = Math.max(0, Math.round(top));
+      return true;
+    }
+    function guideScrollToTop() {
+      const sc = $("guideScroll");
+      if (sc) sc.scrollTop = 0;
     }
 
     /* 디버그 API (테스트용 · 민감정보 없음 — API 키·책 본문·음성 데이터는 넣지 않음) */
@@ -14763,6 +15018,38 @@ ing 같은 하이픈은 위에서 이미 처리) */
       buildBookSearchSnippet: buildBookSearchSnippet,
       BOOK_SEARCH_MAX_RESULTS: BOOK_SEARCH_MAX_RESULTS,
       BOOK_SEARCH_CONTEXT_CHARS: BOOK_SEARCH_CONTEXT_CHARS,
+      /* v1.60: 📖 그림 사용설명서 진단·테스트용 (민감정보 없음) */
+      openGuide: openGuide,
+      closeGuide: closeGuide,
+      jumpToGuideSection: jumpToGuideSection,
+      guideScrollToTop: guideScrollToTop,
+      getGuideState: function () {
+        const view = $("guideView"), sc = $("guideScroll"), toc = $("guideToc");
+        const imgs = view ? Array.prototype.slice.call(view.querySelectorAll(".guide-img")) : [];
+        const secs = view ? Array.prototype.slice.call(view.querySelectorAll(".guide-sec")) : [];
+        const pdfA = $("guidePdfTop"), pdfB = $("guidePdfBottom");
+        const card = $("guideEntryCard"), setSec = $("tab-settings");
+        return {
+          open: guideOpen, hidden: view ? view.classList.contains("hidden") : null,
+          visible: !!(view && view.getClientRects().length > 0),
+          scrollTop: sc ? Math.round(sc.scrollTop) : 0, scrollHeight: sc ? sc.scrollHeight : 0, clientHeight: sc ? sc.clientHeight : 0,
+          tocCount: toc ? toc.querySelectorAll("[data-guide-jump]").length : 0,
+          tocIds: toc ? Array.prototype.map.call(toc.querySelectorAll("[data-guide-jump]"), function (b) { return b.getAttribute("data-guide-jump"); }) : [],
+          secCount: secs.length, secIds: secs.map(function (s) { return s.id; }),
+          imgCount: imgs.length, imgLoaded: imgs.filter(function (i) { return i.complete && i.naturalWidth > 0; }).length,
+          imgSrcs: imgs.map(function (i) { return i.getAttribute("src"); }),
+          imgLoadedSrcs: imgs.filter(function (i) { return i.complete && i.naturalWidth > 0; }).map(function (i) { return i.getAttribute("src"); }),
+          pdfHrefTop: pdfA ? pdfA.getAttribute("href") : "", pdfHrefBottom: pdfB ? pdfB.getAttribute("href") : "",
+          pdfTargetTop: pdfA ? pdfA.getAttribute("target") : "",
+          closeText: $("guideCloseBtn") ? $("guideCloseBtn").textContent : "",
+          topBtn: !!$("guideTopBtn"), entryBtnText: $("guideOpenBtn") ? $("guideOpenBtn").textContent : "",
+          entryInSettingsTop: !!(setSec && card && setSec.firstElementChild === card),
+          entryVisible: !!(setSec && card && card.getClientRects().length > 0 && setSec.getClientRects().length > 0),
+          headSticky: (function () { const hd = view ? view.querySelector(".guide-head") : null; if (!hd || !view) return null; return hd.getBoundingClientRect().top <= view.getBoundingClientRect().top + 1; })(),
+          activeEl: document.activeElement ? document.activeElement.id : "",
+          bodySW: document.documentElement.scrollWidth, vw: window.innerWidth
+        };
+      },
       /* v1.37 문장 삭제(빈칸 저장·[삭제]·[복원]) 진단·테스트용 */
       applyCorrectionsToSentences: applyCorrectionsToSentences,
       deleteSentenceEdit: deleteSentenceEdit,
