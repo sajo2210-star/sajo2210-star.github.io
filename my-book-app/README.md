@@ -1,4 +1,4 @@
-# 내 책 읽기 · 요약 (my-book-app) v1.60
+# 내 책 읽기 · 요약 (my-book-app) v1.61
 
 한국어·영어 **어떤 스캔본/전자책 PDF든 내 기기에만 올려서** 쪽을 넘기며 보고 · 읽어주고 · 요약하는 **범용 책 읽기 PWA(Progressive Web App)** 입니다.
 공개 저장소에는 앱 코드(HTML·CSS·JS·아이콘)만 들어 있고, **책 PDF·추출 텍스트·OCR 결과·북마크·메모·요약·Gemini API 키는 모두 사용자의 기기 브라우저 저장소(IndexedDB / localStorage)에만** 저장됩니다. 어디로도 전송되지 않습니다.
@@ -11,6 +11,7 @@
 
 ## 4개 탭 (초슬림 상단 탭)
 
+- **v1.61 💌 학우분께 드리는 인사말 — 사용설명서 맨 위 소개 카드 & 공유용 PDF 표지·마무리 쪽**: 독서앱에도 토익앱과 같은 인사말을 넣어 달라는 요청으로, 원문 `"이앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서"` 의 띄어쓰기만 다듬은 한 줄 **`이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서`** 를 앱 안 `📖 사용설명서` 맨 위 소개 카드(`#guide-intro` 맨 아래 `.guide-wish` — 파란 안내 상자 · 다크/라이트 자동)와 **A4 12쪽 PDF**의 **표지(제목·태그 아래 노란 글씨 `.cover-wish`) · 마무리 쪽(저작권 바로 위 `.end-wish`)** 에 넣었습니다. 기능·로직·`localStorage` 키·기존 레이아웃·저작권 푸터(`© 2026 경남대학교 로컬크리에이터학과 최우영`)는 그대로이고, 버전 `APP_VERSION 1.61` · `sw.js CACHE_NAME = "my-book-app-v62"` · PDF 두 곳(`guide/my-book-app-guide.pdf` · `downloads/my-book-app-사용설명서-v1.61.pdf`)을 갱신했습니다.
 - **v1.60 📖 그림 사용설명서 & 공유용 PDF — 설정 맨 위 `📖 사용설명서 보기`**: 실제 앱 화면(라이트 390px) 8장에 **빨간 번호 동그라미 · 둥근 강조 테두리 · 같은 번호의 짧은 라벨**을 넣은 그림 사용설명서를 앱 안(`#guideView`)과 **A4 12쪽 PDF**(`guide/my-book-app-guide.pdf` · `downloads/my-book-app-사용설명서-v1.60.pdf`) 두 가지로 만들었습니다. `설정` 맨 위 카드의 **`📖 사용설명서 보기`**를 누르면 전체 화면 설명서가 열리고, 목차 9개 버튼으로 각 장으로 점프 · `↑ 맨 위로` · `✕ 닫기`/Esc(뒤로) · 맨 위·맨 아래 **`📄 인쇄·공유용 PDF 내려받기`** 버튼이 있어요. 그림 8장은 `guide/guide-01~08.jpg`(780px · 장당 64~150KB)로, 앱 셸 프리캐시에는 넣지 않고 열어 볼 때만 불러옵니다. 기능·로직·`localStorage` 키는 그대로입니다.
 - **v1.59 ⏭️ 백지 쪽 자동 건너뛰기 — 읽을 문장이 없는 쪽은 멈추지 않고 다음 쪽으로**: 눈을 감고 연속 읽기로 듣던 중 **백지(텍스트가 없거나 읽을 문장이 없는 쪽 · 사진/간지 쪽)**를 만나면 읽기가 멈추던 문제를 고쳤습니다. 이제 연속 읽기(자동 넘김)든 `▷ 읽기`를 누른 순간이든, 현재 쪽에 TTS로 읽을 문장이 하나도 없으면(`pageHasSpeakableText`) **멈추지 않고 다음 쪽부터 읽을 문장이 있는 첫 쪽을 찾아 그 쪽부터 이어 읽습니다**(`skipUnreadablePagesAndContinue`). 연속 백지 여러 장도 한 번에 건너뛰고, 살펴보는 쪽 수는 **책 전체 쪽 수를 넘지 않는 무한 루프 가드**가 걸려 있습니다. 글자 레이어가 없는 쪽은 48×48 썸네일로 그려 **흰 종이뿐인 진짜 백지인지**를 확인해(`canvasLooksBlank` · `pdfPageLooksBlank`) OCR을 기다리지 않고 건너뛰며, **그림이 있는 스캔 쪽**이면 그 쪽에서 평소처럼 OCR로 읽습니다. **책 끝까지 모두 백지면** 재생 상태를 해제하고 `이후 읽을 내용이 없어 읽기를 마쳤어요.` 안내를 띄우고 깔끔하게 읽기를 마칩니다. Google Cloud TTS · Chirp 3: HD 와 무료 기기 음성(Web Speech API) 공통입니다.
 - **v1.58 ©️ 푸터 저작권 문구 복원 — `© 2026 경남대학교 로컬크리에이터학과 최우영`**: 우영님이 `"저작권 문구 남겨줘"`라고 하셔서 v1.57에서 범용 문구로 바꿨던 **푸터 저작권 줄만** `© 2026 경남대학교 로컬크리에이터학과 최우영`으로 되돌렸습니다. v1.57의 다른 범용 문구 정비(월 안전 상한 안내·`외부 서버`·요약 프롬프트 토스트·`어느 기기에서든`·내부 주석)는 그대로이고, 기능·레이아웃·CSS·`localStorage` 키는 바뀐 것이 없습니다.
@@ -87,7 +88,7 @@
 - **📝 보관된 요약 (v1.16)**: 서재에 없는 책(삭제된 책 · 다른 기기에서 가져온 요약)의 요약만 서재 맨 아래 섹션에 모아 보여 줍니다 — 제목 스냅숏(`📕 「책 제목」`, 없으면 `삭제된 책`) · 모드 배지 · 범위·날짜 · 핵심 키워드 · 본문(펼침 없이 바로) · `복사` · `삭제`. 보관된 요약이 0개면 섹션을 숨깁니다. 요약 자체는 개별 `삭제` 버튼으로만 지워지고, `전체 초기화`는 기존대로 전부 지웁니다.
 
 ### 4. 설정
-- **📖 사용설명서 (v1.60)**: 설정 맨 위의 `#guideEntryCard` — **`📖 사용설명서 보기`**(`#guideOpenBtn`)를 누르면 전체 화면 설명서 뷰 `#guideView` 가 열립니다. 헤더(제목·`v1.60`·`✕ 닫기`)는 고정, 본문 `#guideScroll` 만 스크롤 — 목차 `#guideToc` 의 9개 버튼(`data-guide-jump="guide-sec-1..9"`)으로 각 장 점프 · 맨 위·맨 아래 **`📄 인쇄·공유용 PDF 내려받기`**(`./guide/my-book-app-guide.pdf`) · 아래 `↑ 맨 위로`(`#guideTopBtn`) · `✕ 닫기`/Esc 로 닫기(뒤로) · 열면 닫기 버튼에 초점, 닫으면 `📖 사용설명서 보기` 로 초점 복귀. 본문은 9장(그림 8장 `guide/guide-01~08.jpg` · 첫 그림만 즉시, 나머지는 `loading="lazy"`) — 번호 동그라미·테두리·짧은 라벨 범례가 그림 안에 있고, 같은 번호의 자세한 설명이 그림 아래에 있어요. **저장소(localStorage)는 쓰지 않아 키 18개 그대로**입니다.
+- **📖 사용설명서 (v1.61)**: 설정 맨 위의 `#guideEntryCard` — **`📖 사용설명서 보기`**(`#guideOpenBtn`)를 누르면 전체 화면 설명서 뷰 `#guideView` 가 열립니다. 헤더(제목·`v1.60`·`✕ 닫기`)는 고정, 본문 `#guideScroll` 만 스크롤 — 목차 `#guideToc` 의 9개 버튼(`data-guide-jump="guide-sec-1..9"`)으로 각 장 점프 · 맨 위·맨 아래 **`📄 인쇄·공유용 PDF 내려받기`**(`./guide/my-book-app-guide.pdf`) · 아래 `↑ 맨 위로`(`#guideTopBtn`) · `✕ 닫기`/Esc 로 닫기(뒤로) · 열면 닫기 버튼에 초점, 닫으면 `📖 사용설명서 보기` 로 초점 복귀. 본문은 9장(그림 8장 `guide/guide-01~08.jpg` · 첫 그림만 즉시, 나머지는 `loading="lazy"`) — 번호 동그라미·테두리·짧은 라벨 범례가 그림 안에 있고, 같은 번호의 자세한 설명이 그림 아래에 있어요. 맨 위 소개 카드(`#guide-intro`) 맨 아래에는 학우분께 드리는 인사말 한 줄(`.guide-wish` · v1.61)이 들어 있어요. **저장소(localStorage)는 쓰지 않아 키 18개 그대로**입니다.
 - **🎨 화면 테마**: `다크(기본) / 라이트 / 자동` — `localStorage my_book_theme_v1`, `<head>` 인라인 스크립트로 첫 페인트 전에 적용(깜빡임 없음). 자동은 기기 설정(`prefers-color-scheme`)을 따라갑니다.
 - **📷 스캔 쪽 자동 글자 인식 (OCR)** (v1.3): `스캔 쪽 자동 글자 인식(OCR)` 토글 — 기본 ON, `my_book_settings_v1.ocrAuto`에 저장. 끄면 스캔 쪽을 열어도 자동으로 읽지 않고 `🔍 이 쪽 글자 인식(OCR)` 버튼을 눌렀을 때만 인식합니다(`▷ 이 쪽 읽기`는 꺼져 있어도 OCR 후 읽음).
 - **🔊 읽어주기 (TTS) 목소리 & 기본 속도**:
@@ -106,14 +107,14 @@
   - 읽기 언어(자동 감지/한국어/English) · 기본 속도(0.8x~2.0x) · 자동 다음 쪽 넘김 (책 읽기 컨트롤 바와 양방향 동기화).
 - **✨ Gemini API 키 (선택)**: `<input type="password">` — 키 저장 · 연결 테스트(`POST /v1beta/models/gemini-3.5-flash-lite:generateContent`로 키와 지금 고른 모델이 실제로 응답하는지 확인) · 키 삭제 · 모델 선택(`gemini-3.5-flash-lite`). 키는 이 기기의 `localStorage my_book_gemini_key_v1`에만 저장되고 화면에 다시 표시하지 않습니다.
 - **🗂️ 데이터 관리**: 북마크·요약·메모 JSON 내보내기 / 가져오기(책 PDF·Gemini 키는 백업에 미포함) · 전체 초기화(전체 초기화는 문장 교정 저장소 `myBookApp.corrections.v1`도 함께 지웁니다). 북마크·요약 JSON 백업에는 문장 교정이 담기지 않습니다 — 교정 공유는 `추출 텍스트` 패널 머리의 `[교정 내보내기]` / `[교정 가져오기]` 전용 JSON(`책제목_교정.json`)을 씁니다.
-- 하단: 앱 버전 `v1.60` · 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
+- 하단: 앱 버전 `v1.61` · 푸터 `© 2026 경남대학교 로컬크리에이터학과 최우영`.
 
 ## 저장소에 올라가는 것 / 내 기기에만 저장되는 것
 
 | 구분 | 위치 |
 |---|---|
 | 앱 코드 (`index.html`, `sw.js`, `manifest.webmanifest`, `icons/`) | GitHub Pages 공개 저장소 |
-| 설명서 그림·PDF (v1.60: `guide/guide-01~08.jpg`, `guide/my-book-app-guide.pdf`) | GitHub Pages 공개 저장소 (앱 코드와 함께 배포 · 사용자 데이터 아님 · 앱 셸 프리캐시 아님 · 열어 볼 때만 받아 런타임 캐시) |
+| 설명서 그림·PDF (v1.61: `guide/guide-01~08.jpg`, `guide/my-book-app-guide.pdf`) | GitHub Pages 공개 저장소 (앱 코드와 함께 배포 · 사용자 데이터 아님 · 앱 셸 프리캐시 아님 · 열어 볼 때만 받아 런타임 캐시) |
 | 책 PDF (ArrayBuffer) | IndexedDB `my-book-app-db` › `book_files` (v1.2). v1.1 이하의 `books.blob`은 열 때 자동으로 옮겨집니다 |
 | OCR 결과 캐시 | IndexedDB › `ocr` (키 `책id:쪽` — v1.3: OCR 텍스트, `empty`(그림/백지), `native`(내장 텍스트 쪽 완료 표시) 세 종류) |
 | Gemini AI 음성 캐시 (WAV) | IndexedDB › `tts_cache` (키 `book:책id:쪽\|목소리\|텍스트해시\|길이`) |
@@ -944,6 +945,19 @@
   - **아이패드 터치 경로(② · 390×844 / 768×1024 / 1024×768 · `has_touch`)**: 목록 끝까지 스크롤 → 16번 줄 ✎ 손가락 tap → **같은 touchend 콜스택 안에서 `focus()` 호출(inTouchEnd=true · inClick=false)** · `document.activeElement === sentEditInput` · 편집기 정확히 1개(합성 click 중복 0) · `editingIdx 15` · `font-size 16px` · `readonly false` · `inputmode text` · `enterkeyhint done` · `autocapitalize off` · `type text` · 커서 끝(33) · `[저장]` `[취소]` 표시 · 입력칸·버튼 모두 목록 상자 안(가림 0: 390 입력칸 730~766·버튼 772~802·목록 632~808 / 768 입력칸 909.5~945.5·버튼 951.5~981.5·목록 811.5~987.5 / 1024 입력칸 653.5~689.5·버튼 695.5~725.5·목록 555.5~731.5) · 가로 넘침 0 · ✎ touchend `preventDefault true`(합성 click 중복 방지) · touchstart `defaultPrevented false` · **자판 높이 시뮬레이션(창 높이 844→422 · 1024→512 · 768→384)** → `adjustSentenceEditorForKeyboard` 가 편집 줄을 자판 위 가시 영역 안으로 재정렬(390 row 302~386 · 768 row 391.5~475.5 · 1024 row 271.5~355.5) · 포커스 유지 · 편집칸을 손가락으로 tap → touchend 안 `focus()` 재확인(inTouchEnd=true) · 손가락 40px 이동 touchend(스크롤)는 ✎ 로 안 열림 · `[저장]` 터치 → 16번 문장 교정 저장 · 다시 ✎ tap → `[원본 복원]` 표시 · `[취소]` 터치 → 편집 닫힘 · `[원본 복원]` 터치 → 원문 복귀 · count 0 · pageerror 0 · 콘솔 오류 0.
   - **스크린샷**: `tool-results/pwa_book_v133_edit_390.png` · `pwa_book_v133_edit_768.png` · `pwa_book_v133_edit_1024.png` (20쪽 16번 줄 편집창 · `[저장]` `[취소]` · 목록 상자 안 가운데 정렬)
 - **배포 확인**: 커밋 `e07f375` → `git push` 후 실서버 `https://sajo2210-star.github.io/my-book-app/` 의 `index.html`(sha256 `216081213cf5de39be64be63fac141dc7a0fef6c92331b8ec860c05355b4f365` · 570,148바이트 · `meta app-version 1.33`) · `sw.js`(sha256 `2ab3af44314d48f78d5155d273ac049f0bfaf86e63696d27a21c32828fd4023a` · 15,078바이트 · `CACHE_NAME = "my-book-app-v34"`) 가 로컬과 **sha256 일치**(`cmp` 0) · 실서버 스모크 `live_smoke_v133.py`(GitHub Pages 390×844 · 1024×768 · `has_touch` · 24항목 PASS): **LIVE FAILURES: none** · pageerror 0 · 콘솔 오류 0 · `manifest.webmanifest` 변경 없음(`7f2e4ee7…`) · **`my-toeic-app` 무변경** · 스크린샷 `tool-results/pwa_book_v133_live_390.png`
+
+## v1.61 💌 학우분께 드리는 인사말 — 사용설명서 맨 위 소개 카드 & 공유용 PDF 표지·마무리 쪽 (2026-12-29)
+
+- **배경(우영님 요청)**: 독서앱(`my-book-app`)에도 토익앱과 같은 인사말을 넣어 달라고 하셨습니다. 원문은 `"이앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서"` 이며, 띄어쓰기만 자연스럽게 다듬어 **`이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서`** 로 넣었습니다.
+- **앱 안 — `📖 사용설명서` 맨 위 소개 카드**(`#guide-intro` 맨 아래 · `guide_content.py` `WISH` → 정적 HTML): 3개 비교 카드 아래에 `<p class="guide-wish">이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서</p>` 한 줄. CSS `.guide-wish`는 기존 변수(`--blue-bg` · `--text`)만 써서 다크·라이트가 함께 바뀝니다(가운데 정렬 · 13px 굵게 · 둥근 12px 상자).
+- **공유용 PDF — 표지 + 마무리 쪽**: 표지(`.cover-wish` — 태그 아래 노란 글씨 `#FDE68A` 11pt)와 마무리 쪽(`.end-wish` — 저작권 줄 바로 위 남색 글씨 `#1E3A8A` 10.2pt)에 같은 문장을 넣었습니다. PDF 제목·머리 배지 `v1.61`.
+- **버전·캐시**: `APP_VERSION = "1.61"` · `meta app-version 1.61` · 푸터 `v1.61` · 사용설명서 헤더 배지 `v1.61` · 안내 문구(FAQ ‘v1.61’) · `sw.js CACHE_NAME = "my-book-app-v62"` · `index.html` 머리글 주석 v1.61. PDF 두 곳(`/workspace/downloads/my-book-app-사용설명서-v1.61.pdf` · `my-book-app/guide/my-book-app-guide.pdf`) sha256 동일.
+- **그대로 둔 것**: 기존 저작권 푸터(`© 2026 경남대학교 로컬크리에이터학과 최우영`) · 기능·로직 · `localStorage` 키 18개 · `DB_VERSION 4` · `EXTRACT_TEXT_VERSION 1.53` · `GCP_TTS_DEFAULT_CAP 200000` · 기존 CSS·레이아웃(가이드 CSS 블록에 `.guide-wish` 한 줄만 추가) · 설명서 그림 8장.
+- **검증 결과(Playwright 헤드리스 · 모두 실패 0)**: `verify_v161.py` **47/47**(정적 20 · PDF 8 · 앱 화면 19) · 회귀 `verify_v161_v160regress.py` **41/41** · `verify_v161_v159regress.py` **50/50** · `verify_v161_v158regress.py` **20/20** · `verify_v161_v157regress.py` **45/45** (모두 pageerror·콘솔 오류 0).
+  - **정적**: 버전 v1.61(머리글·APP_VERSION·meta·푸터) · sw `my-book-app-v62`(v1.61 주석·`index.html(1.61)`·옛 v61 캐시 이름 0) · PDF 두 곳 존재+sha256 일치(`f3b98e69f2e0…` · 1,695,192B) · **인사말 `<p class="guide-wish">…</p>` 이 `#guide-intro` 맨 아래 1곳**(3개 비교 카드 다음 · `#guideView` 전체 1곳) · `.guide-wish` CSS(`--blue-bg`·`--text`만 사용 · 가운데 정렬 · 800 굵기) · 사용설명서 헤더 배지·꼬리말·FAQ ‘v1.61’ · 푸터 저작권·범용 문구 그대로(`최우영` 2곳 · `외부 서버` 2곳) · 기존 CSS 무변경(`0f281cd` 대비 가이드 블록 + `.guide-wish` 한 줄) · 저장소 키 18개 동일 · 구형 문법 0 · README v1.61 절.
+  - **앱 화면(390×844)**: 설명서를 열면 맨 위 소개 카드 맨 아래에 인사말 상자 보임(폭 338 · 높이 64 · 가운데 정렬 · 800 굵기 · 12px 둥근 상자 · 가로 넘침 0 · 다크 `--blue-bg` rgba(147, 197, 253, 0.14) → 라이트 rgba(37, 99, 235, 0.10)) · 스크롤 후 헤더 아래·본문 안에 보임 · 9장 · 목차 9 · 그림 8장 `complete && naturalWidth 780` · 목차 점프 · ↑ 맨 위로 · ✕/Esc 닫기 · 320px 가로 넘침 0 · pageerror 0·콘솔 오류 0.
+  - **PDF 전수 검수(전 12쪽)**: 인사말이 **표지(1쪽)와 마무리(12쪽) 두 곳에만** 있음(쪽 텍스트 추출 `[1, 12]`) · 빈 쪽 0 · 쪽 밖으로 나간 글자·그림 0 · 필수 문구 75개 키워드 확인 · 쪽 번호 `2 / 12`~`12 / 12` · 그림 10개(설명서 8 + QR 2) · 글자 깨짐 0 — 변경 쪽(1·11·12쪽) PNG(`guide/pdf_preview/page-01.png`·`page-11.png`·`page-12.png`)를 눈으로 확인(표지 노란 글씨 한 줄 · 마무리 남색 글씨 한 줄 · FAQ ‘v1.61’).
+  - **스크린샷(`tool-results/`)**: `pwa_book_v161_guide_intro_390_dark.png`(390 다크 · 인사말 보임) · `pwa_book_v161_guide_intro_390_light.png`(390 라이트 · 인사말 보임) · `pwa_book_v161_guide_open_390_dark.png`(390 다크 · 설명서 끝).
 
 ## v1.60 📖 그림 사용설명서 & 공유용 PDF — 설정 맨 위 `📖 사용설명서 보기` (2026-12-28)
 

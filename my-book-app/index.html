@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.60 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.61 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.60" />
+  <meta name="app-version" content="1.61" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1803,6 +1803,8 @@
     .guide-toc-btn:active { background: var(--blue-bg); color: var(--blue); }
     .guide-intro { background: var(--card); border-radius: 18px; padding: 14px; min-width: 0; }
     .guide-intro-title { font-size: 15px; font-weight: 800; line-height: 1.4; }
+    /* v1.61: 학우분께 드리는 인사말 — 사용설명서 맨 위 소개 카드 */
+    .guide-wish { margin: 12px 0 0; padding: 11px 12px; border-radius: 12px; background: var(--blue-bg); color: var(--text); font-size: 13px; font-weight: 800; line-height: 1.6; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
     .guide-sec { background: var(--card); border-radius: 18px; padding: 14px; min-width: 0; }
     .guide-sec-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .guide-sec-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; background: var(--blue-bg); color: var(--blue); font-size: 13px; font-weight: 900; }
@@ -2293,7 +2295,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.60</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.61</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2417,7 +2419,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.60</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.61</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2447,6 +2449,7 @@
             <div class="guide-compare-card"><b>② 읽어주기(TTS)는 무료 기기 음성부터</b><span>아무것도 넣지 않아도 바로 읽어 줘요. 더 자연스러운 목소리는 Google Cloud 무료 키로 (4~6장).</span></div>
             <div class="guide-compare-card"><b>③ AI 요약은 무료 Gemini 키로</b><span>키가 없어도 ‘⚡ 내장 핵심 요약’은 바로 돼요. (7장)</span></div>
           </div>
+          <p class="guide-wish">이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서</p>
         </section>
         <section class="guide-sec" id="guide-sec-1">
           <div class="guide-sec-head"><span class="guide-sec-num">1</span><span class="guide-sec-title">홈 화면에 추가하고 첫 화면 보기</span></div>
@@ -2525,13 +2528,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.60’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.61’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.60</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.61</div>
         </div>
       </div>
     </div>
@@ -2546,7 +2549,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.60";
+    const APP_VERSION = "1.61";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
