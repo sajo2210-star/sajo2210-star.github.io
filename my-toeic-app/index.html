@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.48 — 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
+<!-- my-toeic-app v1.49 — 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.48" />
+  <meta name="app-version" content="1.49" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2585,6 +2585,37 @@
     .guide-wish { margin: 12px 0 0; padding: 11px 12px; border-radius: 12px; background: var(--blue-bg); color: var(--text); font-size: 13px; font-weight: 800; line-height: 1.6; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
     .app-footer-wish { display: block; margin-bottom: 3px; font-size: 12.5px; font-weight: 700; letter-spacing: 0; color: var(--quiet); line-height: 1.55; word-break: keep-all; }
     .app-footer-copy { display: block; }
+    /* v1.49: 📖 교재 보기 화면 영역 독립 확대 — 상단 머리글·도구 줄·탭 바는 그대로 두고 쪽 영역(#bookCanvasWrap 등)만 확대·이동한다.
+       확대 중(.pz-active)에는 overflow:hidden + touch-action:none 으로 영역을 격리하고, 안쪽 레이어(.pdf-zoom-layer)만 transform 으로 확대한다.
+       확대 중 쪽 영역 우상단 반투명 복귀 칩(.pdf-zoom-chip) · 교재 쪽 위 초슬림 한 줄(.pz-row · .pz-btn · .pz-btn.on). */
+    .pdf-zoom-layer { display: block; position: relative; width: 0; height: 0; margin: 0 auto; transform-origin: 0 0; -webkit-transform-origin: 0 0; will-change: transform; }
+    .pdf-stage.pz-active { overflow: hidden; touch-action: none; }
+    .pdf-stage.pz-active .pdf-zoom-layer { touch-action: none; }
+    .pdf-zoom-chip {
+      position: absolute; top: 6px; right: 6px; z-index: 6;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 46px; height: 30px; padding: 0 9px; border: none; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.62); color: #FFFFFF;
+      font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: -0.01em; white-space: nowrap;
+      font-variant-numeric: tabular-nums; opacity: 0.88; cursor: pointer;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+        html[data-theme="light"] .pdf-zoom-chip { background: rgba(255, 255, 255, 0.84); color: #0F172A; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28); }
+    .pdf-zoom-chip.hidden { display: none; }
+    .pdf-zoom-chip:active { opacity: 1; }
+    .pz-row { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 6px; margin-bottom: 8px; }
+    .pz-btn {
+      flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 4px;
+      border: 1px solid var(--card-line); border-radius: 10px;
+      background: var(--fill); color: var(--text);
+      font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+      font-variant-numeric: tabular-nums; cursor: pointer;
+      transition: transform 120ms ease-out, background-color 140ms ease-out;
+    }
+    .pz-btn:active { transform: scale(0.98); }
+    .pz-btn.on { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.55); color: var(--blue); }
+        html[data-theme="dark"] .pz-btn.on { background: rgba(96, 165, 250, 0.26); border-color: rgba(147, 197, 253, 0.75); color: #E0F2FE; }
+    .pz-btn.pz-crop-btn { flex: 1.35 1 0; }
   </style>
 </head>
 <body>
@@ -2961,9 +2992,18 @@
           <span class="book-offset-note hidden" id="bookOffsetNote" hidden></span>
         </div>
         <div class="card book-stage-card" style="margin-top:12px;">
+          <!-- v1.49: 📖 교재 화면 영역 배율 빠른 버튼 한 줄 — [100%] [130%] [160%] + [여백 맞춤] 토글(현재 배율 강조 · 기본 100% · 여백 맞춤 OFF) -->
+          <div class="pz-row" id="pzQuickRow" role="group" aria-label="교재 화면 배율">
+            <button type="button" class="pz-btn" id="pzBtn100" data-zoom="1" aria-pressed="false" title="교재 화면을 원래 크기(100%)로">100%</button>
+            <button type="button" class="pz-btn" id="pzBtn130" data-zoom="1.3" aria-pressed="false" title="교재 화면을 130%로 크게">130%</button>
+            <button type="button" class="pz-btn" id="pzBtn160" data-zoom="1.6" aria-pressed="false" title="교재 화면을 160%로 크게">160%</button>
+            <button type="button" class="pz-btn pz-crop-btn" id="pzCropToggle" aria-pressed="false" title="쪽의 흰 여백을 찾아 본문이 화면에 더 크게 보이도록 맞춰요">여백 맞춤</button>
+          </div>
           <div id="bookCanvasWrap" class="pdf-stage">
             <div class="pdf-loading" id="bookLoading">PDF를 불러오는 중…</div>
-            <canvas id="bookCanvas"></canvas>
+            <!-- v1.49: 교재 화면 영역 확대 레이어 — 이 안의 쪽만 transform 으로 확대·이동하고 상단 머리글·도구 줄은 그대로 둔다 -->
+            <div class="pdf-zoom-layer" id="bookZoomLayer"><canvas id="bookCanvas"></canvas></div>
+            <button type="button" class="pdf-zoom-chip hidden" id="pzResetChip" aria-label="100%로 되돌리기 — 교재 화면 원래 크기" title="100%로 되돌리기">100% ↺</button>
             <div class="pdf-error hidden" id="bookError"></div>
           </div>
         </div>
@@ -3382,7 +3422,9 @@
       <div class="answer-stage">
         <div id="answerCanvasWrap" class="pdf-stage">
           <div class="pdf-loading" id="answerLoading">PDF를 불러오는 중…</div>
-          <canvas id="answerCanvas"></canvas>
+          <!-- v1.49: 정답지 PDF 화면 영역 확대 레이어 — 이 안의 쪽만 transform 으로 확대·이동하고 위 도구 줄은 그대로 둔다 -->
+          <div class="pdf-zoom-layer" id="answerZoomLayer"><canvas id="answerCanvas"></canvas></div>
+          <button type="button" class="pdf-zoom-chip hidden" id="answerPzChip" aria-label="100%로 되돌리기 — 정답지 화면 원래 크기" title="100%로 되돌리기">100% ↺</button>
           <div class="pdf-error hidden" id="answerError"></div>
         </div>
       </div>
@@ -3422,7 +3464,9 @@
       <div class="answer-stage">
         <div id="explainCanvasWrap" class="pdf-stage">
           <div class="pdf-loading" id="explainLoading">PDF를 불러오는 중…</div>
-          <canvas id="explainCanvas"></canvas>
+          <!-- v1.49: 해설지 PDF 화면 영역 확대 레이어 — 이 안의 쪽만 transform 으로 확대·이동하고 위 도구 줄은 그대로 둔다 -->
+          <div class="pdf-zoom-layer" id="explainZoomLayer"><canvas id="explainCanvas"></canvas></div>
+          <button type="button" class="pdf-zoom-chip hidden" id="explainPzChip" aria-label="100%로 되돌리기 — 해설지 화면 원래 크기" title="100%로 되돌리기">100% ↺</button>
           <div class="pdf-error hidden" id="explainError"></div>
         </div>
       </div>
@@ -3472,7 +3516,9 @@
       <div class="answer-stage">
         <div id="wordbookCanvasWrap" class="pdf-stage">
           <div class="pdf-loading" id="wordbookLoading">PDF를 불러오는 중…</div>
-          <canvas id="wordbookCanvas"></canvas>
+          <!-- v1.49: 단어장 PDF 화면 영역 확대 레이어 — 이 안의 쪽만 transform 으로 확대·이동하고 위 도구 줄은 그대로 둔다 -->
+          <div class="pdf-zoom-layer" id="wordbookZoomLayer"><canvas id="wordbookCanvas"></canvas></div>
+          <button type="button" class="pdf-zoom-chip hidden" id="wordbookPzChip" aria-label="100%로 되돌리기 — 단어장 화면 원래 크기" title="100%로 되돌리기">100% ↺</button>
           <div class="pdf-error hidden" id="wordbookError"></div>
         </div>
       </div>
@@ -3558,7 +3604,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.48";
+    const APP_VERSION = "1.49";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -3672,6 +3718,13 @@
 
     // 교재 보기
     const bookState = { page: 1, zoom: 1, renderToken: 0, renderTask: null };
+    /* v1.49: 교재 화면 영역 독립 확대 상수 — 100%~350% · 두 번 탭 200% · 빠른 배율 [100% · 130% · 160%] · 여백 맞춤 최대 250% · 스와이프 최소 이동 56px */
+    const PZ_ZOOM_MIN = 1.0;
+    const PZ_ZOOM_MAX = 3.5;
+    const PZ_ZOOM_DBL = 2.0;
+    const PZ_CROP_MAX = 2.5;
+    const PZ_SWIPE_MIN_PX = 56;
+    const PZ_ACTIVE_EPS = 0.005;
     // v1.5: 교재 보기 '이 쪽 읽어주기' 상태 (자막 카드·문장 목록·공용 <audio> 재사용)
     // v1.7: ocrActive·ocrPct — 스캔 이미지 쪽 OCR(Tesseract.js) 진행 상태
     // v1.11: ansMeta = bookRead.sentences와 같은 길이의 배열 — 정답 매칭 문항이면 { qNum, choice, word, range } 아니면 null
@@ -3862,7 +3915,10 @@
           sectionStarts: {},
           sectionLabelMode: "auto",
           // v1.15: 오늘의 공부 총 학습일 (기본 90일 → 90등분)
-          studyTotalDays: 90
+          studyTotalDays: 90,
+          /* v1.49: 교재 화면 영역 확대 배율(1=100% ~ 3.5=350% · 기본 100%) · 여백 맞춤(기본 OFF) — my_toeic_state_v1.settings 에 저장 */
+          pageZoom: 1,
+          autoCropMargin: false
         },
         progress: { completed: {} },
         review: { starred: {}, wrong: {}, memo: [] },
@@ -3899,6 +3955,10 @@
       s.sectionLabelMode = ["auto", "test", "day", "unit", "chapter", "ilcha", "gang", "gwa", "hoe", "danwon"].indexOf(String(s.sectionLabelMode)) !== -1 ? String(s.sectionLabelMode) : "auto";
       // v1.15: 오늘의 공부 총 학습일
       s.studyTotalDays = clampInt(s.studyTotalDays, 1, 400, 90);
+      /* v1.49: 교재 화면 영역 확대 배율(100%~350%) · 여백 맞춤 — 저장값이 없으면 기본 100%·OFF(기존 사용자 화면 변동 0) */
+      const pzRaw = Number(s.pageZoom);
+      s.pageZoom = (isFinite(pzRaw) && pzRaw >= PZ_ZOOM_MIN && pzRaw <= PZ_ZOOM_MAX) ? pzRaw : 1;
+      s.autoCropMargin = s.autoCropMargin === true;
       const progress = { completed: (raw.progress && raw.progress.completed && typeof raw.progress.completed === "object") ? raw.progress.completed : {} };
       const rv = raw.review || {};
       // v1.15: 오늘의 공부 상태 정리 (현재 Day · 펼친 단원 · Day별 문제/단어 완료)
@@ -7622,6 +7682,7 @@
           if (!oldRec || oldRec.name !== rec.name || oldRec.size !== rec.size) {
             bookPdfSections = null;
             if (state.settings.sectionStarts) state.settings.sectionStarts = {};
+            pzResetForNewBook();   /* v1.49: 다른 교재로 바뀌면 교재 화면 확대 100%·여백 맞춤 OFF 로 초기화(저장 포함) */
             saveState();
           }
         } else if (which === "answer") { answerState.page = 1; answerState.renderToken++; answerSentenceIndex = null; answerSentenceIndexLoading = null; clearAnswerKeyMapCache(); resetBookReadForAnswerChange(); }
@@ -7664,6 +7725,7 @@
         stopBookRead({ clear: true }); bookState.page = 1; bookState.renderToken++;
         bookSentenceIndex = null; bookSentenceIndexLoading = null;
         bookPdfSections = null;
+        pzResetForNewBook();   /* v1.49: 교재를 지우면 교재 화면 확대 100%·여백 맞춤 OFF 로 초기화 */
         try { localStorage.removeItem(BOOK_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
       } else if (which === "answer") {
         answerState.page = 1; answerState.renderToken++;
@@ -7887,6 +7949,7 @@
       errEl.classList.add("hidden");
       errEl.innerHTML = "";
       canvas.style.display = "none";
+      try { pzHideLayer(which); } catch (ePzHide) { /* 무시 */ }   /* v1.49: 새 쪽을 그리는 동안 확대 레이어를 접는다(배율 값은 그대로 둔다) */
       try {
         const lib = await ensurePdfJs();
         if (token !== st.renderToken) return;
@@ -7925,6 +7988,7 @@
         st.renderTask = null;
         loading.classList.add("hidden");
         canvas.style.display = "block";
+        try { pzOnCanvasRendered(which); } catch (ePzR) { /* 무시 */ }   /* v1.49: PDF 화면 확대 — 배율 유지·여백 맞춤 적용(상단 머리글·도구 줄은 그대로) */
         if (which === "book") { updateBookLabels(); prepareBookReadPage(st.page); }
         else if (which === "answer") updateAnswerLabels();
         else if (which === "explain") updateExplainLabels();
@@ -7934,6 +7998,7 @@
         if (err && err.name === "RenderingCancelledException") return;
         loading.classList.add("hidden");
         canvas.style.display = "none";
+        try { pzUpdateChip(which); } catch (ePzErr) { /* 무시 */ }   /* v1.49: 쪽 오류 화면에서는 복귀 칩을 숨긴다 */
         let friendly = "PDF를 표시하지 못했어요.";
         if (!window.pdfjsLib) friendly = "PDF 보기 도구를 불러오지 못했어요. 인터넷에 연결한 뒤 다시 시도하거나 원본 PDF를 열어 보세요.";
         if (!rec.openUrl) { try { rec.openUrl = URL.createObjectURL(rec.blob); } catch (e) { /* 무시 */ } }
@@ -7946,6 +8011,666 @@
         errEl.classList.remove("hidden");
       }
     }
+    /* ============================================================
+       v1.49: 📖 교재 화면 영역 독립 확대 — 핀치 줌 · 두 번 탭 · 이동 · 다음 쪽 배율 유지 · 여백 맞춤
+       · 상단 머리글·도구 줄·탭 바는 확대 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽) 밖이라 확대·이동의 영향을 받지 않는다
+       · 캔버스는 .pdf-zoom-layer 로 감싸 그 레이어에만 transform: translate3d(tx,ty,0) scale(z) — 쪽 영역은 overflow hidden + touch-action none 으로 격리
+       · 배율은 화면 폭에 맞춘 캔버스(100%) 기준 100%~350% · 두 번 탭 200% · 빠른 배율 [100% · 130% · 160%] · 여백 맞춤 최대 250%
+       · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>100.5%) 중에는 한 손가락 드래그 = 화면 이동(경계 밖으로 나가지 않게 clamp)
+       · 설정은 my_toeic_state_v1.settings.pageZoom · autoCropMargin (새 localStorage 키 0 · 기본 100%·OFF · 교재 교체 시 100% 초기화)
+       · 교재·정답지·해설지·단어장 PDF 뷰어가 같은 배율을 함께 쓴다
+    ============================================================ */
+    const PZ_VIEWERS = {
+      book: { wrapId: "bookCanvasWrap", canvasId: "bookCanvas", layerId: "bookZoomLayer", chipId: "pzResetChip" },
+      answer: { wrapId: "answerCanvasWrap", canvasId: "answerCanvas", layerId: "answerZoomLayer", chipId: "answerPzChip" },
+      explain: { wrapId: "explainCanvasWrap", canvasId: "explainCanvas", layerId: "explainZoomLayer", chipId: "explainPzChip" },
+      wordbook: { wrapId: "wordbookCanvasWrap", canvasId: "wordbookCanvas", layerId: "wordbookZoomLayer", chipId: "wordbookPzChip" }
+    };
+    const PZ_KEYS = ["book", "answer", "explain", "wordbook"];
+    const pz = {
+      book: { zoom: 1, tx: 0, ty: 0, layerW: 0, layerH: 0, gesture: null, lastTap: null, mouse: null, lastTouchTs: 0 },
+      answer: { zoom: 1, tx: 0, ty: 0, layerW: 0, layerH: 0, gesture: null, lastTap: null, mouse: null, lastTouchTs: 0 },
+      explain: { zoom: 1, tx: 0, ty: 0, layerW: 0, layerH: 0, gesture: null, lastTap: null, mouse: null, lastTouchTs: 0 },
+      wordbook: { zoom: 1, tx: 0, ty: 0, layerW: 0, layerH: 0, gesture: null, lastTap: null, mouse: null, lastTouchTs: 0 }
+    };
+
+    function pzState(which) { return pz[which] || pz.book; }
+    function pzEls(which) {
+      var c = PZ_VIEWERS[which] || PZ_VIEWERS.book;
+      return { wrap: $(c.wrapId), canvas: $(c.canvasId), layer: $(c.layerId), chip: $(c.chipId) };
+    }
+    function pzOverlayOpen(which) {
+      if (which === "answer") return !!($("answerOverlay") && $("answerOverlay").classList.contains("open"));
+      if (which === "explain") return !!($("explainOverlay") && $("explainOverlay").classList.contains("open"));
+      if (which === "wordbook") return !!($("wordbookOverlay") && $("wordbookOverlay").classList.contains("open"));
+      return currentTab === "book" && !!pdfRecords.book;
+    }
+    function pzClampNum(v, lo, hi) {
+      var n = Number(v);
+      if (!isFinite(n)) return lo;
+      return n < lo ? lo : (n > hi ? hi : n);
+    }
+    function pzEffectiveOn(which) { var s = pzState(which); return s.zoom > 1 + PZ_ACTIVE_EPS && s.layerW > 0; }
+    function pzPct(which) { return Math.round(pzState(which).zoom * 100); }
+    /* 레이어의 문서상 왼쪽 위치 — 캔버스가 쪽 영역 폭보다 좁으면 가운데 정렬(margin auto), 넓으면 0 */
+    function pzOriginX(which) {
+      var e = pzEls(which), s = pzState(which);
+      var sw = e.wrap ? e.wrap.clientWidth : 0;
+      var x0 = Math.max(0, (sw - s.layerW) / 2);
+      return isFinite(x0) ? x0 : 0;
+    }
+    /* 확대한 내용이 쪽 영역 밖으로 끝없이 나가지 않도록 이동 범위를 잠근다 */
+    function pzClamp(which) {
+      var e = pzEls(which), s = pzState(which);
+      if (!e.wrap || !s.layerW) return;
+      var sw = e.wrap.clientWidth, sh = e.wrap.clientHeight;
+      var z = s.zoom, W = s.layerW, H = s.layerH;
+      var x0 = pzOriginX(which);
+      if (W * z <= sw + 0.5) {
+        s.tx = (sw - W * z) / 2 - x0;
+      } else {
+        var minTx = sw - W * z - x0, maxTx = -x0;
+        if (s.tx < minTx) s.tx = minTx;
+        if (s.tx > maxTx) s.tx = maxTx;
+      }
+      if (H * z <= sh + 0.5) {
+        s.ty = (sh - H * z) / 2;
+      } else {
+        var minTy = sh - H * z, maxTy = 0;
+        if (s.ty < minTy) s.ty = minTy;
+        if (s.ty > maxTy) s.ty = maxTy;
+      }
+      if (Math.abs(s.tx) < 0.01) s.tx = 0;
+      if (Math.abs(s.ty) < 0.01) s.ty = 0;
+    }
+    function pzApply(which) {
+      var e = pzEls(which), s = pzState(which);
+      if (!e.wrap || !e.layer) return;
+      if (pzEffectiveOn(which)) {
+        e.layer.style.transform = "translate3d(" + s.tx.toFixed(2) + "px," + s.ty.toFixed(2) + "px,0) scale(" + s.zoom.toFixed(4) + ")";
+        e.wrap.classList.add("pz-active");
+      } else {
+        e.layer.style.transform = "";
+        e.wrap.classList.remove("pz-active");
+      }
+      pzUpdateChip(which);
+    }
+    function pzUpdateChip(which) {
+      var e = pzEls(which), s = pzState(which);
+      if (!e.chip) return;
+      var show = pzEffectiveOn(which) && !!e.canvas && e.canvas.style.display !== "none" && pzOverlayOpen(which);
+      if (show) {
+        var txt = pzPct(which) + "% ↺";
+        if (e.chip.textContent !== txt) e.chip.textContent = txt;
+        e.chip.classList.remove("hidden");
+        e.chip.setAttribute("aria-hidden", "false");
+      } else {
+        if (e.chip.textContent !== "100% ↺") e.chip.textContent = "100% ↺";
+        e.chip.classList.add("hidden");
+        e.chip.setAttribute("aria-hidden", "true");
+      }
+    }
+    function pzUpdateUI() {
+      var z = pz.book.zoom;
+      var cropOn = state.settings.autoCropMargin === true;
+      var defs = [["pzBtn100", 1.0], ["pzBtn130", 1.3], ["pzBtn160", 1.6]];
+      for (var i = 0; i < defs.length; i++) {
+        var b = $(defs[i][0]);
+        if (!b) continue;
+        var on = !cropOn && Math.abs(z - defs[i][1]) < 0.02;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      var cropBtn = $("pzCropToggle");
+      if (cropBtn) {
+        cropBtn.classList.toggle("on", cropOn);
+        cropBtn.setAttribute("aria-pressed", cropOn ? "true" : "false");
+      }
+      for (var k = 0; k < PZ_KEYS.length; k++) pzUpdateChip(PZ_KEYS[k]);
+    }
+    function pzInitFromSettings() {
+      var z = pzClampNum(state.settings.pageZoom, PZ_ZOOM_MIN, PZ_ZOOM_MAX);
+      for (var i = 0; i < PZ_KEYS.length; i++) {
+        var s = pz[PZ_KEYS[i]];
+        s.zoom = z; s.tx = 0; s.ty = 0;
+      }
+    }
+    /* 다른 PDF 뷰어에도 같은 배율을 맞춘다 — 화면 밖 뷰어는 다음에 쪽을 그릴 때 같은 배율이 적용된다 */
+    function pzMirrorZoom(srcWhich, z) {
+      for (var i = 0; i < PZ_KEYS.length; i++) {
+        var w = PZ_KEYS[i];
+        if (w === srcWhich) continue;
+        var s = pz[w];
+        s.zoom = z; s.tx = 0; s.ty = 0;
+        if (s.layerW > 0) { pzClamp(w); pzApply(w); }
+      }
+    }
+    /* 다른 교재로 바꿀 때만 100%·여백 맞춤 OFF 로 초기화 */
+    function pzResetForNewBook() {
+      state.settings.autoCropMargin = false;
+      state.settings.pageZoom = 1;
+      for (var i = 0; i < PZ_KEYS.length; i++) {
+        var w = PZ_KEYS[i], s = pz[w];
+        s.zoom = 1; s.tx = 0; s.ty = 0;
+        if (s.layerW > 0) { pzClamp(w); pzApply(w); }
+      }
+      saveState();
+      pzUpdateUI();
+    }
+    /* 배율 지정 — opts.anchorX/anchorY(쪽 영역 기준 좌표)가 있으면 그 점 아래 내용을 고정한 채 확대 */
+    function pzSet(which, z, opts) {
+      var o = opts || {};
+      var e = pzEls(which), s = pzState(which);
+      if (!e.wrap || !e.layer) return s.zoom;
+      var nz = pzClampNum(z, PZ_ZOOM_MIN, PZ_ZOOM_MAX);
+      var ox = s.zoom, otx = s.tx, oty = s.ty;
+      var x0 = pzOriginX(which);
+      if (typeof o.anchorX === "number" && typeof o.anchorY === "number" && s.layerW > 0) {
+        var cx = (o.anchorX - x0 - otx) / ox;
+        var cy = (o.anchorY - oty) / ox;
+        s.zoom = nz;
+        s.tx = o.anchorX - cx * nz - x0;
+        s.ty = o.anchorY - cy * nz;
+      } else {
+        s.zoom = nz;
+        if (!o.keepOffset) { s.tx = 0; s.ty = 0; }
+      }
+      if (s.zoom <= 1 + PZ_ACTIVE_EPS) s.zoom = Math.max(1.0, s.zoom);
+      if (o.userZoom) state.settings.autoCropMargin = false;
+      pzClamp(which);
+      pzApply(which);
+      state.settings.pageZoom = Math.round(pzClampNum(s.zoom, PZ_ZOOM_MIN, PZ_ZOOM_MAX) * 1000) / 1000;
+      pzMirrorZoom(which, s.zoom);
+      if (o.save !== false) saveState();
+      pzUpdateUI();
+      return s.zoom;
+    }
+    /* 100% 원복 — 배율 1 · 이동 초기화 · 여백 맞춤 OFF */
+    function pzReset(which, opts) {
+      var o = opts || {};
+      state.settings.autoCropMargin = false;
+      state.settings.pageZoom = 1;
+      for (var i = 0; i < PZ_KEYS.length; i++) {
+        var w = PZ_KEYS[i], s = pz[w];
+        s.zoom = 1; s.tx = 0; s.ty = 0;
+        s.gesture = null;
+        if (s.layerW > 0) { pzClamp(w); pzApply(w); }
+      }
+      if (o.save !== false) saveState();
+      pzUpdateUI();
+      return 1;
+    }
+    /* 새 쪽을 그리는 동안 확대 레이어를 접는다(배율 값은 그대로 둔다) */
+    function pzHideLayer(which) {
+      var e = pzEls(which), s = pzState(which);
+      s.gesture = null;
+      s.mouse = null;
+      if (e.layer) { e.layer.style.width = "0px"; e.layer.style.height = "0px"; e.layer.style.transform = ""; }
+      if (e.wrap) e.wrap.classList.remove("pz-active");
+      s.layerW = 0; s.layerH = 0;
+      pzUpdateChip(which);
+    }
+    /* 쪽 캔버스가 새로 그려진 직후 — 레이어 크기를 캔버스에 맞추고 배율(저장된 배율 또는 여백 맞춤)을 적용한다.
+       다음 쪽을 넘겨도 배율은 유지하고 이동 위치만 위(y=0)·가운데로 초기화한다. */
+    function pzOnCanvasRendered(which) {
+      var e = pzEls(which), s = pzState(which);
+      if (!e.canvas || !e.layer || !e.wrap) return;
+      var w = parseFloat(e.canvas.style.width) || e.canvas.width || 0;
+      var h = parseFloat(e.canvas.style.height) || e.canvas.height || 0;
+      if (w <= 0 || h <= 0 || e.canvas.style.display === "none") { pzHideLayer(which); return; }
+      e.layer.style.width = Math.round(w) + "px";
+      e.layer.style.height = Math.round(h) + "px";
+      s.layerW = w; s.layerH = h;
+      s.gesture = null;
+      if (state.settings.autoCropMargin === true) {
+        var a = pzAnalyzeCanvas(e.canvas, e.wrap);
+        if (a && a.ok && a.zoom > 1.05) {
+          s.zoom = pzClampNum(a.zoom, PZ_ZOOM_MIN, PZ_ZOOM_MAX);
+          var x0 = pzOriginX(which);
+          s.tx = -x0 - (a.left * w) * s.zoom;
+          s.ty = -(a.top * h) * s.zoom;
+        } else {
+          s.zoom = 1; s.tx = 0; s.ty = 0;
+        }
+      } else {
+        s.zoom = pzClampNum(state.settings.pageZoom, PZ_ZOOM_MIN, PZ_ZOOM_MAX);
+        s.tx = 0; s.ty = 0;
+      }
+      pzClamp(which);
+      pzApply(which);
+      pzUpdateUI();
+    }
+    /* v1.49: 여백 자동 맞춤 분석 — 현재 쪽 캔버스를 작게 줄여(≤240px) 테두리 배경색을 표본하고,
+       내용(글·그림)이 있는 영역의 네 경계를 찾아 화면 폭에 꽉 차게 보여 줄 배율을 돌려준다.
+       안전장치: 테두리가 단색이 아니거나(사진 가득), 어두운 쪽(표지·흑지), 내용이 없거나(백지·단색),
+       여백이 거의 없으면 ok:false → 100% 유지. */
+    function pzAnalyzeCanvas(canvas, wrap) {
+      var cv = canvas || $("bookCanvas");
+      var cw = cv ? cv.width : 0, ch = cv ? cv.height : 0;
+      if (!cw || !ch) return { ok: false, zoom: 1 };
+      var SW = Math.min(240, cw);
+      var SH = Math.max(1, Math.round(ch * SW / cw));
+      var tmp = document.createElement("canvas");
+      tmp.width = SW; tmp.height = SH;
+      var ctx = tmp.getContext("2d");
+      var img = null;
+      try {
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, SW, SH);
+        ctx.drawImage(cv, 0, 0, SW, SH);
+        img = ctx.getImageData(0, 0, SW, SH).data;
+      } catch (e) { return { ok: false, zoom: 1 }; }
+      if (!img) return { ok: false, zoom: 1 };
+      /* 1) 테두리 1px 띠(위·아래·왼·오른) 평균 배경색 + 균일도 */
+      var rS = 0, gS = 0, bS = 0, n = 0, x, y, i;
+      for (x = 0; x < SW; x++) {
+        i = (x) * 4; rS += img[i]; gS += img[i + 1]; bS += img[i + 2]; n++;
+        i = ((SH - 1) * SW + x) * 4; rS += img[i]; gS += img[i + 1]; bS += img[i + 2]; n++;
+      }
+      for (y = 1; y < SH - 1; y++) {
+        i = (y * SW) * 4; rS += img[i]; gS += img[i + 1]; bS += img[i + 2]; n++;
+        i = (y * SW + SW - 1) * 4; rS += img[i]; gS += img[i + 1]; bS += img[i + 2]; n++;
+      }
+      var br = rS / n, bg = gS / n, bb = bS / n;
+      var lum = 0.299 * br + 0.587 * bg + 0.114 * bb;
+      if (lum < 150) return { ok: false, zoom: 1, reason: "dark" };
+      var uni = 0, bn = 0;
+      for (x = 0; x < SW; x++) {
+        i = (x) * 4; if (Math.abs(img[i] - br) + Math.abs(img[i + 1] - bg) + Math.abs(img[i + 2] - bb) < 96) uni++;
+        i = ((SH - 1) * SW + x) * 4; if (Math.abs(img[i] - br) + Math.abs(img[i + 1] - bg) + Math.abs(img[i + 2] - bb) < 96) uni++;
+        bn += 2;
+      }
+      for (y = 1; y < SH - 1; y++) {
+        i = (y * SW) * 4; if (Math.abs(img[i] - br) + Math.abs(img[i + 1] - bg) + Math.abs(img[i + 2] - bb) < 96) uni++;
+        i = (y * SW + SW - 1) * 4; if (Math.abs(img[i] - br) + Math.abs(img[i + 1] - bg) + Math.abs(img[i + 2] - bb) < 96) uni++;
+        bn += 2;
+      }
+      if (bn < 1 || (uni / bn) < 0.72) return { ok: false, zoom: 1, reason: "busy-edge" };
+      /* 2) 내용(배경과 다른 픽셀) 칸·줄별 개수 */
+      var colInk = [], rowInk = [], k;
+      for (k = 0; k < SW; k++) colInk.push(0);
+      for (k = 0; k < SH; k++) rowInk.push(0);
+      var totalInk = 0;
+      for (y = 0; y < SH; y++) {
+        for (x = 0; x < SW; x++) {
+          i = (y * SW + x) * 4;
+          var d = Math.abs(img[i] - br) + Math.abs(img[i + 1] - bg) + Math.abs(img[i + 2] - bb);
+          if (d > 110) { colInk[x]++; rowInk[y]++; totalInk++; }
+        }
+      }
+      if (totalInk < Math.max(4, Math.round(SW * SH * 0.0015))) return { ok: false, zoom: 1, reason: "blank" };
+      var colTh = Math.max(2, Math.round(SH * 0.01));
+      var rowTh = Math.max(2, Math.round(SW * 0.01));
+      var left = -1, right = -1, top = -1, bottom = -1;
+      for (x = 0; x < SW; x++) { if (colInk[x] >= colTh) { if (left < 0) left = x; right = x; } }
+      for (y = 0; y < SH; y++) { if (rowInk[y] >= rowTh) { if (top < 0) top = y; bottom = y; } }
+      if (left < 0 || top < 0) return { ok: false, zoom: 1, reason: "blank" };
+      /* 3) 내용 경계를 1%(여유) 넓혀 비율 계산 — 여백이 거의 없으면 100% 유지 */
+      var pad = Math.max(1, Math.round(SW * 0.01));
+      var lf = Math.max(0, left - pad) / SW;
+      var rt = Math.min(SW - 1, right + pad) / SW;
+      var tf = Math.max(0, top - pad) / SH;
+      var bt = Math.min(SH - 1, bottom + pad) / SH;
+      var fw = (rt - lf + 1 / SW);
+      var fh = (bt - tf + 1 / SH);
+      if (fw > 0.96 && fh > 0.96) return { ok: false, zoom: 1, reason: "no-margin" };
+      if (fw <= 0.05) return { ok: false, zoom: 1, reason: "narrow" };
+      /* 캔버스 비트맵 폭(cw · 화면 배율 포함)이 아니라 화면에 놓인 CSS 폭을 기준으로 배율을 계산한다 */
+      var dispW = parseFloat((cv.style && cv.style.width) || "") || cw;
+      var availW = (wrap && wrap.clientWidth > 0) ? wrap.clientWidth : dispW;
+      var needPx = fw * dispW;
+      var z = availW / Math.max(1, needPx);
+      if (!isFinite(z) || z > PZ_CROP_MAX) z = PZ_CROP_MAX;
+      if (z < 1.10) return { ok: false, zoom: 1, reason: "enough" };   /* 10% 미만으로만 커지면(여백 거의 없음) 그대로 100% 유지 */
+      return { ok: true, zoom: z, left: lf, top: tf, right: rt, bottom: bt, contentW: fw, contentH: fh, bg: [Math.round(br), Math.round(bg), Math.round(bb)] };
+    }
+    /* 여백 맞춤 토글 — forceOn(boolean)을 주면 그 값으로, 아니면 반전 */
+    function pzToggleCrop(forceOn) {
+      var on = (typeof forceOn === "boolean") ? forceOn : (state.settings.autoCropMargin !== true);
+      state.settings.autoCropMargin = on;
+      var e = pzEls("book"), s = pz.book;
+      if (on && e.canvas && e.layer && s.layerW > 0 && e.canvas.style.display !== "none") {
+        var a = pzAnalyzeCanvas(e.canvas, e.wrap);
+        if (a && a.ok && a.zoom > 1.05) {
+          var nz = pzClampNum(a.zoom, PZ_ZOOM_MIN, PZ_ZOOM_MAX);
+          s.zoom = nz;
+          var x0 = pzOriginX("book");
+          s.tx = -x0 - (a.left * s.layerW) * nz;
+          s.ty = -(a.top * s.layerH) * nz;
+          pzClamp("book");
+          pzApply("book");
+          state.settings.pageZoom = Math.round(nz * 1000) / 1000;
+          pzMirrorZoom("book", nz);
+          saveState();
+          pzUpdateUI();
+          return { on: true, applied: true, zoom: s.zoom };
+        }
+        s.zoom = 1; s.tx = 0; s.ty = 0;
+        state.settings.pageZoom = 1;
+        pzClamp("book");
+        pzApply("book");
+        pzMirrorZoom("book", 1);
+        saveState();
+        pzUpdateUI();
+        return { on: true, applied: false, zoom: 1 };
+      }
+      if (!on) {
+        s.zoom = 1; s.tx = 0; s.ty = 0;
+        state.settings.pageZoom = 1;
+        pzClamp("book");
+        pzApply("book");
+        pzMirrorZoom("book", 1);
+      }
+      saveState();
+      pzUpdateUI();
+      return { on: on, applied: false, zoom: s.zoom };
+    }
+    /* 두 번 톡톡 탭 — 100%면 탭한 위치 중심으로 200% 확대, 확대 중이면 100% 원복 */
+    function pzToggleAt(which, clientX, clientY) {
+      var e = pzEls(which), s = pzState(which);
+      if (!e.wrap) return s.zoom;
+      if (s.zoom > 1 + PZ_ACTIVE_EPS) { pzReset(which); return s.zoom; }
+      var r = e.wrap.getBoundingClientRect();
+      var fx = (typeof clientX === "number") ? clientX - r.left : e.wrap.clientWidth / 2;
+      var fy = (typeof clientY === "number") ? clientY - r.top : e.wrap.clientHeight / 2;
+      return pzSet(which, PZ_ZOOM_DBL, { anchorX: fx, anchorY: fy, userZoom: true });
+    }
+    function pzStagePoint(which, t) {
+      var e = pzEls(which);
+      var r = e.wrap.getBoundingClientRect();
+      return { x: t.clientX - r.left, y: t.clientY - r.top };
+    }
+    function pzTouchDist(t0, t1) {
+      var dx = t0.clientX - t1.clientX, dy = t0.clientY - t1.clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function pzRegisterTap(which, clientX, clientY, now) {
+      var s = pzState(which);
+      var prev = s.lastTap;
+      if (prev && (now - prev.t) <= 330 && Math.abs(clientX - prev.x) <= 44 && Math.abs(clientY - prev.y) <= 44) {
+        s.lastTap = null;
+        pzToggleAt(which, clientX, clientY);
+        return true;
+      }
+      s.lastTap = { t: now, x: clientX, y: clientY };
+      return false;
+    }
+    function pzIgnoredTarget(tg) {
+      return !!(tg && tg.closest && tg.closest("button, a, input, select, textarea, .pdf-error"));
+    }
+    /* 좌/우 스와이프로 이전/다음 쪽 — 교재 보기와 정답지·해설지·단어장 PDF 오버레이가 같은 길을 쓴다 */
+    function stepBookPage(delta) {
+      const rec = pdfRecords.book;
+      const total = Number(rec && rec.pages) || (pdfDocs.book && pdfDocs.book.numPages) || 0;
+      if (delta > 0) { if (total && bookState.page >= total) return false; }
+      else { if (bookState.page <= 1) return false; }
+      stopBookRead({ clear: true });
+      bookState.page += delta > 0 ? 1 : -1;
+      updateBookLabels();
+      renderPdfPage("book");
+      return true;
+    }
+    function stepAnswerPage(delta) {
+      const rec = pdfRecords.answer;
+      const total = Number(rec && rec.pages) || (pdfDocs.answer && pdfDocs.answer.numPages) || 0;
+      if (delta > 0) { if (total && answerState.page >= total) return false; }
+      else { if (answerState.page <= 1) return false; }
+      answerState.page += delta > 0 ? 1 : -1;
+      updateAnswerLabels();
+      renderPdfPage("answer");
+      return true;
+    }
+    function stepExplainPage(delta) {
+      const total = getExplainTotalPages();
+      if (delta > 0) { if (total && explainState.page >= total) return false; }
+      else { if (explainState.page <= 1) return false; }
+      explainState.page += delta > 0 ? 1 : -1;
+      updateExplainLabels();
+      renderPdfPage("explain");
+      return true;
+    }
+    function stepWordbookPage(delta) {
+      const rec = pdfRecords.wordbook;
+      const total = Number(rec && rec.pages) || (pdfDocs.wordbook && pdfDocs.wordbook.numPages) || 0;
+      if (delta > 0) { if (total && wordbookState.page >= total) return false; }
+      else { if (wordbookState.page <= 1) return false; }
+      wordbookState.page += delta > 0 ? 1 : -1;
+      updateWordbookLabels();
+      renderPdfPage("wordbook");
+      return true;
+    }
+    function pzStepPage(which, delta) {
+      if (which === "answer") return stepAnswerPage(delta);
+      if (which === "explain") return stepExplainPage(delta);
+      if (which === "wordbook") return stepWordbookPage(delta);
+      return stepBookPage(delta);
+    }
+    function pzOnTouchStart(which, e) {
+      var el = pzEls(which), s = pzState(which);
+      if (!el.wrap) return;
+      s.lastTouchTs = Date.now();
+      if (!pzOverlayOpen(which)) return;
+      if (pzIgnoredTarget(e.target)) return;
+      var ts = e.touches || [];
+      if (ts.length >= 2) {
+        if (e.cancelable) e.preventDefault();
+        var a = pzStagePoint(which, ts[0]), b = pzStagePoint(which, ts[1]);
+        var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        var x0 = pzOriginX(which);
+        var z0 = s.zoom;
+        s.gesture = { kind: "pinch", d0: Math.max(1, pzTouchDist(ts[0], ts[1])), z0: z0,
+          cx: (mx - x0 - s.tx) / z0, cy: (my - s.ty) / z0 };
+        s.lastTap = null;
+        return;
+      }
+      if (ts.length === 1) {
+        var p = pzStagePoint(which, ts[0]);
+        var on = pzEffectiveOn(which);
+        var scrollable = !on && (el.wrap.scrollWidth > el.wrap.clientWidth + 1);
+        s.gesture = { kind: "single", mode: on ? "pan" : (scrollable ? "native" : "undecided"),
+          x0: p.x, y0: p.y, sx: ts[0].clientX, sy: ts[0].clientY,
+          tx0: s.tx, ty0: s.ty, t0: Date.now(), moved: 0, lastX: p.x, lastY: p.y };
+      }
+    }
+    function pzOnTouchMove(which, e) {
+      var s = pzState(which);
+      s.lastTouchTs = Date.now();
+      var g = s.gesture;
+      if (!g) return;
+      var ts = e.touches || [];
+      if (g.kind === "pinch") {
+        if (ts.length >= 2) {
+          if (e.cancelable) e.preventDefault();
+          var a = pzStagePoint(which, ts[0]), b = pzStagePoint(which, ts[1]);
+          var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          var d = pzTouchDist(ts[0], ts[1]);
+          var nz = pzClampNum(g.z0 * (d / g.d0), PZ_ZOOM_MIN, PZ_ZOOM_MAX);
+          var x0 = pzOriginX(which);
+          s.zoom = nz;
+          s.tx = mx - g.cx * nz - x0;
+          s.ty = my - g.cy * nz;
+          if (state.settings.autoCropMargin === true) state.settings.autoCropMargin = false;
+          pzClamp(which);
+          pzApply(which);
+        }
+        return;
+      }
+      if (g.kind !== "single") return;
+      var t = ts[0];
+      if (!t) return;
+      var p = pzStagePoint(which, t);
+      if (g.mode === "pan") {
+        if (e.cancelable) e.preventDefault();
+        var dx = p.x - g.x0, dy = p.y - g.y0;
+        if (Math.abs(dx) + Math.abs(dy) > 6) { g.moved = 1; s.lastTap = null; }
+        s.tx = g.tx0 + dx; s.ty = g.ty0 + dy;
+        pzClamp(which);
+        pzApply(which);
+        return;
+      }
+      if (g.mode === "undecided") {
+        var ddx = p.x - g.x0, ddy = p.y - g.y0;
+        if (Math.abs(ddx) < 12 && Math.abs(ddy) < 12) return;
+        if (Math.abs(ddx) > Math.abs(ddy) * 1.3) {
+          g.mode = "swipe";
+          if (e.cancelable) e.preventDefault();
+          g.lastX = p.x; g.lastY = p.y;
+        } else {
+          g.mode = "vscroll";   /* 세로 스크롤은 브라우저 기본 동작에 맡긴다 */
+        }
+        return;
+      }
+      if (g.mode === "swipe") {
+        if (e.cancelable) e.preventDefault();
+        g.lastX = p.x; g.lastY = p.y;
+        g.moved = 1;
+      }
+    }
+    function pzOnTouchEnd(which, e) {
+      var s = pzState(which);
+      s.lastTouchTs = Date.now();
+      var g = s.gesture;
+      if (!g) return;
+      var ts = e.touches || [];
+      if (g.kind === "pinch") {
+        if (ts.length >= 2) return;
+        if (ts.length === 1) {
+          /* 한 손가락이 남으면 그 자리에서 이어서 이동(pan) */
+          var p = pzStagePoint(which, ts[0]);
+          s.gesture = { kind: "single", mode: "pan", x0: p.x, y0: p.y, sx: ts[0].clientX, sy: ts[0].clientY,
+            tx0: s.tx, ty0: s.ty, t0: Date.now(), moved: 1, lastX: p.x, lastY: p.y };
+          return;
+        }
+        s.gesture = null;
+        if (s.zoom <= 1 + PZ_ACTIVE_EPS) {
+          pzReset(which);
+        } else {
+          pzClamp(which);
+          pzApply(which);
+          state.settings.pageZoom = Math.round(pzClampNum(s.zoom, PZ_ZOOM_MIN, PZ_ZOOM_MAX) * 1000) / 1000;
+          pzMirrorZoom(which, s.zoom);
+          saveState();
+          pzUpdateUI();
+        }
+        s.lastTap = null;
+        return;
+      }
+      if (g.kind !== "single") return;
+      if (ts.length === 0) {
+        s.gesture = null;
+        var now = Date.now();
+        var dur = now - g.t0;
+        if (g.mode === "pan") {
+          if (!g.moved && dur < 350) pzRegisterTap(which, g.sx, g.sy, now);
+          return;
+        }
+        if (g.mode === "swipe") {
+          var dx = g.lastX - g.x0, dy = g.lastY - g.y0;
+          var wrap = pzEls(which).wrap;
+          var threshold = Math.max(PZ_SWIPE_MIN_PX, Math.round((wrap ? wrap.clientWidth : 360) * 0.16));
+          if (Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            pzStepPage(which, dx < 0 ? 1 : -1);   /* 왼쪽으로 밀면 다음 쪽 · 오른쪽으로 밀면 이전 쪽 */
+          }
+          s.lastTap = null;
+          return;
+        }
+        if (g.mode === "undecided" && dur < 350) pzRegisterTap(which, g.sx, g.sy, now);
+      }
+    }
+    function pzOnMouseDown(which, e) {
+      var s = pzState(which);
+      if (Date.now() - s.lastTouchTs < 700) return;   /* 터치 뒤 브라우저가 보내는 합성 마우스는 무시 */
+      if (e.button !== 0) return;
+      if (pzIgnoredTarget(e.target)) return;
+      if (!pzEffectiveOn(which)) return;
+      var p = pzStagePoint(which, e);
+      s.mouse = { x0: p.x, y0: p.y, tx0: s.tx, ty0: s.ty, moved: 0 };
+      if (e.cancelable) e.preventDefault();
+    }
+    function pzOnMouseMove(e) {
+      for (var i = 0; i < PZ_KEYS.length; i++) {
+        var w = PZ_KEYS[i], s = pz[w];
+        if (!s.mouse) continue;
+        if (Date.now() - s.lastTouchTs < 700) continue;
+        var p = pzStagePoint(w, e);
+        var dx = p.x - s.mouse.x0, dy = p.y - s.mouse.y0;
+        if (Math.abs(dx) + Math.abs(dy) > 5) s.mouse.moved = 1;
+        s.tx = s.mouse.tx0 + dx; s.ty = s.mouse.ty0 + dy;
+        pzClamp(w);
+        pzApply(w);
+      }
+    }
+    function pzOnMouseUp() {
+      for (var i = 0; i < PZ_KEYS.length; i++) pz[PZ_KEYS[i]].mouse = null;
+    }
+    function pzOnDblClick(which, e) {
+      var s = pzState(which);
+      if (Date.now() - s.lastTouchTs < 800) return;
+      if (pzIgnoredTarget(e.target)) return;
+      pzToggleAt(which, e.clientX, e.clientY);
+    }
+    function initPageZoomGestures() {
+      for (var i = 0; i < PZ_KEYS.length; i++) {
+        (function (which) {
+          var el = pzEls(which);
+          if (!el.wrap) return;
+          el.wrap.addEventListener("touchstart", function (e) { pzOnTouchStart(which, e); }, { passive: false });
+          el.wrap.addEventListener("touchmove", function (e) { pzOnTouchMove(which, e); }, { passive: false });
+          el.wrap.addEventListener("touchend", function (e) { pzOnTouchEnd(which, e); }, { passive: false });
+          el.wrap.addEventListener("touchcancel", function (e) { pzOnTouchEnd(which, e); }, { passive: false });
+          el.wrap.addEventListener("mousedown", function (e) { pzOnMouseDown(which, e); });
+          el.wrap.addEventListener("dblclick", function (e) { pzOnDblClick(which, e); });
+          if (el.chip) el.chip.addEventListener("click", function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); pzReset(which); });
+        })(PZ_KEYS[i]);
+      }
+      document.addEventListener("mousemove", pzOnMouseMove);
+      document.addEventListener("mouseup", pzOnMouseUp);
+      if ($("pzBtn100")) $("pzBtn100").addEventListener("click", function () { pzSet("book", 1.0, { userZoom: true }); });
+      if ($("pzBtn130")) $("pzBtn130").addEventListener("click", function () { pzSet("book", 1.3, { userZoom: true }); });
+      if ($("pzBtn160")) $("pzBtn160").addEventListener("click", function () { pzSet("book", 1.6, { userZoom: true }); });
+      if ($("pzCropToggle")) $("pzCropToggle").addEventListener("click", function () { pzToggleCrop(); });
+      pzUpdateUI();
+    }
+    function pzGetState(which) {
+      which = which || "book";
+      var e = pzEls(which), s = pzState(which);
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem(LS_STATE) || "null"); } catch (err) { saved = null; }
+      var wr = e.wrap ? e.wrap.getBoundingClientRect() : null;
+      var cr = e.canvas ? e.canvas.getBoundingClientRect() : null;
+      var lr = e.layer ? e.layer.getBoundingClientRect() : null;
+      var on = function (id) { var b = $(id); return !!(b && b.classList.contains("on")); };
+      var r4 = function (v) { return Math.round(v * 10) / 10; };
+      var rect = function (el) { if (!el) return null; var r = el.getBoundingClientRect(); return { l: r4(r.left), t: r4(r.top), w: r4(r.width), h: r4(r.height), r: r4(r.right), b: r4(r.bottom) }; };
+      var sv = (saved && saved.settings) ? saved.settings : null;
+      var ovOverlay = (which === "book") ? null : $(which + "Overlay");
+      return {
+        which: which, zoom: s.zoom, pct: pzPct(which), tx: s.tx, ty: s.ty,
+        layerW: s.layerW, layerH: s.layerH,
+        stageW: e.wrap ? e.wrap.clientWidth : 0, stageH: e.wrap ? e.wrap.clientHeight : 0,
+        active: pzEffectiveOn(which), classActive: !!(e.wrap && e.wrap.classList.contains("pz-active")),
+        crop: state.settings.autoCropMargin === true, settingsPageZoom: state.settings.pageZoom,
+        saved: sv ? { pageZoom: sv.pageZoom, autoCropMargin: sv.autoCropMargin } : null,
+        transform: e.layer ? (e.layer.style.transform || "") : "",
+        overflow: e.wrap ? getComputedStyle(e.wrap).overflow : "",
+        touchAction: e.wrap ? getComputedStyle(e.wrap).touchAction : "",
+        chip: { hidden: !!(e.chip && e.chip.classList.contains("hidden")), text: e.chip ? e.chip.textContent : "", visible: !!(e.chip && e.chip.getClientRects().length > 0) },
+        buttons: { b100: on("pzBtn100"), b130: on("pzBtn130"), b160: on("pzBtn160"), crop: on("pzCropToggle"),
+          cropPressed: $("pzCropToggle") ? $("pzCropToggle").getAttribute("aria-pressed") : "" },
+        rects: {
+          wrap: rect(e.wrap), canvas: rect(e.canvas), layer: rect(e.layer),
+          sticky: rect($("bookTopSticky")), tabs: rect(document.querySelector(".tabs-bar")), head: rect($("bookHeadCard")),
+          nav: rect($("bookPageNav")), stage: rect(document.querySelector(".book-stage-card")), row: rect($("pzQuickRow")),
+          ovHead: rect(ovOverlay ? ovOverlay.querySelector(".answer-head") : null),
+          ovToolbar: rect(ovOverlay ? ovOverlay.querySelector(".book-toolbar") : null),
+          ovStage: rect(ovOverlay ? ovOverlay.querySelector(".answer-stage") : null)
+        },
+        page: which === "book" ? bookState.page : (which === "answer" ? answerState.page : (which === "explain" ? explainState.page : wordbookState.page)),
+        bookId: pdfRecords.book ? (pdfRecords.book.name + "|" + pdfRecords.book.size) : "",
+        overlayOpen: pzOverlayOpen(which),
+        x0: pzOriginX(which)
+      };
+    }
+
     function openAnswerOverlay() {
       if (!pdfRecords.answer) { toast("정답지 PDF가 아직 없어요. 설정 탭에서 올려 주세요."); return; }
       stopBookRead();
@@ -15240,18 +15965,9 @@
         const idx = parseInt($("bookTestSelect").value, 10);
         if (isFinite(idx)) onBookSectionChipClick(idx);
       });
-      $("bookPrevBtn").addEventListener("click", function () {
-        if (bookState.page <= 1) return;
-        stopBookRead({ clear: true });
-        bookState.page--; updateBookLabels(); renderPdfPage("book");
-      });
-      $("bookNextBtn").addEventListener("click", function () {
-        const rec = pdfRecords.book;
-        const total = Number(rec && rec.pages) || (pdfDocs.book && pdfDocs.book.numPages) || 0;
-        if (total && bookState.page >= total) return;
-        stopBookRead({ clear: true });
-        bookState.page++; updateBookLabels(); renderPdfPage("book");
-      });
+      /* v1.49: 이전/다음 쪽 이동을 stepBookPage 로 모아 — 버튼과 좌우 스와이프가 같은 길을 쓴다 */
+      $("bookPrevBtn").addEventListener("click", function () { stepBookPage(-1); });
+      $("bookNextBtn").addEventListener("click", function () { stepBookPage(1); });
       // v1.42: '이동' 버튼 없이 쪽 번호 직접 입력 → Enter / change(blur) 시 자동 이동, 빈 값·잘못된 값·범위 초과는 현재 쪽으로 복원
       function goToBookPageFromInput() {
         const inp = $("bookPageInput");
@@ -15354,6 +16070,7 @@
       $("bookZoomReset").addEventListener("click", function () {
         bookState.zoom = 1; updateBookLabels(); renderPdfPage("book");
       });
+      initPageZoomGestures();   /* v1.49: 교재·정답지·해설지·단어장 PDF 화면 영역 확대 — 핀치 줌 · 두 번 탭 · 이동 · 좌우 스와이프 쪽 넘김 · 배율 버튼 · 여백 맞춤 · 복귀 칩 */
       // PDF 오류 재시도 (이벤트 위임)
       document.addEventListener("click", function (e) {
         const retry = e.target.closest(".pdf-retry-btn");
@@ -15366,16 +16083,8 @@
       // 정답지 오버레이
       $("answerCloseBtn").addEventListener("click", closeAnswerOverlay);
       $("answerOverlay").addEventListener("click", function (e) { if (e.target === $("answerOverlay")) closeAnswerOverlay(); });
-      $("answerPrevBtn").addEventListener("click", function () {
-        if (answerState.page <= 1) return;
-        answerState.page--; updateAnswerLabels(); renderPdfPage("answer");
-      });
-      $("answerNextBtn").addEventListener("click", function () {
-        const rec = pdfRecords.answer;
-        const total = Number(rec && rec.pages) || (pdfDocs.answer && pdfDocs.answer.numPages) || 0;
-        if (total && answerState.page >= total) return;
-        answerState.page++; updateAnswerLabels(); renderPdfPage("answer");
-      });
+      $("answerPrevBtn").addEventListener("click", function () { stepAnswerPage(-1); });
+      $("answerNextBtn").addEventListener("click", function () { stepAnswerPage(1); });
       $("answerGoBtn").addEventListener("click", function () {
         const offset = Number(state.settings.pdfOffset) || 0;
         const val = parseInt($("answerPageInput").value, 10);
@@ -15401,15 +16110,8 @@
       // v1.18: 해설지 PDF 오버레이 (정답지 오버레이와 같은 조작)
       $("explainCloseBtn").addEventListener("click", closeExplainOverlay);
       $("explainOverlay").addEventListener("click", function (e) { if (e.target === $("explainOverlay")) closeExplainOverlay(); });
-      $("explainPrevBtn").addEventListener("click", function () {
-        if (explainState.page <= 1) return;
-        explainState.page--; updateExplainLabels(); renderPdfPage("explain");
-      });
-      $("explainNextBtn").addEventListener("click", function () {
-        const total = getExplainTotalPages();
-        if (total && explainState.page >= total) return;
-        explainState.page++; updateExplainLabels(); renderPdfPage("explain");
-      });
+      $("explainPrevBtn").addEventListener("click", function () { stepExplainPage(-1); });
+      $("explainNextBtn").addEventListener("click", function () { stepExplainPage(1); });
       $("explainGoBtn").addEventListener("click", function () {
         const val = parseInt($("explainPageInput").value, 10);
         if (!isFinite(val)) { toast("이동할 PDF 쪽수를 입력해 주세요."); return; }
@@ -15437,16 +16139,8 @@
       $("bookEmptyWordPdfBtn").addEventListener("click", openWordbookOverlay);
       $("wordbookCloseBtn").addEventListener("click", closeWordbookOverlay);
       $("wordbookOverlay").addEventListener("click", function (e) { if (e.target === $("wordbookOverlay")) closeWordbookOverlay(); });
-      $("wordbookPrevBtn").addEventListener("click", function () {
-        if (wordbookState.page <= 1) return;
-        wordbookState.page--; updateWordbookLabels(); renderPdfPage("wordbook");
-      });
-      $("wordbookNextBtn").addEventListener("click", function () {
-        const rec = pdfRecords.wordbook;
-        const total = Number(rec && rec.pages) || (pdfDocs.wordbook && pdfDocs.wordbook.numPages) || 0;
-        if (total && wordbookState.page >= total) return;
-        wordbookState.page++; updateWordbookLabels(); renderPdfPage("wordbook");
-      });
+      $("wordbookPrevBtn").addEventListener("click", function () { stepWordbookPage(-1); });
+      $("wordbookNextBtn").addEventListener("click", function () { stepWordbookPage(1); });
       $("wordbookGoBtn").addEventListener("click", function () {
         const val = parseInt($("wordbookPageInput").value, 10);
         if (!isFinite(val)) { toast("이동할 쪽수를 입력해 주세요."); return; }
@@ -15775,6 +16469,7 @@
     /* ===== 시작 ===== */
     async function init() {
       state = loadState();
+      pzInitFromSettings();   /* v1.49: 저장된 교재 화면 배율(my_toeic_state_v1.settings.pageZoom) 복원 — 배율은 쪽을 그린 뒤 적용 */
       customWords = loadCustomWords();
       // v1.14: 앱 로드 시 옛 OCR 캐시 v1·v2를 자동 삭제(혼합 레이아웃 3분할 OCR로 캐시 키 v3)
       for (let li = 0; li < OCR_CACHE_LEGACY_KEYS.length; li++) {
@@ -16639,7 +17334,19 @@
           activeEl: document.activeElement ? document.activeElement.id : "",
           bodySW: document.documentElement.scrollWidth, vw: window.innerWidth
         };
-      }
+      },
+      /* v1.49: 교재 화면 영역 독립 확대 진단·테스트용 (민감정보 없음) */
+      getPageZoomState: function (which) { return pzGetState(which || "book"); },
+      setPageZoom: function (which, z, opts) { return pzSet(which || "book", z, opts || {}); },
+      resetPageZoom: function (which) { return pzReset(which || "book"); },
+      toggleAutoCropMargin: function (forceOn) { return pzToggleCrop(forceOn); },
+      pageZoomAnalyzeCanvas: function (which) { var e = pzEls(which || "book"); return pzAnalyzeCanvas(e.canvas, e.wrap); },
+      pageZoomToggleAt: pzToggleAt,
+      pageZoomClamp: pzClamp,
+      pageZoomUpdateUI: pzUpdateUI,
+      stepPage: function (delta) { return stepBookPage(Number(delta) || 0); },
+      pzOverlayOpen: pzOverlayOpen,
+      PAGE_ZOOM: { min: PZ_ZOOM_MIN, max: PZ_ZOOM_MAX, dbl: PZ_ZOOM_DBL, cropMax: PZ_CROP_MAX, swipeMin: PZ_SWIPE_MIN_PX }
     };
 
     // v1.6: iOS Safari 핀치 줌(두 손가락 확대·축소) 방지 — 앱 크기 고정
