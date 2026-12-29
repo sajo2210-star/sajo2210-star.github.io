@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.61 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.62 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.61" />
+  <meta name="app-version" content="1.62" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1837,6 +1837,7 @@
     .guide-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
     .guide-top-btn { align-self: center; min-width: 140px; }
     .guide-foot-note { text-align: center; font-size: 12px; font-weight: 700; color: var(--quiet); }
+    /* v1.62: 🎧 듣기 다듬기 카드 — 기존 .card · .check-row · .setting-row · .styled-select · .hint-text 스타일을 그대로 재사용(새 CSS 없음) */
   </style>
 </head>
 <body>
@@ -2245,6 +2246,29 @@
         </div>
       </div>
 
+      <!-- v1.62: 🎧 듣기 다듬기 — 귀로 들을 때 자연스럽게 읽어 주는 다섯 가지(기본 모두 ON · 문장 목록·화면 원문은 그대로 · 설정은 my_book_settings_v1 에 함께 저장) -->
+      <div class="card" id="listenPolishCard">
+        <div class="section-title">🎧 듣기 다듬기</div>
+        <p class="section-desc">귀로 들을 때 더 자연스럽고 편하게 읽어 주는 다섯 가지예요. 켜고 끄는 대로 바로 반영되고, 화면에 보이는 원문과 저장된 글자는 그대로예요.</p>
+        <label class="check-row"><input type="checkbox" id="listenRepeatEdgeChk" checked /><span>반복되는 머리글·꼬리글·쪽 번호는 읽지 않고 건너뛰기</span></label>
+        <div class="hint-text">여러 쪽에 똑같이 나오는 머리글·꼬리글(예: 20 · - 20 - · PART 1 … 20)을 글자 모양으로 알아보고 읽기에서 뺍니다.</div>
+        <label class="check-row"><input type="checkbox" id="listenListPauseChk" checked /><span>목록·프롬프트·예시 앞뒤에 숨 고르기</span></label>
+        <div class="hint-text">불릿·번호 목록은 항목마다 짧게 쉬고, ‘추천 프롬프트’·‘예시 대화’·‘예시:’ 앞뒤에도 쉼을 둡니다.</div>
+        <label class="check-row"><input type="checkbox" id="listenDropGlossChk" checked /><span>괄호 속 영문·한자 병기는 빼고 읽기</span></label>
+        <div class="hint-text">AERA(American Educational Research Association) → AERA, 변인(變因) → 변인처럼 짧은 병기를 생략합니다. 한글 설명이 든 괄호 (예: 홍길동)는 그대로 읽습니다.</div>
+        <label class="check-row"><input type="checkbox" id="listenMarkBoxChk" checked /><span>핵심 요약·예시 상자 앞에 짧은 쉼 주기</span></label>
+        <div class="hint-text">‘요약:’·‘핵심 포인트’·‘TIP’·‘참고:’·‘주의:’·‘예시:’ 소제목 앞뒤에 차분한 쉼을 넣어 흐름을 구분합니다.</div>
+        <div class="setting-row">
+          <label class="field-label" for="listenTableModeSelect">표·그림이 많은 쪽 읽기</label>
+          <select id="listenTableModeSelect" class="styled-select setting-select">
+            <option value="summarize">핵심 요약해서 읽기 (키 없으면 풀어서)</option>
+            <option value="items">항목별로 풀어서 읽기</option>
+            <option value="skip">건너뛰기</option>
+          </select>
+        </div>
+        <div class="hint-text">표·그림 페이지를 만났을 때의 읽기 방식이에요. ‘핵심 요약’은 Gemini API 키가 있으면 2~4문장으로 요약해 읽고, 키가 없거나 실패하면 멈추지 않고 ‘항목별로 풀어서 읽기’로 이어 읽습니다. 글자 없는 그림·흑지·잡글자만 있는 장식 쪽은 알아서 건너뜁니다.</div>
+      </div>
+
       <div class="card" id="geminiSettingsCard">
         <div class="section-title">✨ Gemini API 키 (선택)</div>
         <p class="section-desc">요약 탭의 <b>Gemini 깊은 요약</b>과 <b>Gemini AI 읽어주기</b>에 함께 쓰는 내 무료 Gemini API 키예요. 키는 이 기기(localStorage)에만 저장되고, 요약하거나 음성을 받을 때만 내 브라우저가 Google 서버로 직접 보내요. 외부 서버·저장소·로그·요약 결과에는 절대 남지 않아요.</p>
@@ -2295,7 +2319,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.61</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.62</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2419,7 +2443,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.61</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.62</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2528,13 +2552,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.61’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.62’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.61</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.62</div>
         </div>
       </div>
     </div>
@@ -2549,7 +2573,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.61";
+    const APP_VERSION = "1.62";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2677,6 +2701,11 @@
         autoNext: false,
         ocrAuto: true, /* v1.3: 스캔 쪽 자동 글자 인식(기본 ON) */
         skipPageNumber: true, /* v1.23: 맨 위·맨 아래 단독 쪽 번호는 TTS 낭독에서 건너뛰기(기본 ON) */
+        listenRepeatEdge: true,   /* v1.62: 반복 머리글·꼬리글·쪽 번호 자동 생략(기본 ON) */
+        listenListPause: true,    /* v1.62: 목록·프롬프트·예시 숨 고르기(기본 ON) */
+        listenTableMode: "summarize", /* v1.62: 표 읽기 방식 — summarize(핵심 요약) | items(항목별 풀어서) | skip(건너뛰기) */
+        listenDropGloss: true,    /* v1.62: 괄호 속 영문·한자 병기 생략(기본 ON) */
+        listenMarkBox: true,      /* v1.62: 핵심 요약·예시 상자 구분(기본 ON) */
         geminiModel: DEFAULT_MODEL,
         ttsEngine: "device",
         ttsMode: "queue", /* v1.8: 기본 = 연속 큐(안 끊김) · "sentence" = 문장별(하이라이트 강조) */
@@ -2893,6 +2922,11 @@
         s.autoNext = !!raw.autoNext;
         s.ocrAuto = raw.ocrAuto !== false; /* v1.3: 저장값이 없으면 기본 ON */
         s.skipPageNumber = raw.skipPageNumber !== false; /* v1.23: 저장값이 없으면 기본 ON */
+        s.listenRepeatEdge = raw.listenRepeatEdge !== false; /* v1.62: 저장값이 없으면 기본 ON */
+        s.listenListPause = raw.listenListPause !== false;
+        s.listenTableMode = (raw.listenTableMode === "items" || raw.listenTableMode === "skip") ? raw.listenTableMode : "summarize";
+        s.listenDropGloss = raw.listenDropGloss !== false;
+        s.listenMarkBox = raw.listenMarkBox !== false;
         /* v1.10: 단종·이용 제한된 옛 모델이 저장돼 있으면 새 기본 모델(gemini-3.5-flash-lite)로 자동 이행 */
         if (typeof raw.geminiModel === "string" && raw.geminiModel) s.geminiModel = GEMINI_TEXT_MODELS.indexOf(raw.geminiModel) >= 0 ? raw.geminiModel : DEFAULT_MODEL;
         if (typeof raw.lastBookId === "string") s.lastBookId = raw.lastBookId;
@@ -2929,6 +2963,11 @@
           autoNext: state.settings.autoNext,
           ocrAuto: state.settings.ocrAuto !== false,
           skipPageNumber: state.settings.skipPageNumber !== false,
+          listenRepeatEdge: state.settings.listenRepeatEdge !== false, /* v1.62: 듣기 다듬기 5종 — 같은 설정 저장소(my_book_settings_v1)에 함께 저장 */
+          listenListPause: state.settings.listenListPause !== false,
+          listenTableMode: (state.settings.listenTableMode === "items" || state.settings.listenTableMode === "skip") ? state.settings.listenTableMode : "summarize",
+          listenDropGloss: state.settings.listenDropGloss !== false,
+          listenMarkBox: state.settings.listenMarkBox !== false,
           geminiModel: state.settings.geminiModel,
           ttsMode: state.settings.ttsMode === "sentence" ? "sentence" : "queue",
           lastBookId: state.settings.lastBookId
@@ -2972,7 +3011,17 @@
       $("ttsLangSelect").value = state.settings.ttsLang;
       $("geminiModelSelect").value = state.settings.geminiModel;
       syncAutoProofreadUI(); /* v1.39: 자동 오타 다듬기 스위치 상태 반영 (myBookApp.autoProofread.v1) */
+      syncListenPolishUI(); /* v1.62: 🎧 듣기 다듬기 5종 토글·선택 상태 */
       updateBookAudioMemoryUI(); /* v1.42: 🎧 책별 읽기 속도·목소리 기억 상태 한 줄 (책이 열려 있을 때만) */
+    }
+    /* v1.62: 🎧 듣기 다듬기 카드 — 체크칸·선택칸을 저장된 설정에 맞춘다 */
+    function syncListenPolishUI() {
+      const s = state.settings;
+      if ($("listenRepeatEdgeChk")) $("listenRepeatEdgeChk").checked = s.listenRepeatEdge !== false;
+      if ($("listenListPauseChk")) $("listenListPauseChk").checked = s.listenListPause !== false;
+      if ($("listenDropGlossChk")) $("listenDropGlossChk").checked = s.listenDropGloss !== false;
+      if ($("listenMarkBoxChk")) $("listenMarkBoxChk").checked = s.listenMarkBox !== false;
+      if ($("listenTableModeSelect")) $("listenTableModeSelect").value = getListenTableMode();
     }
 
     /* ============================================================
@@ -4582,13 +4631,153 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       return out;
     }
-    function splitSentences(text, pageNum) {
+    /* ---- v1.62: 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략 ----
+       · 책의 쪽 주변(앞뒤 5쪽) 가장자리 2줄 안에서 같은 모양의 줄이 3쪽 이상 반복되면 '반복 머리글·꼬리글'로 본다.
+         숫자는 모두 '#'으로 바꿔 비교하므로 "- 74 -" · "- 75 -" · "40 PART_1 …" · "STRATEGY_1 … 173" 같은
+         쪽 번호만 다른 같은 꼬리글을 한 모양으로 잡아낸다.
+       · 안전장치: 쪽 번호 자리('#')가 줄의 맨 앞/맨 뒤에 있는 짧은 머리글 모양이거나, PART/LESSON/STRATEGY/CHAPTER·제N장 같은
+         장 표시로 시작할 때만 후보로 삼는다 → "요약:Day4 핵심 포인트" · "추천 프롬프트 5개" · "된다." 같은 본문/소제목은 절대 지우지 않는다.
+       · 읽기(낭독) 문장에서만 빠지고 화면 원문(info.text)은 그대로다.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·lookbehind 없음. */
+    const REPEAT_EDGE_RADIUS = 5;
+    const REPEAT_EDGE_MIN_PAGES = 3;
+    const repeatEdgeSigsByBook = {};        /* bookId → { page: [sig…] } */
+    const repeatEdgePatternsByBook = {};    /* bookId → { sig: true } */
+    const repeatEdgePatternPagesByBook = {}; /* bookId → { sig: { page: true } } */
+    function canonicalEdgeSignature(line) {
+      let s = String(line == null ? "" : line).replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim();
+      if (!s) return "";
+      s = s.replace(/\d+/g, "#");
+      s = s.replace(/\s*[\-–—―−]\s*/g, "-").replace(/\s*([|｜\/])\s*/g, "$1");
+      s = s.replace(/\s+/g, " ").trim();
+      return s;
+    }
+    function extractPageEdgeSignatures(text) {
+      const lines = String(text == null ? "" : text).replace(/\r\n?/g, "\n").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      if (!lines.length) return [];
+      const idxs = [0];
+      if (lines.length > 1) idxs.push(1);
+      if (lines.length > 2) idxs.push(lines.length - 1);
+      if (lines.length > 3) idxs.push(lines.length - 2);
+      const seen = {};
+      const out = [];
+      for (let k = 0; k < idxs.length; k++) {
+        const sig = canonicalEdgeSignature(lines[idxs[k]]);
+        if (!sig || sig.length < 2 || seen[sig]) continue;
+        seen[sig] = true;
+        out.push(sig);
+      }
+      return out;
+    }
+    function isRepeatEdgePatternCandidate(sig) {
+      if (!sig || sig.length < 3) return false;
+      const hasChapterLabel = /^(?:PART|LESSON|STRATEGY|CHAPTER|UNIT|SECTION)[\s_\-.:]/i.test(sig)
+        || /^(?:제\s*)?#\s*(?:장|부|편|절|화|과)(?:\s|$|[.])/.test(sig);
+      if (hasChapterLabel && /#/.test(sig)) return true;
+      if (!/#/.test(sig)) return /^[A-Z][A-Z0-9_&.\-]{2,19}$/.test(sig);   /* LESSON · STRATEGY · PART 같은 머리표 */
+      const edgeNum = /^[\s\-–—―·•∙|｜\[\](){}<>〈〉《》「」『』]*#/.test(sig) || /#[\s\-–—―·•∙|｜\[\](){}<>〈〉《》「」『』]*$/.test(sig);
+      if (!edgeNum) return false;
+      if (sig.length > 70) return false;
+      if (sig.split(" ").length > 12) return false;
+      const nonHash = sig.replace(/#/g, "").replace(/\s+/g, "");
+      if (nonHash.length < 3 && !/^[\-–—―|｜\/#]+$/.test(sig)) return false;   /* "본문1"처럼 짧은 숫자 꼬리 조각 제외 · "- 12 -" 같은 장식 쪽 번호는 허용 */
+      if (/[.!?。！？]["'”’)\]]*$/.test(sig) && !hasChapterLabel) return false;   /* 문장 종결부호로 끝나는 본문 문장은 제외 */
+      return true;
+    }
+    function computeRepeatEdgePatternsFromPageTexts(pageTexts) {
+      const counts = {};
+      const list = pageTexts || [];
+      for (let i = 0; i < list.length; i++) {
+        const sigs = extractPageEdgeSignatures(list[i]);
+        for (let k = 0; k < sigs.length; k++) {
+          if (!isRepeatEdgePatternCandidate(sigs[k])) continue;
+          if (!counts[sigs[k]]) counts[sigs[k]] = {};
+          counts[sigs[k]]["p" + (i + 1)] = true;
+        }
+      }
+      const out = {};
+      for (const sig in counts) {
+        if (Object.prototype.hasOwnProperty.call(counts, sig) && Object.keys(counts[sig]).length >= REPEAT_EDGE_MIN_PAGES) out[sig] = true;
+      }
+      return out;
+    }
+    function isListenRepeatEdgeOn() { return !(state && state.settings && state.settings.listenRepeatEdge === false); }
+    function ensureRepeatEdgeBookState(bookId) {
+      if (!repeatEdgeSigsByBook[bookId]) repeatEdgeSigsByBook[bookId] = {};
+      if (!repeatEdgePatternsByBook[bookId]) repeatEdgePatternsByBook[bookId] = {};
+      if (!repeatEdgePatternPagesByBook[bookId]) repeatEdgePatternPagesByBook[bookId] = {};
+      return repeatEdgeSigsByBook[bookId];
+    }
+    /* 이 쪽 주변 REPEAT_EDGE_RADIUS 쪽의 가장자리 줄만 모아 반복 머리글·꼬리글 모양을 갱신한다.
+       책 본문·화면 원문·저장소는 건드리지 않고, 쪽마다 가장자리 서명 4개만 메모리에 둔다. */
+    async function ensureRepeatEdgePatterns(bookId, doc, pageNum, seedText) {
+      if (!bookId) return;
+      const sigs = ensureRepeatEdgeBookState(bookId);
+      const pn = Number(pageNum) || 0;
+      if (!pn) return;
+      if (seedText !== undefined && (sigs[pn] === undefined || (sigs[pn].length === 0 && String(seedText || "").trim()))) sigs[pn] = extractPageEdgeSignatures(seedText);
+      const book = getBook(bookId);
+      const total = Math.max(1, (book && Number(book.pages)) || pn);
+      const from = Math.max(1, pn - REPEAT_EDGE_RADIUS);
+      const to = Math.min(total, pn + REPEAT_EDGE_RADIUS);
+      const patterns = repeatEdgePatternsByBook[bookId];
+      const pagesMap = repeatEdgePatternPagesByBook[bookId];
+      for (let q = from; q <= to; q++) {
+        if (sigs[q] === undefined) {
+          let txt = "";
+          let rec = null;
+          try { rec = await idbGet("ocr", bookId + ":" + q); } catch (e) { rec = null; }
+          if (rec && typeof rec.text === "string" && rec.text.trim()) txt = rec.text;
+          else if (!(rec && rec.empty)) {
+            if (doc) { try { txt = normalizeText(await extractPdfText(doc, q)); } catch (e) { txt = ""; } }
+          }
+          sigs[q] = extractPageEdgeSignatures(txt || "");
+        }
+        const arr = sigs[q] || [];
+        for (let k = 0; k < arr.length; k++) {
+          const sig = arr[k];
+          if (!isRepeatEdgePatternCandidate(sig)) continue;
+          if (!pagesMap[sig]) pagesMap[sig] = {};
+          pagesMap[sig][q] = true;
+        }
+      }
+      for (const sig in pagesMap) {
+        if (Object.prototype.hasOwnProperty.call(pagesMap, sig) && Object.keys(pagesMap[sig]).length >= REPEAT_EDGE_MIN_PAGES) patterns[sig] = true;
+      }
+    }
+    function stripRepeatedEdgeLinesForTts(lines, pageNum, patterns) {
+      const src = Array.isArray(lines) ? lines.slice() : String(lines == null ? "" : lines).split(/\r?\n/);
+      const map = patterns || null;
+      if (!map) return src;
+      const nonEmpty = [];
+      for (let i = 0; i < src.length; i++) { if (String(src[i] == null ? "" : src[i]).trim()) nonEmpty.push(i); }
+      if (!nonEmpty.length) return src;
+      const edge = {};
+      edge[nonEmpty[0]] = true;
+      edge[nonEmpty[nonEmpty.length - 1]] = true;
+      if (nonEmpty.length > 1) { edge[nonEmpty[1]] = true; edge[nonEmpty[nonEmpty.length - 2]] = true; }
+      const out = [];
+      for (let i = 0; i < src.length; i++) {
+        if (edge[i]) {
+          const sig = canonicalEdgeSignature(src[i]);
+          if (sig && map[sig]) { ttsStats.repeatEdgeLinesDropped++; continue; }
+        }
+        out.push(src[i]);
+      }
+      return out;
+    }
+    function splitSentences(text, pageNum, opts) {
       const norm = normalizeText(text);
       if (!norm) return [];
       let lines = norm.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
       /* v1.23: TTS 낭독용 문장을 만들기 직전, 쪽 맨 위·맨 아래 2줄 안의 단독 쪽 번호를 건너뛴다 (설정 OFF면 그대로 읽는다) */
       if (pageNum !== undefined && pageNum !== null && pageNum !== "" && isSkipPageNumberOn()) {
         lines = stripEdgePageNumbersForTts(lines, pageNum);
+        if (!lines.length) return [];
+      }
+      /* v1.62: 책 주변 쪽에서 반복되는 머리글·꼬리글 모양이면 읽기 문장에서만 뺀다(화면 원문 info.text 는 그대로) */
+      if (opts && opts.bookId && pageNum !== undefined && pageNum !== null && pageNum !== "" && isListenRepeatEdgeOn()) {
+        lines = stripRepeatedEdgeLinesForTts(lines, pageNum, repeatEdgePatternsByBook[opts.bookId]);
         if (!lines.length) return [];
       }
       const ENDCHK = /[.!?。！？]["'”’)\]}】」』》〉]*$/;
@@ -5585,8 +5774,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return info;
       }
       if (ocrRec && typeof ocrRec.text === "string" && ocrRec.text.trim()) {
+        /* v1.62: 주변 쪽 가장자리 줄로 반복 머리글·꼬리글 모양을 먼저 갱신(실패해도 읽기는 계속) */
+        try { await ensureRepeatEdgePatterns(bookId, doc, p, ocrRec.text); } catch (e) { /* 무시 */ }
         /* v1.31: OCR 저장본(ocrRec.text)은 그대로 두고, 읽은 결과(info)에만 문장 교정을 적용한다 */
-        const info = applyPageCorrections(bookId, p, { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text, p) });
+        const info = applyPageCorrections(bookId, p, { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text, p, { bookId: bookId }) });
         state.pageTextCache.set(key, info);
         notePageTitlePreview(bookId, p, ocrRec.text); /* v1.20: 쪽 제목 미리보기 갱신 */
         return info;
@@ -5595,7 +5786,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let raw = "";
       try { raw = await extractPdfText(doc, p); } catch (e) { raw = ""; }
       const text = normalizeText(raw);
-      const info = applyPageCorrections(bookId, p, { text: text, source: text ? "pdf" : "none", sentences: splitSentences(text, p) });
+      try { await ensureRepeatEdgePatterns(bookId, doc, p, text); } catch (e) { /* 무시 */ }
+      const info = applyPageCorrections(bookId, p, { text: text, source: text ? "pdf" : "none", sentences: splitSentences(text, p, { bookId: bookId }) });
       state.pageTextCache.set(key, info);
       notePageTitlePreview(bookId, p, text); /* v1.20: 쪽 제목 미리보기 갱신 */
       return info;
@@ -7977,7 +8169,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (currentPageInfo && typeof (typeof currentPageInfo.rawText === "string" ? currentPageInfo.rawText : currentPageInfo.text) === "string" && String(typeof currentPageInfo.rawText === "string" ? currentPageInfo.rawText : currentPageInfo.text).trim() && state.currentPage) {
         /* v1.31: 교정 전 원문(rawText)으로 문장을 다시 나눈 뒤 교정 규칙을 다시 적용한다 */
         const baseText = (typeof currentPageInfo.rawText === "string") ? currentPageInfo.rawText : currentPageInfo.text;
-        const base = { text: baseText, source: currentPageInfo.source, sentences: splitSentences(baseText, state.currentPage) };
+        const base = { text: baseText, source: currentPageInfo.source, sentences: splitSentences(baseText, state.currentPage, { bookId: state.currentBookId }) };
         if (currentPageInfo.empty) base.empty = true;
         const rebuilt = applyPageCorrections(state.currentBookId, state.currentPage, base);
         applyPageText(rebuilt);
@@ -7987,6 +8179,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const el = $("nowLine");
       /* v1.17: 이 쪽을 읽는 중이면 '지금 읽는 줄'을 초기 문구로 덮지 않는다(쪽 이동 직후 캔버스 렌더가 다시 applyPageText를 부를 때) */
       if (tts.active && tts.owner === "page" && el.classList.contains("playing")) return;
+      if (tableReadPending) return; /* v1.62: 표 핵심 요약을 기다리는 안내를 덮지 않는다 */
       el.classList.remove("playing");
       const info = currentPageInfo || {};
       if (readWait) {
@@ -8464,7 +8657,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.25: 멈춤·이어 읽기 진단 — pauses(멈춤 횟수) · resumes(이어 읽기 횟수) · resumeDirect(같은 재생기 그대로 재개) · resumeReloads(같은 덩어리 재로드+시크) · v1.26: resumeWatchdogs(재개가 진행하지 않아 재로드 폴백을 건 횟수) */
       pauses: 0, resumes: 0, resumeDirect: 0, resumeReloads: 0, resumeWatchdogs: 0,
       /* v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — blankSkips(건너뛰어 이어 읽은 횟수) · blankPagesSkipped(건너뛴 쪽 합계) · blankSkipEnds(뒤가 다 백지라 읽기를 마친 횟수) */
-      blankSkips: 0, blankPagesSkipped: 0, blankSkipEnds: 0
+      blankSkips: 0, blankPagesSkipped: 0, blankSkipEnds: 0,
+      /* v1.62: 🎧 듣기 다듬기 — repeatEdgeLinesDropped(반복 머리글·꼬리글 줄 생략) · tableSummaryReads(표 요약 시도) ·
+         tableSummaryUsed(Gemini 요약으로 읽음) · tableSummaryFallbacks(키 없음·실패로 풀어서 읽기 폴백) · tableSkips(표·그림 페이지 건너뜀) */
+      repeatEdgeLinesDropped: 0, tableSummaryReads: 0, tableSummaryUsed: 0, tableSummaryFallbacks: 0, tableSkips: 0
     };
     function isSpeechSupported() {
       return (typeof window !== "undefined") && ("speechSynthesis" in window) && (typeof window.SpeechSynthesisUtterance !== "undefined");
@@ -8707,6 +8903,153 @@ ing 같은 하이픈은 위에서 이미 처리) */
        v1.34: OCR이 불릿을 한글 단독 자음 ㅇ·ㅁ으로 오독한 경우(ㅇ첫째, · ㅁ 1부는 · ㅇ 둘째 · …합니다. ㅇ첫째)도 TTS에서만 건너뛴다(초성어 ㅋㅋ·ㅎㅎ·ㅇㅇ, 정상 한글, O형·OK·O는 보존).
        v1.35: 천 단위 쉼표 숫자(1,400 · 12,000원 · 1,234,567원 · 2,026명)에서 쉼표를 떼어 TTS가 쉼표에서 끊어 읽지 않게 한다(normalizeThousandCommaNumbersForTts · 나열 1, 2, 3 · 1,23 · 2025, 2026년 · 문장 쉼표 · 소수점은 보존). */
     const TTS_PAGE_LINE_RE = /^[\s\[\](){}<>·•\-–—=_~]*(?:(?:p|pp|page|쪽|페이지)\.?\s*)?\d{1,4}\s*(?:\/\s*\d{1,4})?\s*(?:쪽|페이지|page)?[\s\[\](){}<>·•\-–—=_~]*$/i;
+    /* ---- v1.62: 🎧 듣기 다듬기 — 목록·프롬프트 숨 고르기(2) · 괄호 병기 생략(4) · 핵심 요약·예시 상자 구분(5) + 표 읽기 도우미(3) ----
+       모두 TTS로 보내는 글(cleanTextForTts)과 문장 사이 호흡(ttsPauseMs)에만 적용하고
+       화면 원문·문장 목록·OCR 저장본·요약은 그대로 둔다. 설정 탭 '🎧 듣기 다듬기'에서 하나씩 켜고 끈다.
+       구형 iPadOS Safari 호환: 화살표 함수·optional chaining·lookbehind 없음. */
+    function isListenListPauseOn() { return !(state && state.settings && state.settings.listenListPause === false); }
+    function isListenDropGlossOn() { return !(state && state.settings && state.settings.listenDropGloss === false); }
+    function isListenMarkBoxOn() { return !(state && state.settings && state.settings.listenMarkBox === false); }
+    function getListenTableMode() {
+      const m = (state && state.settings && state.settings.listenTableMode) || "summarize";
+      return (m === "items" || m === "skip") ? m : "summarize";
+    }
+    function isListenTableSkipOn() { return getListenTableMode() === "skip"; }
+    function ttsStripLeadingMarkers(s) {
+      return String(s == null ? "" : s).trim().replace(/^[ \t]*(?:[·•●○■□▶▷◆◇▪◦‣∙※]|[-–—][ \t]+|\d{1,2}[.)][ \t]*|[①-⑳])[ \t]*/, "");
+    }
+    function ttsIsListItemLine(raw) {
+      const s = String(raw == null ? "" : raw).replace(/^[ \t]+/, "");
+      if (!s) return false;
+      if (/^[·•●○■□▶▷◆◇▪◦‣∙※]/.test(s)) return true;
+      if (/^[-–—][ \t]+\S/.test(s)) return true;
+      if (/^\d{1,2}[.)][ \t]*(?=\S)/.test(s) && !/^\d{1,2}[.)]\d/.test(s)) return true;   /* 1. · 2) 목록 번호 — 소수(1.5) 제외 */
+      if (/^[①-⑳]/.test(s)) return true;
+      return false;
+    }
+    function ttsIsPromptHeadingLine(raw) {
+      const s = ttsStripLeadingMarkers(raw).replace(/\s+/g, " ");
+      if (!s) return false;
+      return /^(?:추천\s*프롬프트|예시\s*대화|예시\s*[:：])/.test(s);
+    }
+    function ttsIsBoxHeadingLine(raw) {
+      const s = ttsStripLeadingMarkers(raw).replace(/\s+/g, " ");
+      if (!s) return false;
+      if (/^요약\s*[:：]/.test(s)) return true;
+      if (/^핵심\s*포인트/.test(s)) return true;
+      if (/^TIP(?:\s|[:：]|$)/i.test(s)) return true;
+      if (/^(?:참고|주의)\s*[:：]/.test(s)) return true;
+      if (/^예시\s*[:：]/.test(s)) return true;
+      return false;
+    }
+    const TTS_END_PUNCT_RE = /[.!?。！？…,;:：、]["'”’)\]]*$/;
+    /* 문장 하나의 읽기 글 끝에 — 목록 항목은 마침표(항목마다 쉼), 소제목·프롬프트·예시 상자는 앞에 '…' 짧은 쉼 + 끝 마침표.
+       안내 멘트를 덧붙이지 않고 쉼·구두점만 더한다. */
+    function applyListenPolishToCleanTts(raw, cleaned) {
+      if (!cleaned) return cleaned;
+      const s = String(raw == null ? "" : raw);
+      const box = isListenMarkBoxOn() && ttsIsBoxHeadingLine(s);
+      const prompt = isListenListPauseOn() && ttsIsPromptHeadingLine(s);
+      const item = isListenListPauseOn() && ttsIsListItemLine(s);
+      if (!box && !prompt && !item) return cleaned;
+      let out = String(cleaned).trim();
+      if (box || prompt) {
+        if (!/^[…\-]/.test(out)) out = "… " + out;
+      }
+      if (!TTS_END_PUNCT_RE.test(out)) out = out + ".";
+      return out;
+    }
+    /* v1.62: 괄호 속 영문·한자·숫자만 담긴 짧은 병기(예: AERA(American Educational Research Association) · 변인(變因) · 홍길동(1999))와
+       빈 괄호 () · [] 를 읽기 글에서만 지운다. 한글이 한 글자라도 든 괄호((예: 홍길동) · (즉, 쉽게 말해) · (이경근, 1990))는 절대 건드리지 않는다. */
+    function stripBracketGlossesForTts(text) {
+      let t = String(text == null ? "" : text);
+      t = t.replace(/\(\s*\)|\[\s*\]|（\s*）|［\s*］/g, "");
+      const glossRe = /[\(\[（［]([^()\[\]（）［］가-힣ㄱ-ㅎㅏ-ㅣ\r\n]{1,60})[\)\]）］]/g;
+      for (let pass = 0; pass < 3; pass++) {
+        t = t.replace(glossRe, function (m, inner) {
+          if (!/[A-Za-z0-9\u4e00-\u9fff\u3400-\u4dbf]/.test(inner)) return m;   /* 기호만 든 괄호는 그대로 */
+          if (/[.!?。！？]/.test(inner) && inner.replace(/\./g, "").length > 28) return m;   /* 긴 영문 문장은 병기로 보지 않는다 */
+          return "";
+        });
+      }
+      t = t.replace(/[ \t]{2,}/g, " ");
+      return t;
+    }
+    /* v1.62: 표 페이지 읽기 — 표·그림 페이지 감지 · 잡글자 쪽 판정 · 항목별로 풀어서 읽기 문장 만들기 */
+    const TABLE_CAPTION_RE = /^[\s<〈\[(（]*\s*(?:표|도표|Table)\s*[\d]+(?:[.\-_]\d+)?/i;
+    const FIGURE_CAPTION_RE = /^[\s<〈\[(（]*\s*(?:그림|Figure|Fig\.?)\s*[\d]+/i;
+    function pageTextOfInfo(info) {
+      if (!info) return "";
+      if (typeof info.rawText === "string" && info.rawText.trim()) return info.rawText;
+      return typeof info.text === "string" ? info.text : "";
+    }
+    function detectTablePageKindText(rawText) {
+      const text = String(rawText == null ? "" : rawText).replace(/\r\n?/g, "\n");
+      if (!text.trim()) return "";
+      const lines = text.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      if (!lines.length) return "";
+      let tableCap = false, figCap = false;
+      for (let i = 0; i < lines.length; i++) {
+        if (TABLE_CAPTION_RE.test(lines[i])) tableCap = true;
+        if (FIGURE_CAPTION_RE.test(lines[i])) figCap = true;
+      }
+      let numLines = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const toks = lines[i].split(/\s+/);
+        let numToks = 0;
+        for (let k = 0; k < toks.length; k++) {
+          if (/\d/.test(toks[k]) && /^[-+]?[\d.,%()~<>*+\/=:\[\]]+$/.test(toks[k])) numToks++;
+        }
+        if (numToks >= 2 && toks.length >= 2 && (numToks / toks.length) >= 0.4) numLines++;
+        else if (numToks >= 4) numLines++;
+      }
+      if (tableCap) return "table";
+      if (lines.length >= 5 && numLines >= 4 && (numLines / lines.length) >= 0.3) return "table";
+      if (figCap && lines.length <= 4) return "figure";
+      return "";
+    }
+    function pageTableKind(info) { return detectTablePageKindText(pageTextOfInfo(info)); }
+    /* 글자(한글·영문·한자)가 5자 이하이면서 문장부호가 없는 장식·날짜 파편 쪽 — 예: "1'" · "1{ .i' 시작하는 글" · "25129 2512.29 W6129" */
+    function pageHasOnlyGarbledText(rawText) {
+      const raw = String(rawText == null ? "" : rawText);
+      if (!raw.trim()) return false;
+      const hc = raw.match(/[가-힣\u4e00-\u9fff\u3040-\u30ff]/g);
+      const lw = raw.match(/[A-Za-z]{2,}/g);
+      let n = hc ? hc.length : 0;
+      if (lw) { for (let i = 0; i < lw.length; i++) n += lw[i].length; }
+      if (n > 5) return false;
+      if (/[.!?。！？](?=\s|$)/.test(raw)) return false;   /* 문장이 끝나는 마침표·물음표가 있으면 잡글자 쪽이 아니다(소수점·"1{ .i'"의 점은 제외) */
+      return true;
+    }
+    /* 표 문장 하나를 '항목별로 풀어서' 읽기용 글자로 — 숫자 칸 묶음은 쉼표로 잇고 마침표로 끊는다. */
+    function polishTableSentenceForItems(s) {
+      let t = String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+      if (!t) return t;
+      const isNumTok = function (tok) { return /\d/.test(tok) && /^[-+]?[\d.,%()~<>*+\/=:\[\]]+$/.test(tok); };
+      const toks = t.split(" ");
+      const out = [];
+      let run = [];
+      const flushRun = function () {
+        if (!run.length) return;
+        if (run.length >= 2) out.push(run.join(", ") + ".");
+        else out.push(run[0]);
+        run = [];
+      };
+      for (let i = 0; i < toks.length; i++) {
+        if (isNumTok(toks[i])) run.push(toks[i]);
+        else { flushRun(); out.push(toks[i]); }
+      }
+      flushRun();
+      let res = out.join(" ").replace(/\s+([,.!?])/g, "$1").replace(/\.\s*\./g, ".").trim();
+      if (!/[.!?。！？…]$/.test(res)) res += ".";
+      return res;
+    }
+    function buildTableItemsSpeechSentences(info) {
+      const sents = (info && info.sentences) ? info.sentences : [];
+      const out = [];
+      for (let i = 0; i < sents.length; i++) out.push(isActiveSentenceText(sents[i]) ? polishTableSentenceForItems(sents[i]) : sents[i]);
+      return out;
+    }
     function cleanTextForTts(raw) {
       const skipPageNumber = isSkipPageNumberOn(); /* v1.23: 쪽 번호 건너뛰기 설정(기본 ON) */
       let t = String(raw == null ? "" : raw).replace(/\r\n?/g, "\n").replace(/\u00A0/g, " ").replace(/[\u200B\uFEFF]/g, "");
@@ -8757,13 +9100,20 @@ ing 같은 하이픈은 위에서 이미 처리) */
       t = normalizeAllCapsEnglishForTts(t);
       // v1.35: 천 단위 쉼표 숫자(1,400 → 1400 · 1,234,567 → 1234567)의 쉼표를 떼어 TTS가 "일 사백개"처럼 끊어 읽지 않게 한다 (화면 원문·문장 목록·OCR 저장본 불변)
       t = normalizeThousandCommaNumbersForTts(t);
+      /* v1.62: 괄호 속 영문·한자·숫자 병기와 빈 괄호를 읽기 글에서만 지운다(한글 설명 괄호 보존) */
+      if (isListenDropGlossOn()) t = stripBracketGlossesForTts(t);
       t = t.replace(/\s+([,.!?])/g, "$1").replace(/([,.!?]){3,}/g, "$1$1");
+      /* v1.62: 목록 항목 끝 마침표 · 추천 프롬프트/예시 대화/소제목 상자 앞뒤 짧은 쉼 */
+      t = applyListenPolishToCleanTts(raw, t);
       return t;
     }
     /* 문장 부호에 따른 자연스러운 호흡(200~320ms) — v1.7: iOS 문장 경계 onend/speak 충돌을 줄이려 최소 200ms로 */
     function ttsPauseMs(sentence) {
       const t = String(sentence || "").trim();
       if (!t) return 200;
+      /* v1.62: 목록 항목·프롬프트·예시는 조금 더 쉬어 준다(항목마다 약 0.4초) · 요약/예시 상자 소제목은 차분하게 */
+      if (isListenListPauseOn() && (ttsIsListItemLine(t) || ttsIsPromptHeadingLine(t))) return 400;
+      if (isListenMarkBoxOn() && ttsIsBoxHeadingLine(t)) return 380;
       if (/(\.\.\.|…)$/.test(t)) return 320;
       if (/[.!?。！？]["'”’)\]]*$/.test(t)) return 280;
       if (/[,;:、，]$/.test(t)) return 230;
@@ -8841,6 +9191,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       tts.onDone = null;
       /* v1.3: OCR 완료를 기다리던 읽기 예약·그림만 있는 쪽 자동 넘김 예약도 함께 멈춘다 */
       readWait = null;
+      /* v1.62: 표 핵심 요약을 기다리는 중이면 취소 */
+      if (tableReadPending) { tableReadPending.cancelled = true; tableReadPending = null; }
       if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = 0; }
       resetPageSpeechUI();
       resetSummarySpeechUI();
@@ -10496,6 +10848,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
           }
           if (tts.nextPagePrefetchPending !== pending) return;
           if (!info || !info.sentences || !countActiveSentences(info.sentences)) return;   /* 스캔 쪽(OCR 전)이면 미리 받지 않는다 · v1.37: 삭제한 문장("")만 있으면 건너뜀 */
+          /* v1.62: 잡글자·건너뛸 표 페이지는 미리 받지 않고, 표 페이지는 요약/항목별 변환 뒤에 요청한다(원문 그대로 과금 방지) */
+          if (!pageHasSpeakableText(info)) return;
+          if (pageTableKind(info) === "table") return;
           /* v1.30 · v1.37: 다음 쪽 첫 '남은' 문장 보관 — 쪽 경계에서 이어지는 문장인지(전환 텀 0) 판단에 쓴다 */
           const firstSent = firstActiveSentence(info.sentences);
           pending.firstSentence = firstSent;
@@ -10692,6 +11047,93 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       updatePlayButton(true);
     }
+    /* ---- v1.62: 표 페이지 '핵심 요약해서 읽기' ----
+       · Gemini API 키가 있으면 표·도표 글자를 귀로 듣기 좋은 2~4문장으로 요약해 그 요약을 읽는다(세션 메모리 캐시).
+       · 키가 없거나 호출·응답 실패면 멈추지 않고 '항목별로 풀어서 읽기'(buildTableItemsSpeechSentences)로 안전 폴백.
+       · 요약을 기다리는 동안에는 tableReadPending 으로 표시해 ▷/⏸ 버튼·쪽 이동·■ 중지가 자연스럽게 취소되게 한다. */
+    const tableSummaryCache = {};
+    const tableSummaryInFlight = {};
+    let tableReadPending = null;
+    function buildTableSummaryPrompt(bookTitle, page, text) {
+      const body = String(text == null ? "" : text).trim().slice(0, 4000);
+      return [
+        "아래는 책 「" + String(bookTitle || "") + "」 " + (Number(page) || 0) + "쪽의 표·도표 부분을 글자로 뽑은 것입니다.",
+        "귀로 들을 때 핵심을 바로 이해할 수 있도록 한국어 2~4문장으로 간결하게 요약해 주세요.",
+        "- 표의 제목, 항목 이름, 중요한 숫자와 그 의미만 담아 주세요.",
+        "- 원문에 없는 내용은 지어내지 마세요.",
+        "- 번호·기호 나열은 빼고 자연스러운 말로 풀어 주세요.",
+        "---",
+        body
+      ].join("\n");
+    }
+    function cleanTableSummaryText(raw) {
+      return String(raw == null ? "" : raw).replace(/^\s*[-*•·]\s*/gm, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+    }
+    function getTableSummaryForPage(bookId, page, info) {
+      const key = bookId + ":" + page;
+      if (tableSummaryCache[key]) return Promise.resolve({ ok: true, text: tableSummaryCache[key], cached: true });
+      if (tableSummaryInFlight[key]) return tableSummaryInFlight[key];
+      if (!getGeminiKey()) return Promise.resolve({ ok: false, code: "NO_KEY", text: "" });
+      const book = getBook(bookId);
+      const prompt = buildTableSummaryPrompt(book ? book.title : "", page, pageTextOfInfo(info));
+      const p = callGeminiSummary(prompt, { maxOutputTokens: 512 }).then(function (txt) {
+        const clean = cleanTableSummaryText(txt);
+        if (!clean) return { ok: false, code: "EMPTY", text: "" };
+        tableSummaryCache[key] = clean;
+        return { ok: true, text: clean };
+      }, function (err) {
+        return { ok: false, code: (err && err.status ? ("HTTP" + err.status) : "ERROR"), text: "" };
+      });
+      tableSummaryInFlight[key] = p;
+      p.then(function () { delete tableSummaryInFlight[key]; }, function () { delete tableSummaryInFlight[key]; });
+      return p;
+    }
+    function tableReadIsAlive(pending) {
+      return !!pending && tableReadPending === pending && !pending.cancelled && pending.renderToken === renderToken
+        && pending.bookId === state.currentBookId && pending.page === state.currentPage;
+    }
+    function finishTableSummaryRead(pending, sentences) {
+      if (!tableReadIsAlive(pending)) return;
+      tableReadPending = null;
+      const info = currentPageInfo;
+      if (!info || !info.sentences || !info.sentences.length) { updatePlayButton(false); return; }
+      const startIdx = findActiveSentenceIndex(sentences, 0);
+      const useIdx = startIdx < 0 ? 0 : startIdx;
+      startSequence(sentences, {
+        owner: "page",
+        startIdx: useIdx,
+        onIndex: onPageSentenceIndex,
+        onDone: onPageSpeechDone
+      });
+      updatePlayButton(true);
+      try { maybePrefetchNextPage(); } catch (e) { /* 무시 */ }
+      try { prefetchNextPageText(); } catch (e) { /* 무시 */ }
+      try { autoProofreadPrefetchNext(); } catch (e) { /* 무시 */ }
+    }
+    function beginTableSummaryRead(info) {
+      const pending = { cancelled: false, renderToken: renderToken, bookId: state.currentBookId, page: state.currentPage };
+      tableReadPending = pending;
+      readWait = null;
+      updatePlayButton(true);
+      const nl = $("nowLine");
+      if (nl) { nl.classList.add("playing"); nl.innerHTML = '<span class="now-label">지금 읽는 줄</span>표 내용을 요약하는 중…'; }
+      ttsStats.tableSummaryReads = (ttsStats.tableSummaryReads || 0) + 1;
+      getTableSummaryForPage(pending.bookId, pending.page, info).then(function (res) {
+        if (!tableReadIsAlive(pending)) return;
+        if (res && res.ok && res.text) {
+          ttsStats.tableSummaryUsed = (ttsStats.tableSummaryUsed || 0) + 1;
+          finishTableSummaryRead(pending, [res.text]);
+          return;
+        }
+        ttsStats.tableSummaryFallbacks = (ttsStats.tableSummaryFallbacks || 0) + 1;
+        finishTableSummaryRead(pending, buildTableItemsSpeechSentences(info));
+      }, function () {
+        if (!tableReadIsAlive(pending)) return;
+        ttsStats.tableSummaryFallbacks = (ttsStats.tableSummaryFallbacks || 0) + 1;
+        finishTableSummaryRead(pending, buildTableItemsSpeechSentences(info));
+      });
+      return true;
+    }
     /* v1.3: 글자가 준비된 쪽의 낭독 시작 (자동 넘김으로 들어온 경우 포함) */
     function beginPageSequence(fromIdx) {
       const info = currentPageInfo;
@@ -10700,7 +11142,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const startIdx = findActiveSentenceIndex(info.sentences, Math.max(0, fromIdx || 0));
       if (startIdx < 0) return false;
       readWait = null;
-      startSequence(info.sentences, {
+      /* v1.62: 표 페이지 읽기 선택 — summarize(핵심 요약: 키 없으면 풀어서 폴백) / items(항목별로 풀어서) / skip·그림·보통 쪽은 그대로 */
+      const tableKind = pageTableKind(info);
+      const tableMode = getListenTableMode();
+      if (tableKind === "table" && tableMode === "summarize") return beginTableSummaryRead(info);
+      const speakList = (tableKind === "table" && tableMode === "items") ? buildTableItemsSpeechSentences(info) : info.sentences;
+      startSequence(speakList, {
         owner: "page",
         startIdx: startIdx,
         onIndex: onPageSentenceIndex,
@@ -10790,11 +11237,20 @@ ing 같은 하이픈은 위에서 이미 처리) */
     /* TTS로 실제 읽을 문장이 하나 이상 있는지 — 빈 배열 · 공백/기호/쪽 번호뿐 · 삭제된 문장("")만 있는 쪽은 false */
     function pageHasSpeakableText(info) {
       const sents = (info && info.sentences) ? info.sentences : [];
+      let speakable = false;
       for (let i = 0; i < sents.length; i++) {
         if (!isActiveSentenceText(sents[i])) continue;      /* v1.37: 삭제된 문장("") 제외 */
-        if (cleanTextForTts(sents[i])) return true;         /* 기호·쪽 번호뿐이라 읽을 글자가 없으면 제외 */
+        if (cleanTextForTts(sents[i])) { speakable = true; break; }   /* 기호·쪽 번호뿐이라 읽을 글자가 없으면 제외 */
       }
-      return false;
+      if (!speakable) return false;
+      /* v1.62: 글자 5자 이하의 잡글자·날짜 파편만 있는 장식 쪽은 읽을 문장이 없는 쪽과 같이 자동 건너뛴다 */
+      if (info && typeof info.text === "string" && info.text.trim() && pageHasOnlyGarbledText(info.text)) return false;
+      /* v1.62: 표·그림 페이지 '건너뛰기'를 고른 경우 — v1.59 자동 건너뛰기와 결합해 다음 읽을 쪽으로 이어 읽는다 */
+      if (info && getListenTableMode() === "skip") {
+        const kind = pageTableKind(info);
+        if (kind === "table" || kind === "figure") return false;
+      }
+      return true;
     }
     /* 캔버스(bookCanvas 또는 썸네일)가 흰 종이뿐인지 — 48×48로 줄여 픽셀을 표본한다. 판단이 어려우면 false(백지 아님) */
     function canvasLooksBlank(canvas) {
@@ -10861,6 +11317,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!alive()) return "cancelled";
       let found = 0;
       let skipped = 1;   /* 지금 이 쪽(읽을 문장이 없어 막 만난 쪽)도 건너뛴 쪽에 포함 */
+      /* v1.62: 막 만난 쪽이 표·그림 페이지를 '건너뛰기'로 고른 경우면 tableSkips 에도 센다 */
+      if (getListenTableMode() === "skip" && currentPageInfo && Number(state.currentPage) === Number(startPage)) {
+        const sk0 = pageTableKind(currentPageInfo);
+        if (sk0 === "table" || sk0 === "figure") ttsStats.tableSkips = (ttsStats.tableSkips || 0) + 1;
+      }
       let looked = 0;
       /* v1.59: 살펴보는 쪽 수는 책 전체 쪽 수 한도 — 무한 루프 방지 가드 */
       for (let p = startPage + 1; p <= total && looked < total; p++, looked++) {
@@ -10868,6 +11329,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
         try { info = await getPageText(book.id, doc, p); } catch (e) { info = null; }
         if (!alive()) return "cancelled";
         if (pageHasSpeakableText(info)) { found = p; break; }
+        /* v1.62: 표·그림 페이지를 '건너뛰기'로 고른 경우 몇 장을 건너뛰었는지 따로 센다 */
+        if (info && getListenTableMode() === "skip") {
+          const skipKind = pageTableKind(info);
+          if (skipKind === "table" || skipKind === "figure") ttsStats.tableSkips = (ttsStats.tableSkips || 0) + 1;
+        }
         if (info && isScanInfo(info)) {
           /* 글자 레이어가 없는 쪽 — 흰 백지면 건너뛰고, 그림이 있는 스캔 쪽이면 거기서 평소 OCR 읽기 흐름을 탄다 */
           let blank = false;
@@ -11148,6 +11614,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return true;
     }
     function togglePageRead() {
+      if (tableReadPending) { stopSpeech(); return; } /* v1.62: 표 핵심 요약을 기다리는 중 — 누르면 멈춤 */
       if (tts.active && tts.owner === "page") {
         if (tts.paused) resumePageSpeech(); else pausePageSpeech();
         return;
@@ -11387,7 +11854,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (typeof rec.text === "string" && rec.text.trim()) {
         const recPage = Number(rec.page) || (rec.key ? Number(String(rec.key).split(":")[1]) : 0) || 0;
         /* v1.31: OCR 저장본은 그대로 두고 반환 info 에만 문장 교정을 적용 */
-        return applyPageCorrections(rec.bookId, recPage, { text: rec.text, source: "ocr", sentences: splitSentences(rec.text, recPage) });
+        return applyPageCorrections(rec.bookId, recPage, { text: rec.text, source: "ocr", sentences: splitSentences(rec.text, recPage, { bookId: rec.bookId }) });
       }
       return null; // native 마커 → PDF 내장 텍스트를 그대로 쓴다
     }
@@ -11657,8 +12124,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
           result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: true, ocrSec: (now - t0) / 1000 };
         } else {
           await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: text, ts: now });
+          /* v1.62: OCR 저장본도 주변 쪽 가장자리 줄로 반복 머리글·꼬리글 모양을 갱신한 뒤 읽기 문장을 만든다 */
+          try { await ensureRepeatEdgePatterns(task.bookId, doc, task.page, text); } catch (e) { /* 무시 */ }
           /* v1.31: 새 OCR 저장본(원본)은 그대로 두고 반환·캐시 info 에만 문장 교정을 적용 */
-          const info = applyPageCorrections(task.bookId, task.page, { text: text, source: "ocr", sentences: splitSentences(text, task.page) });
+          const info = applyPageCorrections(task.bookId, task.page, { text: text, source: "ocr", sentences: splitSentences(text, task.page, { bookId: task.bookId }) });
           state.pageTextCache.set(task.key, info);
           result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: false, ocrSec: (now - t0) / 1000 };
         }
@@ -13715,6 +14184,33 @@ ing 같은 하이픈은 위에서 이미 처리) */
         saveSettings();
         refreshAfterSkipPageNumberChange();
       });
+      /* v1.62: 🎧 듣기 다듬기 — 다섯 가지 설정(기본 ON · my_book_settings_v1 에 자동 저장) */
+      function onListenPolishSettingChange(needRebuild) {
+        saveSettings();
+        syncListenPolishUI();
+        if (needRebuild) { try { refreshAfterSkipPageNumberChange(); } catch (e) { /* 무시 */ } }
+      }
+      if ($("listenRepeatEdgeChk")) $("listenRepeatEdgeChk").addEventListener("change", function () {
+        state.settings.listenRepeatEdge = !!this.checked;
+        onListenPolishSettingChange(true);
+      });
+      if ($("listenListPauseChk")) $("listenListPauseChk").addEventListener("change", function () {
+        state.settings.listenListPause = !!this.checked;
+        onListenPolishSettingChange(false);
+      });
+      if ($("listenDropGlossChk")) $("listenDropGlossChk").addEventListener("change", function () {
+        state.settings.listenDropGloss = !!this.checked;
+        onListenPolishSettingChange(false);
+      });
+      if ($("listenMarkBoxChk")) $("listenMarkBoxChk").addEventListener("change", function () {
+        state.settings.listenMarkBox = !!this.checked;
+        onListenPolishSettingChange(false);
+      });
+      if ($("listenTableModeSelect")) $("listenTableModeSelect").addEventListener("change", function () {
+        const v = this.value;
+        state.settings.listenTableMode = (v === "items" || v === "skip") ? v : "summarize";
+        onListenPolishSettingChange(true);
+      });
       $("autoNextChk").addEventListener("change", function () {
         state.settings.autoNext = !!this.checked;
         saveSettings();
@@ -14666,6 +15162,48 @@ ing 같은 하이픈은 위에서 이미 처리) */
           saved: !saved || saved.skipPageNumber !== false,
           chk: $("settingsSkipPageNumberChk") ? !!$("settingsSkipPageNumberChk").checked : null
         };
+      },
+      /* v1.62: 🎧 듣기 다듬기 5종 진단·테스트용 (민감정보·본문 없음) */
+      canonicalEdgeSignature: canonicalEdgeSignature,
+      extractPageEdgeSignatures: extractPageEdgeSignatures,
+      isRepeatEdgePatternCandidate: isRepeatEdgePatternCandidate,
+      computeRepeatEdgePatternsFromPageTexts: computeRepeatEdgePatternsFromPageTexts,
+      stripRepeatedEdgeLinesForTts: stripRepeatedEdgeLinesForTts,
+      ensureRepeatEdgePatterns: ensureRepeatEdgePatterns,
+      ttsIsListItemLine: ttsIsListItemLine,
+      ttsIsPromptHeadingLine: ttsIsPromptHeadingLine,
+      ttsIsBoxHeadingLine: ttsIsBoxHeadingLine,
+      stripBracketGlossesForTts: stripBracketGlossesForTts,
+      detectTablePageKindText: detectTablePageKindText,
+      pageTableKind: pageTableKind,
+      pageHasOnlyGarbledText: pageHasOnlyGarbledText,
+      polishTableSentenceForItems: polishTableSentenceForItems,
+      buildTableItemsSpeechSentences: buildTableItemsSpeechSentences,
+      buildTableSummaryPrompt: buildTableSummaryPrompt,
+      cleanTableSummaryText: cleanTableSummaryText,
+      getTableSummaryForPage: getTableSummaryForPage,
+      getListenPolishState: function () {
+        const s = state.settings;
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(SETTINGS_LS) || "null"); } catch (e) { saved = null; }
+        return {
+          repeatEdge: s.listenRepeatEdge !== false, listPause: s.listenListPause !== false,
+          tableMode: getListenTableMode(), dropGloss: s.listenDropGloss !== false, markBox: s.listenMarkBox !== false,
+          saved: saved,
+          chk: {
+            repeatEdge: $("listenRepeatEdgeChk") ? !!$("listenRepeatEdgeChk").checked : null,
+            listPause: $("listenListPauseChk") ? !!$("listenListPauseChk").checked : null,
+            dropGloss: $("listenDropGlossChk") ? !!$("listenDropGlossChk").checked : null,
+            markBox: $("listenMarkBoxChk") ? !!$("listenMarkBoxChk").checked : null
+          },
+          select: $("listenTableModeSelect") ? $("listenTableModeSelect").value : ""
+        };
+      },
+      getRepeatEdgeState: function (bookId) {
+        const bid = bookId || state.currentBookId;
+        const pats = repeatEdgePatternsByBook[bid] || {};
+        const sigs = repeatEdgeSigsByBook[bid] || {};
+        return { bookId: bid, patternCount: Object.keys(pats).length, patterns: Object.keys(pats), pagesCached: Object.keys(sigs).length };
       },
       /* v1.18 ALL CAPS 영단어 소문자화 · 고립 마침표 제거 테스트용 */
       normalizeAllCapsEnglishForTts: normalizeAllCapsEnglishForTts,
