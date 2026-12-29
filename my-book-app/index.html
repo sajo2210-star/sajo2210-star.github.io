@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.64 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.65 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.64" />
+  <meta name="app-version" content="1.65" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -1838,6 +1838,33 @@
     .guide-top-btn { align-self: center; min-width: 140px; }
     .guide-foot-note { text-align: center; font-size: 12px; font-weight: 700; color: var(--quiet); }
     /* v1.62: 🎧 듣기 다듬기 카드 — 기존 .card · .check-row · .setting-row · .styled-select · .hint-text 스타일을 그대로 재사용(새 CSS 없음) */
+    /* v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창.
+       기존 CSS 변수(--card·--text·--quiet·--card-line)만 써서 다크·라이트가 함께 바뀐다.
+       버튼 높이 48px(터치 친화) · 좁은 화면(340px 이하)은 버튼 두 개를 세로로 쌓는다. */
+    .app-confirm-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 120; background: rgba(0, 0, 0, 0.5); }
+    .app-confirm-backdrop.hidden { display: none; }
+    .app-confirm-box {
+      position: fixed; left: 0; right: 0; top: 50%; z-index: 121;
+      margin: 0 auto; width: calc(100% - 28px); max-width: 480px;
+      transform: translateY(-50%);
+      max-height: 86vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--card-line);
+      border-radius: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+      padding: 18px 16px 16px;
+    }
+    .app-confirm-box.hidden { display: none; }
+    .app-confirm-title { font-size: 16px; font-weight: 900; line-height: 1.4; letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: anywhere; }
+    .app-confirm-body { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .app-confirm-line { margin: 0; font-size: 13.5px; line-height: 1.6; font-weight: 600; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+    .app-confirm-line.sub { color: var(--quiet); font-size: 12.5px; font-weight: 600; }
+    .app-confirm-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .app-confirm-actions .ghost-btn, .app-confirm-actions .primary-btn { flex: 1 1 0; width: auto; min-width: 0; min-height: 48px; padding: 0 8px; border-radius: 12px; font-size: 13.5px; letter-spacing: -0.02em; }
+    @media (max-width: 340px) {
+      .app-confirm-actions { flex-direction: column-reverse; }
+      .app-confirm-actions .ghost-btn, .app-confirm-actions .primary-btn { width: 100%; flex: 0 0 auto; }
+    }
   </style>
 </head>
 <body>
@@ -2323,7 +2350,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.64</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.65</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2441,13 +2468,25 @@
     </div>
   </div>
 
+  <!-- v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그린다(다크·라이트 자동 · 터치 48px 버튼).
+       appConfirm({title, lines, okText, cancelText}) → Promise(true/false) · 배경 클릭·Esc·[취소] = false · [그래도 올릴게요] = true -->
+  <div class="app-confirm-backdrop hidden" id="appConfirmBackdrop" aria-hidden="true"></div>
+  <div class="app-confirm-box hidden" id="appConfirmBox" role="alertdialog" aria-modal="true" aria-labelledby="appConfirmTitle" aria-describedby="appConfirmBody" aria-hidden="true">
+    <div class="app-confirm-title" id="appConfirmTitle"></div>
+    <div class="app-confirm-body" id="appConfirmBody"></div>
+    <div class="app-confirm-actions">
+      <button type="button" class="ghost-btn" id="appConfirmCancelBtn">취소</button>
+      <button type="button" class="primary-btn" id="appConfirmOkBtn">그래도 올릴게요</button>
+    </div>
+  </div>
+
   <!-- v1.60: 📖 그림 사용설명서 뷰 — 설정 맨 위 [📖 사용설명서 보기] 로 열리는 전체 화면 안내.
        헤더(제목·✕ 닫기)는 고정, 본문(#guideScroll)만 스크롤 · 목차 버튼(data-guide-jump)은 해당 장으로 점프 · 맨 위로 · PDF 내려받기(./guide/my-book-app-guide.pdf).
        설명서 본문은 아래 GUIDE_CONTENT_START~END 사이에 정적으로 들어 있다(그림 8장은 ./guide/guide-01~08.jpg · lazy 로드). -->
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.64</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.65</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2556,13 +2595,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.64’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.65’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.64</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.65</div>
         </div>
       </div>
     </div>
@@ -2577,7 +2616,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.64";
+    const APP_VERSION = "1.65";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2826,6 +2865,59 @@
       el.classList.add("show");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(function () { el.classList.remove("show"); }, typeof ms === "number" ? ms : 2800);
+    }
+    /* v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창.
+       안드로이드 삼성인터넷·크롬 PWA 등은 await 뒤의 window.confirm 을 조용히 무시·취소하는 일이 있어,
+       파일 앞부분·남은 공간을 await 로 확인한 뒤 묻는 큰 파일 질문은 이 모달로 묻는다. Promise(true/false) 반환. */
+    let appConfirmResolve = null;
+    let appConfirmLastFocus = null;
+    function appConfirmIsOpen() {
+      const box = $("appConfirmBox");
+      return !!(box && !box.classList.contains("hidden"));
+    }
+    function closeAppConfirm(result) {
+      const box = $("appConfirmBox"), bd = $("appConfirmBackdrop");
+      if (box) { box.classList.add("hidden"); box.setAttribute("aria-hidden", "true"); }
+      if (bd) { bd.classList.add("hidden"); bd.setAttribute("aria-hidden", "true"); }
+      const done = appConfirmResolve;
+      appConfirmResolve = null;
+      const back = appConfirmLastFocus;
+      appConfirmLastFocus = null;
+      if (back && typeof back.focus === "function") { try { back.focus(); } catch (e) { /* 무시 */ } }
+      if (done) { try { done(!!result); } catch (e2) { /* 무시 */ } }
+    }
+    function appConfirm(opts) {
+      const o = opts || {};
+      const box = $("appConfirmBox"), bd = $("appConfirmBackdrop");
+      const titleEl = $("appConfirmTitle"), bodyEl = $("appConfirmBody");
+      const okBtn = $("appConfirmOkBtn"), cancelBtn = $("appConfirmCancelBtn");
+      if (!box || !bd || !titleEl || !bodyEl || !okBtn || !cancelBtn) {
+        /* 모달 요소를 찾지 못했을 때만 마지막 수단으로 브라우저 확인창(예전 동작) */
+        try { return Promise.resolve(typeof window.confirm === "function" ? !!window.confirm(String(o.fallbackText || o.title || "계속할까요?")) : false); } catch (e) { return Promise.resolve(false); }
+      }
+      if (appConfirmResolve) closeAppConfirm(false);   /* 앞선 질문이 남아 있으면 취소로 닫는다 */
+      titleEl.textContent = String(o.title || "확인해 주세요");
+      bodyEl.textContent = "";
+      const lines = Array.isArray(o.lines) ? o.lines : [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const p = document.createElement("p");
+        if (line && typeof line === "object") {
+          p.className = "app-confirm-line" + (line.sub ? " sub" : "");
+          p.textContent = String(line.text || "");
+        } else {
+          p.className = "app-confirm-line";
+          p.textContent = String(line);
+        }
+        bodyEl.appendChild(p);
+      }
+      okBtn.textContent = String(o.okText || "확인");
+      cancelBtn.textContent = String(o.cancelText || "취소");
+      appConfirmLastFocus = document.activeElement;
+      box.classList.remove("hidden"); box.setAttribute("aria-hidden", "false");
+      bd.classList.remove("hidden"); bd.setAttribute("aria-hidden", "false");
+      try { cancelBtn.focus(); } catch (eFocus) { /* 무시 */ }
+      return new Promise(function (resolve) { appConfirmResolve = resolve; });
     }
     function fmtDate(ts) {
       const d = new Date(Number(ts) || Date.now());
@@ -3402,13 +3494,23 @@
       try { await idbDelete("book_files", bookId); } catch (e) { /* 무시 */ }
       await deleteBookChunkPartsOnly(bookId);
     }
+    /* v1.65: 앞부분 읽기에 실패하면 true(통과)로 덮지 않고 오류를 그대로 되돌려 준다 —
+       addBooksFromFiles 가 try/catch 로 잡아 #libraryUploadErrorCard·토스트에 원인을 보여 준다(조용히 사라지지 않음) */
     function pdfHeaderLooksValid(file) {
-      try {
-        return file.slice(0, Math.min(1024, file.size)).arrayBuffer().then(function (buf) {
-          const s = String.fromCharCode.apply(null, new Uint8Array(buf));
-          return s.indexOf("%PDF-") >= 0;
-        }, function () { return true; });
-      } catch (e) { return Promise.resolve(true); }
+      return new Promise(function (resolve, reject) {
+        try {
+          const head = file.slice(0, Math.min(1024, file.size));
+          const reading = head.arrayBuffer();
+          reading.then(function (buf) {
+            const s = String.fromCharCode.apply(null, new Uint8Array(buf));
+            resolve(s.indexOf("%PDF-") >= 0);
+          }, function (err) {
+            reject(err || new Error("파일 앞부분을 읽지 못했어요"));
+          });
+        } catch (e) {
+          reject(e || new Error("파일 앞부분을 읽지 못했어요"));
+        }
+      });
     }
     /* 대용량 PDF를 4MB 조각으로 나눠 저장하고 마지막에 매니페스트를 쓴다 · 실패하면 이 책의 조각만 지운다 */
     async function putBookFileChunked(bookId, file, onProgress) {
@@ -13948,8 +14050,20 @@ ing 같은 하이픈은 위에서 이미 처리) */
           ], "파일 크기 " + sizeTxt);
           continue;
         }
-        /* v1.64: %PDF- 머리글을 먼저 확인 — PDF가 아닌 파일을 큰 비용을 들여 저장하지 않는다 */
-        if (!(await pdfHeaderLooksValid(f))) { fail("PDF 파일이 아니거나 손상됐어요", ["「" + fname + "」 (" + sizeTxt + ")에서 %PDF- 머리글을 찾지 못했어요. 다른 파일을 골라 주세요."], "PDF 머리글 없음"); continue; }
+        /* v1.65: %PDF- 머리글 확인 — 클라우드에만 있는 파일처럼 앞부분을 읽지 못하면 조용히 넘기지 않고 원인을 보여 준다 */
+        let headerLooksOk = false;
+        try {
+          headerLooksOk = await pdfHeaderLooksValid(f);
+        } catch (eHeader) {
+          const headerReason = shortErrText(eHeader) || "파일 앞부분을 읽지 못했어요";
+          fail("파일을 읽지 못했어요", [
+            "「" + fname + "」 (" + sizeTxt + ")의 앞부분을 읽지 못했어요 — " + headerReason,
+            "아이클라우드·구글 드라이브 같은 클라우드에만 있는 파일이면 먼저 이 기기로 내려받은 뒤 다시 골라 주세요.",
+            "올리기를 시작하지 않았어요 — 있던 책과 기록은 그대로예요."
+          ], "머리글 읽기 실패 · " + headerReason);
+          continue;
+        }
+        if (!headerLooksOk) { fail("PDF 파일이 아니거나 손상됐어요", ["「" + fname + "」 (" + sizeTxt + ")에서 %PDF- 머리글을 찾지 못했어요. 다른 파일을 골라 주세요."], "PDF 머리글 없음"); continue; }
         /* v1.64: 올리기 전에 남은 저장 공간 확인 (지원하는 브라우저만 · navigator.storage.estimate) */
         const est = await getStorageEstimateInfo();
         if (est.supported && f.size > est.remaining * 0.95) {
@@ -13960,10 +14074,21 @@ ing 같은 하이픈은 위에서 이미 처리) */
           ], "남은 공간 " + formatBytesKo(est.remaining) + " < 파일 " + sizeTxt);
           continue;
         }
-        /* v1.64: 큰 파일은 크기·남은 공간을 보여 주고 한 번 더 확인 */
+        /* v1.65: 큰 파일은 앱 안 확인창(모달)으로 묻는다 — window.confirm 은 안드로이드 PWA에서 await 뒤에 조용히 무시·취소될 수 있음.
+           파일명·크기·남은 저장 공간(지원 시)을 보여 주고 [그래도 올릴게요] / [취소] (배경 클릭·Esc = 취소) */
         if (f.size >= PDF_BIG_WARN_BYTES) {
           const spaceLine = est.supported ? ("남은 저장 공간: " + formatBytesKo(est.remaining) + " (전체 " + formatBytesKo(est.quota) + ")") : "남은 저장 공간: 이 브라우저에서는 확인할 수 없어요";
-          const okBig = window.confirm("「" + fname + "」은(는) " + sizeTxt + "로 큰 스캔본이에요.\n" + spaceLine + "\n\n큰 파일은 이 기기의 메모리·저장 공간에 따라 저장이 오래 걸리거나 실패할 수 있어요. 그래도 올릴까요?\n(조금 작은 ‘가벼운 판’ PDF가 있으면 아이폰·아이패드에서는 그쪽이 더 안전해요)");
+          const okBig = await appConfirm({
+            title: "큰 파일이라 한 번 더 확인할게요",
+            lines: [
+              "「" + fname + "」은(는) " + sizeTxt + "로 큰 스캔본이에요.",
+              spaceLine,
+              "큰 파일은 이 기기의 메모리·저장 공간에 따라 저장이 오래 걸리거나 실패할 수 있어요. 그래도 올릴까요?",
+              { text: "조금 작은 ‘가벼운 판’ PDF가 있으면 아이폰·아이패드에서는 그쪽이 더 안전해요.", sub: true }
+            ],
+            okText: "그래도 올릴게요",
+            cancelText: "취소"
+          });
           if (!okBig) { toast("「" + fname + "」 올리기를 취소했어요.", 3000); continue; }
         }
         let savedId = "";
@@ -14949,6 +15074,23 @@ ing 같은 하이픈은 위에서 이미 처리) */
         e.preventDefault();
         closeYouTubeModal();
       });
+      /* v1.65: 앱 안 확인창(모달) — 배경 클릭·[취소] = 취소 · [그래도 올릴게요] = 승인 · Esc = 취소(캡처 단계에서 먼저 받아 다른 시트가 닫히지 않게) */
+      if ($("appConfirmBackdrop")) $("appConfirmBackdrop").addEventListener("click", function () { if (appConfirmIsOpen()) closeAppConfirm(false); });
+      if ($("appConfirmBox")) {
+        $("appConfirmBox").addEventListener("click", function (e) {
+          const t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest("#appConfirmOkBtn")) { closeAppConfirm(true); return; }
+          if (t.closest("#appConfirmCancelBtn")) { closeAppConfirm(false); return; }
+        });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (!appConfirmIsOpen()) return;
+        if (e.key !== "Escape" && e.key !== "Esc") return;
+        e.preventDefault();
+        e.stopPropagation();
+        closeAppConfirm(false);
+      }, true);
       /* v1.41: 🌙 취침 타이머 — 도구 패널 [🌙 취침] → 바텀 시트(#sleepTimerSheet) · 15/30/60분 · 이 쪽 끝나면 멈춤 · 끄기 · ✕/backdrop/Esc 닫기 */
       if ($("sleepTimerBtn")) $("sleepTimerBtn").addEventListener("click", function () { openSleepTimerSheet(); });
       if ($("sleepBackdrop")) $("sleepBackdrop").addEventListener("click", function () { closeSleepTimerSheet(); });
@@ -15861,6 +16003,31 @@ ing 같은 하이픈은 위에서 이미 처리) */
           countsText: $("libraryCounts") ? $("libraryCounts").textContent : "",
           emptyHidden: $("libraryEmpty") ? $("libraryEmpty").classList.contains("hidden") : null,
           loadErrorCard: !!$("libraryLoadErrorCard"), recoverCard: !!$("libraryRecoverCard"), uploadErrorCard: !!$("libraryUploadErrorCard") };
+      },
+      /* v1.65: 앱 안 확인창(모달) 진단·테스트용 (민감정보 없음) */
+      appConfirm: appConfirm,
+      closeAppConfirm: closeAppConfirm,
+      appConfirmIsOpen: appConfirmIsOpen,
+      pdfHeaderLooksValid: pdfHeaderLooksValid,
+      getAppConfirmState: function () {
+        const box = $("appConfirmBox"), bd = $("appConfirmBackdrop"), ok = $("appConfirmOkBtn"), cc = $("appConfirmCancelBtn");
+        const boxRect = box ? box.getBoundingClientRect() : null;
+        const okRect = ok ? ok.getBoundingClientRect() : null;
+        const ccRect = cc ? cc.getBoundingClientRect() : null;
+        return {
+          open: appConfirmIsOpen(),
+          visible: !!(box && box.getClientRects().length > 0),
+          title: $("appConfirmTitle") ? $("appConfirmTitle").textContent : "",
+          body: $("appConfirmBody") ? $("appConfirmBody").textContent : "",
+          lines: $("appConfirmBody") ? Array.prototype.map.call($("appConfirmBody").querySelectorAll(".app-confirm-line"), function (x) { return x.textContent; }) : [],
+          okText: ok ? ok.textContent : "",
+          cancelText: cc ? cc.textContent : "",
+          backdropVisible: !!(bd && bd.getClientRects().length > 0),
+          activeEl: document.activeElement ? document.activeElement.id : "",
+          box: boxRect ? { l: Math.round(boxRect.left), t: Math.round(boxRect.top), w: Math.round(boxRect.width), h: Math.round(boxRect.height) } : null,
+          ok: okRect ? { w: Math.round(okRect.width), h: Math.round(okRect.height) } : null,
+          cancel: ccRect ? { w: Math.round(ccRect.width), h: Math.round(ccRect.height) } : null
+        };
       },
       uploadConstants: { threshold: PDF_CHUNK_THRESHOLD, chunkBytes: PDF_CHUNK_BYTES, bigWarn: PDF_BIG_WARN_BYTES, maxBytes: PDF_UPLOAD_MAX_BYTES, chunkMark: BOOK_FILE_CHUNK_MARK },
       bookFileChunkKey: bookFileChunkKey,
