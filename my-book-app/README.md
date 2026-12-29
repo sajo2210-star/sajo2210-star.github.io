@@ -963,6 +963,10 @@
   - **표 읽기 3가지**: `항목별로 풀어서` — Chirp 요청 `1, 66, 26.94, 2, 105, 42.86, 3, 70, 28.57.` · Gemini 호출 0. `핵심 요약` — Gemini 모의 키로 요청 1회(프롬프트 지침 '표·도표'·'2~4문장') → Chirp 요청이 요약 문장 · 같은 쪽 다시 읽으면 세션 캐시 재사용(Gemini 재호출 0 · Chirp 캐시 적중 1회) · Gemini 429 실패 시에도 **항목별로 풀어서 폴백**(Fallbacks 1 · 조용히). `건너뛰기` — 자동 넘김 2→3(표)+4(잡글자) 건너뛰어 5쪽(`tableSkips 1 · blankPagesSkipped 2`) · 표 페이지에서 `▷ 읽기` → 5쪽부터 바로 읽음(`tableSkips 2`) · 표 내용 Chirp 요청 0.
   - **설정 UI·저장·기기 음성**: 390 다크·라이트 스크린샷 `tool-results/pwa_book_v162_listen_390_dark.png` · `pwa_book_v162_listen_390_light.png` · 320px 가로 넘침 0 · 체크 4개 끄고 표 `건너뛰기`로 바꾸면 `my_book_settings_v1` 에 즉시 저장 → 새로고침 뒤에도 그대로(`localStorage` 키 종류 늘지 않음) · 모두 OFF 이면 기존과 동일(마침표·`…` 없음 · 괄호 병기 유지 · 쉼 200ms) · 기기 음성(Web Speech 모의 연속 큐)에서도 6쪽 글이 Chirp 과 똑같이 다듬어지고 표 페이지는 풀어서 폴백 재생됨.
 
+- **배포 확인(2026-12-29)**: 코드 커밋 **`857e99a`** → `git push origin main` 뒤 실서버 `https://sajo2210-star.github.io/my-book-app/` 반영 확인 — `index.html` sha256 `0a9d527a400ea0e9…`(954,555B) · `sw.js` `a9100e7aee20bc7c…`(37,215B) · `manifest.webmanifest` `7f2e4ee7017b42d3…`(729B) · `guide/my-book-app-guide.pdf` `f3b98e69f2e0b72f…`(1,695,192B · v1.61 그대로) 모두 로컬과 일치.
+  - **실서버 스모크 `live_smoke_v162.py` 21/21 통과 · LIVE FAILURES: none** — 실서버 sha256 == 로컬(index · sw · manifest · guide PDF · 그림 8장) · live 버전 1.62 · sw `my-book-app-v63`(v1.62 주석 · 옛 v62 없음 · 앱 셸에 guide 없음) · 푸터 저작권 · 설정 「🎧 듣기 다듬기」 카드(체크 4개 checked · 선택 summarize/items/skip · 기본 summarize · 가로 넘침 0) · 실서버 새 함수 동작 · 📖 사용설명서 9장·인사말 그대로 · pageerror 0 · 콘솔 오류 0.
+  - **실서버 스크린샷(390 · `tool-results/`)**: `pwa_book_v162_live_listen_390_dark.png`(122,012B · 390 다크) · `pwa_book_v162_live_listen_390_light.png`(117,218B · 390 라이트) · 로컬 검증 스크린샷 `pwa_book_v162_listen_390_dark.png`(122,012B) · `pwa_book_v162_listen_390_light.png`(117,218B).
+
 ## v1.61 💌 학우분께 드리는 인사말 — 사용설명서 맨 위 소개 카드 & 공유용 PDF 표지·마무리 쪽 (2026-12-29)
 
 - **배경(우영님 요청)**: 독서앱(`my-book-app`)에도 토익앱과 같은 인사말을 넣어 달라고 하셨습니다. 원문은 `"이앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서"` 이며, 띄어쓰기만 자연스럽게 다듬어 **`이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서`** 로 넣었습니다.
