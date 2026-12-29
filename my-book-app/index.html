@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.63 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.64 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.63" />
+  <meta name="app-version" content="1.64" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2087,6 +2087,10 @@
         </div>
         <div class="hint-text">PDF·요약·메모는 이 기기(브라우저) 안에만 저장되고 어디로도 전송되지 않아요. 여러 권을 한 번에 올려도 돼요.</div>
       </div>
+      <!-- v1.64: 서재 안전 안내 자리 — ① 올리기 실패 카드(#libraryUploadError) ② 책 목록 읽기 실패 카드(#libraryLoadError) ③ book_files에만 남은 책 파일 복구 카드(#libraryRecover). 기존 .card·.section-title·.section-desc·.hint-text·.ghost-btn·.primary-btn 클래스만 재사용(새 CSS 0) -->
+      <div id="libraryUploadError"></div>
+      <div id="libraryLoadError"></div>
+      <div id="libraryRecover"></div>
       <div class="card empty-card" id="libraryEmpty">
         <div class="empty-icon">📚</div>
         <div class="empty-title">아직 올린 책이 없어요</div>
@@ -2319,7 +2323,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.63</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.64</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2443,7 +2447,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.63</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.64</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2552,13 +2556,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.63’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.64’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.63</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.64</div>
         </div>
       </div>
     </div>
@@ -2573,7 +2577,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.63";
+    const APP_VERSION = "1.64";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3060,83 +3064,132 @@
       });
       return dbPromise;
     }
-    function idbPut(store, val) {
-      return openDB().then(function (db) {
-        return new Promise(function (resolve, reject) {
-          const tx = db.transaction(store, "readwrite");
-          const req = tx.objectStore(store).put(val);
-          req.onsuccess = function () { resolve(req.result); };
-          req.onerror = function () { reject(req.error); };
+    /* v1.64: IndexedDB 공통 실행기 —
+       ① 쓰기(put·delete·clear)는 요청(req.onsuccess)이 아니라 트랜잭션 "완료"(tx.oncomplete)에서만 성공으로 본다.
+          대용량 쓰기는 디스크 반영(commit) 시점에 저장 공간 부족(QuotaExceededError)으로 트랜잭션이 abort될 수 있어,
+          req.onsuccess만 믿으면 "저장됐다"고 잘못 알게 된다. tx.onerror·tx.onabort를 반드시 실패로 돌려준다.
+       ② iOS Safari는 "Connection to Indexed Database server lost"·InvalidStateError로 연결이 끊기는 일이 있어
+          (WebKit 버그), 그런 오류이거나 트랜잭션 생성 자체가 실패하면 연결을 버리고 200ms 뒤 딱 한 번 다시 연다. */
+    function idbLooksDisconnected(e) {
+      const s = (((e && e.name) || "") + " " + ((e && e.message) || "")).toLowerCase();
+      return s.indexOf("invalidstate") >= 0 || s.indexOf("database server lost") >= 0 || s.indexOf("database connection is closing") >= 0;
+    }
+    function idbRun(store, mode, work) {
+      function attempt(retried) {
+        return openDB().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            let tx;
+            try { tx = db.transaction(store, mode); } catch (eTx) { dbPromise = null; reject(eTx); return; }
+            let out;
+            try {
+              const req = work(tx.objectStore(store));
+              if (req && typeof req === "object" && typeof req.readyState === "string") {
+                req.onsuccess = function () { out = req.result; };
+                req.onerror = function () { /* tx.onerror·tx.onabort가 실패를 알린다 */ };
+              } else { out = req; }
+            } catch (eWork) { try { tx.abort(); } catch (eAbort) { /* 무시 */ } reject(eWork); return; }
+            tx.oncomplete = function () { resolve(out); };
+            tx.onerror = function () { reject(tx.error || new Error("저장소 오류")); };
+            tx.onabort = function () {
+              let eAb = tx.error;
+              if (!eAb) { eAb = new Error("저장소 작업이 중단됨(저장 공간 부족이나 저장소 연결 끊김일 수 있음)"); eAb.name = "AbortError"; }
+              reject(eAb);
+            };
+          });
+        }).catch(function (e) {
+          if (!retried && idbLooksDisconnected(e)) {
+            dbPromise = null;
+            return new Promise(function (res) { setTimeout(res, 200); }).then(function () { return attempt(true); });
+          }
+          throw e;
         });
-      });
+      }
+      return attempt(false);
+    }
+    function idbPut(store, val) {
+      return idbRun(store, "readwrite", function (os) { return os.put(val); });
     }
     function idbGet(store, key) {
-      return openDB().then(function (db) {
-        return new Promise(function (resolve, reject) {
-          const tx = db.transaction(store, "readonly");
-          const req = tx.objectStore(store).get(key);
-          req.onsuccess = function () { resolve(req.result || null); };
-          req.onerror = function () { reject(req.error); };
-        });
-      });
+      return idbRun(store, "readonly", function (os) { return os.get(key); }).then(function (v) { return v || null; });
     }
     function idbDelete(store, key) {
-      return openDB().then(function (db) {
-        return new Promise(function (resolve, reject) {
-          const tx = db.transaction(store, "readwrite");
-          const req = tx.objectStore(store).delete(key);
-          req.onsuccess = function () { resolve(true); };
-          req.onerror = function () { reject(req.error); };
-        });
-      });
+      return idbRun(store, "readwrite", function (os) { return os.delete(key); }).then(function () { return true; });
     }
     function idbGetAll(store) {
-      return openDB().then(function (db) {
-        return new Promise(function (resolve, reject) {
-          const tx = db.transaction(store, "readonly");
-          const req = tx.objectStore(store).getAll();
-          req.onsuccess = function () { resolve(req.result || []); };
-          req.onerror = function () { reject(req.error); };
-        });
-      });
+      return idbRun(store, "readonly", function (os) { return os.getAll(); }).then(function (v) { return v || []; });
     }
     function idbKeys(store) {
-      return openDB().then(function (db) {
-        return new Promise(function (resolve, reject) {
-          const tx = db.transaction(store, "readonly");
-          const req = tx.objectStore(store).getAllKeys();
-          req.onsuccess = function () { resolve(req.result || []); };
-          req.onerror = function () { reject(req.error); };
-        });
-      });
+      return idbRun(store, "readonly", function (os) { return os.getAllKeys(); }).then(function (v) { return v || []; });
     }
     function idbClear(store) {
-      return openDB().then(function (db) {
-        return new Promise(function (resolve, reject) {
-          const tx = db.transaction(store, "readwrite");
-          const req = tx.objectStore(store).clear();
-          req.onsuccess = function () { resolve(true); };
-          req.onerror = function () { reject(req.error); };
-        });
-      });
+      return idbRun(store, "readwrite", function (os) { return os.clear(); }).then(function () { return true; });
     }
 
+    /* v1.64: 서재 책 목록을 읽지 못한 것과 '정말 0권'을 구분한다 — 읽기 오류를 조용히 []로 바꾸지 않는다 */
+    const booksLoadInfo = { ok: true, error: "", salvaged: 0 };
+    let orphanBookFiles = [];   /* v1.64: book_files(기기에 저장된 PDF 바이트)에만 남아 있고 books 목록에는 없는 책 파일 */
+    let lastUploadError = null; /* v1.64: 마지막 업로드 실패 안내 { fileName, size, detail, lines } — 메모리에만 둠(localStorage 키 0) */
+
+    /* v1.64: 연결을 버리고 다시 연다(끊긴 연결·닫힌 핸들·버전 변경 뒤) */
+    function idbResetConnection() { dbPromise = null; }
+    /* v1.64: 읽기 재시도 — iOS는 큰 쓰기 직후 IndexedDB 연결이 잠깐 끊겨 한 번에 실패하는 일이 있어(WebKit 버그)
+       잠깐씩 쉬었다가 최대 3번 다시 읽는다 */
+    async function idbGetAllResilient(store) {
+      const waits = [0, 350, 900];
+      let lastErr = null;
+      for (let i = 0; i < waits.length; i++) {
+        if (waits[i] > 0) { idbResetConnection(); await new Promise(function (res) { setTimeout(res, waits[i]); }); }
+        try { return await idbGetAll(store); } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error("읽지 못함");
+    }
     async function reloadBooks() {
-      let list = [];
-      try { list = await idbGetAll("books"); } catch (e) { list = []; }
+      let list = null;
+      try {
+        list = await idbGetAllResilient("books");
+        booksLoadInfo.ok = true;
+        booksLoadInfo.error = "";
+      } catch (e) {
+        /* v1.64: 통째로 읽기(getAll)가 실패하면 연결을 새로 열고 키를 하나씩 직접 읽어 살려 본다 */
+        let salvaged = null;
+        try {
+          idbResetConnection();
+          const keys = await idbKeys("books");
+          salvaged = [];
+          for (let i = 0; i < keys.length; i++) {
+            try { const rec = await idbGet("books", keys[i]); if (rec) salvaged.push(rec); } catch (e2) { /* 한 권 실패는 건너뛴다 */ }
+          }
+        } catch (e3) { salvaged = null; }
+        if (salvaged !== null) {
+          list = salvaged;
+          booksLoadInfo.ok = true;
+          booksLoadInfo.error = "";
+          booksLoadInfo.salvaged = salvaged.length;
+        } else {
+          /* v1.64: 읽지 못했으면 지금까지 알고 있던 목록을 그대로 둔다(빈 배열로 덮어 '0권'이라고 속이지 않는다) */
+          booksLoadInfo.ok = false;
+          booksLoadInfo.error = shortErrText(e);
+          return;
+        }
+      }
       list.sort(function (a, b) {
         return ((Number(b.lastReadAt) || 0) - (Number(a.lastReadAt) || 0)) || ((Number(b.addedAt) || 0) - (Number(a.addedAt) || 0));
       });
       state.books = list;
     }
     async function reloadMarksSummaries() {
-      let m = [], s = [];
-      try { m = await idbGetAll("marks"); } catch (e) { m = []; }
-      try { s = await idbGetAll("summaries"); } catch (e) { s = []; }
-      m.sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
-      s.sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
-      state.marks = m;
-      state.summaries = s;
+      let m = null, s = null;
+      try { m = await idbGetAllResilient("marks"); } catch (e) { m = null; }
+      try { s = await idbGetAllResilient("summaries"); } catch (e) { s = null; }
+      /* v1.64: 읽지 못하면 예전 값을 그대로 둔다(0개로 덮지 않는다) */
+      if (m !== null) {
+        m.sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+        state.marks = m;
+      }
+      if (s !== null) {
+        s.sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+        state.summaries = s;
+      }
     }
     function getBook(id) {
       for (let i = 0; i < state.books.length; i++) { if (state.books[i].id === id) return state.books[i]; }
@@ -3307,10 +3360,104 @@
       if (b.buffer instanceof ArrayBuffer) return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
       return null;
     }
+    /* v1.64: 대용량 PDF 안전 저장 — 32MB를 넘는 파일은 4MB 조각('<책id>::chunk:<번호>')으로 나눠 book_files에 저장하고,
+       단권 레코드(id=책id)에는 매니페스트 { chunked:true, chunks, chunkSize, size, type, fileName, ts }만 둔다.
+       32MB 이하 파일은 예전처럼 단권 레코드 { id, bytes: ArrayBuffer, ... } 그대로(100% 호환) · DB_VERSION 4 그대로(새 스토어 0) */
+    const BOOK_FILE_CHUNK_MARK = "::chunk:";
+    const PDF_CHUNK_THRESHOLD = 32 * 1024 * 1024;
+    const PDF_CHUNK_BYTES = 4 * 1024 * 1024;
+    const PDF_BIG_WARN_BYTES = 100 * 1024 * 1024;
+    const PDF_UPLOAD_MAX_BYTES = 300 * 1024 * 1024;
+    function bookFileChunkKey(bookId, idx) { return String(bookId) + BOOK_FILE_CHUNK_MARK + String(idx); }
+    function formatBytesKo(n) {
+      /* 아이폰 파일 앱처럼 1MB = 1,000,000바이트 기준으로 보여 준다(283,687,134B → 283.7MB) */
+      const b = Number(n) || 0;
+      if (b >= 1000000000) return (Math.round(b / 10000000) / 100) + "GB";
+      if (b >= 1000000) return (Math.round(b / 100000) / 10) + "MB";
+      if (b >= 1000) return Math.round(b / 1000) + "KB";
+      return Math.round(b) + "B";
+    }
+    async function getStorageEstimateInfo() {
+      try {
+        if (typeof navigator !== "undefined" && navigator.storage && typeof navigator.storage.estimate === "function") {
+          const est = await navigator.storage.estimate();
+          const quota = Number(est && est.quota) || 0;
+          const usage = Number(est && est.usage) || 0;
+          if (quota > 0) return { supported: true, quota: quota, usage: usage, remaining: Math.max(0, quota - usage) };
+        }
+      } catch (e) { /* 무시 */ }
+      return { supported: false, quota: 0, usage: 0, remaining: 0 };
+    }
+    async function deleteBookChunkPartsOnly(bookId) {
+      try {
+        const keys = await idbKeys("book_files");
+        for (let i = 0; i < keys.length; i++) {
+          const k = String(keys[i]);
+          if (k.indexOf(String(bookId) + BOOK_FILE_CHUNK_MARK) === 0) { try { await idbDelete("book_files", k); } catch (e2) { /* 무시 */ } }
+        }
+      } catch (e3) { /* 무시 */ }
+    }
+    /* 이 책의 저장 조각(book_files 키 '<id>::chunk:*' + 매니페스트)만 지운다 — 업로드 실패 정리·책 삭제 때만 사용(다른 책·기존 데이터 절대 건드리지 않음) */
+    async function deleteBookFileParts(bookId) {
+      try { await idbDelete("book_files", bookId); } catch (e) { /* 무시 */ }
+      await deleteBookChunkPartsOnly(bookId);
+    }
+    function pdfHeaderLooksValid(file) {
+      try {
+        return file.slice(0, Math.min(1024, file.size)).arrayBuffer().then(function (buf) {
+          const s = String.fromCharCode.apply(null, new Uint8Array(buf));
+          return s.indexOf("%PDF-") >= 0;
+        }, function () { return true; });
+      } catch (e) { return Promise.resolve(true); }
+    }
+    /* 대용량 PDF를 4MB 조각으로 나눠 저장하고 마지막에 매니페스트를 쓴다 · 실패하면 이 책의 조각만 지운다 */
+    async function putBookFileChunked(bookId, file, onProgress) {
+      const total = file.size;
+      const n = Math.max(1, Math.ceil(total / PDF_CHUNK_BYTES));
+      let done = 0;
+      try {
+        for (let ci = 0; ci < n; ci++) {
+          const start = ci * PDF_CHUNK_BYTES;
+          const end = Math.min(total, start + PDF_CHUNK_BYTES);
+          const want = end - start;
+          let buf = await file.slice(start, end).arrayBuffer();
+          if (!buf || buf.byteLength !== want) throw mkErr("PDF_READ", "파일을 읽는 중 길이가 달라졌어요 (" + (buf ? buf.byteLength : 0) + "/" + want + "바이트)");
+          await idbPut("book_files", { id: bookFileChunkKey(bookId, ci), bookId: bookId, idx: ci, bytes: buf, ts: Date.now() });
+          buf = null;
+          done += want;
+          if (onProgress) { try { onProgress(done, total, ci + 1, n); } catch (e) { /* 무시 */ } }
+        }
+        await idbPut("book_files", { id: bookId, chunked: true, chunks: n, chunkSize: PDF_CHUNK_BYTES, size: total, type: file.type || "application/pdf", fileName: file.name || "", ts: Date.now() });
+      } catch (e) {
+        await deleteBookFileParts(bookId);
+        throw e;
+      }
+    }
     /* 항상 새 ArrayBuffer를 돌려준다(IDB에서 꺼낼 때마다 새 복사본) — pdf.js에 그대로 넘겨도 안전 */
     async function freshBookBytes(book) {
       let rec = null;
       try { rec = await idbGet("book_files", book.id); } catch (e) { rec = null; }
+      if (rec && rec.chunked) {
+        /* v1.64: 나눠 저장한 대용량 PDF — 조각을 순서대로 이어 붙여 하나의 ArrayBuffer로 돌려준다 */
+        const n = Number(rec.chunks) || 0;
+        const total = Number(rec.size) || 0;
+        if (n < 1 || total < 1) throw mkErr("PDF_EMPTY", "나눠 저장한 파일 정보가 비어 있음");
+        let out = null;
+        try { out = new Uint8Array(total); } catch (eMem) { throw mkErr("MEMORY", "파일을 이어 붙일 메모리가 부족함 — " + shortErrText(eMem)); }
+        let off = 0;
+        for (let i = 0; i < n; i++) {
+          let c = null;
+          try { c = await idbGet("book_files", bookFileChunkKey(book.id, i)); } catch (eC) { c = null; }
+          const cb = c ? toArrayBuffer(c.bytes) : null;
+          if (!cb || !cb.byteLength) throw mkErr("PDF_EMPTY", "나눠 저장한 조각 " + (i + 1) + "/" + n + "이 비어 있음");
+          const u = new Uint8Array(cb);
+          if (off + u.byteLength > total) throw mkErr("PDF_EMPTY", "나눠 저장한 조각 길이가 맞지 않음");
+          out.set(u, off);
+          off += u.byteLength;
+        }
+        if (off !== total) throw mkErr("PDF_EMPTY", "나눠 저장한 파일 길이가 맞지 않음(" + off + "/" + total + "바이트)");
+        return out.buffer;
+      }
       if (rec) {
         const ab = toArrayBuffer(rec.bytes);
         if (ab && ab.byteLength > 0) return ab;
@@ -13547,17 +13694,135 @@ ing 같은 하이픈은 위에서 이미 처리) */
         '</div>' +
       '</div>';
     }
+    /* v1.64: 서재 안전 안내 카드 3종 — ① 올리기 실패 ② 책 목록 읽기 실패 ③ book_files에만 남은 책 파일 복구 */
+    function setUploadError(info) {
+      lastUploadError = info || null;
+      try { renderLibrary(); } catch (e) { /* 무시 */ }
+    }
+    function renderLibraryStorageCards() {
+      const uploadEl = $("libraryUploadError");
+      if (uploadEl) {
+        if (lastUploadError) {
+          uploadEl.innerHTML = '<div class="card" id="libraryUploadErrorCard">' +
+            '<div class="section-title">⚠️ ' + esc(lastUploadError.title || "책을 올리지 못했어요") + '</div>' +
+            '<p class="section-desc">' + (lastUploadError.lines || []).map(function (x) { return esc(x); }).join("<br />") + '</p>' +
+            '<p class="hint-text">올리기 전에 있던 책·요약·북마크·모은 링크는 그대로예요. (상세: ' + esc(lastUploadError.detail || "") + ')</p>' +
+            '<button type="button" class="ghost-btn small" data-act="upload-error-close" aria-label="올리기 오류 안내 닫기">닫기</button>' +
+            '</div>';
+        } else { uploadEl.innerHTML = ""; }
+      }
+      const loadEl = $("libraryLoadError");
+      if (loadEl) {
+        if (!booksLoadInfo.ok) {
+          loadEl.innerHTML = '<div class="card" id="libraryLoadErrorCard">' +
+            '<div class="section-title">⚠️ 저장된 책 목록을 읽지 못했어요</div>' +
+            '<p class="section-desc">기기 저장 공간에서 책 목록을 읽는 데 실패했어요. 책이 지워진 것은 아닐 수 있으니 ‘다시 시도’를 눌러 주세요. 그래도 안 되면 앱을 완전히 껐다가 다시 열어 주세요. (상세: ' + esc(booksLoadInfo.error || "원인 불명") + ')</p>' +
+            '<p class="hint-text">이 화면은 저장된 책·요약·북마크·모은 링크를 지우지 않았어요.</p>' +
+            '<button type="button" class="primary-btn" data-act="library-retry" aria-label="책 목록 다시 읽기">다시 시도</button>' +
+            '</div>';
+        } else { loadEl.innerHTML = ""; }
+      }
+      const recEl = $("libraryRecover");
+      if (recEl) {
+        if (booksLoadInfo.ok && orphanBookFiles.length) {
+          const names = orphanBookFiles.slice(0, 3).map(function (x) { return "「" + (x.fileName || x.id) + "」 " + formatBytesKo(x.size); }).join(", ");
+          recEl.innerHTML = '<div class="card" id="libraryRecoverCard">' +
+            '<div class="section-title">📦 기기 저장소에서 책 파일 ' + orphanBookFiles.length + '개를 찾았어요</div>' +
+            '<p class="section-desc">서재 목록에서 빠졌지만 이 기기에 저장된 책 PDF가 남아 있어요. (' + esc(names) + (orphanBookFiles.length > 3 ? " 외" : "") + ')</p>' +
+            '<p class="hint-text">파일은 그대로 있고 서재 목록에만 다시 올려요. 북마크·메모·모은 링크도 그 책에 그대로 이어집니다.</p>' +
+            '<button type="button" class="primary-btn" data-act="library-recover" aria-label="남은 책 파일 서재에 복구하기">서재에 복구하기</button>' +
+            '</div>';
+        } else { recEl.innerHTML = ""; }
+      }
+    }
+    async function retryLoadLibrary() {
+      toast("책 목록을 다시 읽는 중…", 2000);
+      await reloadBooks();
+      await reloadMarksSummaries();
+      await scanOrphanBookFiles();
+      fillBookSelect();
+      renderLibrary();
+      if (booksLoadInfo.ok) toast("책 목록을 다시 읽었어요 — " + state.books.length + "권", 2600);
+      else toast("아직 책 목록을 읽지 못했어요 — 앱을 완전히 껐다가 다시 열어 주세요.", 3600);
+    }
+    /* v1.64: book_files에만 남은 책 파일 찾기 — 끊긴 업로드의 꼬리 조각(매니페스트 없는 조각)은 조용히 치우고,
+       매니페스트는 있는데 books 목록에 없는 책 파일은 복구 후보(orphanBookFiles)로 모은다 */
+    async function scanOrphanBookFiles() {
+      let keys = [];
+      try { keys = await idbKeys("book_files"); } catch (e) { orphanBookFiles = []; return; }
+      const manifestIds = {};
+      const chunkBases = {};
+      for (let i = 0; i < keys.length; i++) {
+        const k = String(keys[i]);
+        const at = k.indexOf(BOOK_FILE_CHUNK_MARK);
+        if (at >= 0) { const base = k.slice(0, at); chunkBases[base] = (chunkBases[base] || 0) + 1; }
+        else manifestIds[k] = true;
+      }
+      /* 매니페스트 없이 남은 조각 = 중간에 끊긴 업로드의 꼬리 → 이번에 만든 것이므로 조용히 정리 */
+      const bases = Object.keys(chunkBases);
+      for (let i = 0; i < bases.length; i++) {
+        const base = bases[i];
+        if (manifestIds[base]) continue;
+        if (getBook(base)) continue;
+        await deleteBookFileParts(base);
+      }
+      const out = [];
+      const ids = Object.keys(manifestIds);
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        if (getBook(id)) continue;
+        let rec = null;
+        try { rec = await idbGet("book_files", id); } catch (e) { rec = null; }
+        if (!rec) continue;
+        const hasBytes = !rec.chunked && rec.bytes && rec.bytes.byteLength;
+        if (!rec.chunked && !hasBytes) continue;
+        out.push({ id: id, fileName: rec.fileName || "", size: Number(rec.size) || (hasBytes ? rec.bytes.byteLength : 0), ts: Number(rec.ts) || 0, chunked: !!rec.chunked });
+      }
+      out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+      orphanBookFiles = out;
+    }
+    async function recoverBooksFromFiles() {
+      if (!orphanBookFiles.length) return;
+      const cnt = orphanBookFiles.length;
+      if (!window.confirm("기기 저장소에 남아 있는 책 파일 " + cnt + "개를 서재에 다시 복구할까요?\n(파일은 그대로 있고 서재 목록에만 다시 올려요)")) return;
+      let lib = null;
+      try { lib = await ensurePdfJs(); } catch (e) { toast("PDF 도구를 불러오지 못해 복구할 수 없어요 — 인터넷을 확인해 주세요.", 3600); return; }
+      let done = 0, failed = 0, lastErr = "";
+      const rest = [];
+      for (let i = 0; i < orphanBookFiles.length; i++) {
+        const item = orphanBookFiles[i];
+        try {
+          toast("「" + (item.fileName || "책") + "」 복구하는 중… (" + (i + 1) + "/" + orphanBookFiles.length + ")", 5000);
+          const doc = await createPdfDoc(lib, async function () { return await freshBookBytes({ id: item.id }); });
+          const pages = Math.max(1, doc.numPages || 1);
+          try { if (doc.destroy) doc.destroy(); } catch (eD) { /* 무시 */ }
+          const title = String(item.fileName || "").replace(/\.pdf$/i, "").trim() || "복구한 책";
+          await idbPut("books", { id: item.id, title: title, fileName: item.fileName || (title + ".pdf"), size: item.size || 0, type: "application/pdf", pages: pages, addedAt: item.ts || Date.now(), lastPage: 1, lastReadAt: 0, recoveredAt: Date.now() });
+          done++;
+        } catch (e) { failed++; lastErr = shortErrText(e); rest.push(item); }
+      }
+      orphanBookFiles = rest;
+      await reloadBooks();
+      await reloadMarksSummaries();
+      fillBookSelect();
+      renderLibrary();
+      if (done) toast("책 " + done + "권을 서재에 복구했어요." + (failed ? (" (" + failed + "개는 열지 못했어요 — " + lastErr + ")") : ""), 4200);
+      else toast("복구하지 못했어요 — " + (lastErr || "원인 불명"), 4200);
+    }
     function renderLibrary() {
       const books = state.books;
       const hasBooks = books.length > 0;
-      $("libraryEmpty").classList.toggle("hidden", hasBooks);
+      const loadFailed = !booksLoadInfo.ok;
+      $("libraryEmpty").classList.toggle("hidden", hasBooks || loadFailed || orphanBookFiles.length > 0);
       $("libraryList").classList.toggle("hidden", !hasBooks);
       const localIds = {};
       for (let i = 0; i < books.length; i++) localIds[books[i].id] = true;
       const orphanMarks = state.marks.filter(function (m) { return !localIds[m.bookId]; });
       /* v1.16: 서재에 없는 책(삭제된 책)의 요약 — 지우지 않고 보관한다 */
       const archivedSums = state.summaries.filter(function (s) { return !localIds[s.bookId]; });
-      $("libraryCounts").textContent = "총 " + books.length + "권 · 북마크·메모 " + state.marks.length + "개 · 저장한 요약 " + state.summaries.length + "개 · 모은 링크 " + totalBookLinksCount() + "개";
+      $("libraryCounts").textContent = loadFailed
+        ? ("⚠️ 책 목록을 읽지 못했어요 · 북마크·메모 " + state.marks.length + "개 · 저장한 요약 " + state.summaries.length + "개 · 모은 링크 " + totalBookLinksCount() + "개")
+        : ("총 " + books.length + "권 · 북마크·메모 " + state.marks.length + "개 · 저장한 요약 " + state.summaries.length + "개 · 모은 링크 " + totalBookLinksCount() + "개");
       $("libraryList").innerHTML = books.map(renderBookCard).join("");
       // 다른 기기에서 가져온 기록(이 기기에 책 PDF가 없는 북마크·메모) — 제목별로 모아서 보여 준다
       const orphanHtml = [];
@@ -13588,6 +13853,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       } else {
         $("libraryArchived").innerHTML = "";
       }
+      renderLibraryStorageCards(); /* v1.64: 올리기 실패 · 책 목록 읽기 실패 · 남은 책 파일 복구 안내 카드 */
       updateDataStatus();
     }
     function updateDataStatus() {
@@ -13605,20 +13871,28 @@ ing 같은 하이픈은 위에서 이미 처리) */
       try {
         toast("「" + file.name + "」 파일을 확인하는 중…", 5000);
         const lib = await ensurePdfJs();
-        let ab = await file.arrayBuffer();
-        if (!ab || !ab.byteLength) throw mkErr("PDF_EMPTY", "파일이 비어 있음(0바이트)");
-        /* 먼저 book_files에 저장(복제)하고, 저장된 새 복사본으로 열어 쪽수를 확인한다.
+        /* v1.64: 큰 파일은 4MB 조각으로 나눠 저장 · 32MB 이하는 예전처럼 단권 레코드.
+           먼저 book_files에 저장(복제)하고, 저장된 새 복사본으로 열어 쪽수를 확인한다.
            검증에 실패하면 방금 저장한 것을 지우고 예전 상태를 그대로 둔다. */
-        await idbPut("book_files", {
-          id: book.id, bytes: ab, size: ab.byteLength,
-          type: file.type || "application/pdf", fileName: file.name || "", ts: Date.now()
-        });
-        ab = null;
+        if (file.size > PDF_CHUNK_THRESHOLD) {
+          await deleteBookFileParts(book.id);
+          await putBookFileChunked(book.id, file, function (done, total, part, parts) {
+            toast("「" + file.name + "」 저장하는 중… " + Math.round(done / total * 100) + "% (" + part + "/" + parts + "조각)", 4000);
+          });
+        } else {
+          const ab = await file.arrayBuffer();
+          if (!ab || !ab.byteLength) throw mkErr("PDF_EMPTY", "파일이 비어 있음(0바이트)");
+          await idbPut("book_files", {
+            id: book.id, bytes: ab, size: ab.byteLength,
+            type: file.type || "application/pdf", fileName: file.name || "", ts: Date.now()
+          });
+          await deleteBookChunkPartsOnly(book.id);   /* 예전에 조각으로 저장돼 있던 같은 책의 옛 조각 정리 */
+        }
         let checkDoc = null;
         try {
           checkDoc = await createPdfDoc(lib, async function () { return await freshBookBytes({ id: book.id }); });
         } catch (e1) {
-          try { await idbDelete("book_files", book.id); } catch (e2) { /* 무시 */ }
+          try { await deleteBookFileParts(book.id); } catch (e2) { /* 무시 */ }
           throw e1;
         }
         const pages = Math.max(1, checkDoc.numPages || 1);
@@ -13654,27 +13928,69 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!arr.length) return;
       let firstAddedId = "";
       let addedCount = 0;
+      let anyFailed = false;
       for (let i = 0; i < arr.length; i++) {
         const f = arr[i];
+        const fname = f.name || "파일";
+        const sizeTxt = formatBytesKo(f.size || 0);
+        const fail = function (title, lines, detail) {
+          anyFailed = true;
+          setUploadError({ title: title, lines: lines || [], detail: detail || "" });
+          toast("「" + fname + "」 — " + title, 4200);
+        };
         const isPdf = /\.pdf$/i.test(f.name || "") || f.type === "application/pdf";
-        if (!isPdf) { toast("'" + (f.name || "파일") + "'은(는) PDF가 아니어서 건너뛰었어요.", 3200); continue; }
-        if (f.size > 300 * 1024 * 1024) { toast("'" + (f.name || "파일") + "'은(는) 300MB를 넘어 올릴 수 없어요.", 3200); continue; }
-        if (!f.size) { toast("'" + (f.name || "파일") + "'은(는) 빈 파일(0바이트)이라 올릴 수 없어요.", 3200); continue; }
+        if (!isPdf) { fail("PDF 파일이 아니에요", ["「" + fname + "」은(는) PDF가 아니어서 올리지 않았어요."], "PDF 아님(" + (f.type || "형식 없음") + ")"); continue; }
+        if (!f.size) { fail("빈 파일이라 올릴 수 없어요", ["「" + fname + "」은(는) 0바이트예요. 파일을 다시 받아 올려 주세요."], "0바이트"); continue; }
+        if (f.size > PDF_UPLOAD_MAX_BYTES) {
+          fail("300MB를 넘는 파일은 올릴 수 없어요", [
+            "「" + fname + "」은(는) " + sizeTxt + "로, 이 앱의 한도(300MB)를 넘어요.",
+            "더 가벼운 판(예: 150 DPI·JPEG로 다시 만든 PDF)이나 나눈 파일로 올려 주세요."
+          ], "파일 크기 " + sizeTxt);
+          continue;
+        }
+        /* v1.64: %PDF- 머리글을 먼저 확인 — PDF가 아닌 파일을 큰 비용을 들여 저장하지 않는다 */
+        if (!(await pdfHeaderLooksValid(f))) { fail("PDF 파일이 아니거나 손상됐어요", ["「" + fname + "」 (" + sizeTxt + ")에서 %PDF- 머리글을 찾지 못했어요. 다른 파일을 골라 주세요."], "PDF 머리글 없음"); continue; }
+        /* v1.64: 올리기 전에 남은 저장 공간 확인 (지원하는 브라우저만 · navigator.storage.estimate) */
+        const est = await getStorageEstimateInfo();
+        if (est.supported && f.size > est.remaining * 0.95) {
+          fail("기기 저장 공간이 부족해요", [
+            "「" + fname + "」은(는) " + sizeTxt + "인데, 이 기기의 남은 저장 공간은 " + formatBytesKo(est.remaining) + "예요. (전체 " + formatBytesKo(est.quota) + " 중 " + formatBytesKo(est.usage) + " 사용 중)",
+            "공간을 비우거나(다른 책 삭제 · 설정 → 데이터 관리) 더 가벼운 판 PDF로 올려 주세요. 또는 PC·용량이 넉넉한 기기에서 올려 보세요.",
+            "올리기를 시작하지 않았어요 — 있던 책과 기록은 그대로예요."
+          ], "남은 공간 " + formatBytesKo(est.remaining) + " < 파일 " + sizeTxt);
+          continue;
+        }
+        /* v1.64: 큰 파일은 크기·남은 공간을 보여 주고 한 번 더 확인 */
+        if (f.size >= PDF_BIG_WARN_BYTES) {
+          const spaceLine = est.supported ? ("남은 저장 공간: " + formatBytesKo(est.remaining) + " (전체 " + formatBytesKo(est.quota) + ")") : "남은 저장 공간: 이 브라우저에서는 확인할 수 없어요";
+          const okBig = window.confirm("「" + fname + "」은(는) " + sizeTxt + "로 큰 스캔본이에요.\n" + spaceLine + "\n\n큰 파일은 이 기기의 메모리·저장 공간에 따라 저장이 오래 걸리거나 실패할 수 있어요. 그래도 올릴까요?\n(조금 작은 ‘가벼운 판’ PDF가 있으면 아이폰·아이패드에서는 그쪽이 더 안전해요)");
+          if (!okBig) { toast("「" + fname + "」 올리기를 취소했어요.", 3000); continue; }
+        }
         let savedId = "";
         try {
-          toast("「" + f.name + "」 쪽수를 확인하는 중…", 5000);
-          const lib = await ensurePdfJs();
           const id = "b_" + uid();
           savedId = id;
-          /* v1.2: 원본을 books 레코드(Blob)가 아니라 book_files 스토어에 ArrayBuffer로 저장한다.
-             f.arrayBuffer()로 읽은 버퍼를 먼저 IDB에 복제 저장(structured clone — 버퍼는 그대로 남음)한 뒤,
-             그 버퍼를 pdf.js에 넘겨 쪽수를 확인한다(pdf.js가 워커로 transfer). */
-          let ab = await f.arrayBuffer();
-          if (!ab || !ab.byteLength) throw mkErr("PDF_EMPTY", "파일이 비어 있음(0바이트)");
-          await idbPut("book_files", {
-            id: id, bytes: ab, size: ab.byteLength,
-            type: f.type || "application/pdf", fileName: f.name || "", ts: Date.now()
-          });
+          const lib = await ensurePdfJs();
+          let ab = null;
+          if (f.size > PDF_CHUNK_THRESHOLD) {
+            /* v1.64: 32MB를 넘는 PDF는 4MB 조각으로 나눠 저장 — 284MB를 통째로 복사(structured clone)하던 메모리 폭발·트랜잭션 뻗음을 막는다 */
+            toast("「" + fname + "」 저장하는 중… 0% (" + sizeTxt + " · 나눠 저장)", 5000);
+            await putBookFileChunked(id, f, function (done, total, part, parts) {
+              toast("「" + fname + "」 저장하는 중… " + Math.round(done / total * 100) + "% (" + formatBytesKo(done) + " / " + formatBytesKo(total) + " · " + part + "/" + parts + "조각)", 4000);
+            });
+            toast("「" + fname + "」 저장을 확인하는 중…", 5000);
+            const joined = await freshBookBytes({ id: id });
+            if (!joined || joined.byteLength !== f.size) throw mkErr("PDF_WRITE", "저장한 파일 길이가 원본과 달라요(" + (joined ? joined.byteLength : 0) + "/" + f.size + "바이트)");
+            ab = joined;
+          } else {
+            toast("「" + fname + "」 쪽수를 확인하는 중…", 5000);
+            ab = await f.arrayBuffer();
+            if (!ab || !ab.byteLength) throw mkErr("PDF_EMPTY", "파일이 비어 있음(0바이트)");
+            await idbPut("book_files", {
+              id: id, bytes: ab, size: ab.byteLength,
+              type: f.type || "application/pdf", fileName: fname, ts: Date.now()
+            });
+          }
           const getBytes = async function () {
             if (ab && ab.byteLength) { const b = ab; ab = null; return b; }
             return await freshBookBytes({ id: id });
@@ -13682,9 +13998,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
           const doc = await createPdfDoc(lib, getBytes);
           ab = null;
           const pages = Math.max(1, doc.numPages || 1);
-          const title = String(f.name || "").replace(/\.pdf$/i, "").trim() || "제목 없는 책";
+          const title = String(fname).replace(/\.pdf$/i, "").trim() || "제목 없는 책";
           const rec = {
-            id: id, title: title, fileName: f.name || (title + ".pdf"), size: f.size,
+            id: id, title: title, fileName: fname, size: f.size,
             type: f.type || "application/pdf", pages: pages,
             addedAt: Date.now(), lastPage: 1, lastReadAt: 0
           };
@@ -13696,18 +14012,39 @@ ing 같은 하이픈은 위에서 이미 처리) */
           docCache.set(id, { promise: Promise.resolve(doc), doc: doc });
           if (!firstAddedId) firstAddedId = id;
           addedCount++;
+          try { if (navigator.storage && typeof navigator.storage.persist === "function") navigator.storage.persist().catch(function () { /* 무시 */ }); } catch (ePersist) { /* 무시 */ }
+          setUploadError(null);
           toast("「" + title + "」 " + pages + "쪽을 서재에 올렸어요.", 2600);
         } catch (e) {
-          /* 저장해 둔 조각이 남지 않게 정리 */
-          if (savedId) { try { await idbDelete("book_files", savedId); } catch (e2) { /* 무시 */ } }
+          /* v1.64: 실패한 이 업로드의 파일 조각만 정리 — 다른 책·기존 데이터는 절대 건드리지 않는다 */
+          if (savedId) { try { await deleteBookFileParts(savedId); } catch (e2) { /* 무시 */ } }
           const info = describePdfError(e);
-          const why = (info.kind === "INVALID") ? "PDF 파일이 아니거나 손상된 파일이에요." : (info.kind === "QUOTA" ? info.message : shortErrText(e));
-          toast("「" + (f.name || "파일") + "」을(를) 읽지 못했어요. " + why, 4200);
+          const rawName = (e && e.name) || "";
+          const rawMsg = (((e && e.message) || "") + " " + rawName).toLowerCase();
+          const detail = shortErrText(e);
+          let title2 = "책을 올리지 못했어요";
+          if (info.kind === "QUOTA" || rawName === "QuotaExceededError") title2 = "기기 저장 공간이 부족해 올리지 못했어요";
+          else if (info.kind === "MEMORY" || /out of memory|allocation|memory/.test(rawMsg)) title2 = "메모리가 부족해 올리지 못했어요";
+          else if (rawName === "AbortError" || /중단됨/.test(rawMsg)) title2 = "저장을 끝내지 못해 올리지 못했어요";
+          else if (/database server lost|invalidstate|connection/.test(rawMsg)) title2 = "저장소 연결이 끊겨 올리지 못했어요";
+          else if (info.kind === "INVALID") title2 = "PDF 파일이 아니거나 손상돼 올리지 못했어요";
+          else if (info.kind === "TOOL") title2 = "PDF 도구를 불러오지 못해 올리지 못했어요";
+          const estNow = await getStorageEstimateInfo();
+          const lines = [
+            "「" + fname + "」 (" + sizeTxt + ")을(를) 올리지 못했어요 — " + ((info.kind === "QUOTA" || info.kind === "INVALID") ? info.message : detail),
+            estNow.supported ? ("지금 이 기기의 남은 저장 공간: " + formatBytesKo(estNow.remaining) + " (전체 " + formatBytesKo(estNow.quota) + " 중 " + formatBytesKo(estNow.usage) + " 사용)") : "남은 저장 공간: 이 브라우저에서는 확인할 수 없어요",
+            "올리다 만 파일 조각은 바로 치웠어요. 전에 있던 책·요약·북마크·모은 링크는 그대로예요.",
+            "100MB가 넘는 파일은 PC·태블릿처럼 메모리가 넉넉한 기기에서 올리거나, 더 가벼운 판(예: 150 DPI·JPEG) PDF로 올려 보세요."
+          ];
+          if (/database server lost|invalidstate|connection/.test(rawMsg)) lines[2] = "저장소 연결이 잠시 끊겼어요. 앱을 완전히 껐다가 다시 열면 대개 돌아와요. 있던 책·기록은 그대로예요.";
+          fail(title2, lines, detail);
         }
       }
       await reloadBooks();
+      await scanOrphanBookFiles();
       fillBookSelect();
       renderLibrary();
+      if (anyFailed) { try { switchTab("library"); } catch (e) { /* 무시 */ } }
       if (firstAddedId) {
         await openBook(firstAddedId, 1);
         switchTab("read");
@@ -13803,7 +14140,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         stopSpeech();
         if (sleepTimer.mode !== "off" && sleepTimer.bookId === bookId) clearSleepTimer(); /* v1.41: 지운 책에 걸린 🌙 취침 타이머도 해제 */
         await idbDelete("books", bookId);
-        try { await idbDelete("book_files", bookId); } catch (e) { /* 무시 */ }
+        try { await deleteBookFileParts(bookId); } catch (e) { /* 무시 */ }
         try { await removeBookCover(bookId); } catch (e) { /* 무시 */ }
         const relMarks = state.marks.filter(function (m) { return m.bookId === bookId; });
         for (let i = 0; i < relMarks.length; i++) await idbDelete("marks", relMarks[i].id);
@@ -15007,6 +15344,18 @@ ing 같은 하이픈은 위에서 이미 처리) */
         else if (act === "sum-del") deleteSummary(btn.getAttribute("data-sum-id"));
         else if (act === "sum-copy") copyArchivedSummary(btn.getAttribute("data-sum-id"));
       });
+      // v1.64: 서재 안전 안내 카드(올리기 실패 닫기 · 책 목록 다시 시도 · 남은 책 파일 복구) 위임 클릭
+      const storageNotices = $("libraryUploadError") ? $("libraryUploadError").parentNode : null;
+      if (storageNotices) {
+        storageNotices.addEventListener("click", function (e) {
+          const btn = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+          if (!btn) return;
+          const act = btn.getAttribute("data-act");
+          if (act === "upload-error-close") setUploadError(null);
+          else if (act === "library-retry") retryLoadLibrary();
+          else if (act === "library-recover") recoverBooksFromFiles();
+        });
+      }
       // v1.16: 서재 맨 아래 '📝 보관된 요약' — 복사 · 삭제 위임 이벤트
       $("libraryArchived").addEventListener("click", function (e) {
         const btn = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
@@ -15181,6 +15530,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       await reloadBooks();
       await reloadMarksSummaries();
       await reloadCovers();
+      await scanOrphanBookFiles(); /* v1.64: books 목록에 없는 book_files(남은 책 파일) 찾기 — 서재에 복구 안내 */
       bindEvents();
       renderLibrary();
       renderSummaryResult();
@@ -15199,6 +15549,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
 
       syncSummaryScopeUI({ prefill: true });
       switchTab("read", { noScroll: true });
+      if (!booksLoadInfo.ok) { try { switchTab("library"); } catch (eShow) { /* 무시 */ } }   /* v1.64: 책 목록을 읽지 못했으면 서재의 오류 카드를 바로 보여 준다 */
       updateStickyTopOffset();
       setTimeout(function () { refreshStickyLayout(); }, 200);
 
@@ -15503,6 +15854,29 @@ ing 같은 하이픈은 위에서 이미 처리) */
           fuzzyClusterCount: fz.length,
           fuzzyClusters: fz.slice(0, 24).map(function (c) { return { norm: c.norm, count: c.count || 0 }; }) };
       },
+      /* v1.64: 대용량 PDF 업로드·서재 안전 강화 진단·테스트용 (민감정보 없음) */
+      getBooksLoadInfo: function () {
+        return { ok: booksLoadInfo.ok, error: booksLoadInfo.error, salvaged: booksLoadInfo.salvaged,
+          orphanFiles: orphanBookFiles.slice(), uploadError: lastUploadError,
+          countsText: $("libraryCounts") ? $("libraryCounts").textContent : "",
+          emptyHidden: $("libraryEmpty") ? $("libraryEmpty").classList.contains("hidden") : null,
+          loadErrorCard: !!$("libraryLoadErrorCard"), recoverCard: !!$("libraryRecoverCard"), uploadErrorCard: !!$("libraryUploadErrorCard") };
+      },
+      uploadConstants: { threshold: PDF_CHUNK_THRESHOLD, chunkBytes: PDF_CHUNK_BYTES, bigWarn: PDF_BIG_WARN_BYTES, maxBytes: PDF_UPLOAD_MAX_BYTES, chunkMark: BOOK_FILE_CHUNK_MARK },
+      bookFileChunkKey: bookFileChunkKey,
+      formatBytesKo: formatBytesKo,
+      idbResetConnection: idbResetConnection,
+      retryLoadLibrary: retryLoadLibrary,
+      recoverBooksFromFiles: recoverBooksFromFiles,
+      scanOrphanBookFiles: scanOrphanBookFiles,
+      getStorageEstimateInfo: getStorageEstimateInfo,
+      freshBookBytes: freshBookBytes,
+      deleteBookFileParts: deleteBookFileParts,
+      deleteBookChunkPartsOnly: deleteBookChunkPartsOnly,
+      putBookFileChunked: putBookFileChunked,
+      addBooksFromFiles: addBooksFromFiles,
+      idbPut: idbPut, idbGet: idbGet, idbDelete: idbDelete, idbGetAll: idbGetAll, idbKeys: idbKeys,
+      idbGetAllResilient: idbGetAllResilient, reloadBooks: reloadBooks, reloadMarksSummaries: reloadMarksSummaries, renderLibrary: renderLibrary,
       /* v1.18 ALL CAPS 영단어 소문자화 · 고립 마침표 제거 테스트용 */
       normalizeAllCapsEnglishForTts: normalizeAllCapsEnglishForTts,
       stripIsolatedPeriodNoiseForTts: stripIsolatedPeriodNoiseForTts,
