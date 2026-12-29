@@ -963,6 +963,8 @@
   - **설정 UI**: 390 다크·라이트 스크린샷 `tool-results/pwa_book_v163_listen_390_dark.png` · `pwa_book_v163_listen_390_light.png` · 가로 넘침 0 · 체크를 끄면 `my_book_settings_v1` 에 즉시 저장 → 새로고침 유지.
 
 
+- **배포 확인(2026-12-29)**: 코드 커밋 **`f8bf3ff`** → `git push origin main` 뒤 실서버 `https://sajo2210-star.github.io/my-book-app/` 반영 확인 — `index.html` sha256 `cea1c32496c8…`(973,738B) · `sw.js` sha256 `5b847f686330…`(37,863B) · `manifest.webmanifest` `7f2e4ee7017b…` 그대로 · 실서버 스모크 `live_smoke_v163.py` **21/21 통과 · LIVE FAILURES: none** (실서버 sha256 == 로컬 · live 버전 1.63 · sw `my-book-app-v64` · 390 다크·라이트 카드 · v1.63 함수 동작 · 사용설명서 9장·인사말) · 실서버 스크린샷 `tool-results/pwa_book_v163_live_listen_390_dark.png` · `pwa_book_v163_live_listen_390_light.png`
+
 ## v1.62 🎧 듣기 다듬기 5종 — 설정 탭 「🎧 듣기 다듬기」 카드 (2026-12-29)
 
 - **배경(우영님 승인)**: 새로 만든 두 권(《하루 30분 나를 바꾸는 글쓰기_OCR》 189쪽 · 《논문, 전략적 글쓰기_OCR》 287쪽)을 살펴본 뒤 제안한 읽기 개선 5가지를 보고 **`"넣어줘"`**라고 하셔서, 특정 책 제목·고유 문구 하드코딩 없이 **어떤 책에도 통하는 범용 규칙**으로 넣었습니다. 설정 탭의 새 카드 **`#listenPolishCard` 「🎧 듣기 다듬기」**(읽어주기 카드 다음 · Gemini 카드 앞)에 체크 4개 + 선택 1개로 두고, `localStorage` `my_book_settings_v1` 에 함께 저장합니다(`listenRepeatEdge` · `listenListPause` · `listenTableMode` · `listenDropGloss` · `listenMarkBox` — 새 저장소 키 0 · 키 18개 그대로). 모든 처리는 **읽기 글(`cleanTextForTts`)과 문장 사이 호흡(`ttsPauseMs`)에만** 적용하고 화면 원문(`info.text`)·OCR 저장본·요약은 그대로입니다.
