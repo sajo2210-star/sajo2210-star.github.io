@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.62 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.63 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.62" />
+  <meta name="app-version" content="1.63" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2319,7 +2319,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.62</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.63</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2443,7 +2443,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.62</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.63</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2552,13 +2552,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.62’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.63’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.62</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.63</div>
         </div>
       </div>
     </div>
@@ -2573,7 +2573,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.62";
+    const APP_VERSION = "1.63";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -4687,6 +4687,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function computeRepeatEdgePatternsFromPageTexts(pageTexts) {
       const counts = {};
       const list = pageTexts || [];
+      const fuzzy = { clusters: [], active: [] };   /* v1.63: OCR 변형 반복 머리글·꼬리글 묶음 */
       for (let i = 0; i < list.length; i++) {
         const sigs = extractPageEdgeSignatures(list[i]);
         for (let k = 0; k < sigs.length; k++) {
@@ -4694,17 +4695,20 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (!counts[sigs[k]]) counts[sigs[k]] = {};
           counts[sigs[k]]["p" + (i + 1)] = true;
         }
+        /* v1.63: 쪽 번호 근거가 있는 가장자리 줄을 글자 2-gram 유사도로 묶는다 */
+        accumulateFuzzyEdgeCandidates(fuzzy, list[i], i + 1);
       }
-      const out = {};
+      const out = makeRepeatEdgePatternStore();
       for (const sig in counts) {
         if (Object.prototype.hasOwnProperty.call(counts, sig) && Object.keys(counts[sig]).length >= REPEAT_EDGE_MIN_PAGES) out[sig] = true;
       }
+      out.__clusters = fuzzy.active;
       return out;
     }
     function isListenRepeatEdgeOn() { return !(state && state.settings && state.settings.listenRepeatEdge === false); }
     function ensureRepeatEdgeBookState(bookId) {
       if (!repeatEdgeSigsByBook[bookId]) repeatEdgeSigsByBook[bookId] = {};
-      if (!repeatEdgePatternsByBook[bookId]) repeatEdgePatternsByBook[bookId] = {};
+      if (!repeatEdgePatternsByBook[bookId]) repeatEdgePatternsByBook[bookId] = makeRepeatEdgePatternStore();   /* v1.63: __clusters(비열거) 포함 */
       if (!repeatEdgePatternPagesByBook[bookId]) repeatEdgePatternPagesByBook[bookId] = {};
       return repeatEdgeSigsByBook[bookId];
     }
@@ -4715,7 +4719,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const sigs = ensureRepeatEdgeBookState(bookId);
       const pn = Number(pageNum) || 0;
       if (!pn) return;
-      if (seedText !== undefined && (sigs[pn] === undefined || (sigs[pn].length === 0 && String(seedText || "").trim()))) sigs[pn] = extractPageEdgeSignatures(seedText);
+      if (seedText !== undefined && (sigs[pn] === undefined || (sigs[pn].length === 0 && String(seedText || "").trim()))) {
+        sigs[pn] = extractPageEdgeSignatures(seedText);
+        ensureRepeatEdgeFuzzyForPage(bookId, pn, seedText);   /* v1.63: OCR 변형 묶음에도 이 쪽 가장자리 줄을 넣는다 */
+      }
       const book = getBook(bookId);
       const total = Math.max(1, (book && Number(book.pages)) || pn);
       const from = Math.max(1, pn - REPEAT_EDGE_RADIUS);
@@ -4732,6 +4739,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
             if (doc) { try { txt = normalizeText(await extractPdfText(doc, q)); } catch (e) { txt = ""; } }
           }
           sigs[q] = extractPageEdgeSignatures(txt || "");
+          ensureRepeatEdgeFuzzyForPage(bookId, q, txt || "");   /* v1.63: OCR 변형 묶음 누적 */
         }
         const arr = sigs[q] || [];
         for (let k = 0; k < arr.length; k++) {
@@ -4756,28 +4764,245 @@ ing 같은 하이픈은 위에서 이미 처리) */
       edge[nonEmpty[0]] = true;
       edge[nonEmpty[nonEmpty.length - 1]] = true;
       if (nonEmpty.length > 1) { edge[nonEmpty[1]] = true; edge[nonEmpty[nonEmpty.length - 2]] = true; }
+      /* v1.63: OCR 변형 반복 머리글·꼬리글 묶음(__clusters) — 쪽 번호 근거가 있는 가장자리 줄만 뺀다 */
+      const clusters = (map.__clusters && map.__clusters.length) ? map.__clusters : null;
+      let qualified = null;
+      if (clusters) {
+        try { qualified = edgeQualifiedLineIndexes(src, pageNum); } catch (e) { qualified = null; }
+      }
       const out = [];
       for (let i = 0; i < src.length; i++) {
         if (edge[i]) {
           const sig = canonicalEdgeSignature(src[i]);
           if (sig && map[sig]) { ttsStats.repeatEdgeLinesDropped++; continue; }
+          if (clusters && qualified && qualified[i]) {
+            const s = String(src[i] == null ? "" : src[i]).trim();
+            if (!edgeStandalonePageNumberNear(s, pageNum) && isFuzzyRepeatEdgeCandidate(s)) {
+              const prof = edgeBigramProfile(fuzzyEdgeNorm(s));
+              let hit = false;
+              for (let c = 0; c < clusters.length; c++) {
+                if (edgeFuzzySimilarity(prof, clusters[c].prof) >= REPEAT_EDGE_FUZZY_SIM) { hit = true; break; }
+              }
+              if (hit) { ttsStats.repeatEdgeLinesDropped++; continue; }
+            }
+          }
         }
         out.push(src[i]);
       }
       return out;
     }
+    /* ---- v1.63: OCR 변형 반복 머리글·꼬리글 자동 생략 보강 ----
+       스캔본 OCR은 쪽마다 같은 꼬리글을 조금씩 다르게 읽는다("10 예제 도서 제목 이야기" / "12 예제도서제목 이야기",
+       "머리말 _AI 시대, 새 기회를 잡는 사람들 19" / "머리말 _A 시대… 17", "022 —1부 기초 편" / "0241부 기초 편" / "034 —→1부 기초 편").
+       v1.62의 완전 일치(숫자→#)만으로는 이런 변형을 못 잡아 패턴이 0개가 되던 문제를 보강한다.
+       · 정규화(fuzzyEdgeNorm): 소문자 · 숫자 삭제 · 구분자(_ - · | , . : ; 따옴표 괄호 / 대시·화살표)와 공백 삭제 → 글자만 남긴다.
+       · 글자 2-gram Dice 유사도(REPEAT_EDGE_FUZZY_SIM 0.72 이상), 짧은 쪽이 긴 쪽에 거의 다 들어 있으면(containment 0.9 이상 · 6자 이상) 같은 변형으로 묶는다.
+         3쪽 이상 등장한 묶음만 반복 머리글·꼬리글로 본다. 두 줄 꼬리글은 두 줄이 같은 위/아래 가장자리 짝 안에서 쪽 번호 근거를 나눠 갖는다.
+       · 안전장치(본문 오삭제 0): ① 쪽 맨 위·맨 아래 2줄 안에서만 ② 그 줄 자체가 쪽 번호를 갖고 있거나(앞/뒤/붙은 번호 — 대시·화살표 장식 허용)
+         같은 위/아래 가장자리 짝 안에 쪽 번호를 가진 줄이 있을 때만(인쇄↔PDF 쪽 오프셋 ±30 이내) ③ 문장 종결부호(. ? ! …)나
+         서술어(…합니다·…해요·…이다)로 끝나는 줄 제외 ④ 요약:·핵심 포인트·TIP·참고:·주의:·예시:·추천 프롬프트·예시 대화 같은 소제목 상자 제외
+         ⑤ 정규화 4자 미만 제외.
+       · 화면 원문(info.text)·OCR 저장본은 그대로, 읽기 문장(splitSentences)에서만 뺀다.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·lookbehind 없음. */
+    const REPEAT_EDGE_FUZZY_SIM = 0.72;
+    const REPEAT_EDGE_FUZZY_MIN_PAGES = 3;
+    const REPEAT_EDGE_FUZZY_MIN_NORM = 4;
+    const REPEAT_EDGE_FUZZY_CONTAIN = 0.9;
+    const REPEAT_EDGE_FUZZY_CONTAIN_MIN = 5;      /* 글자 2-gram 개수 — 6자 이상일 때만 짧은 쪽 포함을 인정 */
+    const REPEAT_EDGE_FUZZY_OFFSET_MAX = 30;      /* 인쇄 쪽 번호 ↔ PDF 쪽 번호 허용 차이 */
+    const REPEAT_EDGE_NUM_DECOR = "\\-–—―−→←⇒➔➜➡►▸▹▶·•∙|｜~_<>〈〉《》「」『』\\[\\](){}";
+    const REPEAT_EDGE_OWN_NUM_FRONT_RE = new RegExp("^[" + REPEAT_EDGE_NUM_DECOR + "\\s]*([0-9]{1,4})([" + REPEAT_EDGE_NUM_DECOR + "\\s]*)([^\\s].*)$");
+    const REPEAT_EDGE_OWN_NUM_REAR_RE = new RegExp("^(.+?[^0-9\\s])[" + REPEAT_EDGE_NUM_DECOR + "\\s]*([0-9]{1,4})[" + REPEAT_EDGE_NUM_DECOR + "\\s]*$");
+    const repeatEdgeFuzzyByBook = {};   /* bookId → { pageDone: {pN:true}, clusters: [ {norm, prof, pages, count} ], active: [ ] } */
+    function fuzzyEdgeNorm(line) {
+      let s = String(line == null ? "" : line).replace(/\u00A0/g, " ").toLowerCase();
+      s = s.replace(/[0-9]+/g, "");
+      s = s.replace(/[^a-z\u3131-\u318e\uac00-\ud7a3\u4e00-\u9fff\u3040-\u30ff]+/g, "");
+      return s;
+    }
+    function edgeBigramProfile(norm) {
+      const m = {};
+      const str = String(norm == null ? "" : norm);
+      const n = str.length;
+      if (n === 1) { m[str] = 1; return { m: m, total: 1 }; }
+      let total = 0;
+      for (let i = 0; i < n - 1; i++) {
+        const g = str.substr(i, 2);
+        m[g] = (m[g] || 0) + 1;
+        total++;
+      }
+      return { m: m, total: total };
+    }
+    /* 글자 2-gram Dice 유사도 — 짧은 쪽이 긴 쪽에 거의 다 들어 있으면(containment ≥ 0.9 · 6자 이상) 같은 머리글 변형으로 본다 */
+    function edgeFuzzySimilarity(profA, profB) {
+      if (!profA || !profB || !profA.total || !profB.total) return 0;
+      let inter = 0;
+      for (const k in profA.m) {
+        if (Object.prototype.hasOwnProperty.call(profA.m, k) && Object.prototype.hasOwnProperty.call(profB.m, k)) {
+          inter += Math.min(profA.m[k], profB.m[k]);
+        }
+      }
+      const dice = 2 * inter / (profA.total + profB.total);
+      const minTotal = Math.min(profA.total, profB.total);
+      if (minTotal >= REPEAT_EDGE_FUZZY_CONTAIN_MIN && inter / minTotal >= REPEAT_EDGE_FUZZY_CONTAIN) {
+        return Math.max(dice, REPEAT_EDGE_FUZZY_SIM);
+      }
+      return dice;
+    }
+    function isFuzzyRepeatEdgeCandidate(line) {
+      const s = String(line == null ? "" : line).replace(/\u00A0/g, " ").trim();
+      if (!s) return false;
+      const norm = fuzzyEdgeNorm(s);
+      if (norm.length < REPEAT_EDGE_FUZZY_MIN_NORM) return false;
+      const core = s.replace(/["'”’)\]}】」』》〉\]]+$/, "").trim();
+      if (/[.!?。！？…]$/.test(core)) return false;                         /* 문장 종결부호로 끝나는 본문 문장 제외 */
+      if (EDGE_LONG_HEADING_PROSE_END_RE.test(core)) return false;         /* ~합니다·~해요·~이다 같은 서술어로 끝나는 문장 제외 */
+      if (/[가-힣](?:다|요|까|죠|네|군)$/.test(core)) return false;            /* v1.63: OCR이 마침표를 놓친 서술문(~합니다·~해요·~될까)도 제외 */
+      if (ttsIsBoxHeadingLine(s) || ttsIsPromptHeadingLine(s)) return false;   /* 요약:·핵심 포인트·TIP·참고:·주의:·예시:·추천 프롬프트·예시 대화 소제목 상자 제외 */
+      return true;
+    }
+    function edgeNumNearPage(n, pageNum) {
+      const v = Number(n), pn = Number(pageNum);
+      if (!isFinite(v) || v <= 0 || !isFinite(pn) || pn <= 0) return false;
+      if (!isReasonablePageNumber(v, pageNum)) return false;
+      return v === pn || Math.abs(v - pn) <= REPEAT_EDGE_FUZZY_OFFSET_MAX;
+    }
+    function edgeStandalonePageNumberNear(line, pageNum) {
+      const s = String(line == null ? "" : line).replace(/\u00A0/g, " ").trim();
+      if (!s || !isStandaloneEdgePageNumber(s, pageNum)) return false;
+      const core = s.replace(PAGE_EDGE_DECOR_TRIM_RE, "").trim();
+      const m = PAGE_EDGE_PAGE_PREFIX_RE.exec(core) || PAGE_EDGE_PAGE_SUFFIX_RE.exec(core) || PAGE_EDGE_RATIO_RE.exec(core) || PAGE_EDGE_PURE_NUM_RE.exec(core);
+      if (!m) return false;
+      return edgeNumNearPage(m[1], pageNum);
+    }
+    /* 이 줄 자체가 쪽 번호를 갖고 있는지 — 앞 번호("14 예제 도서 제목…" · "020 —1부 기초 편") · 뒤 번호("… | 15" · "…·01 —→021") · 붙은 번호("01장…17" · "68PART_1 …") */
+    function edgeLineHasOwnPageNumber(line, pageNum) {
+      const s = String(line == null ? "" : line).replace(/\u00A0/g, " ").trim();
+      if (!s) return false;
+      if (edgeStandalonePageNumberNear(s, pageNum)) return true;
+      const unitHead = /^(?:명|개|원|년|월|일|%|％|배|GB|MB|KB|초|분|시간)/i;
+      const unitTail = /\d\s*(?:명|개|원|년|월|일|%|％|배|GB|MB|KB|초|분|시간)\s*$/i;
+      let m = REPEAT_EDGE_OWN_NUM_FRONT_RE.exec(s);
+      if (m) {
+        if (unitHead.test(m[3])) return false;   /* v1.63: "30일 완성"·"2025년 매출" 같은 수량·날짜 표현은 쪽 번호가 아니다 */
+        if (edgeNumNearPage(m[1], pageNum) && /[가-힣A-Za-z]/.test(m[3])) return true;
+        /* v1.63: 공백 없이 붙은 꼬리글("081부 …" = 쪽 08 + "1부 …")만 세 자리 이하 숫자의 앞 몇 자리를 쪽 번호로 떼어 본다(네 자리 연도·띄어 쓴 숫자 보호) */
+        if (!m[2] && m[1].length <= 3) {
+          for (let cut = 1; cut < m[1].length; cut++) {
+            const rest = m[1].slice(cut) + m[3];
+            if (edgeNumNearPage(m[1].slice(0, cut), pageNum) && /[가-힣A-Za-z]/.test(rest)) return true;
+          }
+        }
+      }
+      m = REPEAT_EDGE_OWN_NUM_REAR_RE.exec(s);
+      if (m && edgeNumNearPage(m[2], pageNum) && /[가-힣A-Za-z]/.test(m[1]) && !unitTail.test(m[1])) return true;
+      return false;
+    }
+    function splitEdgeLines(text) {
+      return String(text == null ? "" : text).replace(/\r\n?/g, "\n").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    }
+    /* 쪽 가장자리(위 2줄·아래 2줄) 줄마다 쪽 번호 근거 — 그 줄 자체가 쪽 번호를 갖고 있거나, 같은 가장자리 짝 안에 쪽 번호를 가진 줄이 있을 때 */
+    function edgeQualifiedLineIndexes(lines, pageNum) {
+      const q = {};
+      const src = lines || [];
+      const nonEmpty = [];
+      for (let i = 0; i < src.length; i++) { if (String(src[i] == null ? "" : src[i]).trim()) nonEmpty.push(i); }
+      const n = nonEmpty.length;
+      const pn = Number(pageNum);
+      if (!n || !isFinite(pn) || pn <= 0) return q;
+      const txt = function (k) { return String(src[nonEmpty[k]]).trim(); };
+      const top = [0]; if (n > 1) top.push(1);
+      const bot = [n - 1]; if (n > 1) bot.unshift(n - 2);
+      const zones = [top];
+      if (bot.join(",") !== top.join(",")) zones.push(bot);
+      for (let z = 0; z < zones.length; z++) {
+        const zone = zones[z];
+        let zoneHas = false;
+        for (let k = 0; k < zone.length; k++) {
+          if (edgeLineHasOwnPageNumber(txt(zone[k]), pn)) { zoneHas = true; break; }
+        }
+        if (!zoneHas) continue;
+        for (let k = 0; k < zone.length; k++) q[nonEmpty[zone[k]]] = true;
+      }
+      return q;
+    }
+    function extractFuzzyEdgeCandidateNorms(text, pageNum) {
+      const lines = Array.isArray(text) ? text : splitEdgeLines(text);
+      const q = edgeQualifiedLineIndexes(lines, pageNum);
+      const out = [];
+      const seen = {};
+      for (let i = 0; i < lines.length; i++) {
+        if (!q[i]) continue;
+        const s = String(lines[i] == null ? "" : lines[i]).trim();
+        if (edgeStandalonePageNumberNear(s, pageNum)) continue;
+        if (!isFuzzyRepeatEdgeCandidate(s)) continue;
+        const norm = fuzzyEdgeNorm(s);
+        if (!norm || seen[norm]) continue;
+        seen[norm] = true;
+        out.push(norm);
+      }
+      return out;
+    }
+    function makeRepeatEdgePatternStore() {
+      const store = {};
+      try {
+        Object.defineProperty(store, "__clusters", { value: [], writable: true, enumerable: false, configurable: true });
+      } catch (e) { /* 무시 */ }
+      return store;
+    }
+    function ensureRepeatEdgeFuzzyBookState(bookId) {
+      let st = repeatEdgeFuzzyByBook[bookId];
+      if (!st) { st = { pageDone: {}, clusters: [], active: [] }; repeatEdgeFuzzyByBook[bookId] = st; }
+      const pats = repeatEdgePatternsByBook[bookId];
+      if (pats) { try { pats.__clusters = st.active; } catch (e) { /* 무시 */ } }
+      return st;
+    }
+    function addFuzzyEdgeNormToCluster(st, norm, pageNum) {
+      if (!norm || !pageNum) return;
+      const prof = edgeBigramProfile(norm);
+      let best = null, bestSim = 0;
+      for (let i = 0; i < st.clusters.length; i++) {
+        const sim = edgeFuzzySimilarity(prof, st.clusters[i].prof);
+        if (sim > bestSim) { bestSim = sim; best = st.clusters[i]; }
+      }
+      if (!best || bestSim < REPEAT_EDGE_FUZZY_SIM) {
+        best = { norm: norm, prof: prof, pages: {}, count: 0 };
+        st.clusters.push(best);
+      }
+      const key = "p" + pageNum;
+      if (!best.pages[key]) {
+        best.pages[key] = true;
+        best.count = (best.count || 0) + 1;
+        if (best.count >= REPEAT_EDGE_FUZZY_MIN_PAGES && st.active.indexOf(best) < 0) st.active.push(best);
+      }
+    }
+    function accumulateFuzzyEdgeCandidates(st, text, pageNum) {
+      const norms = extractFuzzyEdgeCandidateNorms(text, pageNum);
+      for (let k = 0; k < norms.length; k++) addFuzzyEdgeNormToCluster(st, norms[k], pageNum);
+    }
+    function ensureRepeatEdgeFuzzyForPage(bookId, pageNum, text) {
+      const st = ensureRepeatEdgeFuzzyBookState(bookId);
+      const pn = Number(pageNum) || 0;
+      if (!pn) return;
+      const key = "p" + pn;
+      if (st.pageDone[key]) return;
+      st.pageDone[key] = true;
+      if (!String(text == null ? "" : text).trim()) return;
+      accumulateFuzzyEdgeCandidates(st, text, pn);
+    }
     function splitSentences(text, pageNum, opts) {
       const norm = normalizeText(text);
       if (!norm) return [];
       let lines = norm.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      /* v1.63: 반복 머리글·꼬리글을 먼저 뺀다 — 쪽 번호와 한 줄에 함께 읽힌 꼬리글("14 30일 완성 …" · "… | 15")이나
+         단독 쪽 번호 옆의 반복 머리글을 알아보려면 쪽 번호 줄이 아직 남아 있어야 한다(화면 원문 info.text 는 그대로) */
+      if (opts && opts.bookId && pageNum !== undefined && pageNum !== null && pageNum !== "" && isListenRepeatEdgeOn()) {
+        lines = stripRepeatedEdgeLinesForTts(lines, pageNum, repeatEdgePatternsByBook[opts.bookId]);
+        if (!lines.length) return [];
+      }
       /* v1.23: TTS 낭독용 문장을 만들기 직전, 쪽 맨 위·맨 아래 2줄 안의 단독 쪽 번호를 건너뛴다 (설정 OFF면 그대로 읽는다) */
       if (pageNum !== undefined && pageNum !== null && pageNum !== "" && isSkipPageNumberOn()) {
         lines = stripEdgePageNumbersForTts(lines, pageNum);
-        if (!lines.length) return [];
-      }
-      /* v1.62: 책 주변 쪽에서 반복되는 머리글·꼬리글 모양이면 읽기 문장에서만 뺀다(화면 원문 info.text 는 그대로) */
-      if (opts && opts.bookId && pageNum !== undefined && pageNum !== null && pageNum !== "" && isListenRepeatEdgeOn()) {
-        lines = stripRepeatedEdgeLinesForTts(lines, pageNum, repeatEdgePatternsByBook[opts.bookId]);
         if (!lines.length) return [];
       }
       const ENDCHK = /[.!?。！？]["'”’)\]}】」』》〉]*$/;
@@ -8940,6 +9165,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (/^TIP(?:\s|[:：]|$)/i.test(s)) return true;
       if (/^(?:참고|주의)\s*[:：]/.test(s)) return true;
       if (/^예시\s*[:：]/.test(s)) return true;
+      /* v1.63: 콜론 없는 단독 줄 박스 제목 — 예시 · 꿀팁 · 주의 · 요약 · 핵심 요약 · 프롬프트 예시. 그 문장 전체가 제목일 때만(본문 속 단어는 건드리지 않는다) */
+      const bare = s.replace(/[\s.:：…]+$/, "").trim();
+      if (/^(?:예시|꿀팁|주의|참고|요약|핵심\s*요약|프롬프트\s*예시)$/.test(bare)) return true;
       return false;
     }
     const TTS_END_PUNCT_RE = /[.!?。！？…,;:：、]["'”’)\]]*$/;
@@ -8978,6 +9206,58 @@ ing 같은 하이픈은 위에서 이미 처리) */
     /* v1.62: 표 페이지 읽기 — 표·그림 페이지 감지 · 잡글자 쪽 판정 · 항목별로 풀어서 읽기 문장 만들기 */
     const TABLE_CAPTION_RE = /^[\s<〈\[(（]*\s*(?:표|도표|Table)\s*[\d]+(?:[.\-_]\d+)?/i;
     const FIGURE_CAPTION_RE = /^[\s<〈\[(（]*\s*(?:그림|Figure|Fig\.?)\s*[\d]+/i;
+    /* v1.63: 한 줄에 셀 하나씩 떨어져 나온 표(날짜·금액·항목이 한 줄씩)와 '…표'로 끝나는 문미형 캡션 감지 */
+    const TABLE_CELL_DATE_RE = /^\d{4}\s*[-\u2010-\u2015./년]\s*\d{1,2}\s*[-\u2010-\u2015./월]?\s*\d{0,2}\s*일?$/;   /* pdf.js가 붙임표를 U+2011(‑)로 바꿔도 날짜로 인식 */
+    const TABLE_CELL_COMMA_RE = /^[-+]?(?:₩|\$|W|￦)?\s*\d{1,3}(?:,\d{3})+(?:\.\d+)?\s*(?:%|원|개|건|명|일|회|점|위|시간|분|달러|만|억|천)?$/;
+    const TABLE_CELL_UNIT_RE = /^\d+(?:\.\d+)?\s*(?:%|원|개|건|명|일|회|점|만|억|천)$/;
+    const TABLE_CAPTION_TAIL_RE = /\s(?:표|도표)\s*$/;
+    function isTableCellLikeLine(line) {
+      const t = String(line == null ? "" : line).trim();
+      if (!t || t.length > 24) return false;
+      if (/[.!?。！？]$/.test(t)) return false;
+      if (/^[·•\-–—•●○■□▶▷◆◇▪◦‣∙※]/.test(t)) return false;     /* 불릿 목록은 표 셀이 아니다 */
+      if (/^\d{1,2}[.)]\s/.test(t)) return false;               /* 번호 목록도 표 셀이 아니다 */
+      if (TABLE_CELL_DATE_RE.test(t)) return true;
+      if (t.split(/\s+/).length > 4) return false;
+      return /[가-힣A-Za-z0-9]/.test(t);
+    }
+    function detectTableTailCaption(lines) {
+      for (let i = 0; i < lines.length; i++) {
+        const s = String(lines[i] == null ? "" : lines[i]).trim();
+        if (!s || s.length > 45) continue;
+        if (!TABLE_CAPTION_TAIL_RE.test(s)) continue;
+        if (/[.!?。！？]$/.test(s)) continue;
+        if (!/\d/.test(s)) continue;                             /* 숫자가 없는 '…데이터를 표' 같은 본문 조각은 캡션으로 보지 않는다 */
+        if (/^[·•\-–—•●○■□▶▷◆◇▪◦‣∙※]/.test(s)) continue;
+        if (/^\d{1,2}[.)]\s/.test(s)) continue;
+        if (s.split(/\s+/).length > 10) continue;
+        return true;
+      }
+      return false;
+    }
+    /* 한 줄 한 셀 표 — 셀처럼 짧은 줄이 길게 이어지고, 그 안에 날짜·쉼표 금액·단위 숫자가 여럿이면 표로 본다 */
+    function detectCellSeparatedTable(lines) {
+      let runLen = 0, runStart = 0, bestRun = 0, bestStart = 0;
+      for (let i = 0; i < lines.length; i++) {
+        if (isTableCellLikeLine(lines[i])) {
+          if (runLen === 0) runStart = i;
+          runLen++;
+          if (runLen > bestRun) { bestRun = runLen; bestStart = runStart; }
+        } else runLen = 0;
+      }
+      if (bestRun < 8) return false;
+      let d = 0, c = 0, u = 0;
+      for (let i = bestStart; i < bestStart + bestRun; i++) {
+        const s = String(lines[i] == null ? "" : lines[i]).trim();
+        if (TABLE_CELL_DATE_RE.test(s)) d++;
+        else if (TABLE_CELL_COMMA_RE.test(s)) c++;
+        else if (TABLE_CELL_UNIT_RE.test(s)) u++;
+      }
+      if (d >= 2 && (d + c + u) >= 4) return true;
+      if (c >= 5 && (d + c + u) >= 5) return true;
+      if (bestRun >= 10 && u >= 6) return true;
+      return false;
+    }
     function pageTextOfInfo(info) {
       if (!info) return "";
       if (typeof info.rawText === "string" && info.rawText.trim()) return info.rawText;
@@ -9004,7 +9284,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
         else if (numToks >= 4) numLines++;
       }
       if (tableCap) return "table";
+      /* v1.63: 한 줄 한 셀 표 · '…표' 문미형 캡션(표 신호가 함께 있을 때만) */
+      if (detectCellSeparatedTable(lines)) return "table";
       if (lines.length >= 5 && numLines >= 4 && (numLines / lines.length) >= 0.3) return "table";
+      if (detectTableTailCaption(lines) && (numLines >= 3 || lines.length >= 12)) return "table";
       if (figCap && lines.length <= 4) return "figure";
       return "";
     }
@@ -15170,6 +15453,18 @@ ing 같은 하이픈은 위에서 이미 처리) */
       computeRepeatEdgePatternsFromPageTexts: computeRepeatEdgePatternsFromPageTexts,
       stripRepeatedEdgeLinesForTts: stripRepeatedEdgeLinesForTts,
       ensureRepeatEdgePatterns: ensureRepeatEdgePatterns,
+      /* v1.63: OCR 변형 반복 머리글·꼬리글 보강 진단·테스트용 */
+      fuzzyEdgeNorm: fuzzyEdgeNorm,
+      edgeBigramProfile: edgeBigramProfile,
+      edgeFuzzySimilarity: edgeFuzzySimilarity,
+      isFuzzyRepeatEdgeCandidate: isFuzzyRepeatEdgeCandidate,
+      edgeLineHasOwnPageNumber: edgeLineHasOwnPageNumber,
+      edgeStandalonePageNumberNear: edgeStandalonePageNumberNear,
+      edgeQualifiedLineIndexes: edgeQualifiedLineIndexes,
+      extractFuzzyEdgeCandidateNorms: extractFuzzyEdgeCandidateNorms,
+      isTableCellLikeLine: isTableCellLikeLine,
+      detectCellSeparatedTable: detectCellSeparatedTable,
+      detectTableTailCaption: detectTableTailCaption,
       ttsIsListItemLine: ttsIsListItemLine,
       ttsIsPromptHeadingLine: ttsIsPromptHeadingLine,
       ttsIsBoxHeadingLine: ttsIsBoxHeadingLine,
@@ -15203,7 +15498,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const bid = bookId || state.currentBookId;
         const pats = repeatEdgePatternsByBook[bid] || {};
         const sigs = repeatEdgeSigsByBook[bid] || {};
-        return { bookId: bid, patternCount: Object.keys(pats).length, patterns: Object.keys(pats), pagesCached: Object.keys(sigs).length };
+        const fz = (pats && pats.__clusters) ? pats.__clusters : [];
+        return { bookId: bid, patternCount: Object.keys(pats).length, patterns: Object.keys(pats), pagesCached: Object.keys(sigs).length,
+          fuzzyClusterCount: fz.length,
+          fuzzyClusters: fz.slice(0, 24).map(function (c) { return { norm: c.norm, count: c.count || 0 }; }) };
       },
       /* v1.18 ALL CAPS 영단어 소문자화 · 고립 마침표 제거 테스트용 */
       normalizeAllCapsEnglishForTts: normalizeAllCapsEnglishForTts,
