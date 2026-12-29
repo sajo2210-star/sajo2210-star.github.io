@@ -63,7 +63,8 @@
 /* v1.63: OCR 변형 반복 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄을 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략(쪽 번호 근거가 있는 가장자리만 · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 보존 · 두 줄 꼬리글 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변) — 앱 셸은 index.html(1.63)로 갱신 */
 /* v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화(32MB↑ 4MB 조각 저장 · 트랜잭션 완료 기준 성공 · 남은 공간 확인 · 실패 오류 카드 · 책 목록 읽기 실패 오표시 방지·다시 시도 · 남은 책 파일 복구 · 단권 레코드·DB v4·localStorage 키 18개 그대로) — 새 캐시로 갱신하며, 설치 때 앱 셸을 HTTP 캐시가 아닌 네트워크에서 새로 받고(cache:"reload") 문서(index.html)는 network-first(cache:"no-cache")로 받아 옛 index.html과 새 캐시가 섞이지 않게 한다 — 앱 셸은 index.html(1.64)로 갱신 */
 /* v1.65: 앱 안 확인창(모달) — 100MB↑ 큰 파일 확인창을 window.confirm 대신 앱 안 모달(appConfirm)로 교체 · pdfHeaderLooksValid 예외를 오류 카드·토스트로 표시 — 앱 셸은 index.html(1.65)로 갱신 */
-const CACHE_NAME = "my-book-app-v66";
+/* v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100~350%)·두 번 탭(100↔200%)·한 손가락 이동(pan clamp) · 100% 좌우 스와이프 쪽 넘김 유지 · 확대 중 스와이프 페이지 넘김 차단 · 다음 쪽도 배율 유지 · 도구 펼치기 안 [100%] [130%] [160%] [여백 맞춤] · 우상단 반투명 복귀 칩 · my_book_settings_v1(pageZoom·autoCropMargin · 새 localStorage 키 0) — 앱 셸은 index.html(1.66)로 갱신 */
+const CACHE_NAME = "my-book-app-v67";
 const APP_SHELL = [
   "./",
   "./index.html",
