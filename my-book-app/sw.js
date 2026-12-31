@@ -64,12 +64,13 @@
 /* v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화(32MB↑ 4MB 조각 저장 · 트랜잭션 완료 기준 성공 · 남은 공간 확인 · 실패 오류 카드 · 책 목록 읽기 실패 오표시 방지·다시 시도 · 남은 책 파일 복구 · 단권 레코드·DB v4·localStorage 키 18개 그대로) — 새 캐시로 갱신하며, 설치 때 앱 셸을 HTTP 캐시가 아닌 네트워크에서 새로 받고(cache:"reload") 문서(index.html)는 network-first(cache:"no-cache")로 받아 옛 index.html과 새 캐시가 섞이지 않게 한다 — 앱 셸은 index.html(1.64)로 갱신 */
 /* v1.65: 앱 안 확인창(모달) — 100MB↑ 큰 파일 확인창을 window.confirm 대신 앱 안 모달(appConfirm)로 교체 · pdfHeaderLooksValid 예외를 오류 카드·토스트로 표시 — 앱 셸은 index.html(1.65)로 갱신 */
 /* v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100~350%)·두 번 탭(100↔200%)·한 손가락 이동(pan clamp) · 100% 좌우 스와이프 쪽 넘김 유지 · 확대 중 스와이프 페이지 넘김 차단 · 다음 쪽도 배율 유지 · 도구 펼치기 안 [100%] [130%] [160%] [여백 맞춤] · 우상단 반투명 복귀 칩 · my_book_settings_v1(pageZoom·autoCropMargin · 새 localStorage 키 0) — 앱 셸은 index.html(1.66)로 갱신 */
+/* v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — index.html cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts(목차 점선 리더 ・・・ … ⋯⋯ ... → ", " · 문장 끝 말줄임표 → "." · 점만 있는 줄 버림) — 앱 셸은 index.html(1.68)로 갱신 */
 /* v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 100% 그대로 연다
    · index.html 내비게이션·앱 정적 자산(JS/CSS/아이콘/vendor)은 캐시에 정상 응답이 있으면 즉시 반환하고, 뒤에서 네트워크로 재검증(Stale-While-Revalidate)
    · 캐시 갱신은 res.ok && res.status === 200 인 정상 응답만(HTML 은 Content-Type text/html + 정상 길이 + 앱 마커 확인) — 404·5xx·네트워크 오류 응답으로 기존 정상 캐시를 덮어쓰거나 지우지 않는다
    · activate 는 새 캐시에 index.html·앱 셸이 모두 정상으로 들어 있을 때만 이전 my-book-app-* 캐시의 자산을 새 캐시로 옮긴 뒤 정리 — 다른 앱 캐시(my-toeic-app 등)는 건드리지 않는다
-   · version.json · sw.js 는 캐시하지 않고 네트워크로 그대로 통과(앱의 주 서버 상태·버전 확인용) — 앱 셸은 index.html(1.67)로 갱신 */
-const CACHE_NAME = "my-book-app-v68";
+   · version.json · sw.js 는 캐시하지 않고 네트워크로 그대로 통과(앱의 주 서버 상태·버전 확인용) — 앱 셸은 index.html(1.68)로 갱신 */
+const CACHE_NAME = "my-book-app-v69";
 const CACHE_PREFIX = "my-book-app-";
 const APP_SHELL = [
   "./",
