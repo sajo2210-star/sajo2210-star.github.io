@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.49 — 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
+<!-- my-toeic-app v1.50 — 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.49" />
+  <meta name="app-version" content="1.50" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2616,6 +2616,39 @@
     .pz-btn.on { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.55); color: var(--blue); }
         html[data-theme="dark"] .pz-btn.on { background: rgba(96, 165, 250, 0.26); border-color: rgba(147, 197, 253, 0.75); color: #E0F2FE; }
     .pz-btn.pz-crop-btn { flex: 1.35 1 0; }
+    /* ===== v1.50: 오프라인 상태 배너 · 예비 주소 · 백업/복원 ===== */
+    .offline-banner {
+      position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom));
+      -webkit-transform: translateX(-50%); transform: translateX(-50%);
+      z-index: 60; width: calc(100% - 24px); max-width: 796px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 12px; border-radius: 14px;
+      background: rgba(30, 41, 59, 0.95); color: #E2E8F0;
+      font-size: 12.5px; font-weight: 700; line-height: 1.35;
+      box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.55);
+    }
+    .offline-banner.hidden { display: none; }
+    html[data-theme="light"] .offline-banner {
+      background: rgba(255, 255, 255, 0.97); color: #0F172A;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.4);
+    }
+    .offline-banner-text { flex: 1 1 auto; min-width: 0; }
+    .offline-banner-link {
+      flex: 0 0 auto; padding: 8px 12px; border-radius: 10px;
+      background: var(--key); color: var(--on-key);
+      font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap;
+    }
+    .offline-banner-link.hidden { display: none; }
+    .fallback-url-row { margin-top: 10px; align-items: stretch; }
+    .fallback-url-row .text-input { flex: 1 1 auto; min-width: 0; }
+    .fallback-url-row .ghost-btn { min-height: 44px; border-radius: var(--radius-inner); padding: 0 16px; }
+    .hint-text.err { color: var(--red); font-weight: 700; }
+    .backup-btn-row { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .backup-import-btn { width: 100%; min-height: 48px; border-radius: var(--radius-inner); font-size: 15px; font-weight: 800; }
+    .backup-sensitive-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 12.5px; font-weight: 700; color: var(--quiet); line-height: 1.45; cursor: pointer; }
+    .backup-sensitive-row input { margin-top: 2px; width: 18px; height: 18px; flex: 0 0 auto; }
+    .backup-sensitive-row.hidden { display: none; }
   </style>
 </head>
 <body>
@@ -2628,6 +2661,12 @@
       <button type="button" class="tab-btn" data-tab="book">교재 보기</button>
       <button type="button" class="tab-btn" data-tab="settings">설정</button>
     </nav>
+
+    <!-- v1.50: 주 서버(404·5xx·정지)나 오프라인일 때만 조용히 나타나는 상태 배너 — 캐시로 연 앱은 그대로 공부할 수 있어요 -->
+    <div class="offline-banner hidden" id="offlineBanner" role="status" aria-live="polite">
+      <span class="offline-banner-text" id="offlineBannerText">📡 오프라인 모드로 계속 공부할 수 있어요</span>
+      <a class="offline-banner-link hidden" id="offlineFallbackBtn" href="#">예비 주소로 열기</a>
+    </div>
 
     <!-- ================= TAB 1: 오늘의 공부 (v1.15) ================= -->
     <main id="tab-home" class="content">
@@ -3240,6 +3279,31 @@
         <div class="save-status" id="settingsSavedNote">설정은 바꾸는 즉시 이 기기에 자동 저장돼요.</div>
       </div>
 
+      <!-- v1.50: 🛡️ 오프라인·예비 주소 — 주 서버가 404·정지·오프라인일 때 화면 아래 배너에 [예비 주소로 열기] 버튼이 생긴다 -->
+      <div class="card" id="offlineSettingsCard">
+        <div class="section-title">🛡️ 오프라인 · 예비 주소</div>
+        <p class="section-desc">이 앱은 한 번 정상적으로 열면 오프라인 모드(캐시 우선)로도 그대로 열려요. 주 서버가 404·점검·정지 상태여도 이미 연 기기에서는 단어·문제·교재 보기를 계속할 수 있어요. 같은 앱을 올려 둔 다른 주소(예비 주소)가 있으면 여기에 넣어 두세요.</p>
+        <div class="field-row fallback-url-row">
+          <label class="field-label" for="fallbackUrlInput">예비 주소</label>
+          <input type="url" id="fallbackUrlInput" class="text-input" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://… (선택)" aria-label="예비 주소 (https://로 시작, 선택)" />
+          <button type="button" class="ghost-btn" id="fallbackUrlSaveBtn">저장</button>
+        </div>
+        <div class="hint-text" id="fallbackUrlHint">기본은 비어 있어요. https://로 시작하는 주소만 저장돼요.</div>
+      </div>
+
+      <!-- v1.50: 💾 백업 · 복원 — 학습 기록·설정·단어장을 JSON 파일 하나로 저장하고 새 기기에서 불러온다 -->
+      <div class="card" id="backupCard">
+        <div class="section-title">💾 백업 · 복원</div>
+        <p class="section-desc">학습 진도·오답노트·설정·별표·메모·단어장·예비 주소를 JSON 파일 하나로 저장해요. 불러와서 그대로 이어 갈 수 있어요. 올린 교재·정답지·해설지 PDF와 MP3는 이 기기 저장공간에만 있어서 백업 파일에 들어가지 않아요.</p>
+        <label class="backup-sensitive-row hidden" id="backupSensitiveRow"><input type="checkbox" id="backupSensitiveChk" /><span id="backupSensitiveLabel">🔑 민감 정보도 함께 넣기 (기본은 빼요)</span></label>
+        <div class="backup-btn-row">
+          <button type="button" class="primary-btn" id="backupExportBtn">💾 학습 기록 백업 (JSON)</button>
+          <button type="button" class="ghost-btn backup-import-btn" id="backupImportBtn">📂 백업 불러오기</button>
+        </div>
+        <input type="file" id="backupFileInput" class="hidden-file" accept=".json,application/json" />
+        <div class="hint-text" id="backupStatus">백업 파일은 이 기기의 ‘다운로드’ 폴더에 저장돼요.</div>
+      </div>
+
       <div class="card">
         <div class="section-title">📲 홈 화면 앱 설치</div>
         <p class="section-desc">홈 화면에 추가하면 전체 화면 앱처럼 열리고, 인터넷이 없어도 화면이 유지돼요.</p>
@@ -3569,6 +3633,18 @@
     </div>
   </div>
 
+  <!-- ================= v1.50: 백업 복원 확인 모달 ================= -->
+  <div class="overlay" id="restoreOverlay" role="dialog" aria-modal="true" aria-labelledby="restoreOverlayTitle">
+    <div class="sheet">
+      <h2 class="sheet-title" id="restoreOverlayTitle">백업 파일을 불러올까요?</h2>
+      <p class="sheet-desc" id="restoreOverlayDesc">이 기기의 학습 기록·설정·단어장을 백업 파일 내용으로 바꿔요. 올린 PDF·MP3는 그대로 남아요.</p>
+      <div class="sheet-actions">
+        <button type="button" class="ghost-btn" id="restoreCancelBtn">취소</button>
+        <button type="button" class="primary-btn" id="restoreConfirmBtn">불러오기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 예문 직접 넣기 모달 (v1.10) ================= -->
   <div class="overlay" id="manualExOverlay" role="dialog" aria-modal="true" aria-labelledby="manualExTitle">
     <div class="sheet">
@@ -3604,7 +3680,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.49";
+    const APP_VERSION = "1.50";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -3918,7 +3994,9 @@
           studyTotalDays: 90,
           /* v1.49: 교재 화면 영역 확대 배율(1=100% ~ 3.5=350% · 기본 100%) · 여백 맞춤(기본 OFF) — my_toeic_state_v1.settings 에 저장 */
           pageZoom: 1,
-          autoCropMargin: false
+          autoCropMargin: false,
+          /* v1.50: 예비 주소(Fallback URL) — 선택 입력 · https:// 검증 · 기본 빈 칸 · 주 서버 장애 때 배너에 [예비 주소로 열기] */
+          fallbackUrl: ""
         },
         progress: { completed: {} },
         review: { starred: {}, wrong: {}, memo: [] },
@@ -3959,6 +4037,9 @@
       const pzRaw = Number(s.pageZoom);
       s.pageZoom = (isFinite(pzRaw) && pzRaw >= PZ_ZOOM_MIN && pzRaw <= PZ_ZOOM_MAX) ? pzRaw : 1;
       s.autoCropMargin = s.autoCropMargin === true;
+      /* v1.50: 예비 주소 — https:// 로 시작하는 주소만 남기고 나머지는 빈 칸 */
+      const fbNorm = normalizeFallbackUrl(s.fallbackUrl);
+      s.fallbackUrl = fbNorm === null ? "" : fbNorm;
       const progress = { completed: (raw.progress && raw.progress.completed && typeof raw.progress.completed === "object") ? raw.progress.completed : {} };
       const rv = raw.review || {};
       // v1.15: 오늘의 공부 상태 정리 (현재 Day · 펼친 단원 · Day별 문제/단어 완료)
@@ -15554,6 +15635,8 @@
       updateSettingsAnswerStatus();
       updateExplainStatus(); // v1.18: 해설지 PDF 연결 상태
       renderSectionSettings();
+      renderFallbackUrlSetting(); // v1.50: 예비 주소 입력칸
+      refreshBackupSensitiveRow(); // v1.50: 민감 정보 항목이 기기에 있을 때만 체크박스 표시(기본 꺼짐)
     }
     /* ===== v1.13: 설정 — 범용 단원/회차(시작 쪽 · 표시 이름) ===== */
     function renderSectionSettings() {
@@ -16396,6 +16479,20 @@
       $("resetConfirmBtn").addEventListener("click", function () { resetAllData(); });
       $("resetOverlay").addEventListener("click", function (e) { if (e.target === $("resetOverlay")) $("resetOverlay").classList.remove("open"); });
 
+      /* v1.50: 🛡️ 예비 주소 저장 · 💾 백업/복원 */
+      if ($("fallbackUrlSaveBtn")) $("fallbackUrlSaveBtn").addEventListener("click", saveFallbackUrlFromInput);
+      if ($("fallbackUrlInput")) {
+        $("fallbackUrlInput").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); saveFallbackUrlFromInput(); }
+        });
+      }
+      if ($("backupExportBtn")) $("backupExportBtn").addEventListener("click", function () { exportBackup(); });
+      if ($("backupImportBtn")) $("backupImportBtn").addEventListener("click", function () { if ($("backupFileInput")) $("backupFileInput").click(); });
+      if ($("backupFileInput")) $("backupFileInput").addEventListener("change", onBackupFileChosen);
+      if ($("restoreCancelBtn")) $("restoreCancelBtn").addEventListener("click", closeRestoreOverlay);
+      if ($("restoreConfirmBtn")) $("restoreConfirmBtn").addEventListener("click", applyPendingBackup);
+      if ($("restoreOverlay")) $("restoreOverlay").addEventListener("click", function (e) { if (e.target === $("restoreOverlay")) closeRestoreOverlay(); });
+
       /* v1.47: 📖 그림 사용설명서 — 설정 맨 위 [📖 사용설명서 보기] → 전체 화면 뷰(#guideView) · 목차 점프(data-guide-jump) · ↑ 맨 위로 · ✕/Esc 닫기 */
       if ($("guideOpenBtn")) $("guideOpenBtn").addEventListener("click", function () { openGuide(); });
       if ($("guideCloseBtn")) $("guideCloseBtn").addEventListener("click", function () { closeGuide(); });
@@ -16424,6 +16521,7 @@
         if ($("wordbookPdfModal").classList.contains("open")) { closeWordbookPdfModal(); return; }
         if ($("explainOverlay").classList.contains("open")) { closeExplainOverlay(); return; }
         if ($("answerOverlay").classList.contains("open")) { closeAnswerOverlay(); return; }
+        if ($("restoreOverlay") && $("restoreOverlay").classList.contains("open")) { closeRestoreOverlay(); return; }
         $("installOverlay").classList.remove("open");
         $("resetOverlay").classList.remove("open");
       });
@@ -16466,6 +16564,325 @@
       resetBannerFull();
     }
 
+    /* ============================================================
+       v1.50: 🛡️ 오프라인 감시 · 상태 배너 + 예비 주소 + 1클릭 백업/복원
+       · 서버 상태 확인은 ./index.html?__mytoeic_net_check=… 로 HEAD 요청(캐시 우회) → 200 OK 면 온라인, 404·5xx·실패면 오프라인.
+         서비스 워커(sw.js)도 재검증 결과를 my-toeic-net 메시지로 알려 준다.
+       · 상태 배너(#offlineBanner)는 서버에 닿지 않을 때만 조용히 보이고, 예비 주소가 있으면 [예비 주소로 열기]가 함께 보인다.
+       · 백업 파일은 localStorage 의 사용자 데이터(진도·오답·설정·별표·메모·단어장·테마·예비 주소)만 담는다.
+         민감 정보(키·토큰) 항목이 기기에 있을 때만 체크박스가 보이고 기본은 꺼짐(빼고 저장).
+       · 새 localStorage 키 0 — 예비 주소는 my_toeic_state_v1.settings.fallbackUrl 에 저장.
+    ============================================================ */
+    const NET_CHECK_PARAM = "__mytoeic_net_check";
+    const BACKUP_APP = "my-toeic-app";
+    const BACKUP_KIND = "backup";
+    const BACKUP_FORMAT_VERSION = 1;
+    const BACKUP_DATA_KEYS = [LS_STATE, LS_WORDS, THEME_STORAGE_KEY];
+    const BACKUP_SENSITIVE_RX = /(api[_-]?key|apikey|token|secret|password|passwd)/i;
+    const RESTORE_NOTE_KEY = "toeic_restored_note";
+    let serverReachable = true;
+    let serverLastStatus = 0;
+    let netCheckPromise = null;
+    let netRecheckTimer = null;
+    let pendingBackupClean = null;
+
+    function normalizeFallbackUrl(raw) {
+      const t = String(raw == null ? "" : raw).trim();
+      if (!t) return "";
+      if (t.length > 300) return null;
+      if (!/^https:\/\//i.test(t)) return null;
+      if (/\s/.test(t)) return null;
+      try {
+        const u = new URL(t);
+        if (u.protocol !== "https:" || !u.hostname) return null;
+      } catch (e) { return null; }
+      return t;
+    }
+    function renderFallbackUrlSetting() {
+      const inp = $("fallbackUrlInput");
+      if (!inp) return;
+      if (document.activeElement !== inp) inp.value = (state.settings && state.settings.fallbackUrl) || "";
+    }
+    function saveFallbackUrlFromInput() {
+      const inp = $("fallbackUrlInput");
+      const hint = $("fallbackUrlHint");
+      const v = normalizeFallbackUrl(inp ? inp.value : "");
+      if (v === null) {
+        if (hint) { hint.textContent = "https://로 시작하는 주소만 저장할 수 있어요. 예: https://내앱주소/my-toeic-app/"; hint.classList.add("err"); }
+        toast("예비 주소는 https://로 시작해야 해요.", 2600);
+        return false;
+      }
+      state.settings.fallbackUrl = v;
+      saveState();
+      if (inp) inp.value = v;
+      if (hint) {
+        hint.textContent = v ? "✓ 예비 주소를 저장했어요. 주 서버에 연결할 수 없을 때 화면 아래 배너에 [예비 주소로 열기] 버튼이 생겨요." : "예비 주소를 비웠어요.";
+        hint.classList.remove("err");
+      }
+      markSettingsSaved();
+      renderOfflineBanner();
+      toast(v ? "예비 주소를 저장했어요." : "예비 주소를 비웠어요.", 2200);
+      return true;
+    }
+
+    function applyNetStatus(online, status) {
+      serverReachable = !!online;
+      serverLastStatus = Number(status) || 0;
+      renderOfflineBanner();
+      if (serverReachable) {
+        if (netRecheckTimer) { clearInterval(netRecheckTimer); netRecheckTimer = null; }
+      } else if (!netRecheckTimer) {
+        netRecheckTimer = setInterval(function () {
+          if (document.visibilityState === "hidden") return;
+          checkServerStatus();
+        }, 20000);
+      }
+    }
+    function renderOfflineBanner() {
+      const banner = $("offlineBanner");
+      if (!banner) return;
+      const show = !serverReachable;
+      banner.classList.toggle("hidden", !show);
+      if (!show) return;
+      const txt = $("offlineBannerText");
+      if (txt) txt.textContent = "📡 오프라인 모드로 계속 공부할 수 있어요";
+      const fb = normalizeFallbackUrl((state.settings && state.settings.fallbackUrl) || "");
+      const link = $("offlineFallbackBtn");
+      if (link) {
+        const useFb = !!fb;
+        link.classList.toggle("hidden", !useFb);
+        if (useFb) link.setAttribute("href", fb); else link.removeAttribute("href");
+      }
+    }
+    function checkServerStatus() {
+      if (netCheckPromise) return netCheckPromise;
+      if (navigator.onLine === false) {
+        applyNetStatus(false, 0);
+        return Promise.resolve(false);
+      }
+      netCheckPromise = fetch("./index.html?" + NET_CHECK_PARAM + "=" + Date.now(), { method: "HEAD", cache: "no-store" })
+        .then(function (res) {
+          if (res && (res.status === 405 || res.status === 501)) {
+            return fetch("./manifest.webmanifest?" + NET_CHECK_PARAM + "=" + Date.now(), { cache: "no-store" });
+          }
+          return res;
+        })
+        .then(function (res) {
+          const ok = !!(res && res.ok && res.status === 200);
+          applyNetStatus(ok, res ? res.status : 0);
+          return ok;
+        })
+        .catch(function () {
+          applyNetStatus(false, 0);
+          return false;
+        })
+        .then(function (v) { netCheckPromise = null; return v; });
+      return netCheckPromise;
+    }
+    function initNetWatch() {
+      if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+        navigator.serviceWorker.addEventListener("message", function (ev) {
+          const d = ev.data;
+          if (!d || d.type !== "my-toeic-net") return;
+          applyNetStatus(!!d.online, d.status);
+        });
+      }
+      window.addEventListener("online", function () { checkServerStatus(); });
+      window.addEventListener("offline", function () { applyNetStatus(false, 0); });
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") checkServerStatus();
+      });
+      renderOfflineBanner();
+      checkServerStatus();
+    }
+
+    function findSensitiveStorageKeys() {
+      const out = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && BACKUP_SENSITIVE_RX.test(k)) out.push(k);
+        }
+      } catch (e) { /* 무시 */ }
+      return out;
+    }
+    function refreshBackupSensitiveRow() {
+      const row = $("backupSensitiveRow");
+      const chk = $("backupSensitiveChk");
+      if (!row || !chk) return;
+      const keys = findSensitiveStorageKeys();
+      if (keys.length) {
+        row.classList.remove("hidden");
+        const lab = $("backupSensitiveLabel");
+        if (lab) lab.textContent = "🔑 민감 정보(" + keys.length + "개 항목)도 함께 넣기 (기본은 빼요)";
+      } else {
+        row.classList.add("hidden");
+        chk.checked = false;
+      }
+    }
+    function setBackupStatus(text) {
+      const st = $("backupStatus");
+      if (st) st.textContent = text;
+    }
+    function backupSummaryFromData(data) {
+      const out = { completed: 0, starred: 0, wrong: 0, memo: 0, words: 0, hasFallback: false };
+      try {
+        const st = JSON.parse(data[LS_STATE] || "null");
+        if (st && typeof st === "object") {
+          out.completed = Object.keys((st.progress && st.progress.completed) || {}).length;
+          const rv = st.review || {};
+          out.starred = Object.keys(rv.starred || {}).length;
+          out.wrong = Object.keys(rv.wrong || {}).length;
+          out.memo = Array.isArray(rv.memo) ? rv.memo.length : 0;
+          out.hasFallback = !!(st.settings && st.settings.fallbackUrl);
+        }
+        const w = JSON.parse(data[LS_WORDS] || "null");
+        const arr = w && Array.isArray(w.words) ? w.words : (Array.isArray(w) ? w : null);
+        out.words = arr ? arr.length : 0;
+      } catch (e) { /* 무시 */ }
+      return out;
+    }
+    function buildBackupObject(includeSensitive) {
+      saveState();
+      const data = {};
+      for (let i = 0; i < BACKUP_DATA_KEYS.length; i++) {
+        const k = BACKUP_DATA_KEYS[i];
+        let v = null;
+        try { v = localStorage.getItem(k); } catch (e) { v = null; }
+        if (v !== null) data[k] = v;
+      }
+      if (includeSensitive) {
+        const sk = findSensitiveStorageKeys();
+        for (let i = 0; i < sk.length; i++) {
+          try { data[sk[i]] = localStorage.getItem(sk[i]); } catch (e) { /* 무시 */ }
+        }
+      }
+      return {
+        app: BACKUP_APP, kind: BACKUP_KIND, formatVersion: BACKUP_FORMAT_VERSION,
+        appVersion: APP_VERSION, exportedAt: new Date().toISOString(),
+        includesSensitive: !!includeSensitive,
+        summary: backupSummaryFromData(data),
+        data: data
+      };
+    }
+    function backupStamp(d) {
+      function p2(n) { return (n < 10 ? "0" : "") + n; }
+      return d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes());
+    }
+    function exportBackup() {
+      const chk = $("backupSensitiveChk");
+      const row = $("backupSensitiveRow");
+      const includeSensitive = !!(chk && row && !row.classList.contains("hidden") && chk.checked);
+      const obj = buildBackupObject(includeSensitive);
+      const text = JSON.stringify(obj, null, 2);
+      const name = "my-toeic-backup-" + backupStamp(new Date()) + ".json";
+      try {
+        const blob = new Blob([text], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name; a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          try { document.body.removeChild(a); } catch (e) { /* 무시 */ }
+          try { URL.revokeObjectURL(url); } catch (e2) { /* 무시 */ }
+        }, 1500);
+      } catch (e) {
+        setBackupStatus("❌ 백업 파일을 만들지 못했어요.");
+        return null;
+      }
+      if (chk) chk.checked = false;
+      const kb = Math.max(1, Math.round(text.length / 1024));
+      const sm = obj.summary;
+      setBackupStatus("✅ 백업 파일을 내려받았어요 · " + name + " (" + kb + "KB · 진도 " + sm.completed + " · 별표 " + sm.starred + " · 오답 " + sm.wrong + " · 메모 " + sm.memo + " · 단어 " + sm.words + ")");
+      toast("학습 기록을 백업했어요.", 2200);
+      return obj;
+    }
+    function validateBackupText(text) {
+      let obj = null;
+      try { obj = JSON.parse(String(text == null ? "" : text)); } catch (e) { return { ok: false, reason: "백업 파일이 아니에요(JSON을 읽지 못했어요)." }; }
+      if (!obj || typeof obj !== "object" || obj.app !== BACKUP_APP || obj.kind !== BACKUP_KIND || !obj.data || typeof obj.data !== "object") {
+        return { ok: false, reason: "이 앱(my-toeic-app)의 백업 파일이 아니에요." };
+      }
+      const data = obj.data;
+      if (typeof data[LS_STATE] !== "string") return { ok: false, reason: "백업 파일에 학습 기록이 없어요." };
+      let st = null;
+      try { st = JSON.parse(data[LS_STATE]); } catch (e) { st = null; }
+      if (!st || typeof st !== "object" || !st.settings || typeof st.settings !== "object") {
+        return { ok: false, reason: "백업 파일의 학습 기록이 손상됐어요." };
+      }
+      const clean = {};
+      for (let i = 0; i < BACKUP_DATA_KEYS.length; i++) {
+        const k = BACKUP_DATA_KEYS[i];
+        if (typeof data[k] === "string") clean[k] = data[k];
+      }
+      for (const k in data) {
+        if (Object.prototype.hasOwnProperty.call(data, k) && BACKUP_SENSITIVE_RX.test(k) && typeof data[k] === "string") clean[k] = data[k];
+      }
+      if (typeof clean[LS_WORDS] === "string") {
+        let w = null;
+        try { w = JSON.parse(clean[LS_WORDS]); } catch (e2) { w = null; }
+        if (w === null) delete clean[LS_WORDS];
+      }
+      const summary = backupSummaryFromData(clean);
+      const when = String(obj.exportedAt || "").replace("T", " ").slice(0, 16);
+      const summaryText = (when ? when + " 백업 · " : "") + "진도 " + summary.completed + " · 별표 " + summary.starred + " · 오답 " + summary.wrong + " · 메모 " + summary.memo + " · 단어 " + summary.words + (summary.hasFallback ? " · 예비 주소 포함" : "");
+      return { ok: true, obj: obj, clean: clean, summary: summary, summaryText: summaryText };
+    }
+    function closeRestoreOverlay() {
+      const ov = $("restoreOverlay");
+      if (ov) ov.classList.remove("open");
+      pendingBackupClean = null;
+    }
+    function onBackupFileChosen(ev) {
+      const input = ev && ev.target ? ev.target : $("backupFileInput");
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        const res = validateBackupText(reader.result);
+        try { input.value = ""; } catch (e) { /* 무시 */ }
+        if (!res.ok) {
+          setBackupStatus("❌ " + res.reason);
+          toast(res.reason, 3200);
+          return;
+        }
+        pendingBackupClean = res.clean;
+        const desc = $("restoreOverlayDesc");
+        if (desc) desc.textContent = "이 기기의 학습 기록·설정·단어장을 아래 백업 내용으로 바꿔요. 올린 PDF·MP3는 그대로 남아요. · " + res.summaryText;
+        const ov = $("restoreOverlay");
+        if (ov) ov.classList.add("open");
+      };
+      reader.onerror = function () {
+        try { input.value = ""; } catch (e) { /* 무시 */ }
+        setBackupStatus("❌ 백업 파일을 읽지 못했어요.");
+      };
+      reader.readAsText(file);
+    }
+    function applyPendingBackup() {
+      if (!pendingBackupClean) return false;
+      const clean = pendingBackupClean;
+      try {
+        for (let i = 0; i < BACKUP_DATA_KEYS.length; i++) {
+          const k = BACKUP_DATA_KEYS[i];
+          if (typeof clean[k] === "string") localStorage.setItem(k, clean[k]);
+          else localStorage.removeItem(k);
+        }
+        const keys = Object.keys(clean);
+        for (let i = 0; i < keys.length; i++) {
+          if (BACKUP_DATA_KEYS.indexOf(keys[i]) === -1) localStorage.setItem(keys[i], clean[keys[i]]);
+        }
+        sessionStorage.setItem(RESTORE_NOTE_KEY, "1");
+      } catch (e) {
+        setBackupStatus("❌ 백업을 저장하지 못했어요(기기 저장 공간 부족).");
+        closeRestoreOverlay();
+        return false;
+      }
+      pendingBackupClean = null;
+      try { location.reload(); } catch (e2) { /* 무시 */ }
+      return true;
+    }
+
     /* ===== 시작 ===== */
     async function init() {
       state = loadState();
@@ -16501,9 +16918,22 @@
       if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
         try { document.fonts.ready.then(function () { refreshStickyLayout(); }); } catch (e) { /* 무시 */ }
       }
-      // 서비스 워커 등록 (오프라인 앱 셸)
+      // v1.50: 서버 상태 감시(오프라인 배너 · 예비 주소 버튼) 시작
+      initNetWatch();
+      // v1.50: 백업 복원 직후이면 안내
+      try {
+        if (sessionStorage.getItem(RESTORE_NOTE_KEY) === "1") {
+          sessionStorage.removeItem(RESTORE_NOTE_KEY);
+          setTimeout(function () { toast("✅ 백업을 불러왔어요. 학습 기록·설정·단어장을 되돌렸어요.", 3600); }, 80);
+        }
+      } catch (eR) { /* 무시 */ }
+      // 서비스 워커 등록 (오프라인 앱 셸) — v1.50: sw.js 는 HTTP 캐시를 건너뛰고 늘 새로 확인(updateViaCache: "none")
       if ("serviceWorker" in navigator) {
-        try { navigator.serviceWorker.register("./sw.js").catch(function () {}); } catch (e) { /* 무시 */ }
+        try {
+          navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+            try { var upP = reg.update(); if (upP && upP.catch) upP.catch(function () { }); } catch (eU) { /* 무시 */ }
+          }).catch(function () { });
+        } catch (e) { /* 무시 */ }
       }
     }
 
@@ -17346,7 +17776,24 @@
       pageZoomUpdateUI: pzUpdateUI,
       stepPage: function (delta) { return stepBookPage(Number(delta) || 0); },
       pzOverlayOpen: pzOverlayOpen,
-      PAGE_ZOOM: { min: PZ_ZOOM_MIN, max: PZ_ZOOM_MAX, dbl: PZ_ZOOM_DBL, cropMax: PZ_CROP_MAX, swipeMin: PZ_SWIPE_MIN_PX }
+      PAGE_ZOOM: { min: PZ_ZOOM_MIN, max: PZ_ZOOM_MAX, dbl: PZ_ZOOM_DBL, cropMax: PZ_CROP_MAX, swipeMin: PZ_SWIPE_MIN_PX },
+      /* v1.50: 오프라인 감시 · 예비 주소 · 백업/복원 진단용 (민감정보 없음) */
+      netStatus: function () {
+        const b = $("offlineBanner");
+        const link = $("offlineFallbackBtn");
+        return {
+          reachable: serverReachable, lastStatus: serverLastStatus,
+          bannerVisible: !!(b && !b.classList.contains("hidden")),
+          bannerText: $("offlineBannerText") ? $("offlineBannerText").textContent : "",
+          fallbackUrl: (state.settings && state.settings.fallbackUrl) || "",
+          fallbackVisible: !!(link && !link.classList.contains("hidden")),
+          fallbackHref: link ? (link.getAttribute("href") || "") : ""
+        };
+      },
+      checkServer: function () { return checkServerStatus(); },
+      buildBackup: function (includeSensitive) { return buildBackupObject(!!includeSensitive); },
+      validateBackupText: validateBackupText,
+      normalizeFallbackUrl: normalizeFallbackUrl
     };
 
     // v1.6: iOS Safari 핀치 줌(두 손가락 확대·축소) 방지 — 앱 크기 고정
