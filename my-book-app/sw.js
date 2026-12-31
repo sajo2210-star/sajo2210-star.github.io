@@ -64,7 +64,13 @@
 /* v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화(32MB↑ 4MB 조각 저장 · 트랜잭션 완료 기준 성공 · 남은 공간 확인 · 실패 오류 카드 · 책 목록 읽기 실패 오표시 방지·다시 시도 · 남은 책 파일 복구 · 단권 레코드·DB v4·localStorage 키 18개 그대로) — 새 캐시로 갱신하며, 설치 때 앱 셸을 HTTP 캐시가 아닌 네트워크에서 새로 받고(cache:"reload") 문서(index.html)는 network-first(cache:"no-cache")로 받아 옛 index.html과 새 캐시가 섞이지 않게 한다 — 앱 셸은 index.html(1.64)로 갱신 */
 /* v1.65: 앱 안 확인창(모달) — 100MB↑ 큰 파일 확인창을 window.confirm 대신 앱 안 모달(appConfirm)로 교체 · pdfHeaderLooksValid 예외를 오류 카드·토스트로 표시 — 앱 셸은 index.html(1.65)로 갱신 */
 /* v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100~350%)·두 번 탭(100↔200%)·한 손가락 이동(pan clamp) · 100% 좌우 스와이프 쪽 넘김 유지 · 확대 중 스와이프 페이지 넘김 차단 · 다음 쪽도 배율 유지 · 도구 펼치기 안 [100%] [130%] [160%] [여백 맞춤] · 우상단 반투명 복귀 칩 · my_book_settings_v1(pageZoom·autoCropMargin · 새 localStorage 키 0) — 앱 셸은 index.html(1.66)로 갱신 */
-const CACHE_NAME = "my-book-app-v67";
+/* v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 100% 그대로 연다
+   · index.html 내비게이션·앱 정적 자산(JS/CSS/아이콘/vendor)은 캐시에 정상 응답이 있으면 즉시 반환하고, 뒤에서 네트워크로 재검증(Stale-While-Revalidate)
+   · 캐시 갱신은 res.ok && res.status === 200 인 정상 응답만(HTML 은 Content-Type text/html + 정상 길이 + 앱 마커 확인) — 404·5xx·네트워크 오류 응답으로 기존 정상 캐시를 덮어쓰거나 지우지 않는다
+   · activate 는 새 캐시에 index.html·앱 셸이 모두 정상으로 들어 있을 때만 이전 my-book-app-* 캐시의 자산을 새 캐시로 옮긴 뒤 정리 — 다른 앱 캐시(my-toeic-app 등)는 건드리지 않는다
+   · version.json · sw.js 는 캐시하지 않고 네트워크로 그대로 통과(앱의 주 서버 상태·버전 확인용) — 앱 셸은 index.html(1.67)로 갱신 */
+const CACHE_NAME = "my-book-app-v68";
+const CACHE_PREFIX = "my-book-app-";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -75,45 +81,171 @@ const APP_SHELL = [
   "./vendor/pdfjs/3.11.174/pdf.worker.min.js",
   "./vendor/jsqr/1.4.0/jsQR.js",
 ];
+const SCOPE_PATH = new URL("./", self.location).pathname;
+const INDEX_URL = new URL("./index.html", self.location).href;
+const HTML_MIN_CHARS = 50000;            /* 정상 index.html(~1MB)보다 넉넉히 낮추되 오류·안내 페이지(수 KB)는 걸러 내는 최소 길이 */
+const HTML_MARKER_A = "window.__myBookApp";
+const HTML_MARKER_B = "my-book-app";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL.map((u) => { try { return new Request(u, { cache: "reload" }); } catch (e) { return u; } })))
-      .then(() => self.skipWaiting())
-  );
+function isHealthyResponse(res) {
+  try { return !!res && res.ok === true && res.status === 200; } catch (e) { return false; }
+}
+function isHtmlResponse(res) {
+  try { return (res.headers.get("content-type") || "").toLowerCase().indexOf("text/html") >= 0; } catch (e) { return false; }
+}
+function isHealthyHtmlBody(text) {
+  if (typeof text !== "string") return false;
+  if (text.length < HTML_MIN_CHARS) return false;
+  if (text.indexOf(HTML_MARKER_A) < 0) return false;
+  if (text.indexOf(HTML_MARKER_B) < 0) return false;
+  return true;
+}
+function openOwnCache() {
+  return caches.open(CACHE_NAME).catch(function () { return null; });
+}
+async function shellLooksValid(cache) {
+  if (!cache) return false;
+  try {
+    const res = await cache.match(INDEX_URL);
+    if (!isHealthyResponse(res) || !isHtmlResponse(res)) return false;
+    const text = await res.text();
+    return isHealthyHtmlBody(text);
+  } catch (e) { return false; }
+}
+async function migrateOldBookCaches(cacheNow) {
+  let keys = [];
+  try { keys = (await caches.keys()).filter(function (k) { return k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE_NAME; }); } catch (e) { keys = []; }
+  for (let i = 0; i < keys.length; i++) {
+    try {
+      const old = await caches.open(keys[i]);
+      const reqs = await old.keys();
+      for (let j = 0; j < reqs.length; j++) {
+        const r = reqs[j];
+        if (r.url === INDEX_URL) continue;  /* 옛 index.html 이 새 index.html 을 덮지 않게 */
+        let has = null;
+        try { has = await cacheNow.match(r); } catch (eM) { has = null; }
+        if (has) continue;
+        let res = null;
+        try { res = await old.match(r); } catch (eR) { res = null; }
+        if (isHealthyResponse(res)) { try { await cacheNow.put(r, res); } catch (eP) { /* 무시 */ } }
+      }
+    } catch (e) { /* 옛 캐시 하나를 못 읽어도 나머지 진행 */ }
+  }
+  for (let i = 0; i < keys.length; i++) { try { await caches.delete(keys[i]); } catch (e) { /* 무시 */ } }
+}
+function putOwnCache(key, res) {
+  return caches.open(CACHE_NAME).then(function (cache) { return cache.put(key, res); }).catch(function () { /* 용량·일시 오류에도 기존 캐시는 그대로 */ });
+}
+
+self.addEventListener("install", function (event) {
+  event.waitUntil((async function () {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_SHELL.map(function (u) {
+      try { return new Request(u, { cache: "reload" }); } catch (e) { return u; }
+    }));
+    /* 새 캐시의 index.html 이 정상인지 확인 — 아니면 설치를 실패시켜 옛 정상 캐시·서비스 워커를 지킨다 */
+    if (!(await shellLooksValid(cache))) throw new Error("shell invalid");
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener("activate", function (event) {
+  event.waitUntil((async function () {
+    try {
+      const cache = await openOwnCache();
+      const ok = await shellLooksValid(cache);
+      if (ok) await migrateOldBookCaches(cache);   /* 새 캐시가 정상일 때만 옛 자산을 옮기고 정리 — 아니면 아무것도 지우지 않는다 */
+    } catch (e) { /* 어떤 의심스러운 상황에서도 옛 캐시를 지우지 않는다 */ }
+    try { await self.clients.claim(); } catch (e) { /* 무시 */ }
+  })());
 });
 
-self.addEventListener("fetch", (event) => {
+/* 같은 출처 앱 자산을 네트워크에서 받아 '정상 응답'일 때만 캐시에 반영한다 */
+async function fetchAndRevalidate(req, url, isNavigate, cacheKey) {
+  let fetchReq = req;
+  try {
+    fetchReq = new Request(req.url, { cache: "no-cache", credentials: "same-origin" });
+  } catch (e) { fetchReq = req; }
+  const res = await fetch(fetchReq);
+  if (!isHealthyResponse(res)) return res;   /* 404·5xx·opaque 등 — 그대로 돌려주기만 하고 캐시는 건드리지 않는다 */
+  const html = isNavigate || isHtmlResponse(res);
+  if (html) {
+    if (!isHtmlResponse(res)) return res;    /* HTML 요청인데 HTML 이 아니면 캐시하지 않는다 */
+    let body = "";
+    try { body = await res.clone().text(); } catch (e) { return res; }
+    if (!isHealthyHtmlBody(body)) return res; /* 정상 길이·앱 마커 확인 실패(점검·오류 페이지) → 캐시 갱신 안 함 */
+    await putOwnCache(isNavigate ? INDEX_URL : cacheKey, res.clone());
+    return res;
+  }
+  if (res.type && res.type !== "basic" && res.type !== "default") return res;
+  await putOwnCache(cacheKey, res.clone());
+  return res;
+}
+
+async function findHealthyCached(cache, cacheKey, isNavigate, url) {
+  let hit = null;
+  if (cache) {
+    try { hit = await cache.match(cacheKey); } catch (e) { hit = null; }
+  }
+  if (hit && isHealthyResponse(hit) && (!isNavigate || isHtmlResponse(hit))) return hit;
+  /* 현재 캐시에 없으면 이전 my-book-app-* 캐시라도 정상 사본이 있으면 쓴다(전환 중 안전망) */
+  let keys = [];
+  try { keys = await caches.keys(); } catch (e) { keys = []; }
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i].indexOf(CACHE_PREFIX) !== 0 || keys[i] === CACHE_NAME) continue;
+    try {
+      const c = await caches.open(keys[i]);
+      const old = await c.match(cacheKey);
+      if (old && isHealthyResponse(old) && (!isNavigate || isHtmlResponse(old))) return old;
+    } catch (e) { /* 무시 */ }
+  }
+  /* 내비게이션은 검색어(?cb=...)가 달라도 앱 셸 index.html 을 찾는다 */
+  if (isNavigate) {
+    try {
+      const idx = await caches.match(INDEX_URL);
+      if (idx && isHealthyResponse(idx) && isHtmlResponse(idx)) return idx;
+    } catch (e) { /* 무시 */ }
+  }
+  return null;
+}
+
+function offlineDocumentResponse() {
+  const html = '<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>내 책 읽기 · 요약</title></head><body style="margin:0;padding:32px 20px;font-family:system-ui,sans-serif;background:#101114;color:#e5e7eb;text-align:center">' +
+    '<h1 style="font-size:18px">📡 오프라인 상태예요</h1><p style="font-size:14px;line-height:1.6">이 기기에 앱을 한 번 설치(온라인으로 열기)하면 인터넷이 없어도 계속 열 수 있어요. 연결된 뒤 다시 열어 주세요.</p></body></html>';
+  return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
+self.addEventListener("fetch", function (event) {
   const req = event.request;
   if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  // 외부(CDN Tesseract.js·CMap·pdf.js 폴백, Gemini API) 요청은 캐시하지 않고 그대로 통과
+  let url = null;
+  try { url = new URL(req.url); } catch (e) { return; }
+  /* 외부(CDN Tesseract.js·CMap·pdf.js 폴백, Gemini API·TTS) 요청은 캐시하지 않고 그대로 통과 */
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf(SCOPE_PATH) !== 0) return;
+  /* 주 서버 상태·버전 확인(version.json)과 서비스 워커 스크립트 자체는 캐시하지 않고 네트워크로 통과 */
+  if (url.pathname === SCOPE_PATH + "version.json" || url.pathname === SCOPE_PATH + "sw.js") return;
 
-  event.respondWith(
-    fetch(req.mode === "navigate" ? new Request(req.url, { cache: "no-cache", credentials: "same-origin" }) : req)
-      .then((res) => {
-        if (res && res.ok && res.type === "basic") {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() =>
-        caches.match(req).then((hit) => {
-          if (hit) return hit;
-          if (req.mode === "navigate") return caches.match("./index.html");
-          return new Response("offline", { status: 503, statusText: "Offline" });
-        })
-      )
-  );
+  const isNavigate = req.mode === "navigate" || (req.headers.get("accept") || "").toLowerCase().indexOf("text/html") >= 0;
+  const cacheKey = isNavigate ? INDEX_URL : req;
+
+  /* 네트워크 재검증은 지금 바로 시작 — 캐시가 있으면 기다리지 않고 그대로 돌려주고, 이 요청은 뒤에서 캐시만 갱신한다 */
+  const networkPromise = fetchAndRevalidate(req, url, isNavigate, cacheKey);
+  try { event.waitUntil(networkPromise.then(function () {}, function () {})); } catch (e) { /* 무시 */ }
+
+  event.respondWith((async function () {
+    const cache = await openOwnCache();
+    const cached = await findHealthyCached(cache, cacheKey, isNavigate, url);
+    if (cached) return cached;   /* Cache-First — 주 서버가 404·5xx·오프라인·정지여도 캐시로 즉시 */
+    try {
+      const fresh = await networkPromise;
+      if (fresh) return fresh;
+    } catch (e) { /* 네트워크 오류 → 아래 폴백 */ }
+    if (isNavigate) {
+      try { const idx = await caches.match(INDEX_URL); if (idx) return idx; } catch (e) { /* 무시 */ }
+      return offlineDocumentResponse();
+    }
+    return new Response("offline", { status: 503, statusText: "Offline" });
+  })());
 });
