@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.50 — 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
+<!-- my-toeic-app v1.51 — 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.50" />
+  <meta name="app-version" content="1.51" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2649,6 +2649,34 @@
     .backup-sensitive-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 12.5px; font-weight: 700; color: var(--quiet); line-height: 1.45; cursor: pointer; }
     .backup-sensitive-row input { margin-top: 2px; width: 18px; height: 18px; flex: 0 0 auto; }
     .backup-sensitive-row.hidden { display: none; }
+    /* ===== v1.51: 🔁 반복 듣기 칩 — 누를 때마다 반복 끔(🔁 반복) → 🔁 전체 반복 → 🔂 1단어 반복 → 끔 ===== */
+    .repeat-mode-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 40px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: transform 120ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+    }
+    .repeat-mode-btn:active { transform: scale(0.97); }
+    .repeat-mode-btn.on { background: var(--blue-bg); color: var(--blue); }
+    #wordsNowSticky .words-controls-top .repeat-mode-btn { min-height: 38px; padding: 0 12px; font-size: 12.5px; }
+    @media (max-width: 600px) {
+      #wordsNowSticky .words-controls-top .repeat-mode-btn { min-height: 36px; padding: 0 10px; font-size: 12px; }
+    }
+    @media (max-width: 379px) {
+      #wordsNowSticky .words-controls-top .repeat-mode-btn { padding: 0 9px; font-size: 11.5px; }
+    }
   </style>
 </head>
 <body>
@@ -2851,6 +2879,8 @@
           </select>
         </label>
         <button type="button" id="fillExamplesBtn" class="fill-ex-btn" title="이 날짜의 빈 예문을 무료 사전·번역으로 채워요">✨ 예문 채우기</button>
+        <!-- v1.51: 🔁 반복 듣기 — 누를 때마다 반복 끔 → 전체 반복 → 1단어 반복 → 끔 · state.settings.repeatMode 자동 저장 -->
+        <button type="button" id="repeatModeBtn" class="repeat-mode-btn" aria-label="반복 듣기: 끔" aria-pressed="false" data-repeat-mode="off" title="반복 듣기 — 누르면 전체 반복 → 1단어 반복 → 끔">🔁 반복</button>
         <button type="button" id="playDayWordsBtn" class="play-all-btn" aria-pressed="false">▷ 오늘 단어 듣기</button>
       </div>
       <!-- v1.43: '지금 재생 중' 자막 카드 — Day 줄·재생 컨트롤 카드 아래(고정 띠 3번째) -->
@@ -3680,7 +3710,7 @@
     const DB_VERSION = 1;
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.50";
+    const APP_VERSION = "1.51";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -3986,6 +4016,8 @@
           startDate: todayISO(),
           includeMeaning: true,
           includeExample: true,
+          /* v1.51: 🔁 반복 듣기 모드 — off(반복 끔) · all(전체 반복) · one(1단어 반복) · 기본 off · 새 localStorage 키 0 */
+          repeatMode: "off",
           hideMeaning: false,
           // v1.13: 범용 단원/회차(sections) 시작 쪽 저장값(PDF 쪽수) · 표시 이름 방식
           sectionStarts: {},
@@ -4018,6 +4050,8 @@
       s.startDate = /^\d{4}-\d{2}-\d{2}$/.test(String(s.startDate)) ? String(s.startDate) : todayISO();
       s.includeMeaning = s.includeMeaning !== false;
       s.includeExample = s.includeExample !== false;
+      /* v1.51: 반복 듣기 모드 — off · all · one 만 허용, 저장값이 없으면 off(기존 사용자 화면 변동 0) */
+      s.repeatMode = ["off", "all", "one"].indexOf(String(s.repeatMode)) !== -1 ? String(s.repeatMode) : "off";
       s.hideMeaning = s.hideMeaning === true;
       s.appTitle = String(s.appTitle || DEFAULT_TITLE).slice(0, 40) || DEFAULT_TITLE;
       s.subject = String(s.subject || DEFAULT_SUBJECT).slice(0, 24) || DEFAULT_SUBJECT;
@@ -5073,6 +5107,7 @@
       $("includeMeaningChk").checked = !!s.includeMeaning;
       $("includeExampleChk").checked = !!s.includeExample;
       $("gapSelect").value = String(s.gapSec);
+      updateRepeatModeBtn(); // v1.51: 🔁 반복 듣기 칩 표시(저장된 repeatMode)
       updateHideMeaningBtn();
 
       const list = $("dayWordsList");
@@ -7522,6 +7557,39 @@
       btn.setAttribute("aria-pressed", playing ? "true" : "false");
       btn.textContent = playing ? "■ 중지" : "▷ 오늘 단어 듣기";
     }
+    /* ===== v1.51: 🔁 반복 듣기 — 칩 한 번 누를 때마다 끔(off) → 전체 반복(all) → 1단어 반복(one) → 끔
+       · 값은 my_toeic_state_v1.settings.repeatMode 에 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) ===== */
+    const REPEAT_MODES = ["off", "all", "one"];
+    function getRepeatMode() {
+      const m = (state && state.settings) ? String(state.settings.repeatMode || "off") : "off";
+      return REPEAT_MODES.indexOf(m) !== -1 ? m : "off";
+    }
+    function repeatModeInfo(m) {
+      if (m === "all") return { text: "🔁 전체 반복", title: "전체 반복 — 이 Day의 마지막 단어 뒤 처음 단어부터 다시 재생 (누르면 1단어 반복)", aria: "반복 듣기: 전체 반복" };
+      if (m === "one") return { text: "🔂 1단어 반복", title: "1단어 반복 — 지금 단어만 계속 반복 (누르면 반복 끔)", aria: "반복 듣기: 1단어 반복" };
+      return { text: "🔁 반복", title: "반복 듣기 — 누르면 전체 반복 → 1단어 반복 → 끔", aria: "반복 듣기: 끔" };
+    }
+    function updateRepeatModeBtn() {
+      const btn = $("repeatModeBtn");
+      if (!btn) return;
+      const m = getRepeatMode();
+      const info = repeatModeInfo(m);
+      btn.textContent = info.text;
+      btn.setAttribute("title", info.title);
+      btn.setAttribute("aria-label", info.aria);
+      btn.setAttribute("aria-pressed", m === "off" ? "false" : "true");
+      btn.setAttribute("data-repeat-mode", m);
+      btn.classList.toggle("on", m !== "off");
+    }
+    function cycleRepeatMode() {
+      const cur = getRepeatMode();
+      const next = REPEAT_MODES[(REPEAT_MODES.indexOf(cur) + 1) % REPEAT_MODES.length];
+      state.settings.repeatMode = next;
+      saveState();
+      updateRepeatModeBtn();
+      toast(next === "all" ? "🔁 전체 반복 — 이 Day를 끝까지 들은 뒤 처음부터 다시 재생해요." : (next === "one" ? "🔂 1단어 반복 — 지금 단어만 계속 반복해요." : "🔁 반복 끔"), 2200);
+      return next;
+    }
     async function playWordsList(words, metas) {
       if (!words.length) { toast("재생할 단어가 없어요."); return; }
       stopGlobalAudio();
@@ -7531,7 +7599,9 @@
       updatePlayButtons(true);
       examplePlayIndex = null;
       updateExamplePlayButtons();
-      for (let i = 0; i < words.length; i++) {
+      let i = 0;
+      // v1.51: 🔁 반복 듣기 — 한 단어(또는 하루 목록)를 다 읽은 뒤 getRepeatMode() 에 따라 같은 단어/처음 단어를 이어서 다시 읽는다
+      while (true) {
         if (seq !== playSeq) return;
         const w = words[i];
         const meta = metas[i] || { globalIndex: i, dayIndex: i };
@@ -7565,13 +7635,35 @@
             await speakText(st.text, st.lang, seq);
           }
           if (seq !== playSeq) return;
-          const isVeryLast = (i === words.length - 1) && (s === steps.length - 1);
-          if (!isVeryLast) {
+          // v1.51: 단어 안의 다음 줄(뜻·예문)로 넘어가기 전 쉼 — 한 단어의 마지막 줄 뒤는 아래 '다음 갈 곳'에서 같은 간격으로 쉰다
+          if (s !== steps.length - 1) {
             const gapMs = Math.round(Number(state.settings.gapSec) * 1000);
             await waitGap(gapMs, seq);
             if (seq !== playSeq) return;
           }
         }
+        // v1.51: 🔁 반복 — 이 단어를 다 읽은 뒤 어디로 갈지 정한다
+        //   one: 같은 단어 다시 · all: 마지막 단어 뒤 첫 단어로 · off: 다음 단어, 마지막 단어면 끝
+        let mode = getRepeatMode();
+        let next = i + 1;
+        if (mode === "one") next = i;
+        else if (next >= words.length) next = (mode === "all") ? 0 : -1;
+        if (next < 0) break;
+        const gapNext = Math.round(Number(state.settings.gapSec) * 1000);
+        await waitGap(gapNext, seq);
+        if (seq !== playSeq) return;
+        // 쉬는 사이에 반복 칩을 눌러 모드가 바뀌었으면 바뀐 모드를 따른다
+        mode = getRepeatMode();
+        if (mode === "one") {
+          next = i;
+        } else if (mode === "all") {
+          if (next === i) next = i + 1; // 1단어 반복 → 전체 반복: 같은 단어를 또 읽지 않고 다음 단어로
+          if (next >= words.length) next = 0;
+        } else if (mode === "off") {
+          if (next === i) { next = i + 1; if (next >= words.length) break; } // 1단어 반복 → 끔: 다음 단어로(마지막 단어였으면 끝)
+          else if (next < i) break; // 전체 반복 → 끔: 새 바퀴를 시작하지 않고 멈춤
+        }
+        i = next;
       }
       if (seq !== playSeq) return;
       isPlaying = false;
@@ -7585,6 +7677,7 @@
       const m = $("npMeta");
       if (m) m.textContent = "재생 완료";
     }
+
     /* v1.9: 카드 안 작은 원형 ▷ — 그 영어 예문만 즉시 듣기 (Google TTS → speechSynthesis 폴백) */
     async function playSingleExample(i) {
       const dayWords = getDayWords(state.day);
@@ -15946,6 +16039,9 @@
         saveState();
         $("gapSelectSetting").value = String(state.settings.gapSec);
       });
+      $("repeatModeBtn").addEventListener("click", function () {
+        cycleRepeatMode();
+      });
       $("playDayWordsBtn").addEventListener("click", function () {
         unlockAudio();
         playDayWords();
@@ -16988,6 +17084,7 @@
           hasWordbookPdf: !!pdfRecords.wordbook, wordbookWords: customWords ? customWords.words.length : 0,
           wordbookPdfModalOpen: $("wordbookPdfModal") ? $("wordbookPdfModal").classList.contains("open") : false,
           pdfOffset: state.settings.pdfOffset, gapSec: state.settings.gapSec,
+          repeatMode: state.settings.repeatMode,
           bannerClasses: banner ? banner.className : "",
           supportsSynthesis: typeof window.speechSynthesis !== "undefined",
           bookPage: bookState.page, bookZoom: bookState.zoom,
@@ -17203,7 +17300,7 @@
         const wr = wrap.getBoundingClientRect(), br = banner.getBoundingClientRect(), cr = ctl.getBoundingClientRect();
         const b = bar ? bar.getBoundingClientRect() : null;
         const cs = getComputedStyle(wrap), ccs = getComputedStyle(ctl), acs = getComputedStyle(wrap, "::after");
-        const ctrlIds = ["includeMeaningChk", "includeExampleChk", "gapSelect", "fillExamplesBtn", "playDayWordsBtn"];
+        const ctrlIds = ["includeMeaningChk", "includeExampleChk", "gapSelect", "fillExamplesBtn", "repeatModeBtn", "playDayWordsBtn"];
         const ctrls = ctrlIds.map(function (id) {
           const el = $(id); if (!el) return null;
           const r = el.getBoundingClientRect(), s = getComputedStyle(el);
