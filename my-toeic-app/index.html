@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.52 — 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가: ① 설정 탭 🔊 고급 음성 카드 — 음성 방식(기본 · 무료 기기 음성[0원, 기본값] ↔ 고급 · Chirp 3: HD 원어민) · Google Cloud TTS API 키 입력칸(password · 보기/숨기기 · 입력 즉시 이 기기 localStorage my_toeic_gcp_tts_api_key_v1 에 자동 저장 · 코드·Git·백업 JSON 기본값에 절대 미포함) · 영어 억양/목소리(미국·영국 Chirp3-HD 8종) · 한국어 뜻 목소리(2종) · ▶ 미리듣기(테스트 — 키 확인 + 쉬운 한국어 오류 안내) · 🗑 음성 캐시 비우기 + 캐시 개수/용량 표시 ② IndexedDB(my-toeic-app-db v2 → tts_cache)에 (voice, lang, text) 해시 키로 MP3 캐시 → 같은 단어·뜻·예문은 다시 들을 때 API 호출 0회(과금 0), 🔁 전체 반복·🔂 1단어 반복도 캐시에서 즉시 재생 ③ 키가 없거나 403·429·400·오프라인 실패 시 조용히 기존 무료 음성으로 폴백 + 안내 토스트 1회 · ■ 중지 즉시 pause + playSeq 취소 ④ state.settings voiceMode·gcpEnVoice·gcpKoVoice(새 localStorage 키는 API 키 전용 1개) · X-Goog-Api-Key 헤더로만 전송(URL 키 금지) · 키 마스킹(***) · 구형 iPadOS 문법 유지 · v1.51: 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
+<!-- my-toeic-app v1.53 — 🔑 키 발급 안내·글자 제한 추가: ① 설정 탭 🔊 고급 음성 패널 안(API 키 입력칸 위)에 '🔑 처음이라면 — 이렇게 발급해요' 안내 상자 — 이 키는 Gemini API 키(Google AI Studio)와 다른 곳에서 발급 · Google Cloud Console·Cloud Text-to-Speech API 직통 링크(새 창·noopener) · 3단계(결제 계정 연결 → Cloud Text-to-Speech API 검색·사용 → API 및 서비스·사용자 인증 정보·API 키 만들기, Text-to-Speech API만 허용 권장) · 맨 위 한 줄 요약(요청당 최대 1,400바이트 · 이 기기 캐시 재사용으로 반복 호출 0회·0원) ② 요청당 글자 제한 — Chirp 3: HD 합성 전 UTF-8 1,400바이트(한글 약 450자)를 넘으면 공백·글자 경계에서 안전하게 잘라 그 안에서만 요청 ③ 월 누적 사용량·안전 한도 — 이 기기에서 실제로 API로 보낸 글자 수만 월(YYYY-MM)마다 localStorage my_toeic_gcp_usage_v1 에 기록(캐시 히트는 0자·캐시 절약 횟수만 증가) · 설정에 '월 안전 한도' 선택(30만·50만·90만 자[기본·권장]·100만 자 · state.settings.gcpMonthlyCap)과 '↺ 초기화' · '이번 달 사용량: N자 / 한도 M자 (캐시 절약 K회)' 표시 · 80% 경고 · 한도에 닿으면 API 호출 0회 + 무료 기기 음성 자동 전환 + 안내 토스트 1회 · 모든 데이터 초기화 때 월 사용량 기록도 삭제 ④ 그대로 둔 것: v1.52 고급 음성·IndexedDB tts_cache·폴백 · v1.51 반복 듣기 · v1.50 오프라인·백업 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · API 키 하드코딩 0 · localStorage 키 15개(새 키는 월 사용량 1개) · 새 id 6개 · v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가: ① 설정 탭 🔊 고급 음성 카드 — 음성 방식(기본 · 무료 기기 음성[0원, 기본값] ↔ 고급 · Chirp 3: HD 원어민) · Google Cloud TTS API 키 입력칸(password · 보기/숨기기 · 입력 즉시 이 기기 localStorage my_toeic_gcp_tts_api_key_v1 에 자동 저장 · 코드·Git·백업 JSON 기본값에 절대 미포함) · 영어 억양/목소리(미국·영국 Chirp3-HD 8종) · 한국어 뜻 목소리(2종) · ▶ 미리듣기(테스트 — 키 확인 + 쉬운 한국어 오류 안내) · 🗑 음성 캐시 비우기 + 캐시 개수/용량 표시 ② IndexedDB(my-toeic-app-db v2 → tts_cache)에 (voice, lang, text) 해시 키로 MP3 캐시 → 같은 단어·뜻·예문은 다시 들을 때 API 호출 0회(과금 0), 🔁 전체 반복·🔂 1단어 반복도 캐시에서 즉시 재생 ③ 키가 없거나 403·429·400·오프라인 실패 시 조용히 기존 무료 음성으로 폴백 + 안내 토스트 1회 · ■ 중지 즉시 pause + playSeq 취소 ④ state.settings voiceMode·gcpEnVoice·gcpKoVoice(새 localStorage 키는 API 키 전용 1개) · X-Goog-Api-Key 헤더로만 전송(URL 키 금지) · 키 마스킹(***) · 구형 iPadOS 문법 유지 · v1.51: 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.52" />
+  <meta name="app-version" content="1.53" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2702,6 +2702,36 @@
     .gcp-cache-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .gcp-cache-info { font-size: 12px; font-weight: 700; color: var(--quiet); }
     .gcp-cache-row .ghost-btn { min-height: 40px; }
+
+    /* ===== v1.53: 🔑 키 발급 안내 + 글자 제한 · 월 사용량/안전 한도 ===== */
+    .ext-link { color: var(--blue); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+    .gcp-issue-guide {
+      margin-top: 10px; padding: 9px 11px 10px; border-radius: 12px;
+      background: var(--fill); border: 1px solid var(--card-line);
+      font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.55;
+      word-break: keep-all; overflow-wrap: anywhere; min-width: 0;
+    }
+    .gcp-issue-head { font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.4; }
+    .gcp-issue-limit { margin-top: 3px; }
+    .gcp-issue-diff { margin-top: 3px; }
+    .gcp-issue-limit b, .gcp-issue-diff b { color: var(--text); font-weight: 800; }
+    .gcp-issue-links { margin-top: 4px; }
+    .gcp-issue-links .ext-link { font-size: 12px; }
+    .gcp-issue-sep { color: var(--faint); font-weight: 800; }
+    .gcp-issue-steps { margin: 5px 0 0; padding-left: 18px; }
+    .gcp-issue-steps li { margin: 3px 0; }
+    .gcp-issue-steps li::marker { color: var(--blue); font-weight: 800; }
+    .gcp-issue-steps b { color: var(--text); font-weight: 800; }
+    .gcp-issue-sub { font-weight: 600; color: var(--quiet); }
+    .gcp-usage-block { margin-top: 12px; min-width: 0; }
+    .gcp-cap-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .gcp-cap-row .field-label { margin: 0; }
+    .gcp-cap-select { flex: 1 1 116px; width: auto; min-width: 0; max-width: 340px; }
+    .gcp-cap-row .ghost-btn { padding: 0 12px; font-size: 12.5px; }
+    .gcp-cap-hint { margin-top: 6px; }
+    .gcp-usage-line { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--quiet); line-height: 1.5; overflow-wrap: anywhere; word-break: keep-all; }
+    .gcp-usage-warn { margin-top: 4px; font-size: 12px; font-weight: 800; color: var(--amber); line-height: 1.5; overflow-wrap: anywhere; word-break: keep-all; }
+    .gcp-usage-warn.over { color: var(--red); }
 </style>
 </head>
 <body>
@@ -3344,6 +3374,18 @@
         </div>
         <div class="voice-mode-now" id="voiceModeNow">지금은 무료 기기 음성으로 들어요. (0원)</div>
         <div class="gcp-panel hidden" id="gcpVoicePanel">
+          <!-- v1.53: 🔑 초보자용 API 키 발급 안내 — Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console 링크 · 3단계 -->
+          <div class="gcp-issue-guide" id="gcpIssueGuide">
+            <div class="gcp-issue-head">🔑 처음이라면 — 이렇게 발급해요</div>
+            <div class="gcp-issue-limit">한 번 요청은 <b>최대 1,400바이트(한글 약 450자)</b>까지만 보내고, 같은 문장은 <b>이 기기 캐시</b>에서 다시 써서 반복 호출 <b>0회·0원</b>이에요.</div>
+            <div class="gcp-issue-diff">이 키는 <b>Gemini API 키</b>(Google AI Studio)와 <b>다른 곳</b>에서 발급받아요.</div>
+            <div class="gcp-issue-links"><a class="ext-link" href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> <span class="gcp-issue-sep">·</span> <a class="ext-link" href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener noreferrer">Cloud Text-to-Speech API 바로가기</a></div>
+            <ol class="gcp-issue-steps">
+              <li><b>결제 계정</b>을 연결해요. <span class="gcp-issue-sub">(월 100만 자 무료 한도 안에서는 0원)</span></li>
+              <li><b>Cloud Text-to-Speech API</b> 검색 → <b>사용</b> 누르기</li>
+              <li><b>API 및 서비스 → 사용자 인증 정보 → API 키 만들기</b> <span class="gcp-issue-sub">(키 제한에서 Text-to-Speech API만 허용 권장)</span></li>
+            </ol>
+          </div>
           <div class="gcp-field">
             <label class="field-label" for="gcpKeyInput">Google Cloud TTS API 키</label>
             <div class="gcp-key-row">
@@ -3365,6 +3407,22 @@
             <button type="button" class="primary-btn" id="gcpTestBtn">▶ 미리듣기 (테스트)</button>
           </div>
           <div class="section-status fallback" id="gcpTestStatus" role="status" aria-live="polite"></div>
+          <!-- v1.53: 이번 달 사용량 + 이 기기의 월 안전 한도 (한도에 닿으면 API 호출 0회 · 무료 기기 음성 자동 전환) -->
+          <div class="gcp-usage-block" id="gcpUsageBlock">
+            <div class="gcp-cap-row">
+              <label class="field-label" for="gcpCapSelect">월 안전 한도</label>
+              <select id="gcpCapSelect" class="styled-select setting-select gcp-cap-select" aria-label="이 기기의 월 글자 수 안전 한도">
+                <option value="300000">30만 자</option>
+                <option value="500000">50만 자</option>
+                <option value="900000" selected>90만 자 (권장)</option>
+                <option value="1000000">100만 자</option>
+              </select>
+              <button type="button" class="ghost-btn gcp-usage-reset" id="gcpUsageResetBtn" aria-label="이번 달 사용량 초기화" title="이번 달 사용량 기록을 0으로 되돌려요">↺ 초기화</button>
+            </div>
+            <div class="hint-text gcp-cap-hint">Chirp 3: HD는 월 100만 자까지 무료예요. 이 기기에서 이번 달에 쓸 최대 글자 수(기본 90만 자)를 넘으면 API를 부르지 않고 무료 기기 음성으로 자동 전환해요.</div>
+            <div class="gcp-usage-line" id="gcpUsageLine">이번 달 사용량: 0자 / 한도 900,000자 (캐시 절약 0회)</div>
+            <div class="gcp-usage-warn hidden" id="gcpUsageWarn" role="status" aria-live="polite"></div>
+          </div>
           <div class="gcp-cache-row">
             <span class="gcp-cache-info" id="gcpCacheInfo">음성 캐시 0개 · 0 B</span>
             <button type="button" class="ghost-btn danger" id="gcpCacheClearBtn">🗑 음성 캐시 비우기</button>
@@ -3773,7 +3831,7 @@
     const DB_VERSION = 2;   /* v1.52: 🔊 고급 음성(Chirp 3: HD) MP3 캐시 저장소 tts_cache 추가(기존 pdfs·audio 그대로) */
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.52";
+    const APP_VERSION = "1.53";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -3849,6 +3907,27 @@
     const gcpStats = { requests: 0, cacheHits: 0, fallbacks: 0, lastError: "" };
     let gcpFallbackNotified = {};
     let gcpPreviewBusy = false;
+    /* ===== v1.53: 🔑 키 발급 안내 + 글자 제한(요청당 1,400 UTF-8 바이트) + 월 누적 사용량·안전 한도 =====
+       · 사용량은 이 기기 localStorage(GCP_TTS_USAGE_LS · 월 YYYY-MM 이 바뀌면 자동 0)에만 기록한다.
+       · 한도는 state.settings.gcpMonthlyCap(30만·50만·90만·100만 · 기본 90만 자) — 한도를 넘으면 API 호출(fetch) 전에 멈추고 무료 기기 음성으로 폴백한다. */
+    const GCP_TTS_REQ_MAX_BYTES = 1400;       /* 요청 1건 최대 UTF-8 바이트(한글 약 450자) — Google 한도 5,000바이트 안쪽의 안전 상한(독서 앱과 동일) */
+    const GCP_TTS_USAGE_LS = "my_toeic_gcp_usage_v1";
+    const GCP_TTS_DEFAULT_CAP = 900000;       /* 이 기기의 월 안전 한도 기본값 · 90만 자(권장 · 월 100만 자 무료의 90%) */
+    const GCP_TTS_CAP_PRESETS = [300000, 500000, 900000, 1000000];
+    const GCP_TTS_WARN_RATIO = 0.8;           /* 한도의 80% 도달 시 주황 경고 */
+    function gcpCapValue(n) {
+      const v = parseInt(n, 10);
+      for (let i = 0; i < GCP_TTS_CAP_PRESETS.length; i++) if (GCP_TTS_CAP_PRESETS[i] === v) return v;
+      return GCP_TTS_DEFAULT_CAP;
+    }
+    function gcpFmtNum(n) {
+      const v = Math.round(Number(n) || 0);
+      const neg = v < 0;
+      let s = String(Math.abs(v));
+      let out = "";
+      while (s.length > 3) { out = "," + s.slice(s.length - 3) + out; s = s.slice(0, s.length - 3); }
+      return (neg ? "-" : "") + s + out;
+    }
     function gcpEnVoiceName(v) {
       for (let i = 0; i < GCP_EN_VOICES.length; i++) if (GCP_EN_VOICES[i].name === v) return v;
       return DEFAULT_GCP_EN_VOICE;
@@ -4131,7 +4210,9 @@
              API 키는 여기(백업 JSON 포함)에 절대 넣지 않고 이 기기 전용 키 GCP_TTS_KEY_LS 에만 둔다 */
           voiceMode: "device",
           gcpEnVoice: "en-US-Chirp3-HD-Charon",
-          gcpKoVoice: "ko-KR-Chirp3-HD-Kore"
+          gcpKoVoice: "ko-KR-Chirp3-HD-Kore",
+          /* v1.53: 이 기기의 월 글자 수 안전 한도 — 30만·50만·90만·100만 자 중 선택(기본 90만 자) · 넘으면 무료 기기 음성으로 자동 전환 */
+          gcpMonthlyCap: 900000
         },
         progress: { completed: {} },
         review: { starred: {}, wrong: {}, memo: [] },
@@ -4181,6 +4262,8 @@
       s.voiceMode = String(s.voiceMode) === "gcp" ? "gcp" : "device";
       s.gcpEnVoice = gcpEnVoiceName(s.gcpEnVoice);
       s.gcpKoVoice = gcpKoVoiceName(s.gcpKoVoice);
+      /* v1.53: 월 안전 한도 — 30만·50만·90만·100만 자만 허용(저장값이 없으면 기본 90만 자) */
+      s.gcpMonthlyCap = gcpCapValue(s.gcpMonthlyCap);
       const progress = { completed: (raw.progress && raw.progress.completed && typeof raw.progress.completed === "object") ? raw.progress.completed : {} };
       const rv = raw.review || {};
       // v1.15: 오늘의 공부 상태 정리 (현재 Day · 펼친 단원 · Day별 문제/단어 완료)
@@ -7661,11 +7744,116 @@
       for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
     }
+    /* ---- v1.53: 글자(바이트) 수 제한 — 요청 1건은 UTF-8 1,400바이트(한글 약 450자) 이내로 안전하게 자른다 ---- */
+    function gcpUtf8Bytes(str) {
+      const s = String(str == null ? "" : str);
+      let n = 0;
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        if (c < 0x80) n += 1;
+        else if (c < 0x800) n += 2;
+        else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length && s.charCodeAt(i + 1) >= 0xDC00 && s.charCodeAt(i + 1) <= 0xDFFF) { n += 4; i++; }
+        else n += 3;
+      }
+      return n;
+    }
+    function gcpCharCount(str) {
+      const s = String(str == null ? "" : str);
+      let n = 0;
+      for (let i = 0; i < s.length; i++) {
+        if (s.charCodeAt(i) >= 0xD800 && s.charCodeAt(i) <= 0xDBFF && i + 1 < s.length && s.charCodeAt(i + 1) >= 0xDC00 && s.charCodeAt(i + 1) <= 0xDFFF) i++;
+        n++;
+      }
+      return n;
+    }
+    /* 문장이 maxBytes 를 넘으면 서로게이트 쌍을 깨지 않고 글자 경계에서 자르고, 뒤쪽 60% 안에 공백이 있으면 그 공백 경계에서 자른다 */
+    function gcpLimitTextBytes(text, maxBytes) {
+      const s = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      const cap = Math.max(16, Math.floor(Number(maxBytes) || GCP_TTS_REQ_MAX_BYTES));
+      const total = gcpUtf8Bytes(s);
+      if (total <= cap) return { text: s, bytes: total, chars: gcpCharCount(s), truncated: false };
+      let bytes = 0, cut = 0, i = 0;
+      while (i < s.length) {
+        const c = s.charCodeAt(i);
+        let size = 1, step = 1;
+        if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length && s.charCodeAt(i + 1) >= 0xDC00 && s.charCodeAt(i + 1) <= 0xDFFF) { size = 4; step = 2; }
+        else if (c < 0x80) size = 1;
+        else if (c < 0x800) size = 2;
+        else size = 3;
+        if (bytes + size > cap) break;
+        bytes += size;
+        i += step;
+        cut = i;
+      }
+      let t = s.slice(0, cut);
+      const sp = t.lastIndexOf(" ");
+      if (sp > 0 && sp >= Math.floor(t.length * 0.6)) t = t.slice(0, sp);
+      t = t.replace(/[\s\u200B-\u200D\uFE0E\uFE0F]+$/g, "");
+      return { text: t, bytes: gcpUtf8Bytes(t), chars: gcpCharCount(t), truncated: true };
+    }
+    /* ---- v1.53: 이 기기의 월 사용량 카운터(localStorage my_toeic_gcp_usage_v1 · 월 YYYY-MM 이 바뀌면 자동 0) ---- */
+    function gcpUsageMonth() {
+      const d = new Date();
+      const m = d.getMonth() + 1;
+      return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m;
+    }
+    function getGcpUsage() {
+      const m = gcpUsageMonth();
+      let u = null;
+      try { u = JSON.parse(localStorage.getItem(GCP_TTS_USAGE_LS) || "null"); } catch (e) { u = null; }
+      if (!u || typeof u !== "object" || u.month !== m) return { month: m, chars: 0, cacheSaves: 0 };
+      return { month: m, chars: Math.max(0, Math.floor(Number(u.chars) || 0)), cacheSaves: Math.max(0, Math.floor(Number(u.cacheSaves) || 0)) };
+    }
+    function writeGcpUsage(u) {
+      try { localStorage.setItem(GCP_TTS_USAGE_LS, JSON.stringify(u)); } catch (e) { /* 무시 */ }
+    }
+    function addGcpUsageChars(n) {
+      const add = Math.max(0, Math.floor(Number(n) || 0));
+      if (!add) return getGcpUsage();
+      const u = getGcpUsage();
+      u.chars += add;
+      writeGcpUsage(u);
+      updateGcpUsageUI();
+      return u;
+    }
+    function noteGcpCacheSave() {
+      const u = getGcpUsage();
+      u.cacheSaves += 1;
+      writeGcpUsage(u);
+      updateGcpUsageUI();
+    }
+    function resetGcpUsage() {
+      try { localStorage.removeItem(GCP_TTS_USAGE_LS); } catch (e) { /* 무시 */ }
+      updateGcpUsageUI();
+    }
+    /* ---- v1.53: 이 기기의 월 안전 한도(state.settings.gcpMonthlyCap · 30만·50만·90만·100만 · 기본 90만 자) ---- */
+    function getGcpMonthlyCap() {
+      return gcpCapValue(state && state.settings ? state.settings.gcpMonthlyCap : GCP_TTS_DEFAULT_CAP);
+    }
+    function setGcpMonthlyCap(n) {
+      const v = gcpCapValue(n);
+      state.settings.gcpMonthlyCap = v;
+      saveState();
+      updateGcpUsageUI();
+      return v;
+    }
+    /* 이번 요청(글자 수 nextChars)을 보내면 한도를 넘는지 — 넘으면 API 호출(fetch) 전에 차단 → 무료 기기 음성 폴백 */
+    function gcpCapBlockedFor(nextChars) {
+      return (getGcpUsage().chars + Math.max(0, Math.floor(Number(nextChars) || 0))) > getGcpMonthlyCap();
+    }
     async function gcpSynthesize(text, voice) {
       const key = getGcpKey();
       if (!key) { const e0 = new Error("NO_KEY"); e0.code = "NO_KEY"; throw e0; }
-      const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      /* v1.53: 요청 1건은 최대 1,400 UTF-8 바이트까지만 — 초장문은 공백·글자 경계에서 안전하게 자른다 */
+      const prep = gcpLimitTextBytes(text, GCP_TTS_REQ_MAX_BYTES);
+      const t = prep.text;
       if (!t) { const e1 = new Error("읽을 글자가 없어요."); e1.code = "EMPTY_TEXT"; throw e1; }
+      /* v1.53: 이 기기의 월 안전 한도 — 넘으면 fetch(API 호출) 전에 멈추고 무료 기기 음성으로 폴백한다 */
+      if (gcpCapBlockedFor(prep.chars)) {
+        const eCap = new Error("이번 달 안전 한도에 도달했어요.");
+        eCap.code = "CAP"; eCap.cap = getGcpMonthlyCap(); eCap.used = getGcpUsage().chars;
+        throw eCap;
+      }
       const langCode = /^[a-z]{2}-[A-Z]{2}/.test(voice) ? voice.slice(0, 5) : "en-US";
       let res;
       try {
@@ -7702,13 +7890,16 @@
       if (!b64) { const e3 = new Error("음성 데이터가 비어 있어요."); e3.code = "EMPTY"; throw e3; }
       const bytes = gcpBase64ToBytes(b64);
       if (!bytes || bytes.length < 64) { const e4 = new Error("음성 데이터가 비어 있어요."); e4.code = "EMPTY"; throw e4; }
-      return { bytes: bytes, size: bytes.length, voice: voice, lang: langCode };
+      /* v1.53: 응답을 받았으면(실제로 보낸 글자) 이번 달 사용량에 더한다 — 캐시 히트는 여기까지 오지 않아 0자 */
+      addGcpUsageChars(prep.chars);
+      return { bytes: bytes, size: bytes.length, voice: voice, lang: langCode, chars: prep.chars, truncated: prep.truncated };
     }
     function gcpErrorMessage(err) {
       const code = err && err.code;
       const st = Number(err && err.status) || 0;
       const sfx = (st === 400 || st === 401 || st === 403) ? "(" + st + ")" : "";
       if (code === "NO_KEY") return "Google Cloud TTS API 키가 없어요. 위 API 키 칸에 먼저 넣어 주세요.";
+      if (code === "CAP") return "이번 달 안전 한도(" + gcpFmtNum((err && err.cap) || getGcpMonthlyCap()) + "자)에 도달했어요. 아래 ‘월 안전 한도’에서 한도를 올리거나 다음 달에 다시 쓸 수 있어요.";
       if (code === "QUOTA") return "Google Cloud TTS 요청 한도를 넘었어요(429). 1분 뒤 다시 시도해 주세요.";
       if (code === "KEY") return "API 키가 맞지 않거나 Cloud Text-to-Speech API가 꺼져 있어요" + sfx + ". 키와 API 사용 설정을 확인해 주세요.";
       if (code === "BAD_REQUEST") return "Google Cloud TTS가 이 문장을 읽지 못했어요(400)" + ((err && err.message) ? " · " + String(err.message).slice(0, 100) : "") + ".";
@@ -7722,6 +7913,7 @@
       const st = Number(err && err.status) || 0;
       const sfx = (st === 400 || st === 401 || st === 403) ? "(" + st + ")" : "";
       if (code === "QUOTA") return "고급 음성 사용량(429)을 넘어 무료 음성으로 이어서 들어요.";
+      if (code === "CAP") return "이번 달 안전 한도(" + gcpFmtNum((err && err.cap) || getGcpMonthlyCap()) + "자)에 도달해 API를 멈추고 무료 음성으로 이어서 들어요. 한도는 설정에서 바꿀 수 있어요.";
       if (code === "KEY") return "Google Cloud TTS API 키를 확인해 주세요" + sfx + " — 무료 음성으로 이어서 들어요.";
       if (code === "BAD_REQUEST") return "고급 음성이 이 문장을 읽지 못했어요(400) — 무료 음성으로 이어서 들어요.";
       if (code === "NETWORK") return "고급 음성 서버에 연결하지 못해 무료 음성으로 이어서 들어요.";
@@ -7789,7 +7981,8 @@
     async function speakGcp(text, lang, seq) {
       if (seq !== playSeq) return true;
       if (!getGcpKey()) return false;
-      const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      /* v1.53: 요청 1건 글자 제한(1,400 UTF-8 바이트) — 캐시 키·요청·사용량 모두 자른 뒤의 글자 기준 */
+      const t = gcpLimitTextBytes(text, GCP_TTS_REQ_MAX_BYTES).text;
       if (!t) return true;
       const isKo = lang === "ko";
       const voice = isKo ? gcpKoVoice() : gcpEnVoice();
@@ -7800,10 +7993,11 @@
       if (seq !== playSeq) return true;
       if (bytes) {
         gcpStats.cacheHits++;
+        noteGcpCacheSave(); /* v1.53: 캐시로 아낀 횟수 — 글자 수(사용량)는 늘지 않는다 */
       } else {
         try {
-          gcpStats.requests++;
           const audio = await gcpSynthesize(t, voice);
+          gcpStats.requests++; /* v1.53: 실제로 API 요청이 나간 경우만 센다(월 한도 차단·실패는 제외) */
           bytes = audio.bytes;
           try {
             await gcpCachePut({ key: cacheKey, voice: voice, lang: langKey, text: t.slice(0, 160), mime: "audio/mpeg", bytes: bytes, size: bytes.byteLength, createdAt: Date.now() });
@@ -7889,6 +8083,47 @@
       populateGcpVoiceSelects();
       refreshGcpKeyUI();
       updateGcpCacheInfo();
+      updateGcpUsageUI(); // v1.53: 이번 달 사용량 · 월 안전 한도 표시
+    }
+    /* ---- v1.53: 이번 달 사용량 · 월 안전 한도 UI ---- */
+    function gcpUsageSummaryText() {
+      const u = getGcpUsage();
+      return "이번 달 사용량: " + gcpFmtNum(u.chars) + "자 / 한도 " + gcpFmtNum(getGcpMonthlyCap()) + "자 (캐시 절약 " + gcpFmtNum(u.cacheSaves) + "회)";
+    }
+    function updateGcpUsageUI() {
+      const line = $("gcpUsageLine"), warn = $("gcpUsageWarn"), sel = $("gcpCapSelect");
+      if (!line && !warn) return;
+      const u = getGcpUsage();
+      const cap = getGcpMonthlyCap();
+      if (line) line.textContent = gcpUsageSummaryText();
+      if (sel && document.activeElement !== sel) sel.value = String(cap);
+      if (warn) {
+        if (u.chars >= cap) {
+          warn.textContent = "⛔ 이번 달 안전 한도(" + gcpFmtNum(cap) + "자)에 도달했어요. 지금은 API를 부르지 않고 무료 기기 음성으로 읽어요.";
+          warn.classList.remove("hidden");
+          warn.classList.add("over");
+        } else if (u.chars >= Math.floor(cap * GCP_TTS_WARN_RATIO)) {
+          const pct = Math.min(99, Math.floor((u.chars / cap) * 100));
+          warn.textContent = "⚠️ 이번 달 안전 한도의 " + pct + "%를 썼어요. 한도에 닿으면 무료 기기 음성으로 자동 전환해요.";
+          warn.classList.remove("hidden");
+          warn.classList.remove("over");
+        } else {
+          warn.textContent = "";
+          warn.classList.add("hidden");
+          warn.classList.remove("over");
+        }
+      }
+    }
+    function onGcpCapChange() {
+      const sel = $("gcpCapSelect");
+      if (!sel) return;
+      const v = setGcpMonthlyCap(sel.value);
+      toast("월 안전 한도를 " + gcpFmtNum(v) + "자로 바꿨어요.", 2200);
+      markSettingsSaved();
+    }
+    function resetGcpUsageAndUI() {
+      resetGcpUsage();
+      toast("이번 달 사용량 기록을 0으로 초기화했어요.", 2400);
     }
     function setVoiceMode(mode) {
       const m = mode === "gcp" ? "gcp" : "device";
@@ -16280,6 +16515,7 @@
       try { localStorage.removeItem(ANSWER_KEY_CACHE_KEY); localStorage.removeItem(ANSWER_INDEX_CACHE_KEY); localStorage.removeItem(ANSWER_OCR_CACHE_KEY); } catch (e) { /* 무시 */ }
       try { localStorage.removeItem(EXPLAIN_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
       try { localStorage.removeItem(GCP_TTS_KEY_LS); } catch (eG) { /* 무시 */ } /* v1.52: 고급 음성 API 키도 함께 지운다 */
+      try { localStorage.removeItem(GCP_TTS_USAGE_LS); } catch (eU) { /* 무시 */ } /* v1.53: 이번 달 사용량 기록도 함께 지운다 */
       try { clearWordLookupCache(); } catch (e) { /* 무시 */ }
       answerOcrMem = null;
       explainIndexState = null; explainIndexLoading = null;
@@ -17064,6 +17300,9 @@
       if ($("gcpCacheClearBtn")) $("gcpCacheClearBtn").addEventListener("click", function () {
         clearGcpVoiceCache().then(function () { toast("🗑 고급 음성 캐시를 비웠어요. 다음 재생은 새로 받아요.", 2600); });
       });
+      /* v1.53: 월 안전 한도 선택 · 이번 달 사용량 초기화 */
+      if ($("gcpCapSelect")) $("gcpCapSelect").addEventListener("change", onGcpCapChange);
+      if ($("gcpUsageResetBtn")) $("gcpUsageResetBtn").addEventListener("click", resetGcpUsageAndUI);
 
       /* v1.47: 📖 그림 사용설명서 — 설정 맨 위 [📖 사용설명서 보기] → 전체 화면 뷰(#guideView) · 목차 점프(data-guide-jump) · ↑ 맨 위로 · ✕/Esc 닫기 */
       if ($("guideOpenBtn")) $("guideOpenBtn").addEventListener("click", function () { openGuide(); });
@@ -18372,9 +18611,14 @@
         return {
           mode: getVoiceMode(), hasKey: !!getGcpKey(), enVoice: gcpEnVoice(), koVoice: gcpKoVoice(),
           on: gcpVoiceOn(), requests: gcpStats.requests, cacheHits: gcpStats.cacheHits, fallbacks: gcpStats.fallbacks,
-          lastError: gcpStats.lastError, fallbackNotified: Object.keys(gcpFallbackNotified)
+          lastError: gcpStats.lastError, fallbackNotified: Object.keys(gcpFallbackNotified),
+          usageChars: getGcpUsage().chars, cacheSaves: getGcpUsage().cacheSaves, month: gcpUsageMonth(), monthlyCap: getGcpMonthlyCap(),
+          reqMaxBytes: GCP_TTS_REQ_MAX_BYTES
         };
       },
+      gcpUsage: function () { return getGcpUsage(); },
+      gcpCapBlockedFor: function (n) { return gcpCapBlockedFor(n); },
+      gcpLimitText: function (text, maxBytes) { return gcpLimitTextBytes(text, maxBytes || GCP_TTS_REQ_MAX_BYTES); },
       gcpCacheStats: function () { return gcpCacheStats(); },
       clearGcpCache: function () { return clearGcpVoiceCache(); },
       resetGcpStats: function () { gcpStats.requests = 0; gcpStats.cacheHits = 0; gcpStats.fallbacks = 0; gcpStats.lastError = ""; gcpFallbackNotified = {}; return true; }
