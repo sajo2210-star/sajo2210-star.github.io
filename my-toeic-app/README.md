@@ -94,6 +94,7 @@
   5. **MP3 파일 올리기** (`.mp3`, `.m4a`, `.wav`, 여러 개) — 개수·총 용량·목록 보기, 개별/전체 삭제
 - **📐 책 인쇄 쪽수 보정 (v1.5 — `－`/`＋` 스테퍼 + 음수 입력)**: 입력칸 양옆의 큼직한 `－`/`＋` 버튼(48×48px, 라이트·다크 고대비)으로 보정값을 1씩 바로 바꾸거나, 입력칸에 `-2`처럼 직접 입력합니다. iOS 숫자 키패드에는 `-` 키가 없어서 입력칸을 `type="text" inputmode="text"`로 바꿔 음수 부호를 칠 수 있게 했습니다. `-`만 치고 있는 도중에는 값을 바꾸지 않고 타이핑을 그대로 허용하다가, `-2`처럼 유효한 정수가 완성되면 즉시 저장·교재 보기에 반영합니다. 범위는 `-50 ~ +50`이며 유니코드 마이너스(－, −)도 `-`로 자동 통일합니다.
 - **🎯 학습 목표 설정**: 목표 일수(기본 90), 하루 단어 수(기본 10), 음성 전환 쉼 간격(0.5/1.0/1.5초), 학습 시작일, 앱 제목·과목명. 바꾸는 즉시 자동 저장됩니다.
+- **🔊 고급 음성 (Chirp 3: HD) (v1.52)**: 기본은 **무료 기기 음성(0원)** 그대로이고, `기본 · 기기 음성 (무료)` ↔ `고급 · Chirp 3: HD` 중에서 고릅니다. 고급을 고르면 `Google Cloud TTS API 키` 입력칸(`type="password"` · `보기/숨기기` · 입력 즉시 이 기기 `localStorage` `my_toeic_gcp_tts_api_key_v1` 에 자동 저장 · 비우면 삭제), `영어 억양/목소리`(미국·영국 Chirp3-HD 8종 — 기본 미국 `en-US-Chirp3-HD-Charon`), `한국어 뜻 목소리`(2종 — 기본 `ko-KR-Chirp3-HD-Kore`), `▶ 미리듣기 (테스트)`(키 확인 + 쉬운 한국어 오류 안내), `🗑 음성 캐시 비우기` + 현재 캐시 개수/용량이 나타납니다. 한 번 들은 단어·뜻·예문은 이 기기 IndexedDB `tts_cache` 에 `(voice, lang, text)` 해시 키로 저장돼 **다시 들을 때(🔁 전체 반복·🔂 1단어 반복 포함) API 호출 0회 · 과금 0원**이고, 키가 없거나 403·429·400·오프라인 실패 때는 조용히 무료 음성으로 이어서 들려줍니다. API 키는 앱 코드·Git·백업 JSON 기본값에 들어가지 않습니다.
 - **🛡️ 오프라인 · 예비 주소 (v1.50)**: 앱은 한 번 정상적으로 열면 **캐시 우선(Cache-First)** 으로 동작해 주 서버가 404·5xx·정지·오프라인 상태여도 그대로 열립니다. 주 서버에 연결할 수 없으면 화면 아래 조용한 상태 배너 `📡 오프라인 모드로 계속 공부할 수 있어요` 가 뜨고, **예비 주소**(`https://` 검증 · 선택 · 기본 빈 칸 · `my_toeic_state_v1.settings.fallbackUrl`)를 저장해 두면 배너에 `예비 주소로 열기` 버튼이 함께 나타납니다.
 - **💾 백업 · 복원 (v1.50)**: `💾 학습 기록 백업 (JSON)` 한 번으로 학습 진도·오답노트·설정·별표·메모·단어장·테마·예비 주소를 `my-toeic-backup-YYYYMMDD-HHmm.json` 파일로 내려받고, `📂 백업 불러오기` 로 같은 내용을 되돌립니다(확인 모달 → 불러오기 → 새로고침). 올린 PDF·MP3는 백업 파일에 들어가지 않습니다. 기기에 API 키·토큰 같은 민감 정보 항목이 있을 때만 `🔑 민감 정보도 함께 넣기` 체크박스가 보이고 기본은 꺼짐(빼고 저장)입니다.
 - **📲 홈 화면 앱 설치 안내** 모달(iOS Safari / Android Chrome)
@@ -175,15 +176,16 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 ## 개인정보와 데이터 저장
 
 - 단어장·학습 기록·설정·별표·오답·메모는 이 기기 브라우저의 `localStorage`에만 저장됩니다.
-- 올린 교재 PDF·정답지 PDF·해설지 PDF·MP3는 이 기기 브라우저의 **IndexedDB(`my-toeic-app-db` → `pdfs`, `audio`)** 에만 저장됩니다. 서버로 전송하지 않습니다. 해설지 PDF에서 뽑은 문항별 해설 앞부분 인덱스(쪽수·snippet)도 이 기기의 `localStorage`(`my_toeic_expl_index_v1`, 최근 3개 파일)에만 저장됩니다.
-- 외부 요청은 다음 다섯 가지뿐입니다.
+- 올린 교재 PDF·정답지 PDF·해설지 PDF·MP3는 이 기기 브라우저의 **IndexedDB(`my-toeic-app-db` → `pdfs`, `audio`)** 에만 저장됩니다. v1.52의 고급 음성(Chirp 3: HD)으로 한 번 받은 MP3 캐시도 이 기기 IndexedDB `tts_cache` 에만 저장됩니다. 서버로 전송하지 않습니다. 해설지 PDF에서 뽑은 문항별 해설 앞부분 인덱스(쪽수·snippet)도 이 기기의 `localStorage`(`my_toeic_expl_index_v1`, 최근 3개 파일)에만 저장됩니다.
+- 외부 요청은 다음 여섯 가지뿐입니다.
   - 음성 듣기: `translate.google.com/translate_tts` (Google TTS) — 읽을 단어·뜻·예문 텍스트(그리고 `교재 보기`의 `▷ 이 쪽 읽어주기`에서 읽는 현재 쪽 문장)만 전송(Referer 헤더 없이 요청)
+  - 고급 음성(사용자가 설정에서 `고급 · Chirp 3: HD`를 고르고 Google Cloud TTS API 키를 직접 넣었을 때만): `texttospeech.googleapis.com/v1/text:synthesize` 로 읽을 단어·뜻·예문 텍스트와 선택한 목소리 이름만 보냅니다. 키는 `X-Goog-Api-Key` 헤더로만 보내고 URL·코드·백업 파일에는 넣지 않으며, 받은 MP3는 이 기기 IndexedDB `tts_cache` 에만 저장됩니다. Google Cloud TTS를 쓰지 않으면 이 요청은 0회입니다.
   - PDF 보기 도구: `cdnjs.cloudflare.com`의 `pdf.js` — 정적 스크립트만 내려받음(파일 내용은 전송되지 않음)
   - 스캔 이미지 쪽 글자 인식(사용자가 스캔 쪽에서 `▷ 이 쪽 읽어주기`를 눌렀을 때만)과 **스캔 정답지 OCR(v1.16, 사용자가 `[🔍 스캔 정답지 OCR로 읽기]`를 눌렀을 때만)**: `cdn.jsdelivr.net`의 `tesseract.js@5`(lib·worker), `tesseract.js-core@5.1.1`(WASM), `@tesseract.js-data/eng`(영어 모델) — 정적 라이브러리·모델만 내려받고 **쪽 이미지·PDF 내용은 어디로도 전송되지 않음**(인식은 100% 브라우저 안에서 실행, 결과 캐시는 이 기기의 `localStorage`(`my_toeic_ocr_cache_v3` · `my_toeic_answer_ocr_v1` · `my_toeic_answer_key_map_v1`)에만 저장)
   - 단어 발음·품사 조회(v1.30, `오늘 단어` 탭을 열 때·단어를 재생할 때 발음 정보가 없는 단어만): `api.dictionaryapi.dev`에 **그 단어 철자(원본·원형 후보)만** 조회해 IPA 발음기호·품사(영어)를 받아 `ipaToHangul()`로 한글 발음을 만들고, 결과는 이 기기의 `localStorage` `my_toeic_word_lookup_cache_v1`(최근 400개, `교재 보기` 단어 뜻 조회와 공유)에만 저장합니다. 사전에 없는 단어는 다음 번에 다시 묻지 않습니다.
   - 예문 자동 채우기(사용자가 `✨ 예문 채우기` 버튼을 눌렀을 때만): **1순위 정답지 PDF·2순위 교재 PDF 검색은 기기 안에서만** 일어나고(외부 전송 없음), PDF에 없는 단어만 `api.dictionaryapi.dev` → `en.wiktionary.org`(REST definition, 실패 시 action=parse) → `freedictionaryapi.com` 순서로 **단어 철자(원본·변형어)만** 조회하며(품사·IPA 발음기호 회수 목적의 `freedictionaryapi.com` 조회 포함), `translate.googleapis.com`으로 찾은 영어 예문 문장만 번역을 요청합니다. 단어장 전체나 교재 내용은 전송되지 않으며, 결과는 이 기기의 `localStorage`에만 저장됩니다.
-- 인터넷이 없거나 주 서버가 404·5xx·정지여도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다. 서비스 워커(`sw.js`, 캐시 이름 `my-toeic-app-v52`)가 **캐시 우선(Cache-First)** 으로 `index.html` 내비게이션·앱 정적 자산·PDF 보기 도구(`pdf.js` 정적 2파일)를 캐시에서 즉시 돌려주고, 백그라운드 재검증은 `res.ok && res.status === 200`(HTML 은 `text/html`)일 때만 캐시를 바꿉니다 — 404·5xx·오류 응답은 기존 정상 캐시를 덮어쓰지 않습니다. 다만 처음 쓰는 기기(캐시 없음)에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, 스캔 쪽 OCR은 첫 1회 `Tesseract.js`를 받을 인터넷 연결이 필요하며, Google TTS 대신 브라우저 음성으로 읽습니다. 한국어 번역문은 번역 결과가 캐시된 문장만 오프라인에서도 보입니다.
-- **백업 파일(JSON)은 내려받은 이 기기의 ‘다운로드’ 폴더에만** 있습니다 — 서버로 보내지 않습니다. 담기는 것은 `localStorage`의 사용자 데이터(`my_toeic_state_v1` 진도·오답노트·별표·메모·설정·예비 주소, `my_toeic_words_v1` 단어장, `my_toeic_theme_v1` 테마)뿐이고, 올린 PDF·MP3(IndexedDB)는 들어가지 않습니다. 기기에 API 키·토큰 같은 민감 정보 항목이 있을 때만 기본 꺼진 체크박스로 함께 넣을 수 있습니다(이 앱은 앱 자체용 API 키를 저장하지 않습니다).
+- 인터넷이 없거나 주 서버가 404·5xx·정지여도 앱 화면과 이미 올린 자료·학습 기록은 그대로 열립니다. 서비스 워커(`sw.js`, 캐시 이름 `my-toeic-app-v53`)가 **캐시 우선(Cache-First)** 으로 `index.html` 내비게이션·앱 정적 자산·PDF 보기 도구(`pdf.js` 정적 2파일)를 캐시에서 즉시 돌려주고, 백그라운드 재검증은 `res.ok && res.status === 200`(HTML 은 `text/html`)일 때만 캐시를 바꿉니다 — 404·5xx·오류 응답은 기존 정상 캐시를 덮어쓰지 않습니다. 다만 처음 쓰는 기기(캐시 없음)에서 PDF 보기를 하려면 `pdf.js`를 한 번 받아야 하고, 스캔 쪽 OCR은 첫 1회 `Tesseract.js`를 받을 인터넷 연결이 필요하며, Google TTS 대신 브라우저 음성으로 읽습니다. 한국어 번역문은 번역 결과가 캐시된 문장만 오프라인에서도 보입니다.
+- **백업 파일(JSON)은 내려받은 이 기기의 ‘다운로드’ 폴더에만** 있습니다 — 서버로 보내지 않습니다. 담기는 것은 `localStorage`의 사용자 데이터(`my_toeic_state_v1` 진도·오답노트·별표·메모·설정·예비 주소, `my_toeic_words_v1` 단어장, `my_toeic_theme_v1` 테마)뿐이고, 올린 PDF·MP3(IndexedDB)는 들어가지 않습니다. 기기에 API 키·토큰 같은 민감 정보 항목이 있을 때만 기본 꺼진 체크박스로 함께 넣을 수 있습니다(이 앱은 교재·단어 데이터용 API 키를 넣지 않습니다 — 설정에서 직접 넣은 Google Cloud TTS API 키 `my_toeic_gcp_tts_api_key_v1` 은 기본값으로 백업에서 빠집니다).
 - 앱 코드에는 교재·정답지·원어민 MP3·기출 단어 데이터가 전혀 들어 있지 않습니다. 샘플 20단어는 직접 새로 쓴 일반 영어 단어와 짧은 예문입니다.
 
 ## 파일 구성
@@ -192,11 +194,26 @@ deadline,마감 기한,The deadline for the report is Friday.,보고서 마감 �
 | --- | --- |
 | `index.html` | 앱 화면·스타일·기능 전체 (외부 프레임워크 없음) |
 | `manifest.webmanifest` | PWA 설치 정보(이름·아이콘·테마 색) |
-| `version.json` | 지금 배포된 앱 버전(`{"app":"my-toeic-app","version":"1.51","updatedAt":"2027-01-01"}`) |
-| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처 내비게이션·정적 자산·pdf.js 2파일 캐시 우선(Cache-First) + 200 OK 일 때만 백그라운드 갱신, 캐시 이름 `my-toeic-app-v52`) |
+| `version.json` | 지금 배포된 앱 버전(`{"app":"my-toeic-app","version":"1.52","updatedAt":"2027-01-01"}`) |
+| `sw.js` | 오프라인 앱 셸 서비스 워커(같은 출처 내비게이션·정적 자산·pdf.js 2파일 캐시 우선(Cache-First) + 200 OK 일 때만 백그라운드 갱신, 캐시 이름 `my-toeic-app-v53`) |
 | `icons/icon-192.png`, `icons/icon-512.png` | 홈 화면·설치용 앱 아이콘 |
 | `guide/guide-01-install.jpg` … `guide-08-settings2.jpg` | 📖 그림 사용설명서 그림 8장(실제 화면 캡처 + 번호·테두리·라벨 범례, 폭 780px JPEG) |
 | `guide/my-toeic-app-guide.pdf` | 📄 인쇄·공유용 A4 12쪽 사용설명서 PDF (앱 안 [📄 인쇄·공유용 PDF 내려받기] 버튼이 가리키는 파일) |
+
+## 버전 기록 (v1.52)
+
+- **v1.52 (2027-01-01) — 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가** — 설정 탭에 `🔊 고급 음성 (Chirp 3: HD)` 카드 하나를 더했습니다. 기본값은 지금까지처럼 **무료 기기 음성(0원)** 이고, 고급을 고르고 Google Cloud TTS API 키를 넣은 사람만 원어민 `Chirp 3: HD` 목소리로 단어·뜻·예문을 듣습니다.
+  - **음성 방식 선택**: `기본 · 기기 음성 (무료)`(기본값) ↔ `고급 · Chirp 3: HD`. 고른 값은 `my_toeic_state_v1.settings.voiceMode`(`device` / `gcp`)에 바로 저장됩니다. 아무 설정도 안 하거나 API 키가 비어 있으면 기존 무료 음성 경로(`speakText`)를 **그대로** 씁니다.
+  - **Google Cloud TTS API 키 입력칸**: `type="password"` 입력칸 + `보기/숨기기` 토글 · 적용 버튼 없이 입력 즉시 이 기기 `localStorage` `my_toeic_gcp_tts_api_key_v1` 에 자동 저장(비우면 삭제) · 저장한 키는 화면에 다시 채우지 않고 `✅ 키가 저장되어 있어요` 로만 알립니다. 요청은 `X-Goog-Api-Key` 헤더로만 보내고(URL 쿼리 키 금지) 오류 메시지에 키가 섞이면 `***` 로 가립니다. **키는 앱 코드·Git·백업 JSON 기본값에 절대 들어가지 않습니다.**
+  - **목소리**: `영어 억양/목소리` — 미국(`en-US-Chirp3-HD-Charon` 기본 · Puck · Kore · Aoede) · 영국(`en-GB-Chirp3-HD-Charon` · Puck · Kore · Aoede) 8종 · `한국어 뜻 목소리` — `ko-KR-Chirp3-HD-Kore`(기본) · `ko-KR-Chirp3-HD-Charon` 2종. 고른 값은 `state.settings.gcpEnVoice` · `gcpKoVoice` 에 저장됩니다.
+  - **▶ 미리듣기 (테스트)**: 선택한 영어 목소리로 짧은 영어 문장, 한국어 목소리로 짧은 한국어 문장을 실제로 합성해 들려주고 성공/실패를 쉬운 한국어로 알려 줍니다(키 없음 · 403 키/API 꺼짐 · 429 한도 · 400 문장 거절 · 네트워크 · 빈 응답). 미리듣기는 캐시에 저장하지 않습니다.
+  - **IndexedDB 오디오 캐시(반복 듣기 과금 0)**: `my-toeic-app-db` 를 `DB_VERSION` 2로 올려 `tts_cache` 저장소를 추가합니다(기존 `pdfs`·`audio` 그대로). 한 번 받은 MP3는 `(voice, lang, text)` 해시 키로 저장돼 같은 단어·뜻·예문은 **다시 들을 때 API 호출 0회**, v1.51의 `🔁 전체 반복` · `🔂 1단어 반복` 도 2~3바퀴째부터는 캐시에서만 재생됩니다. 카드에는 현재 캐시 개수·용량을 보여 주고 `🗑 음성 캐시 비우기` 로 지웁니다.
+  - **실패 시 자동 폴백**: 키 없음 · 403 · 429 · 400 · 네트워크 오류 · 재생 실패 때 앱이 멈추지 않고 **조용히 기존 무료 음성으로 이어서 재생**하며, 안내 토스트는 원인별로 1회만 보여 줍니다.
+  - **기존 기능 호환**: `■ 중지` 는 고급 음성 재생 중에도 `speakerAudio.pause()` + `playSeq` 취소로 즉시 정지하고, `간격` · `뜻 듣기` · `예문 포함` · `repeatMode`(v1.51) · 오프라인 SW·예비 주소·JSON 백업/복원(v1.50)이 그대로 연동됩니다. `모든 데이터 초기화` 는 API 키와 `tts_cache` 도 함께 지웁니다.
+  - **그대로 둔 것**: 탭 5개 · 기존 CSS 규칙(뒤에 v1.52 규칙만 추가) · HTML id 옛 것 전부 · 사용설명서(v1.48) · 저작권 0%·내 자료 직접 넣기 구조 · 구형 iPadOS 호환 문법. 새 localStorage 키는 API 키 전용 `my_toeic_gcp_tts_api_key_v1` 1개뿐이며(백업 민감 정보 항목으로만 인식) 음성 설정은 기존 `my_toeic_state_v1.settings` 에 저장됩니다.
+  - **버전**: `APP_VERSION` `"1.51"` → `"1.52"` · 머리글 주석 · `<meta name="app-version" content="1.52">` · `sw.js` `CACHE_NAME` `my-toeic-app-v52` → `my-toeic-app-v53` · `version.json` 신규(`version` `"1.52"`).
+  - **검증**: Playwright 헤드리스 `verify_v152` — 기본(키 없음) 기존 음성 그대로 · 설정 탭 390×844 다크 + 1280 데스크톱 레이아웃(가로 넘침 0px, pageerror/콘솔 오류 0) + 스크린샷 · 모의 `fetch`(합성 MP3)로 첫 재생 fetch 1회 + IndexedDB 캐시 저장 · `🔂 1단어 반복`/`🔁 전체 반복` 2~3바퀴째 추가 fetch 0회(캐시 히트 100%) · `■ 중지` 즉시 pause 정지 · 403/429/오프라인 폴백 · JSON 백업에 API 키 미포함 · `🗑 음성 캐시 비우기` · v1.51·v1.50 회귀 통과.
+  - **스크립트**: `work/my_toeic_app/guide/patch_v152.py` · `verify_v152.py` · `verify_v152_v151regress.py` · `verify_v152_v150regress.py` · `scratch/toeic_v152/`(비교용 before 스냅샷·결과 JSON) — 저장소에 넣지 않았습니다.
 
 ## 버전 기록 (v1.51)
 

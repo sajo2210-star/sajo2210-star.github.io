@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.51 — 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
+<!-- my-toeic-app v1.52 — 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가: ① 설정 탭 🔊 고급 음성 카드 — 음성 방식(기본 · 무료 기기 음성[0원, 기본값] ↔ 고급 · Chirp 3: HD 원어민) · Google Cloud TTS API 키 입력칸(password · 보기/숨기기 · 입력 즉시 이 기기 localStorage my_toeic_gcp_tts_api_key_v1 에 자동 저장 · 코드·Git·백업 JSON 기본값에 절대 미포함) · 영어 억양/목소리(미국·영국 Chirp3-HD 8종) · 한국어 뜻 목소리(2종) · ▶ 미리듣기(테스트 — 키 확인 + 쉬운 한국어 오류 안내) · 🗑 음성 캐시 비우기 + 캐시 개수/용량 표시 ② IndexedDB(my-toeic-app-db v2 → tts_cache)에 (voice, lang, text) 해시 키로 MP3 캐시 → 같은 단어·뜻·예문은 다시 들을 때 API 호출 0회(과금 0), 🔁 전체 반복·🔂 1단어 반복도 캐시에서 즉시 재생 ③ 키가 없거나 403·429·400·오프라인 실패 시 조용히 기존 무료 음성으로 폴백 + 안내 토스트 1회 · ■ 중지 즉시 pause + playSeq 취소 ④ state.settings voiceMode·gcpEnVoice·gcpKoVoice(새 localStorage 키는 API 키 전용 1개) · X-Goog-Api-Key 헤더로만 전송(URL 키 금지) · 키 마스킹(***) · 구형 iPadOS 문법 유지 · v1.51: 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.51" />
+  <meta name="app-version" content="1.52" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2677,7 +2677,32 @@
     @media (max-width: 379px) {
       #wordsNowSticky .words-controls-top .repeat-mode-btn { padding: 0 9px; font-size: 11.5px; }
     }
-  </style>
+  
+    /* ===== v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 설정 카드 ===== */
+    .theme-segment.voice-mode-segment { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .voice-mode-opt {
+      min-height: 44px; min-width: 0; padding: 4px 6px; border: none; border-radius: 10px;
+      background: transparent; color: var(--quiet); font-size: 12.5px; font-weight: 800;
+      line-height: 1.25; white-space: normal; cursor: pointer; touch-action: manipulation;
+      transition: transform 120ms ease-out;
+    }
+    .voice-mode-opt:active { transform: scale(0.97); }
+    .voice-mode-opt[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+    .voice-mode-now { font-size: 12.5px; font-weight: 700; color: var(--quiet); line-height: 1.5; margin-top: 8px; }
+    .gcp-panel { margin-top: 12px; }
+    .gcp-panel.hidden { display: none; }
+    .gcp-field { margin-top: 12px; min-width: 0; }
+    .gcp-key-row { display: flex; align-items: stretch; gap: 8px; margin-top: 6px; min-width: 0; }
+    .gcp-key-row .text-input { flex: 1 1 auto; min-width: 0; }
+    .gcp-key-row .ghost-btn { min-height: 44px; padding: 0 14px; }
+    .gcp-select { margin-top: 6px; }
+    .gcp-btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    .gcp-btn-row .primary-btn { min-height: 48px; }
+    .section-status.err { color: var(--red); }
+    .gcp-cache-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .gcp-cache-info { font-size: 12px; font-weight: 700; color: var(--quiet); }
+    .gcp-cache-row .ghost-btn { min-height: 40px; }
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -3309,6 +3334,44 @@
         <div class="save-status" id="settingsSavedNote">설정은 바꾸는 즉시 이 기기에 자동 저장돼요.</div>
       </div>
 
+      <!-- v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) — 기본은 무료 기기 음성(0원) · 고급을 고르고 키를 넣으면 원어민 Chirp 3: HD -->
+      <div class="card" id="voiceModeCard">
+        <div class="section-title">🔊 고급 음성 (Chirp 3: HD)</div>
+        <p class="section-desc">기본은 <strong>무료 기기 음성(0원)</strong>이에요. 고급을 고르고 Google Cloud TTS API 키를 넣으면 원어민 <strong>Chirp 3: HD</strong> 목소리로 단어·뜻·예문을 읽어요. 한 번 들은 소리는 이 기기에 저장돼 다시 들을 때 요금이 0원이에요.</p>
+        <div class="theme-segment voice-mode-segment" id="voiceModeSegment" role="group" aria-label="음성 방식 선택">
+          <button type="button" class="voice-mode-opt" id="voiceModeDevice" data-voice-mode="device" aria-pressed="true">기본 · 기기 음성 (무료)</button>
+          <button type="button" class="voice-mode-opt" id="voiceModeGcp" data-voice-mode="gcp" aria-pressed="false">고급 · Chirp 3: HD</button>
+        </div>
+        <div class="voice-mode-now" id="voiceModeNow">지금은 무료 기기 음성으로 들어요. (0원)</div>
+        <div class="gcp-panel hidden" id="gcpVoicePanel">
+          <div class="gcp-field">
+            <label class="field-label" for="gcpKeyInput">Google Cloud TTS API 키</label>
+            <div class="gcp-key-row">
+              <input type="password" id="gcpKeyInput" class="text-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza... (붙여넣기)" aria-label="Google Cloud TTS API 키" />
+              <button type="button" class="ghost-btn gcp-key-toggle" id="gcpKeyToggleBtn" aria-pressed="false">보기</button>
+            </div>
+            <div class="hint-text">키는 이 기기에만 저장되고 앱 코드·백업 파일에는 담기지 않아요. Google Cloud에서 <strong>Cloud Text-to-Speech API</strong>를 켜고 결제 계정을 연결하면 월 100만 자까지 무료예요.</div>
+            <div class="section-status fallback" id="gcpKeyStatus">저장된 키가 없어요. 키를 넣으면 고급 음성으로 들어요.</div>
+          </div>
+          <div class="gcp-field">
+            <label class="field-label" for="gcpEnVoiceSelect">영어 억양/목소리</label>
+            <select id="gcpEnVoiceSelect" class="styled-select setting-select gcp-select" aria-label="영어 억양과 목소리"></select>
+          </div>
+          <div class="gcp-field">
+            <label class="field-label" for="gcpKoVoiceSelect">한국어 뜻 목소리</label>
+            <select id="gcpKoVoiceSelect" class="styled-select setting-select gcp-select" aria-label="한국어 뜻 목소리"></select>
+          </div>
+          <div class="gcp-btn-row">
+            <button type="button" class="primary-btn" id="gcpTestBtn">▶ 미리듣기 (테스트)</button>
+          </div>
+          <div class="section-status fallback" id="gcpTestStatus" role="status" aria-live="polite"></div>
+          <div class="gcp-cache-row">
+            <span class="gcp-cache-info" id="gcpCacheInfo">음성 캐시 0개 · 0 B</span>
+            <button type="button" class="ghost-btn danger" id="gcpCacheClearBtn">🗑 음성 캐시 비우기</button>
+          </div>
+        </div>
+      </div>
+
       <!-- v1.50: 🛡️ 오프라인·예비 주소 — 주 서버가 404·정지·오프라인일 때 화면 아래 배너에 [예비 주소로 열기] 버튼이 생긴다 -->
       <div class="card" id="offlineSettingsCard">
         <div class="section-title">🛡️ 오프라인 · 예비 주소</div>
@@ -3707,10 +3770,10 @@
     const WORD_LOOKUP_CACHE_VERSION = 1;
     const WORD_LOOKUP_CACHE_MAX = 400;
     const DB_NAME = "my-toeic-app-db";
-    const DB_VERSION = 1;
+    const DB_VERSION = 2;   /* v1.52: 🔊 고급 음성(Chirp 3: HD) MP3 캐시 저장소 tts_cache 추가(기존 pdfs·audio 그대로) */
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.51";
+    const APP_VERSION = "1.52";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -3759,6 +3822,41 @@
     // v1.5: 책 인쇄 쪽수 보정 범위
     const PDF_OFFSET_MIN = -50;
     const PDF_OFFSET_MAX = 50;
+
+    /* ===== v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 상수 =====
+       · 기본값은 무료 기기 음성(voiceMode "device") — 아무 설정도 안 하면 기존과 똑같이 동작한다.
+       · API 키는 이 기기 localStorage(GCP_TTS_KEY_LS)에만 저장하고, state(백업 JSON)에는 절대 넣지 않는다. */
+    const GCP_TTS_KEY_LS = "my_toeic_gcp_tts_api_key_v1";
+    const GCP_TTS_URL = "https://texttospeech.googleapis.com/v1/text:synthesize";
+    const DEFAULT_GCP_EN_VOICE = "en-US-Chirp3-HD-Charon";
+    const DEFAULT_GCP_KO_VOICE = "ko-KR-Chirp3-HD-Kore";
+    const GCP_TTS_TEST_EN = "Hello. This is a preview of the advanced voice.";
+    const GCP_TTS_TEST_KO = "안녕하세요. 미리듣기입니다.";
+    const GCP_EN_VOICES = [
+      { name: "en-US-Chirp3-HD-Charon", label: "미국 · Charon — 중후한 남성 (기본)" },
+      { name: "en-US-Chirp3-HD-Puck", label: "미국 · Puck — 경쾌한 남성" },
+      { name: "en-US-Chirp3-HD-Kore", label: "미국 · Kore — 차분·또렷한 여성" },
+      { name: "en-US-Chirp3-HD-Aoede", label: "미국 · Aoede — 밝은 여성" },
+      { name: "en-GB-Chirp3-HD-Charon", label: "영국 · Charon — 중후한 남성" },
+      { name: "en-GB-Chirp3-HD-Puck", label: "영국 · Puck — 경쾌한 남성" },
+      { name: "en-GB-Chirp3-HD-Kore", label: "영국 · Kore — 차분·또렷한 여성" },
+      { name: "en-GB-Chirp3-HD-Aoede", label: "영국 · Aoede — 밝은 여성" }
+    ];
+    const GCP_KO_VOICES = [
+      { name: "ko-KR-Chirp3-HD-Kore", label: "Kore — 차분·또렷한 여성 (추천)" },
+      { name: "ko-KR-Chirp3-HD-Charon", label: "Charon — 중후한 남성" }
+    ];
+    const gcpStats = { requests: 0, cacheHits: 0, fallbacks: 0, lastError: "" };
+    let gcpFallbackNotified = {};
+    let gcpPreviewBusy = false;
+    function gcpEnVoiceName(v) {
+      for (let i = 0; i < GCP_EN_VOICES.length; i++) if (GCP_EN_VOICES[i].name === v) return v;
+      return DEFAULT_GCP_EN_VOICE;
+    }
+    function gcpKoVoiceName(v) {
+      for (let i = 0; i < GCP_KO_VOICES.length; i++) if (GCP_KO_VOICES[i].name === v) return v;
+      return DEFAULT_GCP_KO_VOICE;
+    }
 
     /* ===== 자체 제작 샘플 단어 20개 (일반 영어 단어 + 새로 쓴 짧은 예문) ===== */
     const SAMPLE_WORDS = [
@@ -4028,7 +4126,12 @@
           pageZoom: 1,
           autoCropMargin: false,
           /* v1.50: 예비 주소(Fallback URL) — 선택 입력 · https:// 검증 · 기본 빈 칸 · 주 서버 장애 때 배너에 [예비 주소로 열기] */
-          fallbackUrl: ""
+          fallbackUrl: "",
+          /* v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) — 기본 device(무료 기기 음성) · gcp(원어민 Chirp 3: HD)
+             API 키는 여기(백업 JSON 포함)에 절대 넣지 않고 이 기기 전용 키 GCP_TTS_KEY_LS 에만 둔다 */
+          voiceMode: "device",
+          gcpEnVoice: "en-US-Chirp3-HD-Charon",
+          gcpKoVoice: "ko-KR-Chirp3-HD-Kore"
         },
         progress: { completed: {} },
         review: { starred: {}, wrong: {}, memo: [] },
@@ -4074,6 +4177,10 @@
       /* v1.50: 예비 주소 — https:// 로 시작하는 주소만 남기고 나머지는 빈 칸 */
       const fbNorm = normalizeFallbackUrl(s.fallbackUrl);
       s.fallbackUrl = fbNorm === null ? "" : fbNorm;
+      /* v1.52: 고급 음성 — device · gcp 만 허용(기본 device) · 목소리는 목록에 있는 이름만(없으면 기본값 → 기존 사용자 화면 변동 0) */
+      s.voiceMode = String(s.voiceMode) === "gcp" ? "gcp" : "device";
+      s.gcpEnVoice = gcpEnVoiceName(s.gcpEnVoice);
+      s.gcpKoVoice = gcpKoVoiceName(s.gcpKoVoice);
       const progress = { completed: (raw.progress && raw.progress.completed && typeof raw.progress.completed === "object") ? raw.progress.completed : {} };
       const rv = raw.review || {};
       // v1.15: 오늘의 공부 상태 정리 (현재 Day · 펼친 단원 · Day별 문제/단어 완료)
@@ -4227,6 +4334,8 @@
           const db = req.result;
           if (!db.objectStoreNames.contains("pdfs")) db.createObjectStore("pdfs", { keyPath: "id" });
           if (!db.objectStoreNames.contains("audio")) db.createObjectStore("audio", { keyPath: "id", autoIncrement: true });
+          /* v1.52: 🔊 고급 음성(Chirp 3: HD) MP3 캐시 — 키 = (voice, lang, text) 해시 → 반복 재생 시 API 호출 0회(과금 0) */
+          if (!db.objectStoreNames.contains("tts_cache")) db.createObjectStore("tts_cache", { keyPath: "key" });
         };
         req.onsuccess = function () { resolve(req.result); };
         req.onerror = function () { dbPromise = null; reject(req.error || new Error("DB 열기 실패")); };
@@ -7515,6 +7624,352 @@
       if (seq !== playSeq) return;
       if (!ok) await speakWithSynthesis(text, lang, seq);
     }
+
+    /* ===== v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) — 합성 · IndexedDB 캐시 · 폴백 · 설정 UI =====
+       키는 X-Goog-Api-Key 헤더로만 보내고(URL 쿼리 키 금지) 오류 안내에는 키를 *** 로 가린다.
+       한 번 받은 MP3는 IndexedDB tts_cache 에 (voice, lang, text) 해시 키로 저장해 다시 들을 때는 API 호출 0회. */
+    function getVoiceMode() {
+      const m = (state && state.settings) ? String(state.settings.voiceMode || "device") : "device";
+      return m === "gcp" ? "gcp" : "device";
+    }
+    function gcpEnVoice() { return gcpEnVoiceName(state && state.settings ? state.settings.gcpEnVoice : ""); }
+    function gcpKoVoice() { return gcpKoVoiceName(state && state.settings ? state.settings.gcpKoVoice : ""); }
+    function getGcpKey() {
+      try { return String(localStorage.getItem(GCP_TTS_KEY_LS) || "").trim(); } catch (e) { return ""; }
+    }
+    function gcpVoiceOn() { return getVoiceMode() === "gcp" && !!getGcpKey(); }
+    function gcpTextHash(str) {
+      const t = String(str == null ? "" : str);
+      let h1 = 0x811c9dc5;
+      let h2 = (0x01000193 ^ t.length) >>> 0;
+      for (let i = 0; i < t.length; i++) {
+        const c = t.charCodeAt(i);
+        h1 ^= c; h1 = (h1 + ((h1 << 1) + (h1 << 4) + (h1 << 7) + (h1 << 8) + (h1 << 24))) >>> 0;
+        h2 = (Math.imul(h2 ^ c, 0x85ebca6b) + 0x9e3779b9) >>> 0;
+      }
+      return h1.toString(16) + "-" + h2.toString(16) + "-" + t.length.toString(36);
+    }
+    function gcpCacheKey(voice, lang, text) {
+      return "gcp:" + voice + ":" + (lang === "ko" ? "ko" : "en") + ":" + gcpTextHash(text);
+    }
+    function gcpBase64ToBytes(b64) {
+      const s = String(b64 == null ? "" : b64).replace(/\s+/g, "");
+      if (!s) return null;
+      let bin = "";
+      try { bin = atob(s); } catch (e) { return null; }
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    async function gcpSynthesize(text, voice) {
+      const key = getGcpKey();
+      if (!key) { const e0 = new Error("NO_KEY"); e0.code = "NO_KEY"; throw e0; }
+      const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      if (!t) { const e1 = new Error("읽을 글자가 없어요."); e1.code = "EMPTY_TEXT"; throw e1; }
+      const langCode = /^[a-z]{2}-[A-Z]{2}/.test(voice) ? voice.slice(0, 5) : "en-US";
+      let res;
+      try {
+        res = await fetch(GCP_TTS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key },
+          body: JSON.stringify({
+            input: { text: t },
+            voice: { languageCode: langCode, name: voice },
+            audioConfig: { audioEncoding: "MP3", speakingRate: 1.0 }
+          })
+        });
+      } catch (e) {
+        const err = new Error("네트워크에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.");
+        err.code = "NETWORK";
+        throw err;
+      }
+      let data = null;
+      try { data = await res.json(); } catch (e2) { data = null; }
+      if (!res.ok) {
+        const rawMsg = (data && data.error && data.error.message) || ("HTTP " + res.status);
+        const reason = String((data && data.error && (data.error.status || "")) || "");
+        const masked = String(rawMsg).split(key).join("***").replace(/[\u0000-\u001F\u007F]+/g, " ").slice(0, 120);
+        let code = "HTTP";
+        let msg = masked;
+        if (res.status === 401 || res.status === 403) { code = "KEY"; msg = "API 키를 확인해 주세요."; }
+        else if (res.status === 429 || /RESOURCE_EXHAUSTED|QUOTA_EXCEEDED|quota/i.test(reason + " " + String(rawMsg))) { code = "QUOTA"; msg = "요청 한도를 넘었어요(429)."; }
+        else if (res.status === 400) { code = "BAD_REQUEST"; msg = (masked && masked !== "HTTP 400") ? masked : ""; }
+        const err = new Error(msg || ("HTTP " + res.status));
+        err.code = code; err.status = res.status;
+        throw err;
+      }
+      const b64 = data && data.audioContent;
+      if (!b64) { const e3 = new Error("음성 데이터가 비어 있어요."); e3.code = "EMPTY"; throw e3; }
+      const bytes = gcpBase64ToBytes(b64);
+      if (!bytes || bytes.length < 64) { const e4 = new Error("음성 데이터가 비어 있어요."); e4.code = "EMPTY"; throw e4; }
+      return { bytes: bytes, size: bytes.length, voice: voice, lang: langCode };
+    }
+    function gcpErrorMessage(err) {
+      const code = err && err.code;
+      const st = Number(err && err.status) || 0;
+      const sfx = (st === 400 || st === 401 || st === 403) ? "(" + st + ")" : "";
+      if (code === "NO_KEY") return "Google Cloud TTS API 키가 없어요. 위 API 키 칸에 먼저 넣어 주세요.";
+      if (code === "QUOTA") return "Google Cloud TTS 요청 한도를 넘었어요(429). 1분 뒤 다시 시도해 주세요.";
+      if (code === "KEY") return "API 키가 맞지 않거나 Cloud Text-to-Speech API가 꺼져 있어요" + sfx + ". 키와 API 사용 설정을 확인해 주세요.";
+      if (code === "BAD_REQUEST") return "Google Cloud TTS가 이 문장을 읽지 못했어요(400)" + ((err && err.message) ? " · " + String(err.message).slice(0, 100) : "") + ".";
+      if (code === "NETWORK") return "Google Cloud TTS 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
+      if (code === "EMPTY") return "Google Cloud TTS가 음성 데이터를 보내지 않았어요. 잠시 뒤 다시 시도해 주세요.";
+      if (code === "PLAY") return "미리듣기 소리를 재생하지 못했어요. 다시 시도해 주세요.";
+      return "고급 음성을 받지 못했어요: " + ((err && err.message) || "다시 시도해 주세요.");
+    }
+    function gcpFallbackToast(err) {
+      const code = err && err.code;
+      const st = Number(err && err.status) || 0;
+      const sfx = (st === 400 || st === 401 || st === 403) ? "(" + st + ")" : "";
+      if (code === "QUOTA") return "고급 음성 사용량(429)을 넘어 무료 음성으로 이어서 들어요.";
+      if (code === "KEY") return "Google Cloud TTS API 키를 확인해 주세요" + sfx + " — 무료 음성으로 이어서 들어요.";
+      if (code === "BAD_REQUEST") return "고급 음성이 이 문장을 읽지 못했어요(400) — 무료 음성으로 이어서 들어요.";
+      if (code === "NETWORK") return "고급 음성 서버에 연결하지 못해 무료 음성으로 이어서 들어요.";
+      return "고급 음성을 쓰지 못해 무료 음성으로 이어서 들어요.";
+    }
+    function noteGcpFallback(err) {
+      const code = (err && err.code) || "ERROR";
+      if (gcpFallbackNotified[code]) return;
+      gcpFallbackNotified[code] = true;
+      toast(gcpFallbackToast(err), 4200);
+    }
+    function gcpCacheGet(key) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve) {
+          try {
+            const tx = db.transaction("tts_cache", "readonly");
+            const req = tx.objectStore("tts_cache").get(key);
+            req.onsuccess = function () {
+              const rec = req.result;
+              resolve(rec && rec.bytes && rec.bytes.byteLength > 64 ? rec.bytes : null);
+            };
+            req.onerror = function () { resolve(null); };
+          } catch (e) { resolve(null); }
+        });
+      }).catch(function () { return null; });
+    }
+    function gcpCachePut(rec) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve) {
+          try {
+            const tx = db.transaction("tts_cache", "readwrite");
+            tx.objectStore("tts_cache").put(rec);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+            tx.onabort = function () { resolve(false); };
+          } catch (e) { resolve(false); }
+        });
+      }).catch(function () { return false; });
+    }
+    async function gcpCacheStats() {
+      let count = 0, bytes = 0;
+      try {
+        const all = await idbGetAll("tts_cache");
+        for (let i = 0; i < all.length; i++) {
+          count++;
+          bytes += (Number(all[i].size) || (all[i].bytes ? all[i].bytes.byteLength : 0) || 0);
+        }
+      } catch (e) { /* 무시 */ }
+      return { count: count, bytes: bytes };
+    }
+    function updateGcpCacheInfo() {
+      const el = $("gcpCacheInfo");
+      if (!el) return;
+      gcpCacheStats().then(function (st) {
+        el.textContent = "음성 캐시 " + st.count + "개 · " + fmtSize(st.bytes);
+      });
+    }
+    async function clearGcpVoiceCache() {
+      let ok = false;
+      try { ok = await idbClear("tts_cache"); } catch (e) { ok = false; }
+      updateGcpCacheInfo();
+      return ok;
+    }
+    /* ---- 재생: 캐시에 있으면 API 호출 없이 즉시, 없으면 1회 합성해 캐시 저장 뒤 재생. 실패하면 false(→ 무료 음성 폴백) ---- */
+    async function speakGcp(text, lang, seq) {
+      if (seq !== playSeq) return true;
+      if (!getGcpKey()) return false;
+      const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      if (!t) return true;
+      const isKo = lang === "ko";
+      const voice = isKo ? gcpKoVoice() : gcpEnVoice();
+      const langKey = isKo ? "ko" : "en";
+      const cacheKey = gcpCacheKey(voice, langKey, t);
+      let bytes = null;
+      try { bytes = await gcpCacheGet(cacheKey); } catch (e) { bytes = null; }
+      if (seq !== playSeq) return true;
+      if (bytes) {
+        gcpStats.cacheHits++;
+      } else {
+        try {
+          gcpStats.requests++;
+          const audio = await gcpSynthesize(t, voice);
+          bytes = audio.bytes;
+          try {
+            await gcpCachePut({ key: cacheKey, voice: voice, lang: langKey, text: t.slice(0, 160), mime: "audio/mpeg", bytes: bytes, size: bytes.byteLength, createdAt: Date.now() });
+            updateGcpCacheInfo();
+          } catch (eC) { /* 저장 실패해도 재생은 계속 */ }
+        } catch (err) {
+          if (seq !== playSeq) return true;
+          gcpStats.fallbacks++;
+          gcpStats.lastError = (err && err.code) || "ERROR";
+          noteGcpFallback(err);
+          return false;
+        }
+      }
+      if (seq !== playSeq) return true;
+      const blob = new Blob([bytes], { type: "audio/mpeg" });
+      const url = URL.createObjectURL(blob);
+      const tmo = Math.min(15000, Math.max(4000, 1500 + t.length * 90));
+      const ok = await playAudioSource(url, seq, tmo);
+      try { URL.revokeObjectURL(url); } catch (eR) { /* 무시 */ }
+      if (seq !== playSeq) return true;
+      if (!ok) {
+        gcpStats.fallbacks++;
+        gcpStats.lastError = "PLAY";
+        noteGcpFallback({ code: "PLAY" });
+        return false;
+      }
+      return true;
+    }
+    /* v1.52: 오늘 단어 재생 공용 입구 — 고급(키 있음)이면 Chirp 3: HD, 아니면 기존 무료 음성(speakText) 그대로 */
+    async function speakTextSmart(text, lang, seq) {
+      if (!text || seq !== playSeq) return;
+      if (gcpVoiceOn()) {
+        let handled = false;
+        try { handled = await speakGcp(text, lang, seq); } catch (e) { handled = false; }
+        if (seq !== playSeq) return;
+        if (handled) return;
+      }
+      await speakText(text, lang, seq);
+    }
+    /* ---- 설정 UI ---- */
+    function populateGcpVoiceSelects() {
+      const en = $("gcpEnVoiceSelect"), ko = $("gcpKoVoiceSelect");
+      if (en && !en.options.length) {
+        let h = "";
+        for (let i = 0; i < GCP_EN_VOICES.length; i++) h += '<option value="' + esc(GCP_EN_VOICES[i].name) + '">' + esc(GCP_EN_VOICES[i].label) + "</option>";
+        en.innerHTML = h;
+      }
+      if (ko && !ko.options.length) {
+        let h2 = "";
+        for (let j = 0; j < GCP_KO_VOICES.length; j++) h2 += '<option value="' + esc(GCP_KO_VOICES[j].name) + '">' + esc(GCP_KO_VOICES[j].label) + "</option>";
+        ko.innerHTML = h2;
+      }
+      if (en && document.activeElement !== en) en.value = gcpEnVoice();
+      if (ko && document.activeElement !== ko) ko.value = gcpKoVoice();
+    }
+    function refreshGcpKeyUI() {
+      const has = !!getGcpKey();
+      const st = $("gcpKeyStatus");
+      if (st) {
+        if (has) { st.textContent = "✅ 키가 저장되어 있어요. (이 기기에만 보관 · 화면에 다시 표시하지 않아요)"; st.className = "section-status"; }
+        else { st.textContent = "저장된 키가 없어요. 키를 넣으면 고급 음성으로 들어요."; st.className = "section-status fallback"; }
+      }
+      const inp = $("gcpKeyInput");
+      if (inp && document.activeElement !== inp) inp.placeholder = has ? "저장된 키 있음 — 바꾸려면 새 키를 붙여넣으세요" : "AIza... (붙여넣기)";
+      updateVoiceModeNowText();
+    }
+    function updateVoiceModeNowText() {
+      const now = $("voiceModeNow");
+      if (!now) return;
+      if (getVoiceMode() === "gcp") {
+        now.textContent = getGcpKey() ? "지금은 고급 음성(Chirp 3: HD · 원어민)으로 들어요." : "고급을 골랐어요. 아래 API 키를 넣으면 고급 음성으로 들어요. 키가 없으면 무료 기기 음성으로 들어요.";
+      } else {
+        now.textContent = "지금은 무료 기기 음성으로 들어요. (0원)";
+      }
+    }
+    function renderVoiceModeSettings() {
+      const mode = getVoiceMode();
+      const dev = $("voiceModeDevice"), gcp = $("voiceModeGcp");
+      if (dev) dev.setAttribute("aria-pressed", mode === "device" ? "true" : "false");
+      if (gcp) gcp.setAttribute("aria-pressed", mode === "gcp" ? "true" : "false");
+      const panel = $("gcpVoicePanel");
+      if (panel) panel.classList.toggle("hidden", mode !== "gcp");
+      populateGcpVoiceSelects();
+      refreshGcpKeyUI();
+      updateGcpCacheInfo();
+    }
+    function setVoiceMode(mode) {
+      const m = mode === "gcp" ? "gcp" : "device";
+      state.settings.voiceMode = m;
+      saveState();
+      renderVoiceModeSettings();
+      markSettingsSaved();
+      toast(m === "gcp" ? "🔊 고급 음성(Chirp 3: HD)을 골랐어요." : "🔊 기본(무료 기기 음성)으로 바꿨어요.", 2200);
+    }
+    function setGcpKeyVisible(on) {
+      const inp = $("gcpKeyInput"), btn = $("gcpKeyToggleBtn");
+      if (inp) inp.type = on ? "text" : "password";
+      if (btn) { btn.textContent = on ? "숨기기" : "보기"; btn.setAttribute("aria-pressed", on ? "true" : "false"); }
+    }
+    /* API 키 입력칸 — 적용 버튼 없이 입력 즉시 이 기기(localStorage)에 자동 저장 · 비우면 삭제 */
+    function onGcpKeyInput(onBlur) {
+      const inp = $("gcpKeyInput");
+      if (!inp) return false;
+      const st = $("gcpKeyStatus");
+      const v = String(inp.value || "").trim();
+      if (!v) {
+        try { localStorage.removeItem(GCP_TTS_KEY_LS); } catch (e) { /* 무시 */ }
+        refreshGcpKeyUI();
+        return true;
+      }
+      if (v.length < 20 || /\s/.test(v)) {
+        if (onBlur && st) { st.textContent = "키 형식이 조금 이상해요. AIza… 로 시작하는 Google Cloud TTS API 키를 붙여넣어 주세요."; st.className = "section-status err"; }
+        else if (st) { st.textContent = "키를 다 넣으면 자동 저장돼요."; st.className = "section-status fallback"; }
+        return false;
+      }
+      try { localStorage.setItem(GCP_TTS_KEY_LS, v); } catch (e2) { return false; }
+      refreshGcpKeyUI();
+      return true;
+    }
+    async function testGcpVoice() {
+      if (gcpPreviewBusy) return;
+      const st = $("gcpTestStatus"), btn = $("gcpTestBtn");
+      if (!getGcpKey()) {
+        if (st) { st.textContent = "먼저 위 API 키 칸에 Google Cloud TTS API 키를 넣어 주세요."; st.className = "section-status err"; }
+        toast("먼저 Google Cloud TTS API 키를 넣어 주세요.", 2600);
+        const inp = $("gcpKeyInput");
+        if (inp) { try { inp.focus(); } catch (e) { /* 무시 */ } }
+        return;
+      }
+      gcpPreviewBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = "연결 확인 중…"; }
+      if (st) { st.textContent = "연결을 확인하는 중…"; st.className = "section-status fallback"; }
+      stopPlayback();
+      unlockAudio();
+      const seq = ++playSeq;
+      try {
+        const enVoice = gcpEnVoice(), koVoice = gcpKoVoice();
+        const a1 = await gcpSynthesize(GCP_TTS_TEST_EN, enVoice);
+        if (seq === playSeq) {
+          const url1 = URL.createObjectURL(new Blob([a1.bytes], { type: "audio/mpeg" }));
+          const ok1 = await playAudioSource(url1, seq, 9000);
+          try { URL.revokeObjectURL(url1); } catch (e1) { /* 무시 */ }
+          if (seq === playSeq && !ok1) { const ePlay = new Error("미리듣기 소리를 재생하지 못했어요. 다시 시도해 주세요."); ePlay.code = "PLAY"; throw ePlay; }
+          if (seq === playSeq) {
+            const a2 = await gcpSynthesize(GCP_TTS_TEST_KO, koVoice);
+            if (seq === playSeq) {
+              const url2 = URL.createObjectURL(new Blob([a2.bytes], { type: "audio/mpeg" }));
+              const ok2 = await playAudioSource(url2, seq, 9000);
+              try { URL.revokeObjectURL(url2); } catch (e2) { /* 무시 */ }
+              if (seq === playSeq && !ok2) { const ePlay2 = new Error("미리듣기 소리를 재생하지 못했어요. 다시 시도해 주세요."); ePlay2.code = "PLAY"; throw ePlay2; }
+            }
+          }
+        }
+        if (seq === playSeq) {
+          if (st) { st.textContent = "✅ 연결 성공 — Chirp 3: HD 원어민 음성을 들려드렸어요. (영어 " + enVoice + " · 한국어 " + koVoice + ")"; st.className = "section-status"; }
+          toast("✅ 고급 음성 연결 성공!", 2600);
+        }
+      } catch (err) {
+        const m = gcpErrorMessage(err);
+        if (st) { st.textContent = "❌ " + m; st.className = "section-status err"; }
+        toast("❌ " + m, 3600);
+      } finally {
+        gcpPreviewBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = "▶ 미리듣기 (테스트)"; }
+      }
+    }
     function waitGap(ms, seq) {
       return new Promise(function (resolve) {
         if (seq !== playSeq) { resolve(); return; }
@@ -7627,12 +8082,12 @@
               const ok = await playAudioSource(url, seq, 15000);
               try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ }
               if (seq !== playSeq) return;
-              if (!ok) await speakText(st.text, st.lang, seq);
+              if (!ok) await speakTextSmart(st.text, st.lang, seq);
             } else {
-              await speakText(st.text, st.lang, seq);
+              await speakTextSmart(st.text, st.lang, seq);
             }
           } else {
-            await speakText(st.text, st.lang, seq);
+            await speakTextSmart(st.text, st.lang, seq);
           }
           if (seq !== playSeq) return;
           // v1.51: 단어 안의 다음 줄(뜻·예문)로 넘어가기 전 쉼 — 한 단어의 마지막 줄 뒤는 아래 '다음 갈 곳'에서 같은 간격으로 쉰다
@@ -7700,7 +8155,7 @@
       examplePlayIndex = i;
       updateExamplePlayButtons();
       showBannerStep(w, "example");
-      await speakText(text, "en", seq);
+      await speakTextSmart(text, "en", seq);
       if (seq !== playSeq) return;
       examplePlayIndex = null;
       updateExamplePlayButtons();
@@ -15730,6 +16185,7 @@
       renderSectionSettings();
       renderFallbackUrlSetting(); // v1.50: 예비 주소 입력칸
       refreshBackupSensitiveRow(); // v1.50: 민감 정보 항목이 기기에 있을 때만 체크박스 표시(기본 꺼짐)
+      renderVoiceModeSettings(); // v1.52: 🔊 고급 음성(Chirp 3: HD) 카드 — 음성 방식 · 키 상태 · 목소리 · 캐시 개수
     }
     /* ===== v1.13: 설정 — 범용 단원/회차(시작 쪽 · 표시 이름) ===== */
     function renderSectionSettings() {
@@ -15823,6 +16279,7 @@
       try { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_WORDS); localStorage.removeItem(BOOK_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
       try { localStorage.removeItem(ANSWER_KEY_CACHE_KEY); localStorage.removeItem(ANSWER_INDEX_CACHE_KEY); localStorage.removeItem(ANSWER_OCR_CACHE_KEY); } catch (e) { /* 무시 */ }
       try { localStorage.removeItem(EXPLAIN_INDEX_CACHE_KEY); } catch (e) { /* 무시 */ }
+      try { localStorage.removeItem(GCP_TTS_KEY_LS); } catch (eG) { /* 무시 */ } /* v1.52: 고급 음성 API 키도 함께 지운다 */
       try { clearWordLookupCache(); } catch (e) { /* 무시 */ }
       answerOcrMem = null;
       explainIndexState = null; explainIndexLoading = null;
@@ -15831,6 +16288,8 @@
       try { sessionStorage.removeItem("my_toeic_tab"); } catch (e) { /* 무시 */ }
       try { await idbClear("pdfs"); } catch (e) { /* 무시 */ }
       try { await idbClear("audio"); } catch (e) { /* 무시 */ }
+      try { await idbClear("tts_cache"); } catch (eT) { /* 무시 */ } /* v1.52: 고급 음성 캐시 */
+      gcpFallbackNotified = {};
       pdfRecords = { book: null, answer: null, wordbook: null, explain: null };
       pdfDocs = { book: null, answer: null, wordbook: null, explain: null };
       bookSentenceIndex = null;
@@ -16588,6 +17047,23 @@
       if ($("restoreCancelBtn")) $("restoreCancelBtn").addEventListener("click", closeRestoreOverlay);
       if ($("restoreConfirmBtn")) $("restoreConfirmBtn").addEventListener("click", applyPendingBackup);
       if ($("restoreOverlay")) $("restoreOverlay").addEventListener("click", function (e) { if (e.target === $("restoreOverlay")) closeRestoreOverlay(); });
+
+      /* v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) — 음성 방식 선택 · 키 자동 저장 · 목소리 · 미리듣기 · 캐시 비우기 */
+      document.querySelectorAll(".voice-mode-opt").forEach(function (btn) {
+        btn.addEventListener("click", function () { setVoiceMode(btn.getAttribute("data-voice-mode")); });
+      });
+      if ($("gcpKeyInput")) {
+        $("gcpKeyInput").addEventListener("input", function () { onGcpKeyInput(false); });
+        $("gcpKeyInput").addEventListener("blur", function () { onGcpKeyInput(true); });
+        $("gcpKeyInput").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); $("gcpKeyInput").blur(); } });
+      }
+      if ($("gcpKeyToggleBtn")) $("gcpKeyToggleBtn").addEventListener("click", function () { const on = !!$("gcpKeyInput") && $("gcpKeyInput").type === "password"; setGcpKeyVisible(on); });
+      if ($("gcpEnVoiceSelect")) $("gcpEnVoiceSelect").addEventListener("change", function () { state.settings.gcpEnVoice = gcpEnVoiceName($("gcpEnVoiceSelect").value); saveState(); markSettingsSaved(); });
+      if ($("gcpKoVoiceSelect")) $("gcpKoVoiceSelect").addEventListener("change", function () { state.settings.gcpKoVoice = gcpKoVoiceName($("gcpKoVoiceSelect").value); saveState(); markSettingsSaved(); });
+      if ($("gcpTestBtn")) $("gcpTestBtn").addEventListener("click", function () { testGcpVoice(); });
+      if ($("gcpCacheClearBtn")) $("gcpCacheClearBtn").addEventListener("click", function () {
+        clearGcpVoiceCache().then(function () { toast("🗑 고급 음성 캐시를 비웠어요. 다음 재생은 새로 받아요.", 2600); });
+      });
 
       /* v1.47: 📖 그림 사용설명서 — 설정 맨 위 [📖 사용설명서 보기] → 전체 화면 뷰(#guideView) · 목차 점프(data-guide-jump) · ↑ 맨 위로 · ✕/Esc 닫기 */
       if ($("guideOpenBtn")) $("guideOpenBtn").addEventListener("click", function () { openGuide(); });
@@ -17890,7 +18366,18 @@
       checkServer: function () { return checkServerStatus(); },
       buildBackup: function (includeSensitive) { return buildBackupObject(!!includeSensitive); },
       validateBackupText: validateBackupText,
-      normalizeFallbackUrl: normalizeFallbackUrl
+      normalizeFallbackUrl: normalizeFallbackUrl,
+      /* v1.52: 🔊 고급 음성(Chirp 3: HD) 진단용 — API 키 값은 절대 노출하지 않는다(hasKey 참/거짓만) */
+      gcpInfo: function () {
+        return {
+          mode: getVoiceMode(), hasKey: !!getGcpKey(), enVoice: gcpEnVoice(), koVoice: gcpKoVoice(),
+          on: gcpVoiceOn(), requests: gcpStats.requests, cacheHits: gcpStats.cacheHits, fallbacks: gcpStats.fallbacks,
+          lastError: gcpStats.lastError, fallbackNotified: Object.keys(gcpFallbackNotified)
+        };
+      },
+      gcpCacheStats: function () { return gcpCacheStats(); },
+      clearGcpCache: function () { return clearGcpVoiceCache(); },
+      resetGcpStats: function () { gcpStats.requests = 0; gcpStats.cacheHits = 0; gcpStats.fallbacks = 0; gcpStats.lastError = ""; gcpFallbackNotified = {}; return true; }
     };
 
     // v1.6: iOS Safari 핀치 줌(두 손가락 확대·축소) 방지 — 앱 크기 고정
