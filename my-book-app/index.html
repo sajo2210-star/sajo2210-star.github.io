@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.70 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.71 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.70" />
+  <meta name="app-version" content="1.71" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2443,7 +2443,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.70</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.71</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2579,7 +2579,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.70</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.71</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2688,13 +2688,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.70’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.71’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.70</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.71</div>
         </div>
       </div>
     </div>
@@ -2709,7 +2709,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.70";
+    const APP_VERSION = "1.71";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2733,7 +2733,7 @@
        버전이 바뀐 첫 실행에서만 '이전 추출 결과에서 파생된' 메모리 캐시(쪽 본문 state.pageTextCache · 쪽 제목 미리보기)를 비운다.
        사용자가 만든 북마크(marks)·요약(summaries)·책(books)·설정·API 키·OCR 결과(ocr 스토어)는 절대 건드리지 않는다.
        (내장 텍스트 쪽은 IndexedDB에 본문을 저장하지 않고 열 때마다 extractPdfText로 새로 뽑으며, ocr 스토어에는 Tesseract OCR 결과와 native/empty 표식만 있다.) */
-    const EXTRACT_TEXT_VERSION = "1.53";   /* v1.53: 좌우 여백 인덱스 탭(엄지 탭) 제외 — 파생 텍스트 캐시만 새로 계산 */
+    const EXTRACT_TEXT_VERSION = "1.54";   /* v1.54: v1.71 그리드 표(셀 단위) 추출 — 파생 텍스트 캐시만 새로 계산 */
     const EXTRACT_TEXT_VERSION_LS = "my_book_extract_text_version_v1";
     /* v1.2: pdf.js 3.11.174를 앱 안(vendor/)에 함께 넣어 같은 출처에서 먼저 불러온다 — CDN·오프라인 문제로 PDF가 안 열리던 경우를 줄임.
        같은 출처 로딩이 실패할 때만 cdnjs로 폴백. CMap·표준 폰트는 필요할 때만 jsdelivr에서 가져온다. */
@@ -2750,6 +2750,8 @@
     const OCR_CORE_PATH = "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1";
     const OCR_LANG_PATH = "https://tessdata.projectnaptha.com/4.0.0";
     const OCR_LANG = "kor+eng";
+    /* v1.71: OCR 저장본 읽기 순서 구조 버전 — 2부터 표 셀 단위(그리드 표) 순서로 만든 글. 이 값이 없는 예전 저장본은 쪽을 열 때 한 번 더 인식해 갱신한다 */
+    const OCR_LAYOUT_VERSION = 2;
     /* v1.3: 스캔 판정·빈 쪽 기준 */
     const OCR_SCAN_MIN_CHARS = 12;   /* 내장 텍스트가 비공백 12자 미만이면 스캔 쪽으로 본다(기존 기준) */
     const OCR_MIN_RESULT_CHARS = 4;  /* OCR 결과가 비공백 4자 미만이면 그림/백지로 보고 empty 마킹(무한 재시도 방지) */
@@ -2919,7 +2921,7 @@
     let noteMemoEditKey = "";
     let autoProofreadCooldownUntil = 0;
     /* v1.3: OCR 엔진 상태 — Tesseract 작업은 언제나 1건만 직렬 실행하고, 현재 쪽 요청을 최우선으로 고른다 */
-    const ocrStats = { ocrRuns: 0, nativeSkips: 0, emptyMarks: 0, failures: 0, cacheHits: 0, prefetchRuns: 0, bookRuns: 0 };
+    const ocrStats = { ocrRuns: 0, nativeSkips: 0, emptyMarks: 0, failures: 0, cacheHits: 0, prefetchRuns: 0, bookRuns: 0, layoutRefreshRuns: 0 };
     let ocrCacheKeys = new Set();  /* 'ocr' 스토어에 캐시된 모든 키(텍스트·empty·native 마커) */
     let ocrCounts = {};            /* bookId → 완료 쪽 수 */
     let ocrTaskSeq = 0;
@@ -4648,6 +4650,528 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return out.length ? out : null;
     }
 
+    /* ---- v1.71: 📊 표 셀 단위 읽기(그리드 표) — gridTableOrderFromRows ----
+       배경: 실사용 제보 — 3열 표(왼쪽 '챕터' 칸 2줄 줄바꿈 · 가운데 '무엇을 만들고, 무엇을 배우나' 칸 2~3줄 · 오른쪽 '목표 날짜' 빈 칸)가
+       '왼쪽 칸의 두 줄을 다 읽고 오른쪽 칸으로'가 아니라 가로 줄 순서(왼쪽 1줄 → 오른쪽 1줄 → 왼쪽 2줄 …)로 읽혔다.
+       원인: (1) 스캔 쪽은 Tesseract OCR이 같은 높이의 왼쪽 칸 줄과 오른쪽 칸 줄을 한 줄로 붙여 내보냈다(좌표 구조를 쓰지 않았음).
+             (2) PDF 내장 텍스트는 v1.27 다단 감지가 이 표를 2단 본문으로 보고 '왼쪽 단 전체 → 오른쪽 단 전체' 순서로 읽었고,
+                 v1.47 표 판정은 '왼쪽에 짧은 라벨 열(글자 수 중앙값 ≤ 10) + 긴 내용 열' 구조만 표로 인정해 이 표를 거부했다.
+       해결(범용 · 책 이름·좌표·문구 하드코딩 없음): 글자 조각의 좌표만으로 그리드 표를 찾아 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 묶는다.
+         ① 줄(row)마다 x 구간을 합쳐, x 표본마다 '연속으로 여러 줄이 비워 두는 가장 긴 구간'을 잰다 —
+            그 구간이 같은 x 띠(통로 후보)가 표가 있을 만한 행 구간 [a..b] 후보가 된다.
+         ② 후보 구간 안에서 '모든 줄이 비워 두는 x 구간' = 칸 경계. 1~2개(2~3열)이고 폭이 충분(≥ max(4, 0.3×글자높이))해야 한다.
+            (오른쪽 끝 빈 열은 머리글에만 글이 있어도 표의 일부로 받아들인다.)
+         ③ 줄 사이 세로 간격이 '칸 안 줄바꿈(작음)'과 '행 경계(큼)'로 뚜렷이 갈릴 때만 행 묶음(band)으로 나눈다(애매한 간격이 있으면 표 아님).
+         ④ 표로 인정하려면: 행 묶음 3~30개 · 한 묶음 평균 줄 5개 미만 · 칸 글 150자 미만 ·
+            여러 칸에 글이 있는 행 묶음이 절반 이상(최소 3개) · 칸 안 줄바꿈이 있는 묶음 1개 이상 ·
+            '오른쪽 끝까지 차지 않은 짧은 줄이 같은 칸 안에서 다음 줄로 이어짐'(문단이 아니라 표 칸이라는 신호) ·
+            칸 시작점이 행마다 고정(흔들림 ≤ 1.2×글자높이 · 머리글 한 줄은 건너뜀) · 표 바깥 줄이 2단 본문이면 표 아님(v1.69 가드와 같은 취지).
+         ⑤ 출력: 표 위 줄 → 각 행 묶음을 왼쪽 칸부터(칸 안 줄바꿈은 자연스럽게 이어 한 줄로) → 표 아래 줄.
+            칸 안 줄바꿈은 앞 줄이 칸 오른쪽 끝까지 찬 줄이면 이어지는 글(조사·어미·꼬리면 붙임, 낱말이 끝난 형태면 공백),
+            끝까지 차지 않은 줄이면 항목이 끝난 줄로 보아 공백 하나로 잇는다.
+       · PDF 내장 텍스트(extractPdfGridTableLines)와 스캔 쪽 OCR(ocrTableOrderedText)이 이 판정을 함께 쓴다.
+       · 구형 iPadOS Safari 호환: 화살표 함수 · optional chaining · nullish · lookbehind 없음. */
+    const GRID_TBL_MIN_RUN_ROWS = 3;        /* 통로 후보가 비어 있어야 할 최소 연속 줄 수 */
+    const GRID_TBL_MAX_COLUMNS = 3;         /* 2~3열 표만 */
+    const GRID_TBL_MIN_GUTTER_EM = 0.30;    /* 칸 경계 통로 최소 폭(글자 높이 배수) */
+    const GRID_TBL_MIN_GUTTER_PX = 4;       /* 칸 경계 통로 최소 폭(pt·px) */
+    const GRID_TBL_MAX_GUTTER_RATIO = 0.30; /* 칸 경계 통로 최대 폭(콘텐츠 폭 대비) — 이보다 넓으면 칸 사이가 아니라 빈 영역 */
+    const GRID_TBL_MIN_COL_WIDTH_RATIO = 0.15; /* 비어 있지 않은 칸의 최소 폭(콘텐츠 폭 대비) — 좁은 라벨 조각이 만든 가짜 열 방지 */
+    const GRID_TBL_SMALL_GAP_EM = 2.0;      /* 칸 안 줄 간격 후보 상한(글자 높이 배수) */
+    const GRID_TBL_BREAK_RATIO = 1.35;      /* 행 경계: 작은 줄 간격의 이 배수 초과 */
+    const GRID_TBL_AMBIG_LO_RATIO = 1.15;   /* 이 사이 간격은 행 경계인지 애매 → 표 아님 */
+    const GRID_TBL_AMBIG_HI_RATIO = 1.35;
+    const GRID_TBL_MIN_BANDS = 5;           /* 표 행 묶음 최소 5개 — 우연한 라벨·값 배치(2~4줄)를 표로 오인하지 않게 */
+    const GRID_TBL_MAX_BANDS = 30;          /* 표 행 묶음 최대 30개 */
+    const GRID_TBL_MAX_ROWS_PER_BAND = 5;   /* 한 행 묶음 평균 줄 수 상한(이보다 많으면 여러 줄 단락) */
+    const GRID_TBL_MAX_CELL_CHARS = 150;    /* 한 칸 최대 글자 수(공백 제외) */
+    const GRID_TBL_SHORT_LINE_RATIO = 0.80; /* 칸 폭 대비 이 비율보다 짧은 줄 = 항목이 끝난 줄 */
+    const GRID_TBL_ALIGN_EM = 1.2;          /* 칸 시작점 x0 흔들림 상한(글자 높이 배수) */
+    const GRID_TBL_MAX_SPARSE_RATIO = 0.25; /* 오른쪽 끝 빈 열에 글이 있는 행 묶음 최대 비율 */
+    const GRID_TBL_MIN_MULTI_BANDS = 3;     /* 여러 칸에 글이 있는 행 묶음 최소 개수 */
+    const GRID_TBL_MIN_MULTI_RATIO = 0.75;  /* 행 묶음 중 여러 칸에 글이 있는 묶음의 최소 비율 — 한 칸만 찬 행이 많은 라벨·사진 배치 오인 방지 */
+    const GRID_TBL_OCR_YTOL_EM = 0.45;      /* OCR: 같은 줄로 묶을 세로 중심 거리(글자 높이 배수) */
+    const GRID_CELL_NEXT_TAIL_SINGLE = ["기", "다", "고", "지", "게", "어", "아", "여", "면", "며", "니", "까", "래", "요"];
+    const GRID_CELL_SPACE_ENDINGS = ["과", "와"];
+    function gridTableRowCoversAt(ivs, x) {
+      for (let i = 0; i < ivs.length; i++) { if (x >= ivs[i][0] && x <= ivs[i][1]) return true; }
+      return false;
+    }
+    function gridTableRowIntervals(rows) {
+      const out = [];
+      for (let i = 0; i < rows.length; i++) out.push(pdfUnionIntervals(rows[i].t));
+      return out;
+    }
+    /* x 표본마다 '연속으로 비워 둔 가장 긴 줄 구간'이 같은 x 띠를 모아 후보 표 행 구간 [a..b] 를 돌려준다 */
+    function gridTableCandidateRegions(rows, rowIvs, xL, xR, hmed) {
+      const span = xR - xL;
+      const step = Math.max(0.5, span / 700);
+      const n = Math.ceil(span / step) + 1;
+      const runs = [];
+      for (let k = 0; k <= n; k++) {
+        const x = xL + k * step;
+        let bestLen = 0, bestA = -1, bestB = -1, cur = 0, start = 0;
+        for (let ri = 0; ri < rows.length; ri++) {
+          if (!gridTableRowCoversAt(rowIvs[ri], x)) {
+            if (cur === 0) start = ri;
+            cur++;
+            if (cur > bestLen) { bestLen = cur; bestA = start; bestB = ri; }
+          } else cur = 0;
+        }
+        runs.push({ x: x, a: bestA, b: bestB, len: bestLen });
+      }
+      const seen = {}, out = [];
+      const minBandW = Math.max(1.0, 0.05 * hmed);
+      let i = 0;
+      while (i < runs.length) {
+        if (runs[i].len >= GRID_TBL_MIN_RUN_ROWS) {
+          let j = i;
+          while (j + 1 < runs.length && runs[j + 1].a === runs[i].a && runs[j + 1].b === runs[i].b && runs[j + 1].len === runs[i].len) j++;
+          const w = runs[j].x - runs[i].x;
+          if (w >= minBandW && runs[i].x > xL + 0.01 * span && runs[j].x < xR - 0.01 * span) {
+            const key = runs[i].a + ":" + runs[i].b;
+            if (!seen[key]) { seen[key] = 1; out.push([runs[i].a, runs[i].b]); }
+          }
+          i = j + 1;
+        } else i++;
+      }
+      out.sort(function (p, q) { return (q[1] - q[0]) - (p[1] - p[0]) || p[0] - q[0]; });
+      return out;
+    }
+    /* 후보 행 구간(reg) 안에서 모든 줄이 비워 두는 x 구간 = 칸 경계 통로 후보 */
+    function gridTableFreeIntervals(regIvs, xLr, xRr) {
+      const span = xRr - xLr;
+      if (!(span > 0)) return [];
+      const step = Math.max(0.5, span / 500);
+      const out = [];
+      let cur = null;
+      for (let x = xLr; x <= xRr + 1e-6; x += step) {
+        let covered = false;
+        for (let ri = 0; ri < regIvs.length && !covered; ri++) { if (gridTableRowCoversAt(regIvs[ri], x)) covered = true; }
+        if (!covered) { if (!cur) cur = [x, x]; else cur[1] = x; }
+        else if (cur) { out.push(cur); cur = null; }
+      }
+      if (cur) out.push(cur);
+      const merged = [];
+      for (let i = 0; i < out.length; i++) {
+        if (merged.length && out[i][0] - merged[merged.length - 1][1] <= 1.0) { if (out[i][1] > merged[merged.length - 1][1]) merged[merged.length - 1][1] = out[i][1]; }
+        else merged.push([out[i][0], out[i][1]]);
+      }
+      return merged;
+    }
+    /* 칸 안 줄바꿈: 다음 줄이 앞 낱말에 이어지는 조사·어미·꼬리인지 */
+    function gridCellNextIsContinuation(next) {
+      if (koNextIsContinuation(next)) return true;
+      const s = String(next == null ? "" : next);
+      const tok = s.split(/\s+/)[0] || "";
+      if (!tok) return false;
+      const first = tok.charAt(0);
+      const rest = tok.slice(1).replace(/[.,!?~]+$/, "");
+      if (KO_JOIN_NEXT_SINGLE.indexOf(first) < 0) return false;
+      if (rest.length === 1 && GRID_CELL_NEXT_TAIL_SINGLE.indexOf(rest) >= 0) return true;
+      return false;
+    }
+    /* 칸 안 줄 경계 판정: prevFull = 앞 줄이 칸 오른쪽 끝까지 찬 줄(칸 너비에 걸려 줄바꿈된 흐름) */
+    function gridCellJoinDecision(prev, next, prevFull) {
+      if (!prev) return "space";
+      if (KO_LINE_END_SENT_RE.test(prev)) return "break";
+      if (/[\-‐‑]$/.test(prev)) return "hyphen";
+      if (/[–—]$/.test(prev)) return "dash";
+      const lastCh = prev.slice(-1), firstCh = next.slice(0, 1);
+      const lastHangul = /[가-힣]/.test(lastCh), firstHangul = /[가-힣]/.test(firstCh);
+      const lastLatin = /[A-Za-z]/.test(lastCh), firstLatin = /[A-Za-z]/.test(firstCh);
+      const lastDigit = /[0-9]/.test(lastCh), firstDigit = /[0-9]/.test(firstCh);
+      const head4 = next.slice(0, 4);
+      for (let k = 1; k <= 2 && k <= prev.length; k++) {
+        const combo = prev.slice(-k) + head4;
+        for (let i = 0; i < KO_JOIN_STRADDLE.length; i++) {
+          const f = KO_JOIN_STRADDLE[i];
+          if (f.length > k && combo.indexOf(f) === 0) return "none";
+        }
+      }
+      if (lastHangul || lastLatin || lastDigit) {
+        if (prev.length >= 2) {
+          for (let i = 0; i < KO_JOIN_CONT_MULTI.length; i++) { if (next.indexOf(KO_JOIN_CONT_MULTI[i]) === 0) return "none"; }
+        }
+        if (lastHangul && prev.length >= 4 && KO_JOIN_CONT_SAFE_SINGLE.indexOf(firstCh) >= 0) return "none";
+        if (lastDigit && KO_JOIN_COUNTERS.indexOf(firstCh) >= 0) return "none";
+      }
+      if (lastLatin || firstLatin || lastDigit || firstDigit) return "space";
+      if (!lastHangul || !firstHangul) return "space";
+      const prevTok = prev.split(/\s+/).pop() || prev;
+      if (KO_JOIN_DEPENDENT_NOUNS.indexOf(prevTok) >= 0) return "space";
+      if (gridCellNextIsContinuation(next)) return "none";
+      if (!prevFull) {
+        /* 칸 안에서 오른쪽 끝까지 차지 않은 줄 = 문장·항목이 끝난 줄 → 다음 줄과는 공백 하나로 잇는다 */
+        return "space";
+      }
+      if (koEndsWithAnyStr(prev, KO_JOIN_CLEAR_ENDINGS)) return "space";
+      for (let i = 0; i < GRID_CELL_SPACE_ENDINGS.length; i++) {
+        const f = GRID_CELL_SPACE_ENDINGS[i];
+        if (prevTok.length >= f.length && prevTok.slice(-f.length) === f) return "space";
+      }
+      return "none";
+    }
+    function gridCellJoinLines(lines, fulls) {
+      let out = lines[0];
+      for (let i = 1; i < lines.length; i++) {
+        const dec = gridCellJoinDecision(lines[i - 1], lines[i], !!(fulls && fulls[i - 1]));
+        if (dec === "break") out += "\n" + lines[i];
+        else if (dec === "none") out += lines[i];
+        else if (dec === "hyphen") out = out.slice(0, -1) + lines[i];
+        else if (dec === "dash") out = out.slice(0, -1) + " " + lines[i];
+        else out += " " + lines[i];
+      }
+      return out;
+    }
+    /* 후보 행 구간 [A..B] 안에서 칸 경계·행 묶음을 확정하고 '행 → 왼쪽 칸부터' 줄 배열을 돌려준다. 애매하면 null */
+    function gridTableEvalRegion(rows, rowIvs, A, B, hmed, joinTokens) {
+      const nrows = B - A + 1;
+      if (nrows < 4) return null;
+      const regIvs = [];
+      let xLr = Infinity, xRr = -Infinity;
+      for (let i = A; i <= B; i++) {
+        regIvs.push(rowIvs[i]);
+        const ts = rows[i].t;
+        for (let k = 0; k < ts.length; k++) {
+          if (ts[k].x0 < xLr) xLr = ts[k].x0;
+          if (ts[k].x1 > xRr) xRr = ts[k].x1;
+        }
+      }
+      const spanR = xRr - xLr;
+      if (!(spanR > 0)) return null;
+      const minGutW = Math.max(GRID_TBL_MIN_GUTTER_PX, GRID_TBL_MIN_GUTTER_EM * hmed);
+      const fis = gridTableFreeIntervals(regIvs, xLr, xRr);
+      const gutters = [];
+      for (let i = 0; i < fis.length; i++) {
+        const s = fis[i][0], e = fis[i][1];
+        if (e - s < minGutW) continue;
+        if (e - s > GRID_TBL_MAX_GUTTER_RATIO * spanR) continue;
+        if (s <= xLr + 0.5 || e >= xRr - 0.5) continue;
+        gutters.push([s, e]);
+      }
+      if (gutters.length < 1 || gutters.length > GRID_TBL_MAX_COLUMNS - 1) return null;
+      const bounds = [];
+      for (let g = 0; g < gutters.length; g++) bounds.push((gutters[g][0] + gutters[g][1]) / 2);
+      const nCols = gutters.length + 1;
+      const cells = [];
+      for (let ri = 0; ri < nrows; ri++) {
+        const per = [];
+        for (let c = 0; c < nCols; c++) per.push([]);
+        const ts = rows[A + ri].t;
+        for (let k = 0; k < ts.length; k++) {
+          const cx = (ts[k].x0 + ts[k].x1) / 2;
+          let ci = nCols - 1;
+          for (let g = 0; g < bounds.length; g++) { if (cx < bounds[g]) { ci = g; break; } }
+          per[ci].push(ts[k]);
+        }
+        cells.push(per);
+      }
+      /* 줄 간격 → 칸 안 줄바꿈(작음) / 행 경계(큼) / 애매 → null */
+      const gaps = [];
+      for (let i = 0; i + 1 < nrows; i++) gaps.push(rows[A + i].yref - rows[A + i + 1].yref);
+      const small = [];
+      for (let i = 0; i < gaps.length; i++) { if (gaps[i] > 0 && gaps[i] <= GRID_TBL_SMALL_GAP_EM * hmed) small.push(gaps[i]); }
+      if (!small.length) return null;
+      const sm = pdfTableMedian(small);
+      if (!(sm > 0)) return null;
+      for (let i = 0; i < gaps.length; i++) {
+        if (gaps[i] <= 0) return null;
+        if (gaps[i] > GRID_TBL_AMBIG_LO_RATIO * sm && gaps[i] < GRID_TBL_AMBIG_HI_RATIO * sm) return null;
+      }
+      const bands = [];
+      for (let i = 0; i < nrows; i++) {
+        if (i === 0 || gaps[i - 1] > GRID_TBL_BREAK_RATIO * sm) bands.push([i]);
+        else bands[bands.length - 1].push(i);
+      }
+      const nBands = bands.length;
+      if (nBands < GRID_TBL_MIN_BANDS || nBands > GRID_TBL_MAX_BANDS) return null;
+      if (nrows >= GRID_TBL_MAX_ROWS_PER_BAND * nBands) return null;
+      /* 행 묶음별 칸 내용 */
+      const bandLines = [], bandTexts = [];
+      for (let bi = 0; bi < nBands; bi++) {
+        const bl = [], bt = [];
+        for (let c = 0; c < nCols; c++) {
+          const lines = [];
+          for (let k = 0; k < bands[bi].length; k++) {
+            const ri = bands[bi][k];
+            if (!cells[ri][c].length) continue;
+            const txt = joinTokens(cells[ri][c]);
+            if (txt) lines.push(txt);
+          }
+          bl.push(lines); bt.push(lines.join(" "));
+        }
+        bandLines.push(bl); bandTexts.push(bt);
+      }
+      for (let bi = 0; bi < nBands; bi++) {
+        for (let c = 0; c < nCols; c++) {
+          if (bandTexts[bi][c].replace(/\s+/g, "").length >= GRID_TBL_MAX_CELL_CHARS) return null;
+        }
+      }
+      let multiBands = 0;
+      for (let bi = 0; bi < nBands; bi++) {
+        let cnt = 0;
+        for (let c = 0; c < nCols; c++) if (bandTexts[bi][c]) cnt++;
+        if (cnt >= 2) multiBands++;
+      }
+      if (multiBands < GRID_TBL_MIN_MULTI_BANDS || multiBands < Math.ceil(nBands * GRID_TBL_MIN_MULTI_RATIO)) return null;
+      const colCounts = [];
+      for (let c = 0; c < nCols; c++) {
+        let cnt = 0;
+        for (let bi = 0; bi < nBands; bi++) if (bandTexts[bi][c]) cnt++;
+        colCounts.push(cnt);
+      }
+      const needCount = Math.max(2, Math.ceil(nBands / 2));
+      let sparseLast = false;
+      for (let c = 0; c < nCols; c++) {
+        if (c < nCols - 1) { if (colCounts[c] < needCount) return null; }
+        else if (colCounts[c] < needCount) {
+          /* 오른쪽 끝 빈 열(적어 넣는 칸 등) — 머리글에만 글자가 있으면 표의 일부로 받아들인다 */
+          if (colCounts[c] < 1 || colCounts[c] > Math.max(1, Math.floor(nBands * GRID_TBL_MAX_SPARSE_RATIO))) return null;
+          sparseLast = true;
+        }
+      }
+      let wrapped = false;
+      for (let bi = 0; bi < nBands && !wrapped; bi++) {
+        for (let c = 0; c < nCols && !wrapped; c++) if (bandLines[bi][c].length >= 2) wrapped = true;
+      }
+      if (!wrapped) return null;
+      const colX0 = [], colX1 = [];
+      for (let c = 0; c < nCols; c++) {
+        let mn = Infinity, mx = -Infinity;
+        for (let ri = 0; ri < nrows; ri++) {
+          const ts = cells[ri][c];
+          for (let k = 0; k < ts.length; k++) { if (ts[k].x0 < mn) mn = ts[k].x0; if (ts[k].x1 > mx) mx = ts[k].x1; }
+        }
+        if (mn === Infinity) return null;
+        colX0.push(mn); colX1.push(mx);
+      }
+      /* 칸 폭 — 비어 있지 않은 칸은 콘텐츠 폭의 15% 이상이어야 한다(좁은 라벨·조각이 만든 가짜 열 방지 · 오른쪽 끝 빈 열은 예외) */
+      for (let c = 0; c < nCols; c++) {
+        if (c === nCols - 1 && sparseLast) continue;
+        if ((colX1[c] - colX0[c]) < GRID_TBL_MIN_COL_WIDTH_RATIO * spanR) return null;
+      }
+      /* 칸 시작점 정렬 — 행 묶음마다 칸의 첫 글자 x0 이 거의 같아야 한다(가운데 놓인 머리글 한 줄은 건너뜀) */
+      for (let c = 0; c < nCols; c++) {
+        if (c === nCols - 1 && sparseLast) continue;
+        const starts = [];
+        for (let bi = 0; bi < nBands; bi++) {
+          if (!bandTexts[bi][c]) continue;
+          let multi = 0;
+          for (let cc = 0; cc < nCols; cc++) if (bandTexts[bi][cc]) multi++;
+          if (multi < 2) continue;
+          let firstX = null;
+          for (let k = 0; k < bands[bi].length; k++) {
+            const ts = cells[bands[bi][k]][c];
+            for (let q = 0; q < ts.length; q++) { if (firstX === null || ts[q].x0 < firstX) firstX = ts[q].x0; }
+          }
+          if (firstX !== null) starts.push({ bi: bi, x: firstX });
+        }
+        if (starts.length >= 2) {
+          let use = starts;
+          if (bands[0].length === 1 && starts[0].bi === 0) {
+            let shortHdr = true;
+            for (let cc = 0; cc < nCols; cc++) { if (bandTexts[0][cc] && bandTexts[0][cc].replace(/\s+/g, "").length > 22) shortHdr = false; }
+            if (shortHdr) use = starts.slice(1);
+          }
+          if (use.length >= 2) {
+            let mn = Infinity, mx = -Infinity;
+            for (let k = 0; k < use.length; k++) { if (use[k].x < mn) mn = use[k].x; if (use[k].x > mx) mx = use[k].x; }
+            if (mx - mn > GRID_TBL_ALIGN_EM * hmed) return null;
+          }
+        }
+      }
+      /* 짧은 줄이 같은 칸 안에서 다음 줄로 이어짐 — 문단(줄 끝까지 채움)과 표 칸(항목 줄이 짧게 끝남)을 가르는 신호 */
+      let shortMid = false;
+      for (let bi = 0; bi < nBands && !shortMid; bi++) {
+        for (let c = 0; c < nCols && !shortMid; c++) {
+          if (c === nCols - 1 && sparseLast) continue;
+          const ls = bandLines[bi][c];
+          if (ls.length < 2) continue;
+          const colw = colX1[c] - colX0[c];
+          if (!(colw > 0)) continue;
+          for (let k = 0; k + 1 < ls.length; k++) {
+            const ts = cells[bands[bi][k]][c];
+            if (!ts.length) continue;
+            let mn = Infinity, mx = -Infinity;
+            for (let q = 0; q < ts.length; q++) { if (ts[q].x0 < mn) mn = ts[q].x0; if (ts[q].x1 > mx) mx = ts[q].x1; }
+            if ((mx - mn) < GRID_TBL_SHORT_LINE_RATIO * colw) { shortMid = true; break; }
+          }
+        }
+      }
+      if (!shortMid) return null;
+      /* 행 → 왼쪽 칸부터: 칸 안의 여러 줄은 한 줄로 자연스럽게 잇는다 */
+      const lines = [];
+      for (let bi = 0; bi < nBands; bi++) {
+        for (let c = 0; c < nCols; c++) {
+          const ls = bandLines[bi][c];
+          if (!ls.length) continue;
+          if (ls.length === 1) { lines.push(ls[0]); continue; }
+          const colw = colX1[c] - colX0[c];
+          const thresh = Math.max(1.5 * hmed, 0.06 * colw);
+          const fulls = [];
+          for (let k = 0; k < ls.length; k++) {
+            const ts = cells[bands[bi][k]][c];
+            let mx = -Infinity;
+            for (let q = 0; q < ts.length; q++) if (ts[q].x1 > mx) mx = ts[q].x1;
+            fulls.push((colX1[c] - mx) <= thresh);
+          }
+          const joined = gridCellJoinLines(ls, fulls);
+          const parts = joined.split("\n");
+          for (let q = 0; q < parts.length; q++) { const pt = parts[q].trim(); if (pt) lines.push(pt); }
+        }
+      }
+      let gutW = 0;
+      for (let g = 0; g < gutters.length; g++) gutW += (gutters[g][1] - gutters[g][0]);
+      return { lines: lines, rowA: A, rowB: B, nrows: nrows, nCols: nCols, nBands: nBands, gutW: gutW, gutters: gutters,
+        colX0: colX0, colX1: colX1, bands: bands, bandTexts: bandTexts, colCounts: colCounts, multiBands: multiBands, sparseLast: sparseLast };
+    }
+    /* 표 바깥 줄이 2단(좌·우 두 덩어리)이면 표 아님 — v1.69 가드와 같은 취지 */
+    function gridTableOutsideTwoColumn(rows, rowA, rowB, hmed) {
+      const gapMin = Math.max(8, 1.2 * (Number(hmed) || 0));
+      let outside = 0, twoCol = 0;
+      for (let i = 0; i < rows.length; i++) {
+        if (i >= rowA && i <= rowB) continue;
+        outside++;
+        if (pdfRowMaxGap(rows[i]) >= gapMin) twoCol++;
+      }
+      return outside >= 12 && twoCol >= 6 && twoCol >= 0.2 * outside;
+    }
+    /* rows([{yref, t:[{s,x0,x1}]}], 위→아래) → 표를 찾으면 '표 위 → 행→칸 → 표 아래' 줄 배열, 아니면 null */
+    function gridTableOrderFromRows(rows, rowIvs, hmed, joinTokens) {
+      const R = rows ? rows.length : 0;
+      if (R < 4 || !(hmed > 0)) return null;
+      let xL = Infinity, xR = -Infinity;
+      for (let i = 0; i < R; i++) {
+        const ts = rows[i].t;
+        for (let k = 0; k < ts.length; k++) {
+          if (ts[k].x0 < xL) xL = ts[k].x0;
+          if (ts[k].x1 > xR) xR = ts[k].x1;
+        }
+      }
+      if (!(xR - xL > 0)) return null;
+      const cands = gridTableCandidateRegions(rows, rowIvs, xL, xR, hmed);
+      let best = null;
+      /* 후보 구간의 위·아래 0~2줄을 잘라 본 후보도 함께 본다 — 쪽 번호처럼 표 밖 한 줄이 통로를 막아 칸 수가 늘어 보이는 경우를 건지기 위함 */
+      for (let ci = 0; ci < cands.length; ci++) {
+        const a0 = cands[ci][0], b0 = cands[ci][1];
+        if (best && (b0 - a0 + 1) <= best.nrows) continue;
+        for (let tt = 0; tt <= 2; tt++) {
+          for (let tb = 0; tb <= 2; tb++) {
+            const A = a0 + tt, B = b0 - tb;
+            if (B - A + 1 < 4) continue;
+            if (best && (B - A + 1) <= best.nrows) continue;
+            const res = gridTableEvalRegion(rows, rowIvs, A, B, hmed, joinTokens);
+            if (!res) continue;
+            if (!best || res.nrows > best.nrows || (res.nrows === best.nrows && (res.nCols > best.nCols || (res.nCols === best.nCols && res.gutW > best.gutW)))) best = res;
+          }
+        }
+      }
+      if (!best) return null;
+      if (gridTableOutsideTwoColumn(rows, best.rowA, best.rowB, hmed)) return null;
+      const out = [];
+      for (let i = 0; i < best.rowA; i++) {
+        const t = joinTokens(rows[i].t);
+        if (t && (!pdfIsPageNumberOnlyLine(t) || i > 0)) out.push(t);
+      }
+      for (let i = 0; i < best.lines.length; i++) { if (best.lines[i]) out.push(best.lines[i]); }
+      for (let i = best.rowB + 1; i < R; i++) {
+        const t = joinTokens(rows[i].t);
+        if (t && (!pdfIsPageNumberOnlyLine(t) || i !== R - 1)) out.push(t);
+      }
+      if (!out.length) return null;
+      return { lines: out, rowA: best.rowA, rowB: best.rowB, nrows: best.nrows, nCols: best.nCols, nBands: best.nBands,
+        gutters: best.gutters, colX0: best.colX0, colX1: best.colX1, cells: best.bandTexts, bandRows: best.bands,
+        colCounts: best.colCounts, multiBands: best.multiBands, sparseLast: best.sparseLast, hmed: hmed };
+    }
+    /* PDF 내장 텍스트(items) → 그리드 표가 명백할 때만 "표 위 → 행→칸 → 표 아래" 줄 배열, 아니면 null */
+    function extractPdfGridTableLines(items) {
+      const toks = pdfCollectTextTokens(items || []);
+      if (toks.length < 12) return null;
+      const hmed = pdfTextMedianHeight(toks);
+      const ytol = Math.max(3, 0.35 * hmed);
+      const rows = pdfTextRowGroups(toks, ytol);
+      if (rows.length < 5) return null;
+      const rowIvs = gridTableRowIntervals(rows);
+      const res = gridTableOrderFromRows(rows, rowIvs, hmed, pdfJoinLineTokens);
+      return (res && res.lines && res.lines.length) ? res.lines : null;
+    }
+    /* ---- v1.71: 스캔 쪽 OCR(Tesseract 구조 결과) 표 셀 단위 읽기 — ocrTableOrderedText ----
+       Tesseract는 같은 높이에 놓인 왼쪽 칸 줄과 오른쪽 칸 줄을 한 줄로 붙여 내보내(as data.text) 표가 가로 줄 순서로 섞인다.
+       구조 결과(blocks → paragraphs → lines → words 의 bbox)에서 낱말 상자를 꺼내 줄(row)들을 만들고,
+       gridTableOrderFromRows 로 표를 찾으면 칸 단위로 다시 만든 글을 돌려준다. 표가 아니면 null(호출부는 기존 Tesseract 글 그대로).
+       · 낱말 사이는 Tesseract 글과 같이 공백 하나로 잇는다. */
+    function ocrJoinTokens(toks) {
+      const ts = (toks || []).slice().sort(function (a, b) { return a.x0 - b.x0; });
+      let out = "";
+      for (let i = 0; i < ts.length; i++) { if (out) out += " "; out += ts[i].s; }
+      return out.replace(/\s+/g, " ").trim();
+    }
+    function ocrStructuredLines(data) {
+      if (!data) return null;
+      const out = [];
+      const pushLine = function (ln) {
+        if (!ln) return;
+        const bb = ln.bbox;
+        if (!bb) return;
+        const txt = (typeof ln.text === "string") ? ln.text.replace(/\s+/g, " ").trim() : "";
+        if (!txt) return;
+        const words = [];
+        const wl = ln.words || [];
+        for (let i = 0; i < wl.length; i++) {
+          const w = wl[i];
+          if (!w || !w.bbox) continue;
+          const ws = (typeof w.text === "string") ? w.text.replace(/\s+/g, " ").trim() : "";
+          if (!ws) continue;
+          const wb = w.bbox;
+          const wy0 = Number(wb.y0) || 0, wy1 = Number(wb.y1) || 0;
+          words.push({ s: ws, x0: Number(wb.x0) || 0, x1: Number(wb.x1) || 0, h: wy1 - wy0, y: -(wy0 + wy1) / 2 });
+        }
+        const y0 = Number(bb.y0) || 0, y1 = Number(bb.y1) || 0;
+        if (!words.length) words.push({ s: txt, x0: Number(bb.x0) || 0, x1: Number(bb.x1) || 0, h: y1 - y0, y: -(y0 + y1) / 2 });
+        words.sort(function (p, q) { return p.x0 - q.x0; });
+        out.push({ yc: -(y0 + y1) / 2, h: y1 - y0, words: words });
+      };
+      const blocks = data.blocks || [];
+      for (let bi = 0; bi < blocks.length; bi++) {
+        const paras = blocks[bi].paragraphs || [];
+        for (let pi = 0; pi < paras.length; pi++) {
+          const ls = paras[pi].lines || [];
+          for (let li = 0; li < ls.length; li++) pushLine(ls[li]);
+        }
+      }
+      if (!out.length && data.lines && data.lines.length) {
+        for (let li = 0; li < data.lines.length; li++) pushLine(data.lines[li]);
+      }
+      return out.length ? out : null;
+    }
+    function ocrTableOrderedText(data) {
+      let sl = null;
+      try { sl = ocrStructuredLines(data); } catch (e) { sl = null; }
+      if (!sl || sl.length < 5) return null;
+      const hs = [];
+      for (let i = 0; i < sl.length; i++) if (sl[i].h > 0) hs.push(sl[i].h);
+      if (!hs.length) return null;
+      hs.sort(function (a, b) { return a - b; });
+      const hmed = hs[Math.floor(hs.length / 2)];
+      if (!(hmed > 0)) return null;
+      const ytol = Math.max(3, GRID_TBL_OCR_YTOL_EM * hmed);
+      const sorted = sl.slice().sort(function (a, b) { return b.yc - a.yc; });
+      const rows = [];
+      for (let i = 0; i < sorted.length; i++) {
+        const ln = sorted[i];
+        if (rows.length && Math.abs(ln.yc - rows[rows.length - 1].yref) <= ytol) {
+          const rr = rows[rows.length - 1];
+          for (let k = 0; k < ln.words.length; k++) rr.t.push(ln.words[k]);
+        } else rows.push({ yref: ln.yc, t: ln.words.slice() });
+      }
+      for (let i = 0; i < rows.length; i++) rows[i].t.sort(function (p, q) { return p.x0 - q.x0; });
+      if (rows.length < 5) return null;
+      const rowIvs = gridTableRowIntervals(rows);
+      const res = gridTableOrderFromRows(rows, rowIvs, hmed, ocrJoinTokens);
+      return (res && res.lines && res.lines.length) ? res.lines.join("\n") : null;
+    }
+
     /* ---- v1.53: 좌우 여백 인덱스 탭(엄지 탭) 글자 제외 — filterPdfMarginThumbTabItems ----
        수험서·전공서의 바깥 가장자리에는 '제1과목 …'·'2장' 같은 색 띠 인덱스 탭이 세로로 붙어 있고,
        내장 텍스트에서는 그 글자가 같은 높이(y)의 본문 줄 끝에 이어 붙어 TTS가 "재고 보충 시 1과목…"처럼 읽는다.
@@ -4883,7 +5407,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return rel <= PDF_NUM_EDGE_RATIO || rel >= 1 - PDF_NUM_EDGE_RATIO;
     }
 
-    /* items(PDF.js textContent) → 페이지 줄 배열. v1.53: 여백 인덱스 탭 제외 → v1.69: 다단(v1.27)을 표(v1.47)보다 먼저 → 기존 1단 경로 순서로 판정 */
+    /* items(PDF.js textContent) → 페이지 줄 배열. v1.53: 여백 인덱스 탭 제외 → v1.69: 다단(v1.27)을 표(v1.47)보다 먼저 → v1.71: 그리드 표(셀 단위) → 기존 1단 경로 순서로 판정 */
     function extractPdfLinesFromItems(items, pageW) {
       /* v1.53: 좌우 여백 인덱스 탭(엄지 탭) 글자를 먼저 걷어 낸다 — 표·다단 판정도 같은 정리된 조각으로 한다 */
       let cleanItems = items || [];
@@ -4893,11 +5417,21 @@ ing 같은 하이픈은 위에서 이미 처리) */
          좌우 단이 섞이지 않는다. 진짜 표(짧은 라벨 열)는 다단 조건(두 단 모두 글자·폭 채움)을 못 넘어 multiLines 가 null → 표 경로 그대로 */
       let multiLines = null;
       try { multiLines = extractPdfMulticolumnLines(cleanItems); } catch (e) { multiLines = null; }
-      if (multiLines && multiLines.length) return multiLines;
       /* v1.47: 2~3열 표의 칸 글이 가로 줄 순서로 섞인 내장 텍스트가 명백하면 행→칸 순서로 묶는다. 아니면 null → 아래 경로 그대로 */
       let tableLines = null;
       try { tableLines = extractPdfTableLines(cleanItems); } catch (e) { tableLines = null; }
+      /* v1.71: 📊 여러 줄 칸이 있는 그리드 표 — v1.47 표 경로(짧은 라벨 열)가 잡지 못하고 v1.27 다단 감지가 2단 본문으로 잘못 잡는 표를
+         '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸' 순서로 읽는다. v1.47 표가 잡은 쪽은 v1.47 결과를 그대로 우선한다. */
+      let gridLines = null;
+      if ((multiLines && multiLines.length) || !(tableLines && tableLines.length)) {
+        try { gridLines = extractPdfGridTableLines(cleanItems); } catch (eGrid) { gridLines = null; }
+      }
+      if (multiLines && multiLines.length) {
+        if (gridLines && gridLines.length) return gridLines;
+        return multiLines;
+      }
       if (tableLines && tableLines.length) return tableLines;
+      if (gridLines && gridLines.length) return gridLines;
       const lines = [];
       let cur = "";
       let lastY = null;
@@ -6664,6 +7198,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const info = applyPageCorrections(bookId, p, { text: ocrRec.text, source: "ocr", sentences: splitSentences(ocrRec.text, p, { bookId: bookId }) });
         state.pageTextCache.set(key, info);
         notePageTitlePreview(bookId, p, ocrRec.text); /* v1.20: 쪽 제목 미리보기 갱신 */
+        /* v1.71: 예전 버전에서 인식한 OCR 저장본이면 이 쪽을 새 표 읽기 순서로 조용히 한 번 더 인식한다(기존 글로 먼저 보여 주고, 끝나면 갈아 끼움) */
+        if (!(Number(ocrRec.layoutV) >= OCR_LAYOUT_VERSION)) scheduleOcrLayoutRefresh(bookId, p, key);
         return info;
       }
       /* native 마커(내장 텍스트 쪽)는 여기서 걸러지지 않고 PDF 텍스트를 그대로 읽는다 */
@@ -12932,6 +13468,31 @@ ing 같은 하이픈은 위에서 이미 처리) */
        v1.59: 백지·읽을 문장 없는 쪽(텍스트 없음 · 기호만 · 삭제된 문장만 · 그림만)이면 멈추지 않고 다음 읽을 쪽으로 건너뛰어 이어 읽는다. */
     async function startPageRead(fromIdx, opts) {
       const o = opts || {};
+      /* v1.71: 이 쪽이 예전 OCR 저장본이라 새 표 읽기 순서로 다시 인식 중이면, 그 결과가 나온 뒤 새 글로 읽는다 */
+      const refTask = findOcrTask(ocrKeyOf(state.currentBookId, state.currentPage));
+      if (refTask && refTask.tone === "refresh") {
+        const bookR = getBook(state.currentBookId);
+        if (bookR && !state.pdfFailed && state.pageCanvasState === "ok") {
+          const rTokR = renderToken;
+          const tokR = ++readWaitToken;
+          const pageR = state.currentPage;
+          readWait = { token: tokR, renderToken: rTokR, bookId: bookR.id, page: pageR, autoNext: !!o.autoNext };
+          updatePlayButton(true);
+          $("nowLine").textContent = "지금 읽는 줄 — 표 읽기 순서로 글자를 다시 맞춘 뒤 바로 읽어요…";
+          updateOcrUI();
+          const resR = await requestOcr(bookR.id, pageR, { priority: 0, tone: "read" });
+          if (rTokR !== renderToken || !readWait || readWait.token !== tokR) return "cancelled";
+          readWait = null;
+          if (!resR || resR.dropped) { updatePlayButton(false); resetNowLine(); updateOcrUI(); return "cancelled"; }
+          if (resR.ok && resR.info) {
+            currentPageInfo = resR.info;
+            state.pageTextCache.set(ocrKeyOf(bookR.id, pageR), resR.info);
+            applyPageText(resR.info);
+            syncSummaryScopeUI();
+          }
+          return await startPageRead(fromIdx, opts);
+        }
+      }
       const info = currentPageInfo || { text: "", source: "none", sentences: [] };
       if (info.sentences && info.sentences.length) {
         /* v1.37: 삭제한 문장("")을 뺀 남은 문장이 있어야 읽는다 · v1.59: 기호·쪽 번호뿐이라 읽을 문장이 없으면 건너뛴다 */
@@ -13548,8 +14109,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
         try { if (page.cleanup) page.cleanup(); } catch (e) { /* 무시 */ }
         if (onProgress) onProgress(-1, "preparing");
         const worker = await ensureOcrWorker();
-        const res = await worker.recognize(canvas);
+        const res = await worker.recognize(canvas, {}, { text: true, blocks: true });
         const raw = (res && res.data && typeof res.data.text === "string") ? res.data.text : "";
+        /* v1.71: 📊 스캔 쪽 표 — Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾으면 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸' 순서로 다시 만든 글을 쓴다 */
+        let tableText = null;
+        try { tableText = ocrTableOrderedText(res ? res.data : null); } catch (eTbl) { tableText = null; }
+        if (tableText && charsOfText(tableText) >= OCR_MIN_RESULT_CHARS) return tableText;
         return cleanOcrText(raw);
       } finally {
         ocrLoggerSink = null;
@@ -13654,18 +14219,23 @@ ing 같은 하이픈은 위에서 이미 처리) */
         let rec = null;
         try { rec = await idbGet("ocr", task.key); } catch (e) { rec = null; }
         if (rec) {
-          ocrStats.cacheHits++;
-          const doc0 = await getDocForBook(book);
-          const cachedInfo = ocrRecInfo(rec) || await getPageText(book.id, doc0, task.page, { fresh: true });
-          result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: cachedInfo, empty: !!(cachedInfo && cachedInfo.empty), fromCache: true, native: !!rec.native };
-          return;
+          /* v1.71: 예전 버전에서 인식한 OCR 저장본(표 셀 순서 구조 없음)은 이 쪽을 새 방식으로 한 번 더 인식한다 — 실패하면 기존 저장본 유지 */
+          const staleLayout = !rec.native && !rec.empty && typeof rec.text === "string" && rec.text.trim() !== "" && !(Number(rec.layoutV) >= OCR_LAYOUT_VERSION);
+          if (!staleLayout) {
+            ocrStats.cacheHits++;
+            const doc0 = await getDocForBook(book);
+            const cachedInfo = ocrRecInfo(rec) || await getPageText(book.id, doc0, task.page, { fresh: true });
+            result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: cachedInfo, empty: !!(cachedInfo && cachedInfo.empty), fromCache: true, native: !!rec.native };
+            return;
+          }
+          ocrStats.layoutRefreshRuns++;
         }
         const doc = await getDocForBook(book);
         // 2) 내장 텍스트가 충분한 쪽은 OCR 없이 native 완료 처리(자동 스킵)
         const info0 = await getPageText(book.id, doc, task.page, { fresh: true });
         if (info0.source === "pdf" && charsOfText(info0.text) >= OCR_SCAN_MIN_CHARS) {
           ocrStats.nativeSkips++;
-          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: "", native: true, ts: Date.now() });
+          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: "", native: true, ts: Date.now(), layoutV: OCR_LAYOUT_VERSION });
           result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info0, empty: false, native: true };
           return;
         }
@@ -13682,12 +14252,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const now = Date.now();
         if (charsOfText(text) < OCR_MIN_RESULT_CHARS) {
           ocrStats.emptyMarks++;
-          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: "", empty: true, ts: now });
+          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: "", empty: true, ts: now, layoutV: OCR_LAYOUT_VERSION });
           const info = { text: "", source: "empty", sentences: [], empty: true };
           state.pageTextCache.set(task.key, info);
           result = { ok: true, key: task.key, bookId: task.bookId, page: task.page, info: info, empty: true, ocrSec: (now - t0) / 1000 };
         } else {
-          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: text, ts: now });
+          await putOcrRecord({ key: task.key, bookId: task.bookId, page: task.page, text: text, ts: now, layoutV: OCR_LAYOUT_VERSION });
           /* v1.62: OCR 저장본도 주변 쪽 가장자리 줄로 반복 머리글·꼬리글 모양을 갱신한 뒤 읽기 문장을 만든다 */
           try { await ensureRepeatEdgePatterns(task.bookId, doc, task.page, text); } catch (e) { /* 무시 */ }
           /* v1.31: 새 OCR 저장본(원본)은 그대로 두고 반환·캐시 info 에만 문장 교정을 적용 */
@@ -13734,7 +14304,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         currentPageInfo = result.info;
         applyPageText(result.info);
         syncSummaryScopeUI();
-        if (state.currentTab === "read" && result.fromCache !== true && task.tone !== "read") {
+        if (state.currentTab === "read" && result.fromCache !== true && task.tone !== "read" && task.tone !== "refresh") {
           if (result.empty) toast("그림만 있는 쪽이에요 — 인식된 글자가 없어요.", 2400);
           else if (!result.native) toast("이 쪽 글자 인식 완료 — 문장 " + countActiveSentences(result.info.sentences) + "개", 2000);
         }
@@ -13764,7 +14334,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function ocrProgressLabel(task, pct, phase) {
       const base = task.tone === "read"
         ? "스캔 이미지 글자를 인식한 뒤 바로 읽어요…"
-        : (task.tone === "manual" ? "글자를 인식하는 중…" : "스캔 이미지 글자를 자동으로 읽는 중…");
+        : (task.tone === "manual" ? "글자를 인식하는 중…" : (task.tone === "refresh" ? "표 읽기 순서로 글자를 다시 맞추는 중…" : "스캔 이미지 글자를 자동으로 읽는 중…"));
       if (phase === "recognizing" && typeof pct === "number" && pct >= 0) return base + " " + pct + "%";
       if (task.started) return base + " 준비 중";
       return base + " (곧 시작)";
@@ -13971,6 +14541,19 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function toggleBookOcr(bookId) {
       if (bookOcr.active && bookOcr.bookId === bookId) pauseBookOcr(false);
       else startBookOcr(bookId);
+    }
+    /* v1.71: 예전 버전 OCR 저장본을 새 표 읽기 순서로 조용히 다시 인식 — 쪽을 열 때 한 번만(자동 OCR 설정이 꺼져 있으면 하지 않는다) */
+    function scheduleOcrLayoutRefresh(bookId, page, key) {
+      if (state.settings.ocrAuto === false) return;
+      if (!bookId || !page) return;
+      if (findOcrTask(key) || ocrFailByKey.has(key)) return;
+      setTimeout(function () {
+        if (state.pdfFailed) return;
+        if (findOcrTask(key) || ocrFailByKey.has(key)) return;
+        const b = getBook(bookId);
+        if (!b) return;
+        requestOcr(bookId, page, { priority: 0, tone: "refresh" });
+      }, 60);
     }
     /* 스캔 쪽 자동 OCR 시작(쪽을 열 때) — 이미 진행 중인 작업이 있으면 그대로 둔다 */
     function startAutoOcrForPage(bookId, page) {
@@ -17283,6 +17866,22 @@ ing 같은 하이픈은 위에서 이미 처리) */
       pdfCollectTextTokens: pdfCollectTextTokens,
       /* v1.47 범용 표 읽기 순서 테스트용 */
       extractPdfTableLines: extractPdfTableLines,
+      /* v1.71: 📊 그리드 표(여러 줄 칸) 셀 단위 읽기 · 스캔 쪽 OCR 구조 표 읽기 진단·테스트용 */
+      extractPdfGridTableLines: extractPdfGridTableLines,
+      gridTableOrderFromRows: gridTableOrderFromRows,
+      gridTableEvalRegion: gridTableEvalRegion,
+      gridTableCandidateRegions: gridTableCandidateRegions,
+      gridTableRowIntervals: gridTableRowIntervals,
+      gridCellJoinDecision: gridCellJoinDecision,
+      gridCellJoinLines: gridCellJoinLines,
+      ocrTableOrderedText: ocrTableOrderedText,
+      ocrStructuredLines: ocrStructuredLines,
+      ocrJoinTokens: ocrJoinTokens,
+      GRID_TBL_MAX_COLUMNS: GRID_TBL_MAX_COLUMNS,
+      GRID_TBL_MIN_BANDS: GRID_TBL_MIN_BANDS,
+      GRID_TBL_MIN_RUN_ROWS: GRID_TBL_MIN_RUN_ROWS,
+      OCR_LAYOUT_VERSION: OCR_LAYOUT_VERSION,
+      scheduleOcrLayoutRefresh: scheduleOcrLayoutRefresh,
       /* v1.69: 🧭 표 오인 가드 진단·테스트용 */
       pdfTableOutsideRowsTwoColumn: pdfTableOutsideRowsTwoColumn,
       pdfRowMaxGap: pdfRowMaxGap,
