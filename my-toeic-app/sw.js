@@ -7,7 +7,7 @@
    - 서버 상태(응답 200 인지 404/5xx/오프라인인지)를 열린 창에 알려 앱 아래 상태 배너가 켜지게 한다.
    - 외부 CDN(Tesseract.js·언어 모델)·TTS·사전/번역 API 요청은 가로채지 않고 그대로 통과시킨다.
    - v1.47: 사용설명서 이미지(guide/*.jpg)·PDF 는 앱 셸 프리캐시에 넣지 않고 열 때만 런타임 캐시 · v1.48 문구 정비 · v1.49 교재 확대는 index.html 에 있음 */
-const CACHE_NAME = "my-toeic-app-v57";
+const CACHE_NAME = "my-toeic-app-v58";
 const CACHE_PREFIX = "my-toeic-app-";
 const APP_SHELL = [
   "./",

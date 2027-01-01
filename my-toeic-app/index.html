@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.56 — 🧩 교재 보기 Part 6(지문 1개 + 4문항) 빈칸 정답 표시·보기 2단 문항 번호 매칭 수정: ① 원인 — Part 6 쪽은 문제 문장(빈칸)이 지문 안에 있고 보기 (A)~(D)만 "139. (A) finalizing / (B) finalize / …" 처럼 쪽 아래 2단(왼쪽 139 · 오른쪽 142)에 따로 모여 있어, parseBookQuestionsFromLines 가 문제 문장(stem)이 빈 보기-only 블록을 버려 정답이 0문항 매칭으로 지나갔고, attachQuestionOnlyMeta 의 문제 본문 앞부분(probe) 맞추기가 엉뚱한 지문/보기 문장에 다른 번호(Q142)를 붙이며 해설 보기 라벨이 Q142 로 잘못 표시됨. ② 수정 — parseChoiceOnlyBlocks(번호 + 보기 (A)~(D) 만 있는 블록) · reorderChoiceOnlyBlocks(번호 오름차순 139→140→141→142) · readBuildBlankLabels/findReadBlanksAll(빈칸 아래 번호표 "139." → 그 빈칸이 있는 지문 줄) · findPart6BlankMap(번호표 → 쪽 머리글 "Questions 139-142" 범위 → 남은 경우 순서) · buildPart6SentenceEdits(지문 빈칸 문장을 정답 단어로 채워 completeReadSentence + 정답 배지·밑줄, 보기 줄 (A)~(D) 모든 문장에 그 문항 번호 메타) · buildReadSentencesWithAnswerMeta 확장(한 줄 여러 문항 메타 metas · 보기 줄 allMeta) · attachQuestionOnlyMeta 가드(보기 줄·번호표 줄에는 다른 번호를 붙이지 않음). ③ 그대로 둔 것: CSS 변경 0자 · HTML id 406개 · localStorage 키 15개 · DB v2 · Part 5 정답 매칭(v1.11~v1.33) · v1.55 표지·고급 음성 · v1.51~v1.54 기능 · 구형 iPadOS 금지 문법 0 · BYO·저작권 푸터. ④ 버전: APP_VERSION 1.56 · sw.js CACHE_NAME my-toeic-app-v57 · version.json 1.56(2027-01-01) · README v1.56 절 -->
+<!-- my-toeic-app v1.57 — 🧩 실제 교재 Part 6 빈칸 정답 표시 전면 수정(좌표 기반 줄·빈칸 재구성 + 해설지 정답 폴백): ① 원인 — 실제 교재 Part 6 쪽은 ㉠ 같은 줄 조각의 y가 글꼴마다 4~8pt 어긋나고 빈칸 대시가 글자층에서 빠져 좌표 틈으로만 남으며 ㉡ 보기 (A)~(D) 가 좌우 2단(세로 빈 통로=거터)으로 놓여 pdf.js 조각 순서가 행마다 섞여 있어, v1.56 의 3pt 허용 혼합단 정렬·페이지 중앙 기준 2단 감지·조각 순서 기반 번호표(readBuildBlankLabels)가 빈칸 줄과 번호표(131. 등)를 잘못 잇거나 놓쳤고(실측 TEST 1 Part 6 16문항 중 7문항만 표시), 긴 문장 보기는 첫 줄만 60자로 잘려 정답 단어가 문장 중간에서 끊겼음. 정답지 PDF 글자층에는 알파벳이 빠진 문항이 3개 있었음. ② 수정 — p6AnalyzePart6Page(Questions X-Y 머리글 + 보기 A-only 블록으로 Part 6 쪽 판별 → 조각 좌표로 줄 재구성(y 허용 8pt, 줄 안 x정렬) → 번호표 조각(작은 숫자·번호만 있는 줄·문장 속 인라인 숫자)을 찾아 위 줄의 가장 가까운 빈칸 틈에 빈칸 토큰 배치, 빈칸만 있는 줄은 윗줄 끝에 부착, 빈칸 대시가 붙은 조각("-equipped"·"this-"·"-")은 대시만 벗겨 정답 자리로, 좌우 보기 단은 좌표로 찾은 세로 거터로 왼쪽 단→오른쪽 단 순서 정렬, 범위 전체 자리를 못 찾으면 기존 경로로 폴백) · p6CollectBlockChoices(이어지는 줄까지 합친 보기 전문) · 정답지 두 단 한 줄 파서(항목 x로 단 묶음 분리, ANSWER_KEY_PARSER_VERSION 3) · fillAnswerKeyGapsFromExplain(해설지 회차 정답표 쪽과 "(C) have shown이 정답이다"·"(B)가 정답이다"·"정답은 (D)" 같은 해설 본문 패턴으로 정답지 빈 자리만 보완, 있으면 절대 덮지 않음). ③ 그대로 둔 것: CSS 변경 0자 · HTML id 그대로 · localStorage 키 15개 · DB v2 · Part 5 정답 매칭(v1.11~v1.33) · v1.56 보기-only 블록 파서·번호표 연결 · v1.55 표지·고급 음성 · v1.51~v1.54 기능 · 구형 iPadOS 금지 문법 0 · BYO·저작권 푸터(출판사 본문·특정 교재 하드코딩 0). ④ 버전: APP_VERSION 1.57 · sw.js CACHE_NAME my-toeic-app-v58 · version.json 1.57(2027-01-01) · README v1.57 절 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.56" />
+  <meta name="app-version" content="1.57" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -3872,7 +3872,7 @@
     const DB_VERSION = 2;   /* v1.52: 🔊 고급 음성(Chirp 3: HD) MP3 캐시 저장소 tts_cache 추가(기존 pdfs·audio 그대로) */
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.56";
+    const APP_VERSION = "1.57";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -4055,7 +4055,7 @@
     const bookRead = { playing: false, paused: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false, ocrActive: false, ocrPct: null, ocrLabel: "", ocrColumns: 0, ansMeta: [], answerInfo: null };
     // v1.11: 정답지 PDF 문항별 정답 맵 — 메모리 + localStorage 경량 캐시(정답지 교체·삭제 시 초기화)
     const ANSWER_KEY_CACHE_KEY = "my_toeic_answer_key_map_v1";
-    const ANSWER_KEY_PARSER_VERSION = 2; // v1.19: 여러 머리글 한 줄·머리글 x좌표(조각별) 파서 — 옛 캐시 자동 무효화
+    const ANSWER_KEY_PARSER_VERSION = 3; // v1.57: 정답지 두 단이 한 줄에 섞일 때 항목 x좌표로 회차를 가르는 파서 — 옛 캐시 자동 무효화
     const ANSWER_KEY_MAX_PAGES = 80;
     let answerKeyState = null;
     let answerKeyLoading = null;
@@ -8610,6 +8610,8 @@
           explainIndexState = null; explainIndexLoading = null;
           explainIndexStatus = { key: "", state: "idle", total: 0, textChars: 0, scanned: false, page: 0, totalPages: 0 };
           resetReadExplState();
+          // v1.57: 해설지의 회차 정답표로 정답지의 빈 정답을 보완할 수 있으니 정답 맵을 다시 만들게 한다
+          if (pdfRecords.answer) { try { clearAnswerKeyMapCache(); } catch (e) { /* 무시 */ } }
         }
         renderHome();
         renderSettings();
@@ -8620,6 +8622,7 @@
         if (which === "answer") { try { ensureAnswerKeyMap(); } catch (e) { /* 무시 */ } }
         if (which === "explain") {
           ensureExplainIndex().then(function (res) {
+            if (pdfRecords.answer) { try { ensureAnswerKeyMap(); } catch (e) { /* 무시 */ } } // v1.57: 해설지 정답표로 빈 정답 보완
             if (res && res.total > 0) toast("해설지 연결됨 · " + Number(res.total).toLocaleString("ko-KR") + "문항 해설", 2600);
             else if (res && res.scanned) toast("스캔 PDF예요 · 텍스트가 있는 해설지 PDF를 올리면 문항별로 자동 연결돼요", 3600);
             else if (res && !res.total) toast("해설지에서 문항 번호를 찾지 못했어요 (인식 0문항)", 3200);
@@ -10050,15 +10053,321 @@
       return flags;
     }
     let lastLineStartBlankDebug = null;
+    /* ===== v1.57: Part 6 실제 교재 쪽 — 좌표 기반 줄·빈칸 재구성 =====
+       - 실제 교재의 Part 6 쪽(지문 1개 + 보기 4문항)은
+         ① 빈칸 아래에 작은 번호표("131." · "139." 등)가 따로 찍혀 있고, 빈칸 대시는 글자층에서 빠져 좌표 틈으로만 남는다.
+         ② 보기 블록이 좌우 2단으로 놓여 pdf.js 조각 순서가 행마다 섞이며, 같은 줄 조각의 y도 몇 pt씩 어긋난다.
+       - 그래서 이 쪽은 조각 좌표로 줄을 다시 세운다(위→아래, 줄 안은 왼쪽→오른쪽):
+         ① 번호표 조각(작은 숫자 조각 · 번호만 있는 줄 · 문장 속 인라인 번호)을 찾아 그 위(또는 자기) 줄에서 번호표 x에 가장 가까운
+            빈칸 틈을 찾아 빈칸 표식을 꽂는다. 빈칸만 있는 줄(번호표만 있는 줄)은 바로 위 줄 끝에 빈칸을 붙인다.
+         ② 빈칸 틈에 붙은 빈칸 대시("-equipped" · "this-" · "-" 조각)는 정답 단어로 바꿔 끼울 자리로 다룬다.
+         ③ 보기 영역은 좌우 단 사이의 세로 빈 통로(거터)로 왼쪽 단·오른쪽 단을 갈라 단별 위→아래 순서로 줄을 세운다.
+       - Questions X-Y 범위의 모든 번호 자리를 좌표로 찾지 못하면(복잡한 광고 쪽 등) 이 경로를 쓰지 않고 기존(v1.56) 방식으로 넘긴다. */
+    const P6_DASH_CLS_RE = /^[-‐‑‒–—―−─━－]+$/;
+    const P6_LEAD_DASH_RE = /^[-‐‑‒–—―−─━－]+/;
+    const P6_TRAIL_DASH_RE = /[-‐‑‒–—―−─━－]+$/;
+    function p6ItemY(it) {
+      if (it && Array.isArray(it.transform) && it.transform.length >= 6) {
+        const y = Number(it.transform[5]);
+        if (isFinite(y)) return y;
+      }
+      return null;
+    }
+    function p6ItemText(it) { return (it && typeof it.str === "string") ? it.str.replace(/\s+/g, " ").trim() : ""; }
+    function p6LabelNumber(s) {
+      const m = String(s == null ? "" : s).trim().match(/^\(?\s*(\d{1,3})\s*[.)]?\s*$/);
+      if (!m) return 0;
+      const n = parseInt(m[1], 10);
+      return (n >= 1 && n <= 999) ? n : 0;
+    }
+    // v1.57: 실제 교재 PDF는 빈칸 대시 폭이 바로 앞 마침표·쉼표 조각 폭에 붙어 들어온다(예: "desires." 의 "." 폭 22pt)
+    //        → 문장부호 조각은 글자 폭만 남겨 빈칸 틈을 제대로 잡는다
+    function p6EntryX2(e) {
+      const w = e.x2 - e.x;
+      const h = e.h || 8;
+      if (/^[.,;:!?'"()]+$/.test(e.str) && w > h * 0.7) return e.x + h * 0.45;
+      return e.x2;
+    }
+    function p6BuildRows(items) {
+      const list = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!it || typeof it.str !== "string" || !it.str.trim()) continue;
+        const box = readGapItemBox(it);
+        const y = p6ItemY(it);
+        if (!box || y === null) continue;
+        list.push({ it: it, x: box.x, x2: box.x2, h: box.h, y: y, str: p6ItemText(it) });
+      }
+      list.sort(function (a, b) { if (Math.abs(a.y - b.y) > 0.01) return b.y - a.y; return a.x - b.x; });
+      const rows = [];
+      for (let k = 0; k < list.length; k++) {
+        const b = list[k];
+        const last = rows.length ? rows[rows.length - 1] : null;
+        // 같은 줄 조각 y 어긋남(최대 ~8pt)은 한 줄로 묶는다(줄 간격은 12pt 이상이라 다른 줄과는 안 섞인다)
+        if (last && Math.abs(b.y - last.y) <= 8.0) last.entries.push(b);
+        else rows.push({ y: b.y, entries: [b] });
+      }
+      for (let r = 0; r < rows.length; r++) {
+        rows[r].entries.sort(function (a, b) { return a.x - b.x; });
+        const parts = [];
+        for (let k = 0; k < rows[r].entries.length; k++) if (rows[r].entries[k].str) parts.push(rows[r].entries[k].str);
+        rows[r].text = parts.join(" ");
+      }
+      return rows;
+    }
+    function p6AnalyzePart6Page(items) {
+      const rows = p6BuildRows(items);
+      if (rows.length < 6) return null;
+      let hRow = null, hStart = 0, hEnd = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const m = rows[i].text.match(/Questions?\s+(\d{1,3})\s*[\-–—~]\s*(\d{1,3})/i);
+        if (m) { hRow = rows[i]; hStart = parseInt(m[1], 10); hEnd = parseInt(m[2], 10); break; }
+      }
+      if (!hRow || !(hEnd >= hStart) || (hEnd - hStart) > 12) return null;
+      const blockNums = {};
+      let blockRows = 0, choiceTop = -Infinity;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (r.y >= hRow.y) continue;
+        const m = r.text.match(/^\s*(\d{1,3})\s*[.)]?\s*\(\s*A\s*\)/);
+        if (!m) continue;
+        const n = parseInt(m[1], 10);
+        if (n < hStart || n > hEnd) continue;
+        blockRows++;
+        blockNums[n] = true;
+        if (r.y > choiceTop) choiceTop = r.y;
+      }
+      if (blockRows < 2 || Object.keys(blockNums).length < 2) return null;
+      const passage = [], choice = [];
+      let pleft = Infinity, pright = -Infinity;
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].y > choiceTop) {
+          passage.push(rows[i]);
+          if (/[A-Za-z]/.test(rows[i].text)) {
+            const es = rows[i].entries;
+            if (es[0].x < pleft) pleft = es[0].x;
+            let mx = 0; for (let k = 0; k < es.length; k++) if (es[k].x2 > mx) mx = es[k].x2;
+            if (mx > pright) pright = mx;
+          }
+        }
+      }
+      if (!passage.length || !isFinite(pleft) || !isFinite(pright)) return null;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (r.y > choiceTop) continue;
+        const t = r.text.trim();
+        if (!t) continue;
+        if (/GO ON TO THE NEXT PAGE/i.test(t) || /^TEST\s*\d/i.test(t) || /^TEST$/i.test(t) || /^\d{1,3}$/.test(t)) continue;
+        const es = r.entries;
+        if (!es.length) continue;
+        let mx = 0; for (let k = 0; k < es.length; k++) if (es[k].x2 > mx) mx = es[k].x2;
+        if (es[0].x > pright + 12 || mx < pleft - 12) continue;
+        // v1.57: 오른쪽 세로 탭("TEST")과 그 쪽번호 조각은 보기 글이 아니므로 거터 계산·줄 만들기에서 뺀다
+        const cel = [];
+        for (let k = 0; k < es.length; k++) {
+          const e = es[k];
+          if (e.str === "TEST") continue;
+          if (/^\d{1,2}$/.test(e.str) && e.x > pright + 20) continue;
+          cel.push(e);
+        }
+        if (!cel.length) continue;
+        r.entries = cel;
+        choice.push(r);
+      }
+      // 보기 영역 좌우 단 사이 세로 빈 통로(거터)
+      const ivs = [];
+      for (let i = 0; i < choice.length; i++) for (let k = 0; k < choice[i].entries.length; k++) ivs.push([choice[i].entries[k].x, choice[i].entries[k].x2]);
+      ivs.sort(function (a, b) { return a[0] - b[0]; });
+      const merged = [];
+      for (let i = 0; i < ivs.length; i++) {
+        const a = ivs[i][0], b = ivs[i][1];
+        if (merged.length && a <= merged[merged.length - 1][1] + 0.5) { if (b > merged[merged.length - 1][1]) merged[merged.length - 1][1] = b; }
+        else merged.push([a, b]);
+      }
+      let gutter = null, bestStrip = 0;
+      for (let i = 0; i < merged.length - 1; i++) {
+        const w = merged[i + 1][0] - merged[i][1];
+        if (w >= 12 && w > bestStrip) { bestStrip = w; gutter = (merged[i][1] + merged[i + 1][0]) / 2; }
+      }
+      // 지문 본문 좌우 기준선
+      const textRows = [];
+      for (let i = 0; i < passage.length; i++) if (/[A-Za-z]/.test(passage[i].text)) textRows.push(passage[i]);
+      if (!textRows.length) return null;
+      const lefts = [], rights = [];
+      for (let i = 0; i < textRows.length; i++) {
+        const es = textRows[i].entries;
+        lefts.push(es[0].x);
+        let mx = 0; for (let k = 0; k < es.length; k++) if (es[k].x2 > mx) mx = es[k].x2;
+        rights.push(mx);
+      }
+      lefts.sort(function (a, b) { return a - b; }); rights.sort(function (a, b) { return a - b; });
+      const bodyL = lefts[Math.floor(lefts.length / 5)];
+      const bodyR = rights[Math.floor(rights.length * 0.8)];
+      // 번호표 찾기
+      const usedLabel = [];
+      const isUsed = function (it) { return usedLabel.indexOf(it) >= 0; };
+      const labels = [];
+      for (let ri = 0; ri < passage.length; ri++) {
+        const r = passage[ri];
+        const tt = r.text.trim();
+        const labelOnly = !!tt && /^[\(\)\d\s.\-]+$/.test(tt) && /\d/.test(tt);
+        const hs = [];
+        for (let k = 0; k < r.entries.length; k++) if (/[A-Za-z]/.test(r.entries[k].str) && r.entries[k].h > 0) hs.push(r.entries[k].h);
+        hs.sort(function (a, b) { return a - b; });
+        const medh = hs.length ? hs[Math.floor(hs.length / 2)] : 0;
+        for (let k = 0; k < r.entries.length; k++) {
+          const e = r.entries[k];
+          const n = p6LabelNumber(e.str);
+          if (!n || n < hStart || n > hEnd) continue;
+          const small = medh > 0 && e.h > 0 && e.h <= medh * 0.80;
+          if (!(labelOnly || small)) continue;
+          if (isUsed(e.it)) continue;
+          labels.push({ q: n, x: e.x, y: e.y, h: e.h, w: e.x2 - e.x, row: r, inline: false, item: e.it });
+          usedLabel.push(e.it);
+          for (let j = 0; j < r.entries.length; j++) {
+            const o = r.entries[j];
+            if (o.it === e.it || isUsed(o.it)) continue;
+            if (/^[.,)]$/.test(o.str) && Math.abs(o.y - e.y) <= 0.6 && o.x >= e.x && (o.x - e.x2) < (labelOnly ? 14 : 6)) usedLabel.push(o.it);
+          }
+        }
+        if (!labelOnly) {
+          for (let k = 0; k < r.entries.length; k++) {
+            const e = r.entries[k];
+            const n = p6LabelNumber(e.str);
+            if (!n || n < hStart || n > hEnd || isUsed(e.it)) continue;
+            labels.push({ q: n, x: e.x, y: e.y, h: e.h, w: e.x2 - e.x, row: r, inline: true, item: e.it });
+            usedLabel.push(e.it);
+            for (let j = 0; j < r.entries.length; j++) {
+              const o = r.entries[j];
+              if (o.it === e.it || isUsed(o.it)) continue;
+              if (/^[.,]$/.test(o.str) && Math.abs(o.y - e.y) <= 0.6 && o.x >= e.x && (o.x - e.x2) < 6) usedLabel.push(o.it);
+            }
+          }
+        }
+      }
+      if (!labels.length) return null;
+      // 번호표 → 빈칸 자리(줄 + 틈)
+      const results = {};
+      for (let li = 0; li < labels.length; li++) {
+        const lb = labels[li];
+        let cands;
+        if (lb.inline) cands = [lb.row];
+        else {
+          cands = [];
+          for (let i = 0; i < textRows.length; i++) { const dy = textRows[i].y - lb.y; if (dy > 0 && dy <= 16) cands.push(textRows[i]); }
+        }
+        let best = null;
+        for (let ci = 0; ci < cands.length; ci++) {
+          const r = cands[ci];
+          const its = [];
+          for (let k = 0; k < r.entries.length; k++) if (!isUsed(r.entries[k].it)) its.push(r.entries[k]);
+          if (!its.length) continue;
+          let bg = null;
+          for (let gi = 0; gi <= its.length; gi++) {
+            let a, b;
+            if (gi === 0) { a = Math.min(bodyL, its[0].x) - 6; b = its[0].x; }
+            else if (gi === its.length) { a = p6EntryX2(its[gi - 1]); b = Math.max(bodyR, a) + 14; }
+            else { a = p6EntryX2(its[gi - 1]); b = its[gi].x; }
+            const d = (lb.x >= a && lb.x <= b) ? 0 : Math.min(Math.abs(lb.x - a), Math.abs(lb.x - b));
+            if (!bg || d < bg.d) bg = { d: d, gi: gi };
+          }
+          const score = bg.d + (r.y - lb.y) * 0.2;
+          if (!best || score < best.score) best = { score: score, d: bg.d, gi: bg.gi, row: r };
+        }
+        let rec;
+        if (best) rec = { q: lb.q, inline: lb.inline, row: best.row, gi: best.gi, d: best.d, orphan: false };
+        else {
+          let aboveRow = null, belowRow = null;
+          for (let i = 0; i < textRows.length; i++) {
+            if (textRows[i].y > lb.y) { if (!aboveRow || textRows[i].y - lb.y < aboveRow.y - lb.y) aboveRow = textRows[i]; }
+            else if (textRows[i].y < lb.y) { if (!belowRow || lb.y - textRows[i].y < lb.y - belowRow.y) belowRow = textRows[i]; }
+          }
+          if (aboveRow) rec = { q: lb.q, inline: lb.inline, row: aboveRow, gi: -1, d: -1, orphan: true, orphanSide: "above" };
+          else if (belowRow) rec = { q: lb.q, inline: lb.inline, row: belowRow, gi: -1, d: -1, orphan: true, orphanSide: "below" };
+          else continue;
+        }
+        const rank = (rec.orphan ? 1000 : 0) + (rec.orphan ? 999 : rec.d);
+        if (!results[rec.q] || rank < results[rec.q].rank) results[rec.q] = { rank: rank, rec: rec };
+      }
+      const blanks = [];
+      for (let q = hStart; q <= hEnd; q++) {
+        const got = results[q];
+        if (!got) return null;
+        if (!got.rec.orphan && !(got.rec.d <= 34)) return null;
+        blanks.push(got.rec);
+      }
+      // 빈칸 자리 표시를 조각에 붙인다(before/after 빈칸 토큰 · 붙은 대시는 벗겨내기 · 대시 조각은 버리기)
+      for (let bi = 0; bi < blanks.length; bi++) {
+        const rec = blanks[bi];
+        const its = [];
+        for (let k = 0; k < rec.row.entries.length; k++) if (!isUsed(rec.row.entries[k].it)) its.push(rec.row.entries[k]);
+        if (!its.length) return null;
+        if (rec.orphan) {
+          if (rec.orphanSide === "above") its[its.length - 1].it.__p6After = true;
+          else its[0].it.__p6Before = true;
+          continue;
+        }
+        const gi = rec.gi;
+        const nextE = gi < its.length ? its[gi] : null;
+        const prevE = gi > 0 ? its[gi - 1] : null;
+        if (nextE && P6_LEAD_DASH_RE.test(nextE.str) && nextE.str.replace(P6_LEAD_DASH_RE, "").length > 0) {
+          // "-equipped" · "-," 처럼 빈칸 대시가 다음 낱말·문장부호에 붙어 온 경우
+          nextE.it.__p6StripLeadDash = true;
+          nextE.it.__p6Before = true;
+        } else if (nextE && P6_DASH_CLS_RE.test(nextE.str)) {
+          // 대시만 있는 조각이 이어지는 경우: 그 조각들을 지우고 다음 조각 앞(없으면 앞 조각 뒤)에 빈칸
+          let k = gi;
+          while (k < its.length && P6_DASH_CLS_RE.test(its[k].str)) { its[k].it.__p6Drop = true; k++; }
+          if (k < its.length) {
+            if (P6_LEAD_DASH_RE.test(its[k].str)) its[k].it.__p6StripLeadDash = true;
+            its[k].it.__p6Before = true;
+          } else if (gi > 0) its[gi - 1].it.__p6After = true;
+        } else if (prevE && P6_TRAIL_DASH_RE.test(prevE.str) && prevE.str.replace(P6_TRAIL_DASH_RE, "").length > 0) {
+          // "this-" 처럼 빈칸 대시가 앞 낱말 끝에 붙어 온 경우
+          prevE.it.__p6StripTrailDash = true;
+          prevE.it.__p6After = true;
+        } else if (nextE) nextE.it.__p6Before = true;
+        else if (prevE) prevE.it.__p6After = true;
+      }
+      // 줄 순서대로 조각 늘어놓기: 지문(위→아래) → 보기 왼쪽 단 → 보기 오른쪽 단
+      const ordered = [];
+      const pushRow = function (r, side) {
+        let first = true;
+        for (let k = 0; k < r.entries.length; k++) {
+          const e = r.entries[k];
+          if (isUsed(e.it)) continue;
+          if (r.y <= choiceTop && gutter != null) {
+            const cx = (e.x + e.x2) / 2;
+            if (side === "L" && cx >= gutter) continue;
+            if (side === "R" && cx < gutter) continue;
+          }
+          if (first) { e.it.__p6RowStart = true; first = false; }
+          ordered.push(e.it);
+        }
+      };
+      for (let i = 0; i < passage.length; i++) pushRow(passage[i], null);
+      for (let i = 0; i < choice.length; i++) pushRow(choice[i], "L");
+      for (let i = 0; i < choice.length; i++) pushRow(choice[i], "R");
+      if (!ordered.length) return null;
+      return { items: ordered, hStart: hStart, hEnd: hEnd };
+    }
     function buildReadableSentencesFromTextContent(tc) {
       const items = (tc && Array.isArray(tc.items)) ? tc.items : [];
       const rawTextAll = items.map(function (it) { return (it && typeof it.str === "string") ? it.str : ""; }).join(" ");
       const charCount = rawTextAll.replace(/\s+/g, "").length;
-      let orderRes = orderTextItemsTwoColumn(items);
-      // v1.33: 낱말 조각으로 잘게 쪼개진 텍스트 PDF(Part 5 첫 쪽 등)는 줄 단위 혼합 레이아웃(상단 1단 + 하단 2단)으로 다시 정렬
-      if (!orderRes.mixed) {
-        const mixedRows = orderReadTextItemsByMixedRows(items);
-        if (mixedRows && mixedRows.mixed) orderRes = { items: mixedRows.items, twoColumn: false, mixed: true };
+      // v1.57: 실제 Part 6 쪽이면 좌표로 다시 세운 줄 순서를 쓴다(아니면 null → 기존 정렬 그대로)
+      let p6Layout = null;
+      try { p6Layout = p6AnalyzePart6Page(items); } catch (e) { p6Layout = null; }
+      let orderRes;
+      if (p6Layout) {
+        orderRes = { items: p6Layout.items, twoColumn: false, mixed: true };
+      } else {
+        orderRes = orderTextItemsTwoColumn(items);
+        // v1.33: 낱말 조각으로 잘게 쪼개진 텍스트 PDF(Part 5 첫 쪽 등)는 줄 단위 혼합 레이아웃(상단 1단 + 하단 2단)으로 다시 정렬
+        if (!orderRes.mixed) {
+          const mixedRows = orderReadTextItemsByMixedRows(items);
+          if (mixedRows && mixedRows.mixed) orderRes = { items: mixedRows.items, twoColumn: false, mixed: true };
+        }
       }
       const scanItems = orderRes.items;
       // 1) 조각들을 줄 단위로 묶는다 (좌표 포함)
@@ -10072,6 +10381,14 @@
       for (let k = 0; k < scanItems.length; k++) {
         const it = scanItems[k];
         if (!it || typeof it.str !== "string") continue;
+        if (p6Layout) {
+          // v1.57: p6 쪽은 조각에 표시한 줄 시작(__p6RowStart)만으로 줄을 나눈다(y 어긋남·hasEOL 무시)
+          if (it.__p6Drop) { if (it.__p6RowStart && cur.length) flushLine(); continue; }
+          if (!it.str.trim()) continue;
+          if (it.__p6RowStart && cur.length) flushLine();
+          cur.push({ str: it.str, box: readGapItemBox(it), y: p6ItemY(it), it: it });
+          continue;
+        }
         const raw = it.str;
         if (!raw.trim()) { if (it.hasEOL) pendingEol = true; continue; }
         let y = null;
@@ -10119,14 +10436,15 @@
       const bucketMedian = {};
       Object.keys(allGapValsByBucket).forEach(function (bk) { bucketMedian[bk] = readGapMedian(allGapValsByBucket[bk]); });
       // v1.33 [Layer 1b]: 줄 첫머리 들여쓰기로 지워진 빈칸 자리 표시
-      const startBlankFlags = readDetectLineStartBlankFlags(readLines, scanItems);
+      // v1.57: p6 쪽은 번호표로 빈칸 자리를 이미 정했으므로 자동 빈칸 추정을 하지 않는다
+      const startBlankFlags = p6Layout ? readLines.map(function () { return false; }) : readDetectLineStartBlankFlags(readLines, scanItems);
       // 3) 기준보다 뚜렷하게 넓은 빈틈 자리에 빈칸 토큰을 넣어 줄 글을 다시 만든다
       const rawLines = [];
       for (let li = 0; li < readLines.length; li++) {
         const line = readLines[li];
         const gaps = lineGapInfos[li];
         const blankBefore = {};
-        if (gaps.length >= 2) {
+        if (!p6Layout && gaps.length >= 2) {
           const lineMed = readGapMedian(gaps.map(function (g) { return g.gap; }));
           for (let gi = 0; gi < gaps.length; gi++) {
             const g = gaps[gi];
@@ -10138,11 +10456,21 @@
         }
         let text = startBlankFlags[li] ? (READ_GAP_SENTINEL + " ") : "";
         for (let i = 0; i < line.length; i++) {
+          const p6it = (p6Layout && line[i].it) ? line[i].it : null;
+          if (p6it && p6it.__p6Before) {
+            if (text && !/\s$/.test(text)) text += " ";
+            text += READ_GAP_SENTINEL + " ";
+          }
           if (blankBefore[i]) {
             if (text && !/\s$/.test(text)) text += " ";
             text += READ_GAP_SENTINEL + " ";
           }
-          const str = readRestoreInternalGapBlanks(line[i].str).replace(/\s+/g, " ");
+          let rawStr = line[i].str;
+          if (p6Layout && line[i].it) {
+            if (line[i].it.__p6StripLeadDash) rawStr = rawStr.replace(P6_LEAD_DASH_RE, "");
+            if (line[i].it.__p6StripTrailDash) rawStr = rawStr.replace(P6_TRAIL_DASH_RE, "");
+          }
+          const str = readRestoreInternalGapBlanks(rawStr).replace(/\s+/g, " ");
           // v1.32: 하이픈으로 끝난 조각(continuously-) 뒤에 같은 줄에서 넓게 띄워진 다음 조각이 오면 띄어 쓴다
           //        → v1.31의 꼬리 대시 빈칸 판별(continuously- new ways → continuously seeks new ways)로 이어진다
           const prevBox = i > 0 ? line[i - 1].box : null;
@@ -10156,6 +10484,10 @@
           const needSpace = !attachPiece && text && !/\s$/.test(text) && !/^\s/.test(str) &&
             !/^[,.;:!?)\]”’%]/.test(str) && !/[([\u201C\u2018]$/.test(text) && (!/-$/.test(text) || hyphenWideGap);
           text += (needSpace ? " " : "") + str;
+          if (p6it && p6it.__p6After) {
+            if (text && !/\s$/.test(text)) text += " ";
+            text += READ_GAP_SENTINEL + " ";
+          }
         }
         const t = text.replace(/\s+/g, " ").trim();
         if (t) rawLines.push(t);
@@ -10164,7 +10496,9 @@
       fin.textTwoColumn = !!orderRes.twoColumn;
       fin.textMixedColumn = !!orderRes.mixed;
       // v1.56: Part 6 지문 빈칸 아래 번호표("139." 등) → 그 빈칸이 있는 줄 연결
-      fin.blankLabels = readBuildBlankLabels(rawLines, fin.lines);
+      // v1.57: p6 쪽은 번호표를 좌표로 이미 처리했으므로 빈칸 번호표 목록은 비운다(쪽 머리글 Questions X-Y 순서로 배정)
+      fin.blankLabels = p6Layout ? [] : readBuildBlankLabels(rawLines, fin.lines);
+      if (p6Layout) fin.p6SentinelOnly = true; // v1.57: 번호표로 꽂은 빈칸 센티널만 빈칸으로 센다
       return fin;
     }
     /* ===== v1.56: Part 6(지문 1개 + 여러 문항) 빈칸 번호표 판별 =====
@@ -10953,26 +11287,45 @@
           if (findSectionHeaderHits(ln).length) continue;
           const entries = parseAnswerEntriesFromLine(ln.text);
           if (!entries.length) continue;
-          let testNum = null;
-          if (headers.length) {
-            let best = null, bestCost = Infinity;
-            for (let h = 0; h < headers.length; h++) {
-              const hd = headers[h];
-              if (hd.y >= ln.y - 2) {
-                const cost = (hd.y - ln.y) + 0.2 * Math.abs(hd.x - ln.x);
-                if (cost < bestCost) { bestCost = cost; best = hd; }
-              }
-            }
-            if (best) testNum = best.n;
+          // v1.57: 정답지 한 줄에 왼쪽 단·오른쪽 단 정답이 함께 들어온 경우(실제 정답지 PDF), 항목마다 자기 x좌표를 구해
+          //        간격이 크게 벌어지는 곳(단 경계)에서 항목 묶음을 나누고, 묶음마다 가장 가까운 회차 머리글을 고른다.
+          const exs = entries.map(function (en) { const ex = (en.start >= 0) ? lineXAt(ln, en.start) : ln.x; return isFinite(ex) ? ex : ln.x; });
+          let splitGap = 0;
+          if (entries.length >= 2) {
+            const diffs = [];
+            for (let e = 1; e < exs.length; e++) { const d = exs[e] - exs[e - 1]; if (d > 0) diffs.push(d); }
+            if (diffs.length) { diffs.sort(function (a, b) { return a - b; }); splitGap = Math.max(55, diffs[Math.floor(diffs.length / 2)] * 1.5); }
           }
-          if (testNum == null) testNum = seqTest;
-          const bucket = (testNum != null) ? (map.tests[testNum] || (map.tests[testNum] = {})) : map.default;
+          const groups = [];
           for (let e = 0; e < entries.length; e++) {
-            const en = entries[e];
-            for (let q = en.from; q <= en.to; q++) {
-              const qk = String(q);
-              if (!bucket[qk]) { bucket[qk] = { choice: en.choice }; if (en.word) bucket[qk].word = en.word; total++; }
-              else if (en.word && !bucket[qk].word) bucket[qk].word = en.word;
+            const g = groups.length ? groups[groups.length - 1] : null;
+            if (g && (exs[e] - g.lastX) <= splitGap) { g.count++; g.lastX = exs[e]; g.sum += exs[e]; }
+            else groups.push({ start: e, count: 1, firstX: exs[e], lastX: exs[e], sum: exs[e] });
+          }
+          for (let gi = 0; gi < groups.length; gi++) {
+            const grp = groups[gi];
+            const gx = grp.sum / grp.count;
+            let testNum = null;
+            if (headers.length) {
+              let best = null, bestCost = Infinity;
+              for (let h = 0; h < headers.length; h++) {
+                const hd = headers[h];
+                if (hd.y >= ln.y - 2) {
+                  const cost = (hd.y - ln.y) + 0.2 * Math.abs(hd.x - gx);
+                  if (cost < bestCost) { bestCost = cost; best = hd; }
+                }
+              }
+              if (best) testNum = best.n;
+            }
+            if (testNum == null) testNum = seqTest;
+            const bucket = (testNum != null) ? (map.tests[testNum] || (map.tests[testNum] = {})) : map.default;
+            for (let e = grp.start; e < grp.start + grp.count; e++) {
+              const en = entries[e];
+              for (let q = en.from; q <= en.to; q++) {
+                const qk = String(q);
+                if (!bucket[qk]) { bucket[qk] = { choice: en.choice }; if (en.word) bucket[qk].word = en.word; total++; }
+                else if (en.word && !bucket[qk].word) bucket[qk].word = en.word;
+              }
             }
           }
         }
@@ -10983,6 +11336,94 @@
         if (!sectionLabels[String(n)]) sectionLabels[String(n)] = chosen && chosen.labels && chosen.labels[String(n)] ? chosen.labels[String(n)] : (chosen ? (chosen.style === "ko" ? "" : chosen.type.toUpperCase() + " ") : "TEST ") + n;
       });
       return { map: map, hasTests: hasHeaders && testNums.length > 0, testNums: testNums, total: total, sectionType: chosenType || (allHeaders.length ? allHeaders[0].type : null), sectionStyle: chosen ? chosen.style : (allHeaders.length ? allHeaders[0].style : null), sectionLabels: sectionLabels };
+    }
+    /* v1.57: 정답지 PDF 글자층에 정답 알파벳이 빠진 문항(예: 정답지 글자층에 알파벳이 빠진 문항)은
+       해설지 PDF 에서 빈 자리만 보완한다.
+       ① 회차 정답표 쪽(문항 번호 + (A)~(D) 60개 이상) — 실제 해설지는 각 TEST 맨 앞에 정답표가 있다.
+       ② 해설 본문의 "(C) have shown이 정답이다" · "(B)가 정답이다" · "정답은 (D)" 같은 문장.
+       기존 정답지 맵과 90% 이상 일치하는 회차에만 적용하고, 이미 있는 정답은 절대 덮지 않는다. */
+    function p6ExplainAnswerLetter(text) {
+      const s = String(text == null ? "" : text).replace(/\s+/g, " ");
+      let m = s.match(/\(\s*([A-Da-d])\s*\)\s*[^()]{0,50}?(?:이|가|은|는)?\s*정\s*답/);
+      if (m) {
+        const tail = s.slice(m.index + m[0].length);
+        if (!/^\s*(?:이|가)?\s*아니/.test(tail)) return m[1].toUpperCase();
+      }
+      m = s.match(/정\s*답\s*(?:은|는|:|：)?\s*\(?\s*([A-Da-d])\s*\)?(?=[\s.,)]|이다|입니다|$)/);
+      if (m) {
+        const tail = s.slice(m.index + m[0].length);
+        if (!/^\s*(?:이|가)?\s*아니/.test(tail)) return m[1].toUpperCase();
+      }
+      return "";
+    }
+    async function fillAnswerKeyGapsFromExplain(parsed) {
+      const rec = pdfRecords.explain;
+      if (!rec || !rec.blob || !parsed || !parsed.map || !parsed.map.tests) return 0;
+      let added = 0;
+      try {
+        const lib = await ensurePdfJs();
+        let doc = pdfDocs.explain;
+        if (!doc) { doc = await lib.getDocument({ data: await rec.blob.arrayBuffer() }).promise; pdfDocs.explain = doc; }
+        const numPages = Math.min(doc.numPages || 0, 300);
+        const tests = parsed.map.tests;
+        const tks = Object.keys(tests);
+        const applyEntries = function (entries) {
+          if (!entries.length) return;
+          let bestT = null, bestScore = -1;
+          for (let ti = 0; ti < tks.length; ti++) {
+            const tk = tks[ti];
+            let same = 0, cmp = 0;
+            for (let e = 0; e < entries.length; e++) {
+              const en = entries[e];
+              const cur = tests[tk][String(en.q)];
+              if (cur && cur.choice) { cmp++; if (cur.choice === en.c) same++; }
+            }
+            if (cmp >= Math.max(3, Math.floor(entries.length * 0.4)) && same >= cmp * 0.9 && same > bestScore) { bestScore = same; bestT = tk; }
+          }
+          if (bestT == null) return;
+          const bucket = tests[bestT];
+          for (let e = 0; e < entries.length; e++) {
+            const qk = String(entries[e].q);
+            if (!bucket[qk] && entries[e].c) { bucket[qk] = { choice: entries[e].c }; added++; }
+          }
+        };
+        for (let p = 1; p <= numPages; p++) {
+          let lines;
+          try { const tc = await (await doc.getPage(p)).getTextContent(); lines = extractAnswerKeyTextLines(tc); } catch (e) { continue; }
+          if (!lines || lines.length < 8) continue;
+          // ① 회차 정답표 쪽
+          const tableEntries = [];
+          for (let i = 0; i < lines.length; i++) {
+            const es = parseAnswerEntriesFromLine(lines[i].text);
+            for (let k = 0; k < es.length; k++) { const en = es[k]; if (en.from >= 101 && en.to <= 200) tableEntries.push({ q: en.from, c: en.choice }); }
+          }
+          if (tableEntries.length >= 60) { applyEntries(tableEntries); continue; }
+          // ② 해설 본문: 문항 머리글("136 동사 어형_시제") + "(C) have shown이 정답이다" 문장
+          const blocks = [];
+          let cur = null;
+          for (let i = 0; i < lines.length; i++) {
+            const t = String(lines[i].text == null ? "" : lines[i].text).replace(/\s+/g, " ").trim();
+            if (!t) continue;
+            let hdr = null;
+            const m = t.match(/^(\d{2,3})\s+(.*)$/);
+            if (m) {
+              const n = parseInt(m[1], 10);
+              const rest = m[2] || "";
+              const rest2 = rest.replace(/^[.)\]]\s*/, "");
+              if (n >= 101 && n <= 200 && rest2 && !/^\(\s*[A-Da-d]\s*\)/.test(rest2) && /[\uAC00-\uD7A3A-Za-z]/.test(rest2)) hdr = n;
+            }
+            if (hdr != null) { cur = { q: hdr, text: t }; blocks.push(cur); continue; }
+            if (cur) cur.text += " " + t;
+          }
+          const bodyEntries = [];
+          for (let b = 0; b < blocks.length; b++) {
+            const letter = p6ExplainAnswerLetter(blocks[b].text);
+            if (letter) bodyEntries.push({ q: blocks[b].q, c: letter });
+          }
+          if (bodyEntries.length >= 3) applyEntries(bodyEntries);
+        }
+      } catch (e) { /* 무시 */ }
+      return added;
     }
     async function buildAnswerKeyMap() {
       const rec = pdfRecords.answer;
@@ -11018,6 +11459,13 @@
             if (p % 5 === 0) await yieldToUi();
           }
           const parsed = parseAnswerKeyPages(pages);
+          // v1.57: 정답지 글자층에서 빠진 정답 알파벳은 해설지의 회차 정답표 쪽에서 빈 자리만 보완
+          if (parsed && parsed.total > 0) {
+            try {
+              const added = await fillAnswerKeyGapsFromExplain(parsed);
+              if (added > 0) parsed.total += added;
+            } catch (e) { /* 무시 */ }
+          }
           const out = { key: key, map: parsed.map, hasTests: parsed.hasTests, testNums: parsed.testNums, total: parsed.total, sectionType: parsed.sectionType || null, sectionStyle: parsed.sectionStyle || null, sectionLabels: parsed.sectionLabels || {}, textChars: textChars, source: "pdf", savedAt: Date.now() };
           if (out.total > 0) {
             answerKeyState = out;
@@ -13086,6 +13534,33 @@
       }
       return out;
     }
+    // v1.57: Part 6 실제 교재 보기는 한 줄을 넘어 이어지는 긴 문장 보기가 있다(예: 보기 (D) 문장이 둘째 줄로 이어짐) + "your vision a reality.").
+    //        parseChoicesFromBlock 은 첫 줄만 60자로 잘라 쓰므로, 블록 안의 이어지는 줄까지 합쳐 보기 전문을 다시 만든다.
+    function p6CollectBlockChoices(lines, block) {
+      const out = {};
+      let cur = null;
+      for (let i = block.lineStart; i < block.lineEnd && i < lines.length; i++) {
+        let t = String(lines[i] == null ? "" : lines[i]).replace(/\s+/g, " ").trim();
+        if (!t) continue;
+        if (i === block.lineStart) t = t.replace(/^\d{1,3}\s*(?:번\s*)?[.)\]]?\s*/, "").trim();
+        const m = t.match(/^[\(\[]\s*([A-Da-d])\s*[\)\]]\s*(.*)$/) || t.match(/^([A-Da-d])\s*[.)]\s+(.*)$/);
+        if (m) { cur = m[1].toUpperCase(); out[cur] = String(m[2] || "").trim(); }
+        else if (cur && t) { out[cur] = (out[cur] ? out[cur] + " " : "") + t; }
+      }
+      let n = 0;
+      Object.keys(out).forEach(function (k) { out[k] = String(out[k] || "").replace(/\s+/g, " ").trim(); if (out[k]) n++; });
+      return n >= 2 ? out : null;
+    }
+    function p6FillBlockChoices(lines, blocks) {
+      const arr = Array.isArray(blocks) ? blocks : [];
+      for (let i = 0; i < arr.length; i++) {
+        try {
+          const full = p6CollectBlockChoices(lines, arr[i]);
+          if (full) arr[i].choices = full;
+        } catch (e) { /* 무시 */ }
+      }
+      return arr;
+    }
     // v1.56: 보기-only 블록이 번호 오름차순이 아니면(2단 보기에서 오른쪽 열 번호가 더 작은 경우 등) 번호 순으로 다시 놓는다
     function reorderChoiceOnlyBlocks(lines, blocks) {
       const arr = Array.isArray(lines) ? lines : [];
@@ -13507,10 +13982,23 @@
         const m = String(lines[i] == null ? "" : lines[i]).match(/Questions?\s+(\d{1,3})\s*[\-–—~]\s*(\d{1,3})/i);
         if (m) { hStart = parseInt(m[1], 10); hEnd = parseInt(m[2], 10); break; }
       }
+      const sentinelOnly = !!(base && base.p6SentinelOnly);
       const collectBlanks = function () {
         const blanks = [];
         for (let i = 0; i < lines.length; i++) {
           if (blockLine[i]) continue;
+          if (sentinelOnly) {
+            // v1.57: p6 쪽은 번호표로 꽂은 빈칸 센티널만 센다(하이픈 합성어 대시·".." 같은 것을 빈칸으로 잘못 세지 않게)
+            const lt = String(lines[i] == null ? "" : lines[i]);
+            let from = 0, occ = 0;
+            for (let n = 0; n < 12; n++) {
+              const pos = lt.indexOf(READ_GAP_SENTINEL, from);
+              if (pos < 0) break;
+              blanks.push({ lineIdx: i, pos: pos, len: READ_GAP_SENTINEL.length, occ: occ++ });
+              from = pos + READ_GAP_SENTINEL.length;
+            }
+            continue;
+          }
           const bs = findReadBlanksAll(lines[i]);
           for (let n = 0; n < bs.length; n++) blanks.push({ lineIdx: i, pos: bs[n].index, len: bs[n].length, occ: n });
         }
@@ -13539,7 +14027,7 @@
           }
         }
       }
-      return { byQ: byQ, ordered: ordered, blockLine: blockLine };
+      return { byQ: byQ, ordered: ordered, blockLine: blockLine, sentinelOnly: sentinelOnly };
     }
     /* v1.56: Part 6 — 빈칸 줄을 정답 단어로 채운 문장 + 문항 메타, 보기 줄에는 그 문항 번호 메타(모든 문장) */
     function buildPart6SentenceEdits(lines, blocks, blankMap, answerLookup, sectionKey) {
@@ -13551,6 +14039,19 @@
           if (!allMetaByLine[li]) allMetaByLine[li] = bm;
         }
       }
+      const sentinelOnly = !!(blankMap && blankMap.sentinelOnly);
+      const listBlanks = function (text) {
+        if (!sentinelOnly) return findReadBlanksAll(text);
+        const out = [];
+        let from = 0;
+        for (let n = 0; n < 12; n++) {
+          const pos = text.indexOf(READ_GAP_SENTINEL, from);
+          if (pos < 0) break;
+          out.push({ index: pos, length: READ_GAP_SENTINEL.length, text: READ_GAP_SENTINEL });
+          from = pos + READ_GAP_SENTINEL.length;
+        }
+        return out;
+      };
       const byLine = {};
       for (let i = 0; i < blocks.length; i++) {
         const b = blocks[i];
@@ -13571,7 +14072,7 @@
         let removed = 0;
         for (let j = 0; j < items.length; j++) {
           const it = items[j];
-          const blanks = findReadBlanksAll(text);
+          const blanks = listBlanks(text);
           const bIdx = Math.max(0, it.rec.occ - removed);
           const blank = blanks[bIdx] || findReadBlank(text);
           const ans = it.ans;
@@ -13579,6 +14080,10 @@
           if (ans && ans.word && blank) {
             const c = completeReadSentence(text, blank, ans.word);
             if (c && c.text) {
+              // v1.57: 정답 문장이 마침표로 끝나고 빈칸 뒤에도 마침표가 찍힌 경우("…team." + ".") 겹친 마침표 하나를 정리
+              if (Array.isArray(c.range) && /\.$/.test(ans.word) && c.text.charAt(c.range[1]) === ".") {
+                c.text = c.text.slice(0, c.range[1]) + c.text.slice(c.range[1] + 1);
+              }
               text = c.text;
               meta.range = c.range;
               meta.blankPos = null;
@@ -13613,6 +14118,7 @@
         const re = reorderChoiceOnlyBlocks(linesInOrder, p6blocks);
         if (re.changed) { linesInOrder = re.lines; p6blocks = re.blocks; idxMap = re.idxMap; }
       }
+      if (p6blocks.length) p6blocks = p6FillBlockChoices(linesInOrder, p6blocks);
       const blockByQ = {};
       for (let i = 0; i < p6blocks.length; i++) blockByQ[String(p6blocks[i].qNum)] = p6blocks[i];
       const questions = parseBookQuestionsFromLines(linesInOrder).filter(function (q) { return !blockByQ[String(q.qNum)]; });
@@ -18946,6 +19452,11 @@
       /* v1.56: Part 6 보기-only 블록(번호 + 보기 (A)~(D)) 파서 진단용 */
       parseChoiceOnlyBlocks: function (lines) { return parseChoiceOnlyBlocks(lines); },
       findReadBlank: function (t) { return findReadBlank(t); },
+      // v1.57: Part 6 좌표 기반 줄·빈칸 재구성 · 해설 정답 문장 패턴 진단 창구
+      p6AnalyzePart6Page: function (items) { const r = p6AnalyzePart6Page(items || []); return r ? { hStart: r.hStart, hEnd: r.hEnd, n: (r.items || []).length } : null; },
+      readAnsMeta: function () { return (bookRead.ansMeta || []).map(function (m) { return m ? JSON.parse(JSON.stringify(m)) : null; }); },
+      p6ExplainAnswerLetter: function (t) { return p6ExplainAnswerLetter(t); },
+      p6CollectBlockChoices: function (lines, block) { return p6CollectBlockChoices(lines || [], block || {}); },
       completeReadSentence: function (stem, blank, word) { return completeReadSentence(stem, blank, word); },
       attachBookReadAnswers: function (res, pageNo) { return attachBookReadAnswers(res, pageNo); },
       koCacheInfo: function () {
