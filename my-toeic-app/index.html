@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.53 — 🔑 키 발급 안내·글자 제한 추가: ① 설정 탭 🔊 고급 음성 패널 안(API 키 입력칸 위)에 '🔑 처음이라면 — 이렇게 발급해요' 안내 상자 — 이 키는 Gemini API 키(Google AI Studio)와 다른 곳에서 발급 · Google Cloud Console·Cloud Text-to-Speech API 직통 링크(새 창·noopener) · 3단계(결제 계정 연결 → Cloud Text-to-Speech API 검색·사용 → API 및 서비스·사용자 인증 정보·API 키 만들기, Text-to-Speech API만 허용 권장) · 맨 위 한 줄 요약(요청당 최대 1,400바이트 · 이 기기 캐시 재사용으로 반복 호출 0회·0원) ② 요청당 글자 제한 — Chirp 3: HD 합성 전 UTF-8 1,400바이트(한글 약 450자)를 넘으면 공백·글자 경계에서 안전하게 잘라 그 안에서만 요청 ③ 월 누적 사용량·안전 한도 — 이 기기에서 실제로 API로 보낸 글자 수만 월(YYYY-MM)마다 localStorage my_toeic_gcp_usage_v1 에 기록(캐시 히트는 0자·캐시 절약 횟수만 증가) · 설정에 '월 안전 한도' 선택(30만·50만·90만 자[기본·권장]·100만 자 · state.settings.gcpMonthlyCap)과 '↺ 초기화' · '이번 달 사용량: N자 / 한도 M자 (캐시 절약 K회)' 표시 · 80% 경고 · 한도에 닿으면 API 호출 0회 + 무료 기기 음성 자동 전환 + 안내 토스트 1회 · 모든 데이터 초기화 때 월 사용량 기록도 삭제 ④ 그대로 둔 것: v1.52 고급 음성·IndexedDB tts_cache·폴백 · v1.51 반복 듣기 · v1.50 오프라인·백업 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · API 키 하드코딩 0 · localStorage 키 15개(새 키는 월 사용량 1개) · 새 id 6개 · v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가: ① 설정 탭 🔊 고급 음성 카드 — 음성 방식(기본 · 무료 기기 음성[0원, 기본값] ↔ 고급 · Chirp 3: HD 원어민) · Google Cloud TTS API 키 입력칸(password · 보기/숨기기 · 입력 즉시 이 기기 localStorage my_toeic_gcp_tts_api_key_v1 에 자동 저장 · 코드·Git·백업 JSON 기본값에 절대 미포함) · 영어 억양/목소리(미국·영국 Chirp3-HD 8종) · 한국어 뜻 목소리(2종) · ▶ 미리듣기(테스트 — 키 확인 + 쉬운 한국어 오류 안내) · 🗑 음성 캐시 비우기 + 캐시 개수/용량 표시 ② IndexedDB(my-toeic-app-db v2 → tts_cache)에 (voice, lang, text) 해시 키로 MP3 캐시 → 같은 단어·뜻·예문은 다시 들을 때 API 호출 0회(과금 0), 🔁 전체 반복·🔂 1단어 반복도 캐시에서 즉시 재생 ③ 키가 없거나 403·429·400·오프라인 실패 시 조용히 기존 무료 음성으로 폴백 + 안내 토스트 1회 · ■ 중지 즉시 pause + playSeq 취소 ④ state.settings voiceMode·gcpEnVoice·gcpKoVoice(새 localStorage 키는 API 키 전용 1개) · X-Goog-Api-Key 헤더로만 전송(URL 키 금지) · 키 마스킹(***) · 구형 iPadOS 문법 유지 · v1.51: 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
+<!-- my-toeic-app v1.54 — 📅 학습 시작일 날짜 칸 정렬 수정 (iOS Safari·초국소 CSS): ① 설정 → 🎯 학습 목표 설정의 '학습 시작일'(#startDateInput · input[type="date"].num-input)이 iOS Safari 기본 날짜 입력 위젯 때문에 납작하게 쪼그라들고 카드 오른쪽 밖으로 삐져나가며 가운데 정렬되던 문제 — -webkit-appearance:none · appearance:none · display:block · box-sizing:border-box · width:100% · max-width:100% · min-width:0 · height:44px · min-height:44px · line-height:44px · padding:0 12px · text-align:left · font-variant-numeric:tabular-nums · overflow:hidden · border-radius:var(--radius-inner) · background:var(--fill) · color:var(--text) 는 옆 칸(.num-input·.text-input·.setting-select)과 동일 ② iOS WebKit 내부 의사요소 정렬 — ::-webkit-date-and-time-value(text-align:left · min-height:44px · line-height:44px · margin 0 · padding 0) · ::-webkit-datetime-edit(display:flex · align-items:center · height:100% · padding:0) · ::-webkit-datetime-edit-fields-wrapper(padding:0) · .setting-grid > * { min-width: 0; } ③ 그대로 둔 것: 기존 CSS 앞부분 v1.53 그대로 + 뒤에 v1.54 규칙만 · JS 로직·DB·localStorage 키 15개·HTML id·다른 화면 그대로 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · v1.53: 🔑 키 발급 안내·글자 제한 추가: ① 설정 탭 🔊 고급 음성 패널 안(API 키 입력칸 위)에 '🔑 처음이라면 — 이렇게 발급해요' 안내 상자 — 이 키는 Gemini API 키(Google AI Studio)와 다른 곳에서 발급 · Google Cloud Console·Cloud Text-to-Speech API 직통 링크(새 창·noopener) · 3단계(결제 계정 연결 → Cloud Text-to-Speech API 검색·사용 → API 및 서비스·사용자 인증 정보·API 키 만들기, Text-to-Speech API만 허용 권장) · 맨 위 한 줄 요약(요청당 최대 1,400바이트 · 이 기기 캐시 재사용으로 반복 호출 0회·0원) ② 요청당 글자 제한 — Chirp 3: HD 합성 전 UTF-8 1,400바이트(한글 약 450자)를 넘으면 공백·글자 경계에서 안전하게 잘라 그 안에서만 요청 ③ 월 누적 사용량·안전 한도 — 이 기기에서 실제로 API로 보낸 글자 수만 월(YYYY-MM)마다 localStorage my_toeic_gcp_usage_v1 에 기록(캐시 히트는 0자·캐시 절약 횟수만 증가) · 설정에 '월 안전 한도' 선택(30만·50만·90만 자[기본·권장]·100만 자 · state.settings.gcpMonthlyCap)과 '↺ 초기화' · '이번 달 사용량: N자 / 한도 M자 (캐시 절약 K회)' 표시 · 80% 경고 · 한도에 닿으면 API 호출 0회 + 무료 기기 음성 자동 전환 + 안내 토스트 1회 · 모든 데이터 초기화 때 월 사용량 기록도 삭제 ④ 그대로 둔 것: v1.52 고급 음성·IndexedDB tts_cache·폴백 · v1.51 반복 듣기 · v1.50 오프라인·백업 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · API 키 하드코딩 0 · localStorage 키 15개(새 키는 월 사용량 1개) · 새 id 6개 · v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가: ① 설정 탭 🔊 고급 음성 카드 — 음성 방식(기본 · 무료 기기 음성[0원, 기본값] ↔ 고급 · Chirp 3: HD 원어민) · Google Cloud TTS API 키 입력칸(password · 보기/숨기기 · 입력 즉시 이 기기 localStorage my_toeic_gcp_tts_api_key_v1 에 자동 저장 · 코드·Git·백업 JSON 기본값에 절대 미포함) · 영어 억양/목소리(미국·영국 Chirp3-HD 8종) · 한국어 뜻 목소리(2종) · ▶ 미리듣기(테스트 — 키 확인 + 쉬운 한국어 오류 안내) · 🗑 음성 캐시 비우기 + 캐시 개수/용량 표시 ② IndexedDB(my-toeic-app-db v2 → tts_cache)에 (voice, lang, text) 해시 키로 MP3 캐시 → 같은 단어·뜻·예문은 다시 들을 때 API 호출 0회(과금 0), 🔁 전체 반복·🔂 1단어 반복도 캐시에서 즉시 재생 ③ 키가 없거나 403·429·400·오프라인 실패 시 조용히 기존 무료 음성으로 폴백 + 안내 토스트 1회 · ■ 중지 즉시 pause + playSeq 취소 ④ state.settings voiceMode·gcpEnVoice·gcpKoVoice(새 localStorage 키는 API 키 전용 1개) · X-Goog-Api-Key 헤더로만 전송(URL 키 금지) · 키 마스킹(***) · 구형 iPadOS 문법 유지 · v1.51: 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.53" />
+  <meta name="app-version" content="1.54" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2732,6 +2732,47 @@
     .gcp-usage-line { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--quiet); line-height: 1.5; overflow-wrap: anywhere; word-break: keep-all; }
     .gcp-usage-warn { margin-top: 4px; font-size: 12px; font-weight: 800; color: var(--amber); line-height: 1.5; overflow-wrap: anywhere; word-break: keep-all; }
     .gcp-usage-warn.over { color: var(--red); }
+
+    /* ===== v1.54: 📅 학습 시작일 날짜 칸(#startDateInput) — iOS Safari 기본 날짜 입력 위젯 정규화 =====
+       iOS Safari(WebKit)는 input[type="date"]에 기본 위젯 모양(appearance)과 안쪽 너비를 따로 그려서
+       그리드 칸 안에서 납작하게 쪼그라들거나 카드 오른쪽 밖으로 삐져나가고, 날짜 글자가 가운데로 몰렸다.
+       옆 칸(.num-input · .text-input · .setting-select)과 똑같은 상자(높이 44px · 모서리 var(--radius-inner) ·
+       배경 var(--fill) · 글자 var(--text) · 왼쪽 정렬)로 맞춘다. JS·DB·localStorage는 손대지 않는다. */
+    .setting-grid > * { min-width: 0; }
+    #startDateInput,
+    input[type="date"].num-input {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 44px;
+      min-height: 44px;
+      line-height: 44px;
+      padding: 0 12px;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      border-radius: var(--radius-inner);
+      background: var(--fill);
+      color: var(--text);
+    }
+    input[type="date"].num-input::-webkit-date-and-time-value {
+      text-align: left;
+      min-height: 44px;
+      line-height: 44px;
+      margin: 0;
+      padding: 0;
+    }
+    input[type="date"].num-input::-webkit-datetime-edit {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      padding: 0;
+    }
+    input[type="date"].num-input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
 </style>
 </head>
 <body>
@@ -3831,7 +3872,7 @@
     const DB_VERSION = 2;   /* v1.52: 🔊 고급 음성(Chirp 3: HD) MP3 캐시 저장소 tts_cache 추가(기존 pdfs·audio 그대로) */
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.53";
+    const APP_VERSION = "1.54";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
