@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.57 — 🧩 실제 교재 Part 6 빈칸 정답 표시 전면 수정(좌표 기반 줄·빈칸 재구성 + 해설지 정답 폴백): ① 원인 — 실제 교재 Part 6 쪽은 ㉠ 같은 줄 조각의 y가 글꼴마다 4~8pt 어긋나고 빈칸 대시가 글자층에서 빠져 좌표 틈으로만 남으며 ㉡ 보기 (A)~(D) 가 좌우 2단(세로 빈 통로=거터)으로 놓여 pdf.js 조각 순서가 행마다 섞여 있어, v1.56 의 3pt 허용 혼합단 정렬·페이지 중앙 기준 2단 감지·조각 순서 기반 번호표(readBuildBlankLabels)가 빈칸 줄과 번호표(131. 등)를 잘못 잇거나 놓쳤고(실측 TEST 1 Part 6 16문항 중 7문항만 표시), 긴 문장 보기는 첫 줄만 60자로 잘려 정답 단어가 문장 중간에서 끊겼음. 정답지 PDF 글자층에는 알파벳이 빠진 문항이 3개 있었음. ② 수정 — p6AnalyzePart6Page(Questions X-Y 머리글 + 보기 A-only 블록으로 Part 6 쪽 판별 → 조각 좌표로 줄 재구성(y 허용 8pt, 줄 안 x정렬) → 번호표 조각(작은 숫자·번호만 있는 줄·문장 속 인라인 숫자)을 찾아 위 줄의 가장 가까운 빈칸 틈에 빈칸 토큰 배치, 빈칸만 있는 줄은 윗줄 끝에 부착, 빈칸 대시가 붙은 조각("-equipped"·"this-"·"-")은 대시만 벗겨 정답 자리로, 좌우 보기 단은 좌표로 찾은 세로 거터로 왼쪽 단→오른쪽 단 순서 정렬, 범위 전체 자리를 못 찾으면 기존 경로로 폴백) · p6CollectBlockChoices(이어지는 줄까지 합친 보기 전문) · 정답지 두 단 한 줄 파서(항목 x로 단 묶음 분리, ANSWER_KEY_PARSER_VERSION 3) · fillAnswerKeyGapsFromExplain(해설지 회차 정답표 쪽과 "(C) have shown이 정답이다"·"(B)가 정답이다"·"정답은 (D)" 같은 해설 본문 패턴으로 정답지 빈 자리만 보완, 있으면 절대 덮지 않음). ③ 그대로 둔 것: CSS 변경 0자 · HTML id 그대로 · localStorage 키 15개 · DB v2 · Part 5 정답 매칭(v1.11~v1.33) · v1.56 보기-only 블록 파서·번호표 연결 · v1.55 표지·고급 음성 · v1.51~v1.54 기능 · 구형 iPadOS 금지 문법 0 · BYO·저작권 푸터(출판사 본문·특정 교재 하드코딩 0). ④ 버전: APP_VERSION 1.57 · sw.js CACHE_NAME my-toeic-app-v58 · version.json 1.57(2027-01-01) · README v1.57 절 -->
+<!-- my-toeic-app v1.58 — ⏯️ 중지·이어듣기(교재 보기 읽기 + 오늘 단어): ① 교재 보기 읽기 ■ 정지·일시정지 → 지금 읽던 문장 idx·쪽을 메모리(bookResume)에 기억 → 머리글 버튼 '▶ 이어듣기' → 누르면 그 문장부터 이어 읽기 · 쪽/TEST 이동·다른 문장 탭·끝까지 완료·교재 교체 시 초기화 · ② 오늘 단어 ■ 중지 → 멈춘 단어(Day 안 위치)를 메모리(wordsResume)에 기억 → 버튼 '▶ 이어듣기' → 누르면 그 단어부터 이어 재생 · 날짜 변경·재생 완료 시 초기화 · 🔁 전체 반복은 Day 전체 기준 유지 · ③ CSS·HTML id·localStorage 키 15개·DB v2 그대로(새 키 0 · CSS 변경 0 · 구형 iPadOS 금지 문법 0) · v1.57: 🧩 실제 교재 Part 6 빈칸 정답 표시 전면 수정(좌표 기반 줄·빈칸 재구성 + 해설지 정답 폴백): ① 원인 — 실제 교재 Part 6 쪽은 ㉠ 같은 줄 조각의 y가 글꼴마다 4~8pt 어긋나고 빈칸 대시가 글자층에서 빠져 좌표 틈으로만 남으며 ㉡ 보기 (A)~(D) 가 좌우 2단(세로 빈 통로=거터)으로 놓여 pdf.js 조각 순서가 행마다 섞여 있어, v1.56 의 3pt 허용 혼합단 정렬·페이지 중앙 기준 2단 감지·조각 순서 기반 번호표(readBuildBlankLabels)가 빈칸 줄과 번호표(131. 등)를 잘못 잇거나 놓쳤고(실측 TEST 1 Part 6 16문항 중 7문항만 표시), 긴 문장 보기는 첫 줄만 60자로 잘려 정답 단어가 문장 중간에서 끊겼음. 정답지 PDF 글자층에는 알파벳이 빠진 문항이 3개 있었음. ② 수정 — p6AnalyzePart6Page(Questions X-Y 머리글 + 보기 A-only 블록으로 Part 6 쪽 판별 → 조각 좌표로 줄 재구성(y 허용 8pt, 줄 안 x정렬) → 번호표 조각(작은 숫자·번호만 있는 줄·문장 속 인라인 숫자)을 찾아 위 줄의 가장 가까운 빈칸 틈에 빈칸 토큰 배치, 빈칸만 있는 줄은 윗줄 끝에 부착, 빈칸 대시가 붙은 조각("-equipped"·"this-"·"-")은 대시만 벗겨 정답 자리로, 좌우 보기 단은 좌표로 찾은 세로 거터로 왼쪽 단→오른쪽 단 순서 정렬, 범위 전체 자리를 못 찾으면 기존 경로로 폴백) · p6CollectBlockChoices(이어지는 줄까지 합친 보기 전문) · 정답지 두 단 한 줄 파서(항목 x로 단 묶음 분리, ANSWER_KEY_PARSER_VERSION 3) · fillAnswerKeyGapsFromExplain(해설지 회차 정답표 쪽과 "(C) have shown이 정답이다"·"(B)가 정답이다"·"정답은 (D)" 같은 해설 본문 패턴으로 정답지 빈 자리만 보완, 있으면 절대 덮지 않음). ③ 그대로 둔 것: CSS 변경 0자 · HTML id 그대로 · localStorage 키 15개 · DB v2 · Part 5 정답 매칭(v1.11~v1.33) · v1.56 보기-only 블록 파서·번호표 연결 · v1.55 표지·고급 음성 · v1.51~v1.54 기능 · 구형 iPadOS 금지 문법 0 · BYO·저작권 푸터(출판사 본문·특정 교재 하드코딩 0). ④ 버전: APP_VERSION 1.57 · sw.js CACHE_NAME my-toeic-app-v58 · version.json 1.57(2027-01-01) · README v1.57 절 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.57" />
+  <meta name="app-version" content="1.58" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -3872,7 +3872,7 @@
     const DB_VERSION = 2;   /* v1.52: 🔊 고급 음성(Chirp 3: HD) MP3 캐시 저장소 tts_cache 추가(기존 pdfs·audio 그대로) */
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.57";
+    const APP_VERSION = "1.58";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -4020,6 +4020,10 @@
     // 재생 엔진 (세대 토큰 playSeq + clearTimeout 즉시 취소)
     let playSeq = 0;
     let isPlaying = false;
+    /* v1.58: ⏯️ 오늘 단어 중지·이어듣기 — ■ 중지 순간의 Day·단어 위치를 메모리에만 기억한다(새 localStorage 키 0).
+       wordsResume.day = 0 이면 기억 없음 · wordsPlayPos = 지금 듣고 있는 단어 위치 */
+    const wordsResume = { day: 0, idx: 0, word: "" };
+    let wordsPlayPos = null;
     let playTimer = null;
     let playSleepResolve = null;
     let currentSpeakCancel = null;
@@ -4053,6 +4057,9 @@
     // v1.7: ocrActive·ocrPct — 스캔 이미지 쪽 OCR(Tesseract.js) 진행 상태
     // v1.11: ansMeta = bookRead.sentences와 같은 길이의 배열 — 정답 매칭 문항이면 { qNum, choice, word, range } 아니면 null
     const bookRead = { playing: false, paused: false, loading: false, idx: 0, sentences: [], charCount: 0, page: 0, lang: "en", ready: false, ocrActive: false, ocrPct: null, ocrLabel: "", ocrColumns: 0, ansMeta: [], answerInfo: null };
+    /* v1.58: ⏯️ 교재 읽기 중지·이어듣기 — ■ 정지 순간의 쪽·문장 위치를 메모리에만 기억한다(새 localStorage 키 0).
+       bookResume.page = 0 이면 기억 없음 · 쪽/TEST 이동·다른 문장 탭·끝까지 완료·교재 교체 시 초기화 */
+    const bookResume = { page: 0, idx: 0, sentence: "" };
     // v1.11: 정답지 PDF 문항별 정답 맵 — 메모리 + localStorage 경량 캐시(정답지 교체·삭제 시 초기화)
     const ANSWER_KEY_CACHE_KEY = "my_toeic_answer_key_map_v1";
     const ANSWER_KEY_PARSER_VERSION = 3; // v1.57: 정답지 두 단이 한 줄에 섞일 때 항목 x좌표로 회차를 가르는 파서 — 옛 캐시 자동 무효화
@@ -4977,6 +4984,7 @@
       const daily = state.settings.dailyCount || 10;
       const wDay = clampInt(Math.floor(item.wordFromIdx / daily) + 1, 1, state.settings.totalDays, 1);
       stopPlayback();
+      clearWordsResume();
       state.day = wDay;
       saveState();
       resetBannerOnDayChange();
@@ -5058,6 +5066,7 @@
       const daily = state.settings.dailyCount || 10;
       const day = clampInt(Math.floor(sec.start / daily) + 1, 1, state.settings.totalDays, 1);
       stopPlayback();
+      clearWordsResume();
       state.day = day;
       saveState();
       resetBannerOnDayChange();
@@ -5341,6 +5350,7 @@
       $("includeExampleChk").checked = !!s.includeExample;
       $("gapSelect").value = String(s.gapSec);
       updateRepeatModeBtn(); // v1.51: 🔁 반복 듣기 칩 표시(저장된 repeatMode)
+      updatePlayButtons(!!isPlaying); // v1.58: ■ 중지로 멈춘 단어가 있으면 '▶ 이어듣기' (Day 이동·탭 재진입 때도 맞춤)
       updateHideMeaningBtn();
 
       const list = $("dayWordsList");
@@ -8269,9 +8279,34 @@
         }, ms);
       });
     }
+    /* ===== v1.58: ⏯️ 오늘 단어 중지·이어듣기 — ■ 중지 순간 멈춘 단어(Day 안 위치)를 기억하고 '▶ 이어듣기' 로 그 단어부터 다시 듣는다 ===== */
+    function clearWordsResume() {
+      wordsResume.day = 0;
+      wordsResume.idx = 0;
+      wordsResume.word = "";
+    }
+    function saveWordsResumeFromPos() {
+      if (!wordsPlayPos) return false;
+      if (wordsPlayPos.day !== state.day) return false;
+      wordsResume.day = wordsPlayPos.day;
+      wordsResume.idx = wordsPlayPos.dayIndex;
+      wordsResume.word = wordsPlayPos.word || "";
+      return true;
+    }
+    function getWordsResumeIdx(dayWords) {
+      const list = dayWords || getDayWords(state.day);
+      if (!wordsResume.day || wordsResume.day !== state.day) return -1;
+      const i = wordsResume.idx;
+      if (!(i >= 0 && i < list.length)) return -1;
+      if (wordsResume.word && wordKey(list[i].word) !== wordKey(wordsResume.word)) return -1;
+      return i;
+    }
     function stopPlayback() {
-      playSeq++;
       const was = isPlaying;
+      // v1.58: 듣던 중 ■ 중지 → 멈춘 단어 위치를 기억한다(재생 완료·날짜 변경은 각자 지운다)
+      if (was) saveWordsResumeFromPos();
+      wordsPlayPos = null;
+      playSeq++;
       isPlaying = false;
       if (playTimer) { clearTimeout(playTimer); playTimer = null; }
       if (playSleepResolve) { const r = playSleepResolve; playSleepResolve = null; r(); }
@@ -8298,7 +8333,16 @@
       if (!btn) return;
       btn.classList.toggle("playing", playing);
       btn.setAttribute("aria-pressed", playing ? "true" : "false");
-      btn.textContent = playing ? "■ 중지" : "▷ 오늘 단어 듣기";
+      if (playing) { btn.textContent = "■ 중지"; btn.removeAttribute("title"); return; }
+      /* v1.58: ■ 중지로 멈춘 단어가 있으면 '▶ 이어듣기' — 누르면 그 단어부터 이어 재생 */
+      const rIdx = getWordsResumeIdx();
+      if (rIdx >= 0) {
+        btn.textContent = "▶ 이어듣기";
+        btn.setAttribute("title", (rIdx + 1) + "번 단어부터 이어듣기");
+      } else {
+        btn.textContent = "▷ 오늘 단어 듣기";
+        btn.removeAttribute("title");
+      }
     }
     /* ===== v1.51: 🔁 반복 듣기 — 칩 한 번 누를 때마다 끔(off) → 전체 반복(all) → 1단어 반복(one) → 끔
        · 값은 my_toeic_state_v1.settings.repeatMode 에 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) ===== */
@@ -8333,21 +8377,27 @@
       toast(next === "all" ? "🔁 전체 반복 — 이 Day를 끝까지 들은 뒤 처음부터 다시 재생해요." : (next === "one" ? "🔂 1단어 반복 — 지금 단어만 계속 반복해요." : "🔁 반복 끔"), 2200);
       return next;
     }
-    async function playWordsList(words, metas) {
+    async function playWordsList(words, metas, startPos) {
       if (!words.length) { toast("재생할 단어가 없어요."); return; }
       stopGlobalAudio();
       unlockAudio();
+      /* v1.58: ▶ 이어듣기면 멈췄던 단어(startPos)부터 — 새 재생을 시작하므로 저장된 이어듣기 위치는 비운다 */
+      clearWordsResume();
+      wordsPlayPos = null;
       const seq = ++playSeq;
       isPlaying = true;
       updatePlayButtons(true);
       examplePlayIndex = null;
       updateExamplePlayButtons();
-      let i = 0;
+      const sp = Number(startPos);
+      let i = (isFinite(sp) && sp > 0 && sp < words.length) ? Math.floor(sp) : 0;
       // v1.51: 🔁 반복 듣기 — 한 단어(또는 하루 목록)를 다 읽은 뒤 getRepeatMode() 에 따라 같은 단어/처음 단어를 이어서 다시 읽는다
       while (true) {
         if (seq !== playSeq) return;
         const w = words[i];
         const meta = metas[i] || { globalIndex: i, dayIndex: i };
+        // v1.58: 지금 듣는 단어 위치 — ■ 중지 때 이 단어부터 이어듣기
+        wordsPlayPos = { day: state.day, dayIndex: (meta.dayIndex != null ? meta.dayIndex : i), word: w.word || "" };
         // v1.9: 지금 읽는 단어 카드의 원형 ▷ 버튼 하이라이트
         setPlayingCard(meta.dayIndex);
         const steps = [{ type: "word", text: w.word, lang: "en" }];
@@ -8409,6 +8459,9 @@
         i = next;
       }
       if (seq !== playSeq) return;
+      /* v1.58: 끝까지 다 들었으면 이어듣기 위치를 비운다 — 다음 재생은 처음부터 */
+      wordsPlayPos = null;
+      clearWordsResume();
       isPlaying = false;
       setPlayingCard(null);
       updatePlayButtons(false);
@@ -8463,7 +8516,9 @@
       if (!dayWords.length) { toast("재생할 단어가 없어요."); return; }
       const startIdx = (state.day - 1) * state.settings.dailyCount;
       const metas = dayWords.map(function (_, i) { return { globalIndex: startIdx + i, dayIndex: i }; });
-      playWordsList(dayWords, metas);
+      /* v1.58: ■ 중지로 멈춘 단어가 있으면 그 단어부터 이어듣기(없으면 처음부터) */
+      const rIdx = getWordsResumeIdx(dayWords);
+      playWordsList(dayWords, metas, rIdx >= 0 ? rIdx : 0);
     }
     function playSingleWord(i) {
       const dayWords = getDayWords(state.day);
@@ -8724,8 +8779,10 @@
       // v1.46: 머리글 읽기 버튼은 짧게 '▷ 읽기' — 쪽수는 위 줄이 보여 주므로 중복하지 않는다(스크린리더용 aria-label 에만 쪽수)
       const readBtnEl = $("bookReadBtn");
       if (readBtnEl && !(bookRead.playing || bookRead.loading || bookRead.paused)) {
-        readBtnEl.textContent = "▷ 읽기";
-        readBtnEl.setAttribute("aria-label", bookPage + "쪽 읽어주기");
+        /* v1.58: ■ 정지로 멈춘 문장이 있으면 '▶ 이어듣기' (updateReadButton 과 같은 규칙) */
+        const rIdxL = getBookResumeIdx(page);
+        readBtnEl.textContent = rIdxL >= 0 ? "▶ 이어듣기" : "▷ 읽기";
+        readBtnEl.setAttribute("aria-label", rIdxL >= 0 ? (bookPage + "쪽 " + (rIdxL + 1) + "번 문장부터 이어듣기") : bookPage + "쪽 읽어주기");
       }
       const input = $("bookPageInput");
       if (document.activeElement !== input) input.value = String(bookPage);
@@ -14295,6 +14352,7 @@
       bookRead.page = pageNum;
       bookRead.ready = true;
       updateReadHintForAnswers();
+      updateReadButton(); // v1.58: 이어듣기 위치가 남아 있으면 버튼을 '▶ 이어듣기' 로 맞춘다
     }
     function updateReadHintForAnswers() {
       const info = bookRead.answerInfo;
@@ -14324,6 +14382,28 @@
       const page = total ? Math.min(Math.max(1, bookState.page), total) : Math.max(1, bookState.page);
       return page + (Number(state.settings.pdfOffset) || 0);
     }
+    /* ===== v1.58: ⏯️ 교재 읽기 중지·이어듣기 — ■ 정지 순간의 쪽·문장 위치를 메모리에만 기억하고 '▶ 이어듣기' 로 그 문장부터 다시 읽는다 ===== */
+    function clearBookResume() {
+      bookResume.page = 0;
+      bookResume.idx = 0;
+      bookResume.sentence = "";
+    }
+    function saveBookResume() {
+      if (!bookRead.sentences.length) return false;
+      if (bookRead.page && bookState.page && bookRead.page !== bookState.page) return false;
+      const idx = Math.max(0, Math.min(bookRead.idx, bookRead.sentences.length - 1));
+      bookResume.page = bookRead.page || bookState.page;
+      bookResume.idx = idx;
+      bookResume.sentence = bookRead.sentences[idx] || "";
+      return true;
+    }
+    function getBookResumeIdx(pageNo) {
+      if (!bookResume.page || bookResume.page !== pageNo) return -1;
+      if (!(bookRead.ready && bookRead.page === pageNo && bookRead.sentences.length)) return -1;
+      const idx = bookResume.idx;
+      if (!(idx >= 0 && idx < bookRead.sentences.length)) return -1;
+      return idx;
+    }
     function updateReadButton() {
       const btn = $("bookReadBtn");
       if (!btn) return;
@@ -14341,8 +14421,10 @@
         if (bookRead.ocrActive) btn.textContent = "■ 정지 · " + formatOcrProgressText(bookRead.ocrPct == null ? 0 : bookRead.ocrPct, bookRead.ocrLabel || "");
         else btn.textContent = "▷ 준비 중…";
       } else {
-        btn.textContent = on ? "■ 정지" : "▷ 읽기";
-        if (!on) btn.setAttribute("aria-label", getBookReadDisplayPage() + "쪽 읽어주기");
+        /* v1.58: ■ 정지로 멈춘 문장이 있으면 '▶ 이어듣기' — 누르면 그 문장부터 이어 읽기 */
+        const rIdx = on ? -1 : getBookResumeIdx(bookState.page);
+        btn.textContent = on ? "■ 정지" : (rIdx >= 0 ? "▶ 이어듣기" : "▷ 읽기");
+        if (!on) btn.setAttribute("aria-label", rIdx >= 0 ? (getBookReadDisplayPage() + "쪽 " + (rIdx + 1) + "번 문장부터 이어듣기") : getBookReadDisplayPage() + "쪽 읽어주기");
       }
       updateReadCardStopBtn();
       // v1.26: 버튼이 숨거나 나타나며 머리글 높이가 달라지면 --book-head-h를 곧바로 다시 실측한다
@@ -14390,6 +14472,7 @@
       cancelActiveReadAudio();
       bookRead.playing = false;
       bookRead.paused = true;
+      saveBookResume(); // v1.58: 일시정지한 문장 위치도 이어듣기로 기억
       updateReadButton();
       updateReadPauseUi();
       return true;
@@ -14403,6 +14486,7 @@
       bookWordState.resumePending = null;
       cancelActiveReadAudio();
       closeBookWordPopup(); // 팝업 닫기 + .read-word.active 강조 해제
+      clearBookResume(); // v1.58: 다시 읽는 중에는 이어듣기 위치를 비운다
       bookRead.paused = false;
       bookRead.playing = true;
       showReadCard();
@@ -14801,6 +14885,7 @@
       updateReadPauseUi(); // v1.25: 일시정지 중이면 상태 배지·▷ 이어서 읽기 버튼을 그대로 유지
     }
     function clearBookReadCache() {
+      clearBookResume(); // v1.58: 쪽·TEST 이동·교재 교체·초기화 — 이어듣기 위치도 함께 지운다
       bookRead.ready = false;
       bookRead.paused = false;
       bookRead.sentences = [];
@@ -15684,6 +15769,8 @@
         if (seq !== bookReadSeq) return;
       }
       if (seq !== bookReadSeq) return;
+      /* v1.58: 끝까지 다 읽었으면 이어듣기 위치를 비운다 — 다음 재생은 처음부터 */
+      clearBookResume();
       bookRead.playing = false;
       bookRead.paused = false;
       updateReadPauseUi();
@@ -15699,6 +15786,7 @@
     function beginBookRead(startIdx) {
       if (!bookRead.sentences.length) return;
       const seq = ++bookReadSeq;
+      clearBookResume(); // v1.58: 새로 읽기 시작 — 이어듣기 위치는 ■ 정지 때 다시 저장된다
       bookWordState.speakSeq++;
       bookWordState.speaking = false;
       bookWordState.resumePending = null;
@@ -15717,6 +15805,7 @@
     function jumpBookRead(idx) {
       if (!bookRead.sentences.length) return;
       const seq = ++bookReadSeq;
+      clearBookResume(); // v1.58: 다른 문장을 직접 탭 → 새 위치부터 읽는다
       bookWordState.speakSeq++;
       bookWordState.speaking = false;
       bookWordState.resumePending = null;
@@ -15734,6 +15823,9 @@
     function stopBookRead(opts) {
       const o = opts || {};
       const active = bookRead.playing || bookRead.loading || bookRead.paused;
+      /* v1.58: ■ 정지(또는 일시정지 중 정지) → 지금 읽던 문장 위치를 기억한다. clear(쪽·TEST 이동·교체·초기화)면 지운다 */
+      if (o.clear) clearBookResume();
+      else if ((bookRead.playing || bookRead.paused) && !bookRead.loading) saveBookResume();
       bookReadSeq++;
       bookReadReq++;
       bookReadKoSeq++;
@@ -15773,7 +15865,9 @@
       stopGlobalAudio();
       const pageNo = bookState.page;
       if (bookRead.ready && bookRead.page === pageNo && bookRead.sentences.length) {
-        beginBookRead(0);
+        /* v1.58: ■ 정지로 멈춘 문장이 있으면 그 문장부터, 없으면 처음부터 */
+        const rIdx = getBookResumeIdx(pageNo);
+        beginBookRead(rIdx >= 0 ? rIdx : 0);
         return;
       }
       bookRead.loading = true;
@@ -15797,7 +15891,8 @@
       if (!bookRead.ready || bookRead.page !== pageNo) {
         setBookReadPageData(pageNo, res);
       }
-      beginBookRead(0);
+      const rIdx2 = getBookResumeIdx(pageNo);
+      beginBookRead(rIdx2 >= 0 ? rIdx2 : 0);
     }
 
     /* ===== v1.11: 자막 카드 "+ 복습 노트" — 지금 읽는 문장(완성 문장 + 한글 번역 + Q103 · (A) update 출처)을 복습 노트 탭의 기존 학습 메모 목록(localStorage)에 1탭으로 저장 ===== */
@@ -17455,6 +17550,7 @@
     /* ===== 초기화 ===== */
     async function resetAllData() {
       stopPlayback();
+      clearWordsResume();
       stopGlobalAudio();
       stopBookRead({ clear: true });
       try { speakerAudio.pause(); speakerAudio.removeAttribute("src"); } catch (e) { /* 무시 */ }
@@ -17648,6 +17744,7 @@
       $("dayPrevBtn").addEventListener("click", function () {
         if (state.day <= 1) return;
         stopPlayback();
+        clearWordsResume();
         state.day--;
         saveState();
         resetBannerOnDayChange();
@@ -17656,6 +17753,7 @@
       $("dayNextBtn").addEventListener("click", function () {
         if (state.day >= state.settings.totalDays) return;
         stopPlayback();
+        clearWordsResume();
         state.day++;
         saveState();
         resetBannerOnDayChange();
@@ -17663,6 +17761,7 @@
       });
       $("daySelect").addEventListener("change", function () {
         stopPlayback();
+        clearWordsResume();
         state.day = clampInt($("daySelect").value, 1, state.settings.totalDays, 1);
         saveState();
         resetBannerOnDayChange();
@@ -18751,6 +18850,8 @@
           wordbookPdfModalOpen: $("wordbookPdfModal") ? $("wordbookPdfModal").classList.contains("open") : false,
           pdfOffset: state.settings.pdfOffset, gapSec: state.settings.gapSec,
           repeatMode: state.settings.repeatMode,
+          wordsResumeIdx: getWordsResumeIdx(), wordsResumeWord: wordsResume.word || "",
+          playDayWordsBtnText: $("playDayWordsBtn") ? $("playDayWordsBtn").textContent : "",
           bannerClasses: banner ? banner.className : "",
           supportsSynthesis: typeof window.speechSynthesis !== "undefined",
           bookPage: bookState.page, bookZoom: bookState.zoom,
@@ -18806,6 +18907,7 @@
         return {
           playing: bookRead.playing, paused: !!bookRead.paused, loading: bookRead.loading, idx: bookRead.idx, total: bookRead.sentences.length,
           seq: bookReadSeq,
+          resumeIdx: getBookResumeIdx(bookState.page), resumePage: bookResume.page, resumeSentence: bookResume.sentence || "",
           page: bookRead.page, ready: bookRead.ready, charCount: bookRead.charCount, lang: bookRead.lang,
           ocrActive: !!bookRead.ocrActive, ocrPct: bookRead.ocrPct,
           ocrLabel: bookRead.ocrLabel || "", ocrColumns: bookRead.ocrColumns || 0,
