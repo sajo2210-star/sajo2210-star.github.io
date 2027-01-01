@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.54 — 📅 학습 시작일 날짜 칸 정렬 수정 (iOS Safari·초국소 CSS): ① 설정 → 🎯 학습 목표 설정의 '학습 시작일'(#startDateInput · input[type="date"].num-input)이 iOS Safari 기본 날짜 입력 위젯 때문에 납작하게 쪼그라들고 카드 오른쪽 밖으로 삐져나가며 가운데 정렬되던 문제 — -webkit-appearance:none · appearance:none · display:block · box-sizing:border-box · width:100% · max-width:100% · min-width:0 · height:44px · min-height:44px · line-height:44px · padding:0 12px · text-align:left · font-variant-numeric:tabular-nums · overflow:hidden · border-radius:var(--radius-inner) · background:var(--fill) · color:var(--text) 는 옆 칸(.num-input·.text-input·.setting-select)과 동일 ② iOS WebKit 내부 의사요소 정렬 — ::-webkit-date-and-time-value(text-align:left · min-height:44px · line-height:44px · margin 0 · padding 0) · ::-webkit-datetime-edit(display:flex · align-items:center · height:100% · padding:0) · ::-webkit-datetime-edit-fields-wrapper(padding:0) · .setting-grid > * { min-width: 0; } ③ 그대로 둔 것: 기존 CSS 앞부분 v1.53 그대로 + 뒤에 v1.54 규칙만 · JS 로직·DB·localStorage 키 15개·HTML id·다른 화면 그대로 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · v1.53: 🔑 키 발급 안내·글자 제한 추가: ① 설정 탭 🔊 고급 음성 패널 안(API 키 입력칸 위)에 '🔑 처음이라면 — 이렇게 발급해요' 안내 상자 — 이 키는 Gemini API 키(Google AI Studio)와 다른 곳에서 발급 · Google Cloud Console·Cloud Text-to-Speech API 직통 링크(새 창·noopener) · 3단계(결제 계정 연결 → Cloud Text-to-Speech API 검색·사용 → API 및 서비스·사용자 인증 정보·API 키 만들기, Text-to-Speech API만 허용 권장) · 맨 위 한 줄 요약(요청당 최대 1,400바이트 · 이 기기 캐시 재사용으로 반복 호출 0회·0원) ② 요청당 글자 제한 — Chirp 3: HD 합성 전 UTF-8 1,400바이트(한글 약 450자)를 넘으면 공백·글자 경계에서 안전하게 잘라 그 안에서만 요청 ③ 월 누적 사용량·안전 한도 — 이 기기에서 실제로 API로 보낸 글자 수만 월(YYYY-MM)마다 localStorage my_toeic_gcp_usage_v1 에 기록(캐시 히트는 0자·캐시 절약 횟수만 증가) · 설정에 '월 안전 한도' 선택(30만·50만·90만 자[기본·권장]·100만 자 · state.settings.gcpMonthlyCap)과 '↺ 초기화' · '이번 달 사용량: N자 / 한도 M자 (캐시 절약 K회)' 표시 · 80% 경고 · 한도에 닿으면 API 호출 0회 + 무료 기기 음성 자동 전환 + 안내 토스트 1회 · 모든 데이터 초기화 때 월 사용량 기록도 삭제 ④ 그대로 둔 것: v1.52 고급 음성·IndexedDB tts_cache·폴백 · v1.51 반복 듣기 · v1.50 오프라인·백업 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · API 키 하드코딩 0 · localStorage 키 15개(새 키는 월 사용량 1개) · 새 id 6개 · v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가: ① 설정 탭 🔊 고급 음성 카드 — 음성 방식(기본 · 무료 기기 음성[0원, 기본값] ↔ 고급 · Chirp 3: HD 원어민) · Google Cloud TTS API 키 입력칸(password · 보기/숨기기 · 입력 즉시 이 기기 localStorage my_toeic_gcp_tts_api_key_v1 에 자동 저장 · 코드·Git·백업 JSON 기본값에 절대 미포함) · 영어 억양/목소리(미국·영국 Chirp3-HD 8종) · 한국어 뜻 목소리(2종) · ▶ 미리듣기(테스트 — 키 확인 + 쉬운 한국어 오류 안내) · 🗑 음성 캐시 비우기 + 캐시 개수/용량 표시 ② IndexedDB(my-toeic-app-db v2 → tts_cache)에 (voice, lang, text) 해시 키로 MP3 캐시 → 같은 단어·뜻·예문은 다시 들을 때 API 호출 0회(과금 0), 🔁 전체 반복·🔂 1단어 반복도 캐시에서 즉시 재생 ③ 키가 없거나 403·429·400·오프라인 실패 시 조용히 기존 무료 음성으로 폴백 + 안내 토스트 1회 · ■ 중지 즉시 pause + playSeq 취소 ④ state.settings voiceMode·gcpEnVoice·gcpKoVoice(새 localStorage 키는 API 키 전용 1개) · X-Goog-Api-Key 헤더로만 전송(URL 키 금지) · 키 마스킹(***) · 구형 iPadOS 문법 유지 · v1.51: 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
+<!-- my-toeic-app v1.55 — 🏷️ 교재 보기 펼침 메뉴 맨 위 '표지' + 🔊 교재 읽기·교재 단어 발음 고급 음성(Chirp 3: HD) 연결: ① 교재 보기 상단 펼침 메뉴(#bookTestSelect) 맨 위에 '표지'(value="cover") — 고르면 책 쪽수 보정(pageOffset)과 상관없이 항상 PDF 1쪽(표지)으로 이동 · TEST 1..N 선택 동작은 기존과 100% 동일 · 현재 쪽이 TEST 1 시작 쪽보다 앞쪽(표지·목차)이면 표시값이 '표지' · TEST 1 시작 쪽이 PDF 1쪽인 교재는 기존처럼 TEST 1 표시(충돌 없음) · 오늘 단어 탭 #wordsTestSelect 는 그대로(표지 없음) ② 교재 보기 ▷ 읽기(speakReadSentence)·교재 단어 발음(speakBookWord)이 고급 음성 설정(voiceMode=gcp + 키)이면 Chirp 3: HD 로 읽는다 — 기존 speakGcp · speakTextSmart 경로(IndexedDB tts_cache 캐시 · 요청 1,400바이트 제한 · 월 안전 한도 · 80% 경고 · 오류 안내 토스트)를 그대로 재사용하고 취소 토큰(bookReadSeq · bookWordState.speakSeq)용 isLive 검사만 선택 인자로 받는다 · 기본(device)·키 없음·한도 초과·오류·재생 실패 시 기존 무료 경로(gtts → 기기 음성) 그대로 · ■ 정지·일시정지·문장 넘김·쪽 이동·탭 전환 시 Chirp 3: HD <audio> 즉시 중단 + 늦게 온 합성 응답 재생 0 ③ 그대로 둔 것: v1.54 CSS·레이아웃 그대로(CSS 변경 0) · DB_VERSION 2 · localStorage 키 15개 · HTML id 그대로 · 구형 iPadOS 문법 0 · v1.54: 📅 학습 시작일 날짜 칸 정렬 수정 (iOS Safari·초국소 CSS): ① 설정 → 🎯 학습 목표 설정의 '학습 시작일'(#startDateInput · input[type="date"].num-input)이 iOS Safari 기본 날짜 입력 위젯 때문에 납작하게 쪼그라들고 카드 오른쪽 밖으로 삐져나가며 가운데 정렬되던 문제 — -webkit-appearance:none · appearance:none · display:block · box-sizing:border-box · width:100% · max-width:100% · min-width:0 · height:44px · min-height:44px · line-height:44px · padding:0 12px · text-align:left · font-variant-numeric:tabular-nums · overflow:hidden · border-radius:var(--radius-inner) · background:var(--fill) · color:var(--text) 는 옆 칸(.num-input·.text-input·.setting-select)과 동일 ② iOS WebKit 내부 의사요소 정렬 — ::-webkit-date-and-time-value(text-align:left · min-height:44px · line-height:44px · margin 0 · padding 0) · ::-webkit-datetime-edit(display:flex · align-items:center · height:100% · padding:0) · ::-webkit-datetime-edit-fields-wrapper(padding:0) · .setting-grid > * { min-width: 0; } ③ 그대로 둔 것: 기존 CSS 앞부분 v1.53 그대로 + 뒤에 v1.54 규칙만 · JS 로직·DB·localStorage 키 15개·HTML id·다른 화면 그대로 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · v1.53: 🔑 키 발급 안내·글자 제한 추가: ① 설정 탭 🔊 고급 음성 패널 안(API 키 입력칸 위)에 '🔑 처음이라면 — 이렇게 발급해요' 안내 상자 — 이 키는 Gemini API 키(Google AI Studio)와 다른 곳에서 발급 · Google Cloud Console·Cloud Text-to-Speech API 직통 링크(새 창·noopener) · 3단계(결제 계정 연결 → Cloud Text-to-Speech API 검색·사용 → API 및 서비스·사용자 인증 정보·API 키 만들기, Text-to-Speech API만 허용 권장) · 맨 위 한 줄 요약(요청당 최대 1,400바이트 · 이 기기 캐시 재사용으로 반복 호출 0회·0원) ② 요청당 글자 제한 — Chirp 3: HD 합성 전 UTF-8 1,400바이트(한글 약 450자)를 넘으면 공백·글자 경계에서 안전하게 잘라 그 안에서만 요청 ③ 월 누적 사용량·안전 한도 — 이 기기에서 실제로 API로 보낸 글자 수만 월(YYYY-MM)마다 localStorage my_toeic_gcp_usage_v1 에 기록(캐시 히트는 0자·캐시 절약 횟수만 증가) · 설정에 '월 안전 한도' 선택(30만·50만·90만 자[기본·권장]·100만 자 · state.settings.gcpMonthlyCap)과 '↺ 초기화' · '이번 달 사용량: N자 / 한도 M자 (캐시 절약 K회)' 표시 · 80% 경고 · 한도에 닿으면 API 호출 0회 + 무료 기기 음성 자동 전환 + 안내 토스트 1회 · 모든 데이터 초기화 때 월 사용량 기록도 삭제 ④ 그대로 둔 것: v1.52 고급 음성·IndexedDB tts_cache·폴백 · v1.51 반복 듣기 · v1.50 오프라인·백업 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · API 키 하드코딩 0 · localStorage 키 15개(새 키는 월 사용량 1개) · 새 id 6개 · v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가: ① 설정 탭 🔊 고급 음성 카드 — 음성 방식(기본 · 무료 기기 음성[0원, 기본값] ↔ 고급 · Chirp 3: HD 원어민) · Google Cloud TTS API 키 입력칸(password · 보기/숨기기 · 입력 즉시 이 기기 localStorage my_toeic_gcp_tts_api_key_v1 에 자동 저장 · 코드·Git·백업 JSON 기본값에 절대 미포함) · 영어 억양/목소리(미국·영국 Chirp3-HD 8종) · 한국어 뜻 목소리(2종) · ▶ 미리듣기(테스트 — 키 확인 + 쉬운 한국어 오류 안내) · 🗑 음성 캐시 비우기 + 캐시 개수/용량 표시 ② IndexedDB(my-toeic-app-db v2 → tts_cache)에 (voice, lang, text) 해시 키로 MP3 캐시 → 같은 단어·뜻·예문은 다시 들을 때 API 호출 0회(과금 0), 🔁 전체 반복·🔂 1단어 반복도 캐시에서 즉시 재생 ③ 키가 없거나 403·429·400·오프라인 실패 시 조용히 기존 무료 음성으로 폴백 + 안내 토스트 1회 · ■ 중지 즉시 pause + playSeq 취소 ④ state.settings voiceMode·gcpEnVoice·gcpKoVoice(새 localStorage 키는 API 키 전용 1개) · X-Goog-Api-Key 헤더로만 전송(URL 키 금지) · 키 마스킹(***) · 구형 iPadOS 문법 유지 · v1.51: 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.54" />
+  <meta name="app-version" content="1.55" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -3059,7 +3059,7 @@
         <div class="book-top-sticky" id="bookTopSticky">
         <!-- v1.41 → v1.42: 교재 보기 — [TEST N ▾] ◀ [쪽 입력] ▶ 네 칸 한 줄 (이동 버튼 없음 · Enter/blur 자동 이동) -->
         <div class="nav-row book-page-nav" id="bookPageNav">
-          <select id="bookTestSelect" class="styled-select nav-select book-test-select" aria-label="단원·회차 선택" hidden></select>
+          <select id="bookTestSelect" class="styled-select nav-select book-test-select" aria-label="표지·단원·회차 선택" hidden></select>
           <span class="nav-group-sep" aria-hidden="true"></span>
           <!-- v1.45: ◀ 쪽 입력 ▶ 세 요소를 하나의 둥근 캡슐(.nav-move-group)로 묶어 TEST 와 2개 덩어리로 구분 -->
           <div class="nav-move-group" id="bookMoveGroup">
@@ -3872,7 +3872,7 @@
     const DB_VERSION = 2;   /* v1.52: 🔊 고급 음성(Chirp 3: HD) MP3 캐시 저장소 tts_cache 추가(기존 pdfs·audio 그대로) */
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.54";
+    const APP_VERSION = "1.55";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -8018,9 +8018,13 @@
       updateGcpCacheInfo();
       return ok;
     }
-    /* ---- 재생: 캐시에 있으면 API 호출 없이 즉시, 없으면 1회 합성해 캐시 저장 뒤 재생. 실패하면 false(→ 무료 음성 폴백) ---- */
-    async function speakGcp(text, lang, seq) {
-      if (seq !== playSeq) return true;
+    /* ---- 재생: 캐시에 있으면 API 호출 없이 즉시, 없으면 1회 합성해 캐시 저장 뒤 재생. 실패하면 false(→ 무료 음성 폴백) ----
+       v1.55: isLive(선택) — 취소 검사 함수. 없으면 기존처럼 seq === playSeq(오늘 단어) 기준.
+              교재 읽기(speakReadSentence → bookReadSeq) · 교재 단어 발음(speakBookWord → bookWordState.speakSeq)은
+              자기 토큰을 isLive 로 넘겨 같은 합성·캐시·월 한도·폴백 경로를 그대로 쓴다. */
+    async function speakGcp(text, lang, seq, isLive) {
+      const live = (typeof isLive === "function") ? isLive : function () { return seq === playSeq; };
+      if (!live()) return true;
       if (!getGcpKey()) return false;
       /* v1.53: 요청 1건 글자 제한(1,400 UTF-8 바이트) — 캐시 키·요청·사용량 모두 자른 뒤의 글자 기준 */
       const t = gcpLimitTextBytes(text, GCP_TTS_REQ_MAX_BYTES).text;
@@ -8031,7 +8035,7 @@
       const cacheKey = gcpCacheKey(voice, langKey, t);
       let bytes = null;
       try { bytes = await gcpCacheGet(cacheKey); } catch (e) { bytes = null; }
-      if (seq !== playSeq) return true;
+      if (!live()) return true;
       if (bytes) {
         gcpStats.cacheHits++;
         noteGcpCacheSave(); /* v1.53: 캐시로 아낀 횟수 — 글자 수(사용량)는 늘지 않는다 */
@@ -8045,20 +8049,20 @@
             updateGcpCacheInfo();
           } catch (eC) { /* 저장 실패해도 재생은 계속 */ }
         } catch (err) {
-          if (seq !== playSeq) return true;
+          if (!live()) return true;
           gcpStats.fallbacks++;
           gcpStats.lastError = (err && err.code) || "ERROR";
           noteGcpFallback(err);
           return false;
         }
       }
-      if (seq !== playSeq) return true;
+      if (!live()) return true;
       const blob = new Blob([bytes], { type: "audio/mpeg" });
       const url = URL.createObjectURL(blob);
       const tmo = Math.min(15000, Math.max(4000, 1500 + t.length * 90));
       const ok = await playAudioSource(url, seq, tmo);
       try { URL.revokeObjectURL(url); } catch (eR) { /* 무시 */ }
-      if (seq !== playSeq) return true;
+      if (!live()) return true;
       if (!ok) {
         gcpStats.fallbacks++;
         gcpStats.lastError = "PLAY";
@@ -8067,16 +8071,24 @@
       }
       return true;
     }
-    /* v1.52: 오늘 단어 재생 공용 입구 — 고급(키 있음)이면 Chirp 3: HD, 아니면 기존 무료 음성(speakText) 그대로 */
-    async function speakTextSmart(text, lang, seq) {
-      if (!text || seq !== playSeq) return;
+    /* v1.52: 오늘 단어 재생 공용 입구 — 고급(키 있음)이면 Chirp 3: HD, 아니면 기존 무료 음성(speakText) 그대로
+       v1.55: isLive(선택) 취소 검사 함수를 받는다 — 교재 읽기(bookReadSeq)·교재 단어 발음(speakBookWord)이 자기 토큰으로
+              같은 고급 음성 경로(캐시·1,400바이트 제한·월 한도·폴백 안내)를 그대로 쓰기 위해서다.
+              돌려주는 값: true = 이 함수가 처리(고급 재생 또는 취소) · false = 고급을 쓰지 못해 호출부의 무료 음성 폴백이 필요.
+              isLive 없이 부르면(오늘 단어) 예전처럼 무료 폴백(speakText)까지 스스로 처리한다. */
+    async function speakTextSmart(text, lang, seq, isLive) {
+      const useLive = (typeof isLive === "function");
+      const live = useLive ? isLive : function () { return seq === playSeq; };
+      if (!text || !live()) return true;
       if (gcpVoiceOn()) {
         let handled = false;
-        try { handled = await speakGcp(text, lang, seq); } catch (e) { handled = false; }
-        if (seq !== playSeq) return;
-        if (handled) return;
+        try { handled = await speakGcp(text, lang, seq, live); } catch (e) { handled = false; }
+        if (!live()) return true;
+        if (handled) return true;
       }
+      if (useLive) return false;
       await speakText(text, lang, seq);
+      return true;
     }
     /* ---- 설정 UI ---- */
     function populateGcpVoiceSelects() {
@@ -8726,16 +8738,18 @@
       updateBookExplainButton();
       updateBookTestChipActive();
     }
-    /* ===== v1.13 → v1.41: 교재 보기 단원/회차 — 가로 스크롤 칩 대신 상단 [TEST N ▾] 펼침 메뉴(#bookTestSelect) ===== */
+    /* ===== v1.13 → v1.41: 교재 보기 단원/회차 — 가로 스크롤 칩 대신 상단 [TEST N ▾] 펼침 메뉴(#bookTestSelect) =====
+       v1.55: 맨 위에 '표지'(value="cover") 옵션을 더한다 — 고르면 pageOffset 과 상관없이 항상 PDF 1쪽(표지).
+              TEST 1..N 옵션 값("0"..)과 선택 동작은 기존과 100% 동일하고, 오늘 단어 탭(#wordsTestSelect)은 손대지 않는다. */
     function renderBookTestChips() {
       const sel = $("bookTestSelect");
       if (!sel) return;
       if (!pdfRecords.book) { sel.innerHTML = ""; sel.dataset.sig = ""; sel.hidden = true; return; }
       const secs = getBookSections();
       if (secs.length < 2) { sel.innerHTML = ""; sel.dataset.sig = ""; sel.hidden = true; return; }
-      const sig = secs.map(function (s) { return s.num + "|" + s.label; }).join("~");
+      const sig = "cover~" + secs.map(function (s) { return s.num + "|" + s.label; }).join("~");
       if (sel.dataset.sig !== sig) {
-        sel.innerHTML = secs.map(function (s, i) {
+        sel.innerHTML = '<option value="cover">표지</option>' + secs.map(function (s, i) {
           return '<option value="' + i + '">' + esc(s.label) + '</option>';
         }).join("");
         sel.dataset.sig = sig;
@@ -8747,7 +8761,12 @@
       const sel = $("bookTestSelect");
       if (!sel || sel.hidden) return;
       const secs = getBookSections();
-      if (sel.options.length !== secs.length) { if (pdfRecords.book) renderBookTestChips(); return; }
+      if (sel.options.length !== secs.length + 1) { if (pdfRecords.book) renderBookTestChips(); return; }
+      /* v1.55: TEST 1 시작 쪽보다 앞쪽(표지·목차)을 보고 있으면 '표지'를 표시한다.
+         TEST 1 시작 쪽이 PDF 1쪽인 교재는 1쪽 자체가 TEST 1 이므로 아래 단원 표시 그대로(충돌 없음). */
+      const starts = getBookSectionStartPdfPages(secs);
+      const firstStart = (secs.length && starts[secs[0].num]) ? starts[secs[0].num] : 1;
+      if (bookState.page < firstStart) { sel.value = "cover"; return; }
       const cur = getBookSectionForPage(bookState.page);
       let idx = 0;
       for (let i = 0; i < secs.length; i++) {
@@ -8769,6 +8788,18 @@
       renderPdfPage("book");
       const off = Number(state.settings.pdfOffset) || 0;
       toast(s.label + " · 책 " + (target + off) + "쪽으로 이동했어요.", 2400);
+    }
+    /* v1.55: '표지' 선택 — pageOffset(책 쪽수 보정)과 상관없이 항상 PDF 첫 쪽(page 1)으로 이동 */
+    function onBookCoverSelect() {
+      if (!pdfRecords.book) return;
+      const total = getBookTotalPages();
+      let target = 1;
+      if (total) target = Math.min(Math.max(1, target), total);
+      stopBookRead({ clear: true });
+      bookState.page = target;
+      updateBookLabels();
+      renderPdfPage("book");
+      toast("표지로 이동했어요.", 2400);
     }
     function onBookSectionChipLongPress(idx) {
       const secs = getBookSections();
@@ -14754,9 +14785,26 @@
       if (seq !== bookReadSeq) return false;
       const chunks = splitForTts(text, 190);
       if (!chunks.length) return true;
+      /* v1.55: 고급 음성(Chirp 3: HD) — 설정이 고급(voiceMode=gcp)+키 있음이면 speakTextSmart(교재 토큰 isLive 검사)로
+         문장 조각을 Chirp 3: HD 로 합성·재생한다(캐시·요청 1,400바이트 제한·월 한도·폴백 안내는 기존 speakGcp 그대로).
+         고급을 못 쓰면(기본 device·키 없음·한도 초과·오류·재생 실패) 실패한 조각부터 아래 기존 무료 경로(gtts → 기기 음성)를 그대로 탄다. */
+      let from = 0;
+      if (gcpVoiceOn()) {
+        const isLive = function () { return seq === bookReadSeq; };
+        for (let i = 0; i < chunks.length; i++) {
+          if (!isLive()) return false;
+          let okGcp = false;
+          try { okGcp = await speakTextSmart(chunks[i], lang, seq, isLive); } catch (eG) { okGcp = false; }
+          if (!isLive()) return false;
+          if (!okGcp) { from = i; break; }
+          from = i + 1;
+        }
+        if (from >= chunks.length) return seq === bookReadSeq;
+        if (seq !== bookReadSeq) return false;
+      }
       if (navigator.onLine !== false) {
         let allOk = true;
-        for (let i = 0; i < chunks.length; i++) {
+        for (let i = from; i < chunks.length; i++) {
           if (seq !== bookReadSeq) return false;
           const ch = chunks[i];
           const tmo = Math.min(20000, Math.max(5000, 1800 + ch.length * 120));
@@ -14766,7 +14814,7 @@
         if (allOk) return seq === bookReadSeq;
         if (seq !== bookReadSeq) return false;
       }
-      for (let i = 0; i < chunks.length; i++) {
+      for (let i = from; i < chunks.length; i++) {
         if (seq !== bookReadSeq) return false;
         await speakWithSynthesis(chunks[i], lang, seq);
       }
@@ -15643,12 +15691,19 @@
       bookWordState.speaking = true;
       unlockAudio();
       (async function () {
+        const isLive = function () { return token === bookWordState.speakSeq; };
         let ok = false;
-        if (typeof navigator === "undefined" || navigator.onLine !== false) {
+        /* v1.55: 고급 음성(Chirp 3: HD) — 설정이 고급(voiceMode=gcp)+키 있음이면 기기 음성 대신
+           speakTextSmart(교재 단어 토큰 isLive 검사)로 단어를 읽는다. 못 쓰면 아래 기존 무료 경로 그대로. */
+        if (gcpVoiceOn()) {
+          try { ok = await speakTextSmart(raw, "en", 0, isLive); } catch (eG) { ok = false; }
+          if (!isLive()) return;
+        }
+        if (!ok && isLive() && (typeof navigator === "undefined" || navigator.onLine !== false)) {
           ok = await playAudioSource(gttsUrl(raw, "en"), 0, 6000);
         }
-        if (!ok && token === bookWordState.speakSeq) await speakWithSynthesis(raw, "en", 0);
-        if (token !== bookWordState.speakSeq) return;
+        if (!ok && isLive()) await speakWithSynthesis(raw, "en", 0);
+        if (!isLive()) return;
         bookWordState.speaking = false;
       })();
     }
@@ -16876,8 +16931,11 @@
       // v1.13: 자막 카드 빈칸 안내 버튼 — 정답지 올리기/바꾸기(설정 탭 이동) 또는 정답지 열기
       $("bookReadAnswerNoticeBtn").addEventListener("click", function () { onReadAnswerNoticeBtnClick(); });
       // v1.13 → v1.41: 교재 보기 단원/회차 — 상단 펼침 메뉴(#bookTestSelect)에서 고르면 그 단원 시작 쪽으로 점프
+      // v1.55: 맨 위 '표지'(value="cover") 를 고르면 PDF 1쪽(표지)으로 이동
       $("bookTestSelect").addEventListener("change", function () {
-        const idx = parseInt($("bookTestSelect").value, 10);
+        const v = $("bookTestSelect").value;
+        if (v === "cover") { onBookCoverSelect(); return; }
+        const idx = parseInt(v, 10);
         if (isFinite(idx)) onBookSectionChipClick(idx);
       });
       /* v1.49: 이전/다음 쪽 이동을 stepBookPage 로 모아 — 버튼과 좌우 스와이프가 같은 길을 쓴다 */

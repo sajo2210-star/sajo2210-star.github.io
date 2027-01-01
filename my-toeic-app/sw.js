@@ -1,4 +1,4 @@
-/* my-toeic-app 오프라인 앱 셸 서비스 워커 — v1.54: 캐시 이름 v55(앱 안 📅 학습 시작일 날짜 칸 정렬 수정은 index.html 에 있음) · v1.53: 캐시 이름 v54(앱 안 🔑 키 발급 안내·글자 제한·월 사용량 한도는 index.html 에 있음) · v1.52: 캐시 이름 v53(앱 안 고급 음성 Chirp 3: HD 는 index.html 에 있음) · v1.51: 캐시 우선(Cache-First)(앱 안 🔁 반복 듣기는 index.html 에 있음) · v1.50: 캐시 우선(Cache-First) + 안전한 백그라운드 갱신
+/* my-toeic-app 오프라인 앱 셸 서비스 워커 — v1.55: 캐시 이름 v56(앱 안 교재 보기 '표지' 메뉴·교재 읽기 고급 음성 연결은 index.html 에 있음) · v1.54: 캐시 이름 v55(앱 안 📅 학습 시작일 날짜 칸 정렬 수정은 index.html 에 있음) · v1.53: 캐시 이름 v54(앱 안 🔑 키 발급 안내·글자 제한·월 사용량 한도는 index.html 에 있음) · v1.52: 캐시 이름 v53(앱 안 고급 음성 Chirp 3: HD 는 index.html 에 있음) · v1.51: 캐시 우선(Cache-First)(앱 안 🔁 반복 듣기는 index.html 에 있음) · v1.50: 캐시 우선(Cache-First) + 안전한 백그라운드 갱신
    - 같은 출처(내비게이션 = index.html · 아이콘 · manifest · 사용설명서 그림/PDF)와 PDF 보기 도구(pdf.js, cdnjs 정적 2개 파일)만 캐시한다.
    - 캐시에 정상 응답이 있으면 즉시 반환 → 주 서버가 404·5xx·오프라인·정지 상태여도 이미 설치한 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속한다.
    - 백그라운드 재검증(Stale-While-Revalidate)은 res.ok && res.status === 200 (HTML 은 text/html) 일 때만 캐시를 바꾼다.
@@ -7,7 +7,7 @@
    - 서버 상태(응답 200 인지 404/5xx/오프라인인지)를 열린 창에 알려 앱 아래 상태 배너가 켜지게 한다.
    - 외부 CDN(Tesseract.js·언어 모델)·TTS·사전/번역 API 요청은 가로채지 않고 그대로 통과시킨다.
    - v1.47: 사용설명서 이미지(guide/*.jpg)·PDF 는 앱 셸 프리캐시에 넣지 않고 열 때만 런타임 캐시 · v1.48 문구 정비 · v1.49 교재 확대는 index.html 에 있음 */
-const CACHE_NAME = "my-toeic-app-v55";
+const CACHE_NAME = "my-toeic-app-v56";
 const CACHE_PREFIX = "my-toeic-app-";
 const APP_SHELL = [
   "./",
