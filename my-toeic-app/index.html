@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-toeic-app v1.55 — 🏷️ 교재 보기 펼침 메뉴 맨 위 '표지' + 🔊 교재 읽기·교재 단어 발음 고급 음성(Chirp 3: HD) 연결: ① 교재 보기 상단 펼침 메뉴(#bookTestSelect) 맨 위에 '표지'(value="cover") — 고르면 책 쪽수 보정(pageOffset)과 상관없이 항상 PDF 1쪽(표지)으로 이동 · TEST 1..N 선택 동작은 기존과 100% 동일 · 현재 쪽이 TEST 1 시작 쪽보다 앞쪽(표지·목차)이면 표시값이 '표지' · TEST 1 시작 쪽이 PDF 1쪽인 교재는 기존처럼 TEST 1 표시(충돌 없음) · 오늘 단어 탭 #wordsTestSelect 는 그대로(표지 없음) ② 교재 보기 ▷ 읽기(speakReadSentence)·교재 단어 발음(speakBookWord)이 고급 음성 설정(voiceMode=gcp + 키)이면 Chirp 3: HD 로 읽는다 — 기존 speakGcp · speakTextSmart 경로(IndexedDB tts_cache 캐시 · 요청 1,400바이트 제한 · 월 안전 한도 · 80% 경고 · 오류 안내 토스트)를 그대로 재사용하고 취소 토큰(bookReadSeq · bookWordState.speakSeq)용 isLive 검사만 선택 인자로 받는다 · 기본(device)·키 없음·한도 초과·오류·재생 실패 시 기존 무료 경로(gtts → 기기 음성) 그대로 · ■ 정지·일시정지·문장 넘김·쪽 이동·탭 전환 시 Chirp 3: HD <audio> 즉시 중단 + 늦게 온 합성 응답 재생 0 ③ 그대로 둔 것: v1.54 CSS·레이아웃 그대로(CSS 변경 0) · DB_VERSION 2 · localStorage 키 15개 · HTML id 그대로 · 구형 iPadOS 문법 0 · v1.54: 📅 학습 시작일 날짜 칸 정렬 수정 (iOS Safari·초국소 CSS): ① 설정 → 🎯 학습 목표 설정의 '학습 시작일'(#startDateInput · input[type="date"].num-input)이 iOS Safari 기본 날짜 입력 위젯 때문에 납작하게 쪼그라들고 카드 오른쪽 밖으로 삐져나가며 가운데 정렬되던 문제 — -webkit-appearance:none · appearance:none · display:block · box-sizing:border-box · width:100% · max-width:100% · min-width:0 · height:44px · min-height:44px · line-height:44px · padding:0 12px · text-align:left · font-variant-numeric:tabular-nums · overflow:hidden · border-radius:var(--radius-inner) · background:var(--fill) · color:var(--text) 는 옆 칸(.num-input·.text-input·.setting-select)과 동일 ② iOS WebKit 내부 의사요소 정렬 — ::-webkit-date-and-time-value(text-align:left · min-height:44px · line-height:44px · margin 0 · padding 0) · ::-webkit-datetime-edit(display:flex · align-items:center · height:100% · padding:0) · ::-webkit-datetime-edit-fields-wrapper(padding:0) · .setting-grid > * { min-width: 0; } ③ 그대로 둔 것: 기존 CSS 앞부분 v1.53 그대로 + 뒤에 v1.54 규칙만 · JS 로직·DB·localStorage 키 15개·HTML id·다른 화면 그대로 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · v1.53: 🔑 키 발급 안내·글자 제한 추가: ① 설정 탭 🔊 고급 음성 패널 안(API 키 입력칸 위)에 '🔑 처음이라면 — 이렇게 발급해요' 안내 상자 — 이 키는 Gemini API 키(Google AI Studio)와 다른 곳에서 발급 · Google Cloud Console·Cloud Text-to-Speech API 직통 링크(새 창·noopener) · 3단계(결제 계정 연결 → Cloud Text-to-Speech API 검색·사용 → API 및 서비스·사용자 인증 정보·API 키 만들기, Text-to-Speech API만 허용 권장) · 맨 위 한 줄 요약(요청당 최대 1,400바이트 · 이 기기 캐시 재사용으로 반복 호출 0회·0원) ② 요청당 글자 제한 — Chirp 3: HD 합성 전 UTF-8 1,400바이트(한글 약 450자)를 넘으면 공백·글자 경계에서 안전하게 잘라 그 안에서만 요청 ③ 월 누적 사용량·안전 한도 — 이 기기에서 실제로 API로 보낸 글자 수만 월(YYYY-MM)마다 localStorage my_toeic_gcp_usage_v1 에 기록(캐시 히트는 0자·캐시 절약 횟수만 증가) · 설정에 '월 안전 한도' 선택(30만·50만·90만 자[기본·권장]·100만 자 · state.settings.gcpMonthlyCap)과 '↺ 초기화' · '이번 달 사용량: N자 / 한도 M자 (캐시 절약 K회)' 표시 · 80% 경고 · 한도에 닿으면 API 호출 0회 + 무료 기기 음성 자동 전환 + 안내 토스트 1회 · 모든 데이터 초기화 때 월 사용량 기록도 삭제 ④ 그대로 둔 것: v1.52 고급 음성·IndexedDB tts_cache·폴백 · v1.51 반복 듣기 · v1.50 오프라인·백업 · 구형 iPadOS 문법(화살표 함수·옵셔널 체이닝·널 병합 0) · API 키 하드코딩 0 · localStorage 키 15개(새 키는 월 사용량 1개) · 새 id 6개 · v1.52: 🔊 고급 음성(Google Cloud TTS · Chirp 3: HD) 선택 추가: ① 설정 탭 🔊 고급 음성 카드 — 음성 방식(기본 · 무료 기기 음성[0원, 기본값] ↔ 고급 · Chirp 3: HD 원어민) · Google Cloud TTS API 키 입력칸(password · 보기/숨기기 · 입력 즉시 이 기기 localStorage my_toeic_gcp_tts_api_key_v1 에 자동 저장 · 코드·Git·백업 JSON 기본값에 절대 미포함) · 영어 억양/목소리(미국·영국 Chirp3-HD 8종) · 한국어 뜻 목소리(2종) · ▶ 미리듣기(테스트 — 키 확인 + 쉬운 한국어 오류 안내) · 🗑 음성 캐시 비우기 + 캐시 개수/용량 표시 ② IndexedDB(my-toeic-app-db v2 → tts_cache)에 (voice, lang, text) 해시 키로 MP3 캐시 → 같은 단어·뜻·예문은 다시 들을 때 API 호출 0회(과금 0), 🔁 전체 반복·🔂 1단어 반복도 캐시에서 즉시 재생 ③ 키가 없거나 403·429·400·오프라인 실패 시 조용히 기존 무료 음성으로 폴백 + 안내 토스트 1회 · ■ 중지 즉시 pause + playSeq 취소 ④ state.settings voiceMode·gcpEnVoice·gcpKoVoice(새 localStorage 키는 API 키 전용 1개) · X-Goog-Api-Key 헤더로만 전송(URL 키 금지) · 키 마스킹(***) · 구형 iPadOS 문법 유지 · v1.51: 🔁 오늘 단어 반복 듣기: 재생 컨트롤 박스에 반복 칩 1개(🔁 반복 → 🔁 전체 반복 → 🔂 1단어 반복 → 끔) · 전체 반복은 이 Day 마지막 단어 뒤 간격만큼 쉬고 첫 단어부터 다시, 1단어 반복은 현재 재생 중인 단어(카드 ▷로 누른 단어 포함)를 간격만큼 쉬고 계속 반복 · ■ 중지 즉시 정지 · state.settings.repeatMode 자동 저장(새 localStorage 키 0 · 새로고침 유지 · 백업 포함) · v1.50: 🛡️ 오프라인 우선(Cache-First) + 주 서버 장애 안내·예비 주소 + 1클릭 백업/복원: ① sw.js v51 — 같은 출처 내비게이션(index.html)·정적 자산·PDF 보기 도구(pdf.js cdnjs 2파일)를 Cache-First(Stale-While-Revalidate)로 즉시 반환 → 주 서버가 404·5xx·오프라인·정지여도 이미 연 기기에서는 앱이 그대로 열리고 단어·문제·PDF 보기를 계속 ② 백그라운드 재검증은 res.ok && res.status === 200(HTML 은 text/html)일 때만 캐시 교체 — 404·5xx·오류로 정상 캐시를 덮어쓰지 않음 · install 도 200 OK 확인 뒤에만 새 캐시·새 워커로 교체 ③ 주 서버 404·오프라인 감지(앱의 HEAD 점검 + SW 메시지) → 화면 아래 조용한 상태 배너 '📡 오프라인 모드로 계속 공부할 수 있어요' + 예비 주소가 있으면 [예비 주소로 열기] ④ 설정 — 예비 주소(https:// 검증·선택·기본 빈 칸) · 💾 학습 기록 백업 (JSON) / 📂 백업 불러오기(진도·오답노트·설정·별표·메모·단어장·테마·예비 주소 · 민감 정보는 있을 때만 기본 꺼진 체크박스) ⑤ 새 localStorage 키 0(예비 주소는 my_toeic_state_v1.settings.fallbackUrl) · v1.49: 📖 교재 보기 화면 영역 독립 확대: 상단 머리글·도구 줄·탭 바는 그대로 두고 교재 쪽 영역(#bookCanvasWrap · 정답지·해설지·단어장 PDF 쪽 포함)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽, 확대(>105%) 중 한 손가락 드래그는 화면 이동이라 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 교재 쪽 위 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 쪽 캔버스의 흰 여백을 안전하게 표본해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 쪽 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_toeic_state_v1.settings(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0 · 교재 교체 시 100% 초기화) · v1.48: 📖 사용설명서·화면 문구 쉬운 우리말 정비: BYO→'내 자료 직접 넣기' · IndexedDB→'이 기기 안 저장공간' · TTS·OCR·pdf.js 등 낯선 약어를 쉬운 말로 · v1.47 그림 사용설명서(그림 8장 · 목차 9 · PDF ./guide/my-toeic-app-guide.pdf) 그대로 -->
+<!-- my-toeic-app v1.56 — 🧩 교재 보기 Part 6(지문 1개 + 4문항) 빈칸 정답 표시·보기 2단 문항 번호 매칭 수정: ① 원인 — Part 6 쪽은 문제 문장(빈칸)이 지문 안에 있고 보기 (A)~(D)만 "139. (A) finalizing / (B) finalize / …" 처럼 쪽 아래 2단(왼쪽 139 · 오른쪽 142)에 따로 모여 있어, parseBookQuestionsFromLines 가 문제 문장(stem)이 빈 보기-only 블록을 버려 정답이 0문항 매칭으로 지나갔고, attachQuestionOnlyMeta 의 문제 본문 앞부분(probe) 맞추기가 엉뚱한 지문/보기 문장에 다른 번호(Q142)를 붙이며 해설 보기 라벨이 Q142 로 잘못 표시됨. ② 수정 — parseChoiceOnlyBlocks(번호 + 보기 (A)~(D) 만 있는 블록) · reorderChoiceOnlyBlocks(번호 오름차순 139→140→141→142) · readBuildBlankLabels/findReadBlanksAll(빈칸 아래 번호표 "139." → 그 빈칸이 있는 지문 줄) · findPart6BlankMap(번호표 → 쪽 머리글 "Questions 139-142" 범위 → 남은 경우 순서) · buildPart6SentenceEdits(지문 빈칸 문장을 정답 단어로 채워 completeReadSentence + 정답 배지·밑줄, 보기 줄 (A)~(D) 모든 문장에 그 문항 번호 메타) · buildReadSentencesWithAnswerMeta 확장(한 줄 여러 문항 메타 metas · 보기 줄 allMeta) · attachQuestionOnlyMeta 가드(보기 줄·번호표 줄에는 다른 번호를 붙이지 않음). ③ 그대로 둔 것: CSS 변경 0자 · HTML id 406개 · localStorage 키 15개 · DB v2 · Part 5 정답 매칭(v1.11~v1.33) · v1.55 표지·고급 음성 · v1.51~v1.54 기능 · 구형 iPadOS 금지 문법 0 · BYO·저작권 푸터. ④ 버전: APP_VERSION 1.56 · sw.js CACHE_NAME my-toeic-app-v57 · version.json 1.56(2027-01-01) · README v1.56 절 -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.55" />
+  <meta name="app-version" content="1.56" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -3872,7 +3872,7 @@
     const DB_VERSION = 2;   /* v1.52: 🔊 고급 음성(Chirp 3: HD) MP3 캐시 저장소 tts_cache 추가(기존 pdfs·audio 그대로) */
     const DEFAULT_TITLE = "나만의 토익 학습";
     const DEFAULT_SUBJECT = "TOEIC";
-    const APP_VERSION = "1.55";
+    const APP_VERSION = "1.56";
     const PDFJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
     const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     // v1.7: 스캔 이미지 PDF 무료 브라우저 OCR(Tesseract.js) — 스캔 쪽을 읽을 때만 지연 로드 · 100% 브라우저 안에서 인식
@@ -10163,7 +10163,65 @@
       const fin = finalizeReadableSentences(rawLines, charCount);
       fin.textTwoColumn = !!orderRes.twoColumn;
       fin.textMixedColumn = !!orderRes.mixed;
+      // v1.56: Part 6 지문 빈칸 아래 번호표("139." 등) → 그 빈칸이 있는 줄 연결
+      fin.blankLabels = readBuildBlankLabels(rawLines, fin.lines);
       return fin;
+    }
+    /* ===== v1.56: Part 6(지문 1개 + 여러 문항) 빈칸 번호표 판별 =====
+       - 지문 빈칸 아래 작은 글씨로 찍히는 "139." · "(140)" 같은 번호만 있는 줄은 finalizeReadableSentences 가 버린다.
+       - 버리기 전 rawLines 에서 그 번호표를 보고, 바로 앞쪽 줄에 아직 번호가 없는 빈칸이 있으면 그 줄의 빈칸 번호로 기억한다.
+       - 읽기 순서(위→아래 · 왼쪽 단→오른쪽 단)에서 번호표는 자기 빈칸 줄 바로 다음에 온다. */
+    function readIsBlankLabelLine(t) {
+      const s = String(t == null ? "" : t).replace(/\s+/g, " ").trim();
+      const m = s.match(/^[(\[]?\s*(\d{1,3})\s*[.)\]]?$/);
+      if (!m) return null;
+      const n = parseInt(m[1], 10);
+      return (n >= 1 && n <= 999) ? n : null;
+    }
+    function readBuildBlankLabels(rawLines, cleanedLines) {
+      const out = [];
+      if (!Array.isArray(rawLines) || !Array.isArray(cleanedLines)) return out;
+      const rawCleanIdx = [];
+      let ci = 0;
+      for (let i = 0; i < rawLines.length; i++) {
+        const t = String(rawLines[i] == null ? "" : rawLines[i]).replace(/\s+/g, " ").trim();
+        let kept = false;
+        if (t) {
+          const noSpace = t.replace(/\s+/g, "");
+          if (noSpace.length > 2 && /[A-Za-z\uAC00-\uD7A3]/.test(t)) kept = true;
+        }
+        rawCleanIdx.push(kept ? ci++ : -1);
+      }
+      if (ci !== cleanedLines.length) return out;
+      for (let i = 0; i < rawLines.length; i++) {
+        const qNum = readIsBlankLabelLine(rawLines[i]);
+        if (qNum == null || rawCleanIdx[i] >= 0) continue;
+        for (let j = i - 1; j >= 0 && j >= i - 4; j--) {
+          const cj = rawCleanIdx[j];
+          if (cj < 0) continue;
+          const lt = String(cleanedLines[cj] == null ? "" : cleanedLines[cj]);
+          if (readIsBlankLabelLine(lt) != null) continue;
+          if (!findReadBlank(lt)) continue;
+          out.push({ lineIdx: cj, qNum: qNum });
+          break;
+        }
+      }
+      return out;
+    }
+    // v1.56: 한 줄에 빈칸이 여러 개일 수 있으므로 모든 빈칸 위치를 앞에서부터 돌려준다
+    function findReadBlanksAll(text) {
+      const out = [];
+      let s = String(text == null ? "" : text);
+      let base = 0;
+      for (let guard = 0; guard < 12; guard++) {
+        const b = findReadBlank(s);
+        if (!b) break;
+        out.push({ index: base + b.index, length: b.length });
+        const step = b.index + Math.max(1, b.length);
+        base += step;
+        s = s.slice(step);
+      }
+      return out;
     }
     // v1.5/v1.7 공용: 줄 목록 → 잡음 제거 → 문장 분할 (텍스트 PDF 추출·스캔 OCR 결과 모두 이 함수를 거친다)
     function finalizeReadableSentences(rawLines, charCount) {
@@ -11840,6 +11898,13 @@
       if (!keys.length) return result;
       const norm = function (s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); };
       const normSents = sents.map(norm);
+      // v1.56: 보기 줄("(A) finalizing"…)·번호표 줄("142."…)은 다른 문항 번호를 붙이는 대상이 아니다
+      const notTarget = function (s) {
+        const t = norm(s);
+        if (!t) return true;
+        if (readIsBlankLabelLine(t) != null) return true;
+        return /^[\(\[]?\s*[A-Da-d]\s*[\)\].]\s/.test(t);
+      };
       const used = {};
       for (let i = 0; i < meta.length; i++) { if (meta[i] && meta[i].qNum != null) used[String(meta[i].qNum)] = true; }
       for (let k = 0; k < keys.length; k++) {
@@ -11850,13 +11915,13 @@
         let target = -1;
         // 1) 한 문장이 "101. 문제..." 로 시작하는 경우
         for (let i = 0; i < normSents.length; i++) {
-          if (meta[i]) continue;
+          if (meta[i] || notTarget(normSents[i])) continue;
           const m = matchReadQuestionStart(normSents[i]);
           if (!m || m.qNum !== qNum) continue;
           if (norm(m.rest).length >= 2) { target = i; break; }
           // 2) 번호만 떨어진 문장("101.") → 바로 다음 문장이 문제 본문
           for (let j = i + 1; j < normSents.length && j <= i + 2; j++) {
-            if (!meta[j]) { target = j; break; }
+            if (!meta[j] && !notTarget(normSents[j])) { target = j; break; }
           }
           if (target >= 0) break;
         }
@@ -11867,7 +11932,7 @@
             const probe = probes[pi];
             if (!probe) continue;
             for (let i = 0; i < normSents.length; i++) {
-              if (meta[i]) continue;
+              if (meta[i] || notTarget(normSents[i])) continue;
               if (normSents[i].indexOf(probe) >= 0) { target = i; break; }
             }
           }
@@ -12985,14 +13050,97 @@
       }
       return out;
     }
-    function buildReadSentencesWithAnswerMeta(lines, matched) {
+    /* ===== v1.56: Part 6 보기-only 블록 파서 — "139. (A) finalizing / (B) finalize / (C) finalized / (D) finalizes" =====
+       - 지문 1개 + 4문항(Part 6) 쪽은 문제 문장(빈칸)이 지문 안에 있고, 쪽 아래에 문항 번호 + 보기 (A)~(D) 만 따로 모여 있다.
+       - parseBookQuestionsFromLines 는 문제 문장(stem)이 빈 보기-only 블록을 버리므로, 그 블록을 따로 모아 "번호 → 보기 4개" 로 돌려준다.
+       - 문제 문장이 있는 일반 문항(Part 5)은 여기서 제외한다. */
+    function parseChoiceOnlyBlocks(lines) {
+      const arr = Array.isArray(lines) ? lines : [];
+      const starts = [];
+      for (let i = 0; i < arr.length; i++) {
+        const raw = arr[i];
+        const lineText = typeof raw === "object" && raw ? (raw.text || "") : String(raw == null ? "" : raw);
+        const m = matchReadQuestionStart(lineText);
+        if (m) starts.push({ line: i, qNum: m.qNum });
+      }
+      const out = [];
+      for (let s = 0; s < starts.length; s++) {
+        const st = starts[s];
+        const lineEnd = (s + 1 < starts.length) ? starts[s + 1].line : arr.length;
+        const blockLines = arr.slice(st.line, lineEnd).map(function (x) { return typeof x === "object" && x ? (x.text || "") : String(x == null ? "" : x); });
+        const blockText = blockLines.join("\n");
+        const parsed = parseChoicesFromBlock(blockText);
+        if (!parsed || !parsed.choices) continue;
+        const keys = Object.keys(parsed.choices);
+        if (keys.length < 2) continue;
+        let stemText = blockText.slice(0, parsed.firstIndex).replace(/\s+/g, " ").trim();
+        stemText = stemText.replace(/^\d{1,3}\s*(?:번\s*)?[.)\]]?\s*/, "").trim();
+        if (stemText) continue; // 문제 문장이 있는 일반 문항은 Part 5 경로가 맡는다
+        let lastChoice = st.line;
+        for (let i = 0; i < blockLines.length; i++) {
+          const ln = blockLines[i];
+          const hit = (i === 0) ? /[\(\[]\s*[A-Da-d]\s*[\)\]]/.test(ln) : /^\s*[\(\[]?\s*[A-Da-d]\s*[\)\].]\s/.test(ln);
+          if (hit) lastChoice = st.line + i;
+        }
+        out.push({ qNum: st.qNum, lineStart: st.line, lineEnd: lineEnd, metaEnd: lastChoice + 1, choices: parsed.choices });
+      }
+      return out;
+    }
+    // v1.56: 보기-only 블록이 번호 오름차순이 아니면(2단 보기에서 오른쪽 열 번호가 더 작은 경우 등) 번호 순으로 다시 놓는다
+    function reorderChoiceOnlyBlocks(lines, blocks) {
+      const arr = Array.isArray(lines) ? lines : [];
+      const bs = Array.isArray(blocks) ? blocks : [];
+      const idxMap = [];
+      for (let i = 0; i < arr.length; i++) idxMap.push(i);
+      if (bs.length < 2) return { lines: arr, blocks: bs, idxMap: idxMap, changed: false };
+      let ascending = true;
+      for (let i = 1; i < bs.length; i++) { if (bs[i].qNum < bs[i - 1].qNum) { ascending = false; break; } }
+      if (ascending) return { lines: arr, blocks: bs, idxMap: idxMap, changed: false };
+      const atStart = {};
+      const inBlock = {};
+      for (let i = 0; i < bs.length; i++) {
+        atStart[bs[i].lineStart] = bs[i];
+        for (let j = bs[i].lineStart; j < bs[i].lineEnd; j++) inBlock[j] = true;
+      }
+      const sorted = bs.slice().sort(function (a, b) { return a.qNum - b.qNum; });
+      const out = [];
+      let inserted = false;
+      for (let i = 0; i < arr.length; i++) {
+        const b = atStart[i];
+        if (b) {
+          if (!inserted) {
+            inserted = true;
+            for (let k = 0; k < sorted.length; k++) {
+              for (let j = sorted[k].lineStart; j < sorted[k].lineEnd; j++) { idxMap[j] = out.length; out.push(arr[j]); }
+            }
+          }
+          i = b.lineEnd - 1;
+          continue;
+        }
+        if (inBlock[i]) continue;
+        idxMap[i] = out.length;
+        out.push(arr[i]);
+      }
+      const newBlocks = parseChoiceOnlyBlocks(out);
+      return { lines: out, blocks: newBlocks, idxMap: idxMap, changed: true };
+    }
+    function buildReadSentencesWithAnswerMeta(lines, matched, extra) {
       const outLines = [];
-      for (let i = 0; i < lines.length; i++) outLines.push({ text: String(lines[i] == null ? "" : lines[i]), meta: null });
+      for (let i = 0; i < lines.length; i++) outLines.push({ text: String(lines[i] == null ? "" : lines[i]), meta: null, metas: null, allMeta: null });
       for (let m = 0; m < matched.length; m++) {
         const mq = matched[m];
         if (mq.lineStart < 0 || mq.lineStart >= outLines.length) continue;
-        outLines[mq.lineStart] = { text: mq.completed, meta: mq.meta };
-        for (let i = mq.lineStart + 1; i < mq.lineEnd && i < outLines.length; i++) outLines[i] = { text: "", meta: null };
+        const metas = Array.isArray(mq.metas) ? mq.metas.slice() : null;
+        outLines[mq.lineStart] = { text: mq.completed, meta: mq.meta || null, metas: metas, allMeta: null };
+        for (let i = mq.lineStart + 1; i < mq.lineEnd && i < outLines.length; i++) outLines[i] = { text: "", meta: null, metas: null, allMeta: null };
+      }
+      // v1.56: Part 6 보기 줄(Q139 등)은 줄을 지우지 않고 모든 문장에 문항 번호 메타를 붙인다
+      if (extra && extra.allMetaByLine) {
+        const ks = Object.keys(extra.allMetaByLine);
+        for (let k = 0; k < ks.length; k++) {
+          const li = Number(ks[k]);
+          if (li >= 0 && li < outLines.length) outLines[li].allMeta = extra.allMetaByLine[ks[k]];
+        }
       }
       const sentences = [];
       const meta = [];
@@ -13014,7 +13162,31 @@
           const pos = t.indexOf(p, searchFrom);
           if (pos >= 0) searchFrom = pos + p.length;
           let mm = null;
-          if (item.meta && !metaPlaced) {
+          if (Array.isArray(item.metas) && item.metas.length) {
+            // v1.56: Part 6 — 한 줄에 여러 문항 메타(메타마다 range/blankPos)를 문장별로 골라 붙인다
+            for (let k = 0; k < item.metas.length; k++) {
+              const em = item.metas[k];
+              if (em._done) continue;
+              if (em.range && pos >= 0 && em.range[0] >= pos && em.range[1] <= pos + p.length) {
+                mm = { qNum: em.qNum, choice: em.choice || "", word: em.word || "", range: [em.range[0] - pos, em.range[1] - pos], blankMissing: !!em.blankMissing, sectionKey: em.sectionKey || "" };
+                em._done = true;
+                break;
+              }
+            }
+            if (!mm) {
+              for (let k = 0; k < item.metas.length; k++) {
+                const em = item.metas[k];
+                if (em._done || em.range) continue;
+                if (em.blankPos == null || (pos >= 0 && em.blankPos >= pos && em.blankPos <= pos + p.length)) {
+                  mm = { qNum: em.qNum, choice: em.choice || "", word: em.word || "", range: null, blankMissing: !!em.blankMissing, sectionKey: em.sectionKey || "" };
+                  em._done = true;
+                  break;
+                }
+              }
+            }
+          } else if (item.allMeta) {
+            mm = { qNum: item.allMeta.qNum, choice: item.allMeta.choice || "", word: item.allMeta.word || "", range: null, blankMissing: !!item.allMeta.blankMissing, sectionKey: item.allMeta.sectionKey || "" };
+          } else if (item.meta && !metaPlaced) {
             if (item.meta.range && pos >= 0 && item.meta.range[0] >= pos && item.meta.range[1] <= pos + p.length) {
               mm = { qNum: item.meta.qNum, choice: item.meta.choice, word: item.meta.word, range: [item.meta.range[0] - pos, item.meta.range[1] - pos], blankMissing: !!item.meta.blankMissing, sectionKey: item.meta.sectionKey || "" };
               metaPlaced = true;
@@ -13296,15 +13468,156 @@
       }
       return null;
     }
+    /* ===== v1.56: Part 6 한 쪽 — 보기-only 블록(139·142 …)과 지문 빈칸을 연결한다 =====
+       - 1순위: 지문 빈칸 아래 번호표(base.blankLabels — "139." 등) → 그 빈칸이 있는 줄
+       - 2순위: 쪽 머리글 "Questions 139-142 …" 범위와 지문 빈칸 개수가 맞으면 순서대로
+       - 3순위: 번호표·머리글이 둘 다 없고 보기 블록 수 = 빈칸 수이면 번호 순으로 하나씩 */
+    function findPart6BlankMap(lines, blocks, base, idxMap) {
+      const byQ = {};
+      const ordered = [];
+      const blockLine = {};
+      for (let i = 0; i < blocks.length; i++) for (let j = blocks[i].lineStart; j < blocks[i].lineEnd; j++) blockLine[j] = true;
+      const labels = Array.isArray(base && base.blankLabels) ? base.blankLabels : [];
+      const perLine = {};
+      for (let i = 0; i < labels.length; i++) {
+        const lb = labels[i];
+        let li = lb.lineIdx;
+        if (Array.isArray(idxMap) && idxMap[li] != null) li = idxMap[li];
+        if (li == null || li < 0 || li >= lines.length || blockLine[li]) continue;
+        const lt = String(lines[li] == null ? "" : lines[li]);
+        if (readIsBlankLabelLine(lt) != null) continue;
+        if (!findReadBlank(lt)) continue;
+        if (!perLine[li]) perLine[li] = [];
+        if (perLine[li].indexOf(lb.qNum) < 0) perLine[li].push(lb.qNum);
+      }
+      Object.keys(perLine).forEach(function (k) {
+        const li = Number(k);
+        const blanks = findReadBlanksAll(lines[li]);
+        const qs = perLine[k];
+        for (let n = 0; n < qs.length && n < blanks.length; n++) {
+          if (byQ[String(qs[n])]) continue;
+          const rec = { qNum: qs[n], lineIdx: li, pos: blanks[n].index, len: blanks[n].length, occ: n };
+          byQ[String(qs[n])] = rec;
+          ordered.push(rec);
+        }
+      });
+      let hStart = null, hEnd = null;
+      for (let i = 0; i < lines.length; i++) {
+        if (blockLine[i]) continue;
+        const m = String(lines[i] == null ? "" : lines[i]).match(/Questions?\s+(\d{1,3})\s*[\-–—~]\s*(\d{1,3})/i);
+        if (m) { hStart = parseInt(m[1], 10); hEnd = parseInt(m[2], 10); break; }
+      }
+      const collectBlanks = function () {
+        const blanks = [];
+        for (let i = 0; i < lines.length; i++) {
+          if (blockLine[i]) continue;
+          const bs = findReadBlanksAll(lines[i]);
+          for (let n = 0; n < bs.length; n++) blanks.push({ lineIdx: i, pos: bs[n].index, len: bs[n].length, occ: n });
+        }
+        return blanks;
+      };
+      if (hStart != null && hEnd != null && hEnd >= hStart) {
+        const blanks = collectBlanks();
+        if (blanks.length === (hEnd - hStart + 1)) {
+          for (let q = hStart; q <= hEnd; q++) {
+            if (byQ[String(q)]) continue;
+            const b = blanks[q - hStart];
+            const rec = { qNum: q, lineIdx: b.lineIdx, pos: b.pos, len: b.len, occ: b.occ };
+            byQ[String(q)] = rec;
+            ordered.push(rec);
+          }
+        }
+      }
+      if (!ordered.length && blocks.length >= 1) {
+        const blanks = collectBlanks();
+        const sorted = blocks.slice().sort(function (a, b) { return a.qNum - b.qNum; });
+        if (blanks.length === sorted.length) {
+          for (let i = 0; i < sorted.length; i++) {
+            const rec = { qNum: sorted[i].qNum, lineIdx: blanks[i].lineIdx, pos: blanks[i].pos, len: blanks[i].len, occ: blanks[i].occ };
+            byQ[String(rec.qNum)] = rec;
+            ordered.push(rec);
+          }
+        }
+      }
+      return { byQ: byQ, ordered: ordered, blockLine: blockLine };
+    }
+    /* v1.56: Part 6 — 빈칸 줄을 정답 단어로 채운 문장 + 문항 메타, 보기 줄에는 그 문항 번호 메타(모든 문장) */
+    function buildPart6SentenceEdits(lines, blocks, blankMap, answerLookup, sectionKey) {
+      const allMetaByLine = {};
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        const bm = { qNum: b.qNum, choice: "", word: "", range: null, blankMissing: false, sectionKey: sectionKey || "" };
+        for (let li = b.lineStart; li < b.metaEnd && li < lines.length; li++) {
+          if (!allMetaByLine[li]) allMetaByLine[li] = bm;
+        }
+      }
+      const byLine = {};
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        const rec = blankMap && blankMap.byQ ? blankMap.byQ[String(b.qNum)] : null;
+        if (!rec) continue;
+        if (allMetaByLine[rec.lineIdx]) continue;
+        if (!byLine[rec.lineIdx]) byLine[rec.lineIdx] = [];
+        byLine[rec.lineIdx].push({ block: b, rec: rec, ans: answerLookup ? answerLookup(b) : null });
+      }
+      const edits = [];
+      let answered = 0;
+      const lis = Object.keys(byLine).map(Number).sort(function (a, b) { return a - b; });
+      for (let k = 0; k < lis.length; k++) {
+        const li = lis[k];
+        const items = byLine[li].slice().sort(function (a, b) { return a.rec.pos - b.rec.pos; });
+        let text = String(lines[li] == null ? "" : lines[li]);
+        const metas = [];
+        let removed = 0;
+        for (let j = 0; j < items.length; j++) {
+          const it = items[j];
+          const blanks = findReadBlanksAll(text);
+          const bIdx = Math.max(0, it.rec.occ - removed);
+          const blank = blanks[bIdx] || findReadBlank(text);
+          const ans = it.ans;
+          const meta = { qNum: it.block.qNum, choice: ans ? ans.choice : "", word: ans && ans.word ? ans.word : "", range: null, blankPos: blank ? blank.index : null, blankMissing: false, sectionKey: sectionKey || "" };
+          if (ans && ans.word && blank) {
+            const c = completeReadSentence(text, blank, ans.word);
+            if (c && c.text) {
+              text = c.text;
+              meta.range = c.range;
+              meta.blankPos = null;
+              removed++;
+              if (!c.range) meta.blankMissing = !textHasWord(text, ans.word);
+              if (ans.choice) answered++;
+            } else {
+              meta.blankMissing = true;
+              if (ans.choice) answered++;
+            }
+          } else if (ans && ans.choice) {
+            answered++;
+            if (ans.word) meta.blankMissing = true;
+          }
+          metas.push(meta);
+        }
+        edits.push({ lineStart: li, lineEnd: li + 1, completed: text, metas: metas });
+      }
+      return { edits: edits, extra: { allMetaByLine: allMetaByLine }, answered: answered };
+    }
     async function attachBookReadAnswers(baseRes, pageNo) {
       const base = baseRes || {};
       const baseSentences = Array.isArray(base.sentences) ? base.sentences.slice() : [];
       const baseMeta = baseSentences.map(function () { return null; });
       const result = { sentences: baseSentences, meta: baseMeta, charCount: base.charCount || 0, lang: base.lang || "en", lines: Array.isArray(base.lines) ? base.lines : [], answerInfo: null };
       if (!Array.isArray(base.lines) || !base.lines.length) return result;
-      const linesInOrder = sortQuestionLinesByNumber(base.lines);
-      const questions = parseBookQuestionsFromLines(linesInOrder);
-      if (!questions.length) return result;
+      let linesInOrder = sortQuestionLinesByNumber(base.lines);
+      // v1.56: Part 6 보기-only 블록(문항 번호 + 보기 (A)~(D) 만 있는 줄)을 찾아 번호 순으로 정렬
+      let p6blocks = parseChoiceOnlyBlocks(linesInOrder);
+      let idxMap = null;
+      if (p6blocks.length >= 2) {
+        const re = reorderChoiceOnlyBlocks(linesInOrder, p6blocks);
+        if (re.changed) { linesInOrder = re.lines; p6blocks = re.blocks; idxMap = re.idxMap; }
+      }
+      const blockByQ = {};
+      for (let i = 0; i < p6blocks.length; i++) blockByQ[String(p6blocks[i].qNum)] = p6blocks[i];
+      const questions = parseBookQuestionsFromLines(linesInOrder).filter(function (q) { return !blockByQ[String(q.qNum)]; });
+      if (!questions.length && !p6blocks.length) return result;
+      const p6map = p6blocks.length ? findPart6BlankMap(linesInOrder, p6blocks, base, idxMap) : null;
       // v1.18: 정답지 PDF가 없어도(교재+해설지만 올려도) 교재에서 문항 번호(Q)와 정규화 회차 키를 감지한다
       let keyMap = null;
       if (pdfRecords.answer && pdfRecords.answer.blob) {
@@ -13312,24 +13625,39 @@
       }
       const keyMapUsable = !!(keyMap && keyMap.map && keyMap.total);
       let sectionKey = "";
+      let ctx = null;
+      let testBucket = null;
+      let defBucket = {};
       if (keyMapUsable) {
-        const ctx = await resolveReadTestContext(keyMap, linesInOrder, pageNo);
+        ctx = await resolveReadTestContext(keyMap, linesInOrder, pageNo);
         sectionKey = canonicalSectionKeyFromTypeNum(keyMap.sectionType || null, ctx.testNum);
         const tests = keyMap.map.tests || {};
-        const testBucket = (ctx.testNum != null && tests[String(ctx.testNum)]) ? tests[String(ctx.testNum)] : null;
-        const defBucket = (keyMap.map.default && typeof keyMap.map.default === "object") ? keyMap.map.default : {};
-        const matched = [];
-        const matchedStems = [];
+        testBucket = (ctx.testNum != null && tests[String(ctx.testNum)]) ? tests[String(ctx.testNum)] : null;
+        defBucket = (keyMap.map.default && typeof keyMap.map.default === "object") ? keyMap.map.default : {};
+      } else {
+        sectionKey = await resolveBookQuestionSectionKey(linesInOrder, pageNo, null);
+      }
+      const lookupAnswer = function (qNum, choices) {
+        if (!keyMapUsable) return null;
+        const qk = String(qNum);
+        let entry = null;
+        if (testBucket && testBucket[qk]) entry = testBucket[qk];
+        else if (defBucket[qk]) entry = defBucket[qk];
+        if (!entry || !entry.choice) return null;
+        const choice = String(entry.choice).toUpperCase();
+        let word = entry.word ? String(entry.word).trim() : "";
+        if (!word && choices && choices[choice]) word = String(choices[choice]).trim();
+        return { choice: choice, word: word };
+      };
+      const matched = [];
+      const matchedStems = [];
+      if (keyMapUsable) {
         for (let i = 0; i < questions.length; i++) {
           const q = questions[i];
-          const qk = String(q.qNum);
-          let entry = null;
-          if (testBucket && testBucket[qk]) entry = testBucket[qk];
-          else if (defBucket[qk]) entry = defBucket[qk];
-          if (!entry || !entry.choice) continue;
-          const choice = String(entry.choice).toUpperCase();
-          let word = entry.word ? String(entry.word).trim() : "";
-          if (!word && q.choices && q.choices[choice]) word = String(q.choices[choice]).trim();
+          const ans = lookupAnswer(q.qNum, q.choices);
+          if (!ans) continue;
+          const choice = ans.choice;
+          const word = ans.word;
           let completed = q.stem;
           let range = null;
           let blankMissing = false;
@@ -13375,19 +13703,37 @@
             if (c && c.range) { mm.completed = c.text; mm.meta.range = c.range; mm.meta.blankMissing = false; }
           }
         }
-        if (matched.length) {
-          const built = buildReadSentencesWithAnswerMeta(linesInOrder, matched);
-          result.sentences = built.sentences;
-          result.meta = built.meta;
-          result.lines = linesInOrder;
-          result.lang = detectTtsLang(built.sentences.join(" "), base.lang || "en");
-          const secLabel = (ctx.testNum != null) ? ((keyMap.sectionLabels && keyMap.sectionLabels[String(ctx.testNum)]) || formatSectionLabel(null, ctx.testNum, null)) : "";
-          result.answerInfo = { matched: matched.length, questions: questions.length, testNum: ctx.testNum, sectionLabel: secLabel, testFallback: !!ctx.fallback, hasTests: !!keyMap.hasTests, testSource: ctx.source || "", sectionType: keyMap.sectionType || null, sectionKey: sectionKey };
+      }
+      // v1.56: Part 6 — 빈칸 문장에 정답 단어·정답 배지, 보기 줄에는 그 문항 번호
+      let p6edits = [];
+      let p6extra = null;
+      let p6answered = 0;
+      if (p6blocks.length) {
+        const p6 = buildPart6SentenceEdits(linesInOrder, p6blocks, p6map, function (b) { return lookupAnswer(b.qNum, b.choices); }, sectionKey);
+        p6edits = p6.edits;
+        p6extra = p6.extra;
+        p6answered = p6.answered;
+      }
+      if (keyMapUsable && (matched.length || p6blocks.length)) {
+        const built = buildReadSentencesWithAnswerMeta(linesInOrder, matched.concat(p6edits), p6extra);
+        result.sentences = built.sentences;
+        result.meta = built.meta;
+        result.lines = linesInOrder;
+        result.lang = detectTtsLang(built.sentences.join(" "), base.lang || "en");
+        const totalAnswered = matched.length + p6answered;
+        if (totalAnswered) {
+          const secLabel = (ctx && ctx.testNum != null) ? ((keyMap.sectionLabels && keyMap.sectionLabels[String(ctx.testNum)]) || formatSectionLabel(null, ctx.testNum, null)) : "";
+          result.answerInfo = { matched: totalAnswered, questions: questions.length + p6blocks.length, testNum: ctx.testNum, sectionLabel: secLabel, testFallback: !!ctx.fallback, hasTests: !!keyMap.hasTests, testSource: ctx.source || "", sectionType: keyMap.sectionType || null, sectionKey: sectionKey };
         }
+      } else if (!keyMapUsable && p6blocks.length) {
+        const built = buildReadSentencesWithAnswerMeta(linesInOrder, p6edits, p6extra);
+        result.sentences = built.sentences;
+        result.meta = built.meta;
+        result.lines = linesInOrder;
+        result.lang = detectTtsLang(built.sentences.join(" "), base.lang || "en");
       }
       // 정답이 매칭되지 않은 문항도 문항 번호만 붙은 메타({ qNum, choice: "" })로 해설지와 연결한다
-      if (!result.answerInfo) sectionKey = await resolveBookQuestionSectionKey(linesInOrder, pageNo, keyMapUsable ? keyMap : null);
-      attachQuestionOnlyMeta(result, questions, sectionKey);
+      if (!result.answerInfo) attachQuestionOnlyMeta(result, questions, sectionKey);
       return result;
     }
     function answerBadgeLabel(meta) {
@@ -18597,6 +18943,8 @@
         } catch (e) { return null; }
       },
       parseBookQuestions: function (lines) { return parseBookQuestionsFromLines(lines); },
+      /* v1.56: Part 6 보기-only 블록(번호 + 보기 (A)~(D)) 파서 진단용 */
+      parseChoiceOnlyBlocks: function (lines) { return parseChoiceOnlyBlocks(lines); },
       findReadBlank: function (t) { return findReadBlank(t); },
       completeReadSentence: function (stem, blank, word) { return completeReadSentence(stem, blank, word); },
       attachBookReadAnswers: function (res, pageNo) { return attachBookReadAnswers(res, pageNo); },
