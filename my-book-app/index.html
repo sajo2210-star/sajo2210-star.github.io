@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.77 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.77: 🎧 긴 소제목 + 새 문장 접속어 '하지만' — 문맥이 분명한 긴 한글 소제목(쪽 첫 줄·앞 줄이 문장 종결 부호로 끝남·앞/뒤 빈 줄·앞 소제목 뒤이면서 본문 줄을 가득 채운 줄이 아니면 길이 상한 0.55→0.78배·최대 32자)을 소제목으로 감지(예: 30자 소제목이 0.55배 24자 상한에 걸려 본문과 붙어 읽히던 문제) + 다음 줄이 '하지만·이어서'로 시작해도 앞 줄이 가득 찬 본문 줄이 아니면 낱말 중간 이어짐(none)으로 보지 않아 소제목이 새 문장으로 분리(예: '도시를 바꾼 문자' + '하지만 이제 …' → '… 문자.' 780ms 쉼 뒤 '하지만 이제 …') · 화면 원문·저장본·CSS·DB·localStorage 키 무변경 · v1.76: 🗣️ 괄호 안은 읽지 않기(TTS 전용) + 📐 삽화 옆 좁은 단락 줄바꿈 붙임(지역 줄 폭 문맥 koLocalJoinContext — 앞뒤 3줄 평균 폭으로 joinWrappedLines·detectGeneralHeadingLines 의 줄 경계 판정, '…문' + '명의' → '문명의') — 설정 '🎧 듣기 다듬기'의 괄호 토글(listenDropGloss · 기본 ON)이 켜져 있으면 소괄호 ( ) · 전각 （ ） 안은 한글·숫자·한자·영문을 가리지 않고 통째로 읽지 않는다(중첩 괄호 안쪽부터 최대 4회 · 300자 넘는 짝 잃은 괄호는 그대로 · 괄호 앞뒤 공백 정리 — '수도 (1392~1910)의' → '수도의' · 괄호를 지워 글자가 하나도 남지 않으면 원문 유지) · 대괄호 [ ] 는 기존 규칙 그대로(짧은 영문·숫자·한자 병기와 [1] 인용 번호만 생략 · 한글 설명·긴 영문 문장 보존) · 화면 원문·문장 목록·복사·요약·검색·저장본·CSS·DB·localStorage 키 무변경 · v1.75: 🎧 소제목 감지 정교화 — ① 관형어(~의·~한·~된·~하는…) 뒤 명사는 끝 글자가 조사와 겹쳐도(어머니·고양이·어린이·카메라 …) 소제목으로 인정(조사·어미 꼬리 오탐 방지 유지) ② 두 줄로 꺾인 제목('…가는' + '작은 정원')은 한 제목 덩어리로 묶어 한 문장으로 읽고 780ms 쉼 ③ 장 번호 단독 줄('01'·'1'·'1장'·'제2장'·'CHAPTER 1')은 그 자체로 읽고 쉬며 뒤 제목 덩어리의 문맥 시작 신호 ④ 쪽 맨 끝 줄도 앞 줄이 문장을 끝냈거나 빈 줄 뒤면 소제목으로 인정 → v1.74 쪽 경계 이어 읽기가 소제목을 미완성 문장으로 오인해 다음 쪽과 잇지 않음(780ms 쉼 뒤 다음 쪽 첫 문장부터) ⑤ 제목 → 부제목 연속 소제목 허용(뒤가 짧은 소제목이고 그다음이 본문일 때 · 표 칸 라벨 제외) · 연결어로 시작하거나 부사 꼬리(… 정말)로 끝나는 쪽 끝 조각은 소제목 아님 · 화면 원문·저장본·CSS·DB·localStorage 키 무변경 · v1.74: 📖 쪽을 넘어 이어지는 문장 — 쪽 맨 아래에서 끊긴 마지막 문장(문장 종결 부호 없음 · ~다·~요 아님 · 소제목·상자·목록·쪽 번호 아님)과 다음 쪽 첫 문장(소제목·표·목록 아님 · 문장 끝)이 이어지면 두 조각을 한 호흡으로 합쳐 읽고(tts.sentences 스냅숏만 바꿈 · 화면 원문·문장 목록·저장본 그대로), 쪽을 넘기면 이미 읽은 다음 쪽 첫 문장은 건너뛰고 두 번째 문장부터 이어 읽는다 · 자동 넘김 ON일 때만 · 표 페이지·마지막 쪽·글자 없는 스캔 쪽·백지 건너뛰기 쪽은 예전 그대로 · CSS·DB·localStorage 키 무변경 · v1.73: 🎧 일반 소제목(단독 줄) 자동 감지 + 앞뒤 쉼 — '제1장 새로운 시작'·'도시를 바꾼 문자'·'왜 지금 다시 읽는가'처럼 정해진 키워드가 아닌 일반 도서 소제목을 글 모양(한 줄 · 2~32자 · 문장 종결 부호 없음 · 서술형 종결어미 아님 · 날짜/캡션/목차 꼬리번호/불릿 제외)과 문맥(앞 빈 줄 · 앞 줄 문장 끝 · 쪽 첫 줄 · 다음 줄이 본문)으로 알아본다 · 소제목은 앞뒤 본문과 붙이지 않고 단독 문장으로 나눠(TTS 문장 분리) 합성 글에 '… 소제목.' 숨 고르기·마침표를 넣고 소제목 앞 0.5초 · 뒤 0.78초 휴지(ttsPauseMs · Chirp 3: HD 덩어리 사이 · 기기 연속 큐는 소제목을 별도 발화로) · 설정 '🎧 듣기 다듬기'의 소제목 쉼 토글과 연동(기본 ON) · 화면 원문·저장본·CSS 무변경 · v1.72: 📖 내장 텍스트층(이미 OCR된 PDF 포함) 자동 감지 — 책을 열거나 서재를 그릴 때 앞·중·뒤 최대 7쪽을 조용히 샘플링해(비동기 · UI 블로킹 0) 샘플의 65% 이상 쪽에 내장 글자가 있으면 텍스트층 책으로 판정(book.nativeText · 스캔본 오탐 0 · 혼합 PDF는 기존 전체 OCR 유지) · 이미 텍스트가 있는 책은 읽기 화면 3번째 줄 '✓ OCR됨'(초록) · 서재 카드 '✅ 텍스트 있음 / 바로 읽기' · 전체 OCR 진행률 바 숨김 · 누르면 OCR을 바로 돌리지 않고 앱 안 확인창("이미 텍스트가 있는 책이에요") — 기본 [그냥 읽기], 빈 스캔 쪽만 채우고 싶을 때만 [빈 쪽만 OCR] · CSS·DB·localStorage 키 무변경 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.78 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.78: 🖼️ 그림 캡처 속 작은 글씨·옆 상자(QR 설명) 분리 + 📖 쪽 경계 화면 넘김 타이밍 — ① filterPdfSmallCaptureItems: 줄(row)별 글자 높이 중앙값이 페이지에서 가장 넓은 본문 줄들의 높이(본문 글자 크기 기준)의 0.70배 미만인 줄이 3줄 이상 이어지는 덩어리(그림·스크린샷 캡처 속 글씨)를 추출 단계에서 제외(안전: 최소 3줄·작은 줄 2줄 이상·24자 이상 · 덩어리 안 줄 높이가 들쭉날쭉(최대/최소 1.2배)하거나 줄 시작 위치가 제각각(3개 이상·0.8×본문 높이 이상)일 때만(글자 조각 수(낱말 수)는 판정에 안 씀 — OCR 책의 보통 글줄도 낱말마다 조각이라 실제 OCR 책 4쪽 오탐 → 뺐다) — 한 가지 크기로 반듯하게 정렬된 각주·캡션·작은 예시 글 상자 보존 · 작은 줄 사이 한 줄 건너뛴 큰 조각은 0.95배 미만만 함께 제외) · ② filterPdfSideBoxItems: 1단 경로에서 가로 점유가 가장 넓게 이어지는 본문 단 [mainL, mainR] 오른쪽 0.75×글자높이 바깥에 떨어져 3줄 이상 이어지고 폭이 본문 단의 30% 미만·줄 시작이 같은 좁은 상자(QR 설명 4~5줄)를 본문 줄과 섞지 않고 제외(본문이 상자 옆을 피해 흐르는 전폭 줄은 상자로 보지 않음 · 2단·표 경로 그대로) · ③ 설정 '🎧 듣기 다듬기'에 「그림 캡처 속 작은 글씨·옆 상자(QR 설명)는 빼고 읽기」 토글 추가(listenSkipArtifacts · 기본 ON · 끄면 필터 없이 다시 뽑음: refreshAfterPdfArtifactSkipChange) · EXTRACT_TEXT_VERSION 1.54 → 1.55 · ④ 쪽 경계 이어 읽기(v1.74) 화면 넘김 타이밍: 합친 문장에서 다음 쪽 첫 글자가 읽히기 시작하는 순간(Chirp 3: HD 덩어리 = 글자 비율 타이머 · 기기 음성 = onboundary · 브라우저가 경계 이벤트를 안 주면 글자 비율 타이머) 화면만 다음 쪽으로 먼저 넘김(renderPage(toPage, { keepSpeech: true }) — 재생 세션 유지 · 캔버스·쪽 번호·문장 목록만 교체 · 다음 쪽 첫 문장 하이라이트) · 세션이 끝나면 이미 넘어가 있는 쪽에서 두 번째 문장부터 바로 이어 읽음 · ■ 중지·일시정지·쪽 이동·🌙 이 쪽 끝이면 예약 감시 취소 · 중복 발화 0 · ⑤ 소제목 앞뒤 쉼 단축(우영님: "소제목에서 다음줄로 넘어갈때 딜레이가 심해. , 나 . 정도의 쉼이면 좋을것 같아."): TTS_HEADING_PAUSE_BEFORE_MS 500→240 · TTS_HEADING_PAUSE_AFTER_MS 780→300 (마침표 280ms 수준 · ttsPauseMs · Chirp 덩어리 사이 gcpChunkGapPauseMs 둘 다 같은 상수) · ⑥ 문장 끝 위첨자 각주 번호 TTS 제외(stripFootnoteNumbersForTts — 우영님: "주석번호 16, 17,을 읽고있어"): splitSentences 가 종결 어미(다·요·까·음·임·함·됨·죠·네)로 끝난 문장 뒤 '공백+1~3자리 숫자+공백+한글'의 각주 번호를 다음 문장에 넘기지 않고 버리며("…지원합니다. 15 쉽고 …" → "…지원합니다." · "쉽고 …") · cleanTextForTts 의 stripFootnoteNumbersForTts 가 종결 부호에 붙은 번호("…있습니다.16 코드" · "…있습니다. 17 방대한" → "…있습니다. 코드/방대한")를 TTS 글에서 지움 · 목차 '제목. 88' · 소수 3.14 · 버전 v1.78 · 날짜 · 1,000 · 50% · 15개 · 1. 같은 목록 번호 보존 · CSS·DB·localStorage 키 무변경 · v1.77: 🎧 긴 소제목 + 새 문장 접속어 '하지만' — 문맥이 분명한 긴 한글 소제목(쪽 첫 줄·앞 줄이 문장 종결 부호로 끝남·앞/뒤 빈 줄·앞 소제목 뒤이면서 본문 줄을 가득 채운 줄이 아니면 길이 상한 0.55→0.78배·최대 32자)을 소제목으로 감지(예: 30자 소제목이 0.55배 24자 상한에 걸려 본문과 붙어 읽히던 문제) + 다음 줄이 '하지만·이어서'로 시작해도 앞 줄이 가득 찬 본문 줄이 아니면 낱말 중간 이어짐(none)으로 보지 않아 소제목이 새 문장으로 분리(예: '도시를 바꾼 문자' + '하지만 이제 …' → '… 문자.' 780ms 쉼 뒤 '하지만 이제 …') · 화면 원문·저장본·CSS·DB·localStorage 키 무변경 · v1.76: 🗣️ 괄호 안은 읽지 않기(TTS 전용) + 📐 삽화 옆 좁은 단락 줄바꿈 붙임(지역 줄 폭 문맥 koLocalJoinContext — 앞뒤 3줄 평균 폭으로 joinWrappedLines·detectGeneralHeadingLines 의 줄 경계 판정, '…문' + '명의' → '문명의') — 설정 '🎧 듣기 다듬기'의 괄호 토글(listenDropGloss · 기본 ON)이 켜져 있으면 소괄호 ( ) · 전각 （ ） 안은 한글·숫자·한자·영문을 가리지 않고 통째로 읽지 않는다(중첩 괄호 안쪽부터 최대 4회 · 300자 넘는 짝 잃은 괄호는 그대로 · 괄호 앞뒤 공백 정리 — '수도 (1392~1910)의' → '수도의' · 괄호를 지워 글자가 하나도 남지 않으면 원문 유지) · 대괄호 [ ] 는 기존 규칙 그대로(짧은 영문·숫자·한자 병기와 [1] 인용 번호만 생략 · 한글 설명·긴 영문 문장 보존) · 화면 원문·문장 목록·복사·요약·검색·저장본·CSS·DB·localStorage 키 무변경 · v1.75: 🎧 소제목 감지 정교화 — ① 관형어(~의·~한·~된·~하는…) 뒤 명사는 끝 글자가 조사와 겹쳐도(어머니·고양이·어린이·카메라 …) 소제목으로 인정(조사·어미 꼬리 오탐 방지 유지) ② 두 줄로 꺾인 제목('…가는' + '작은 정원')은 한 제목 덩어리로 묶어 한 문장으로 읽고 780ms 쉼 ③ 장 번호 단독 줄('01'·'1'·'1장'·'제2장'·'CHAPTER 1')은 그 자체로 읽고 쉬며 뒤 제목 덩어리의 문맥 시작 신호 ④ 쪽 맨 끝 줄도 앞 줄이 문장을 끝냈거나 빈 줄 뒤면 소제목으로 인정 → v1.74 쪽 경계 이어 읽기가 소제목을 미완성 문장으로 오인해 다음 쪽과 잇지 않음(780ms 쉼 뒤 다음 쪽 첫 문장부터) ⑤ 제목 → 부제목 연속 소제목 허용(뒤가 짧은 소제목이고 그다음이 본문일 때 · 표 칸 라벨 제외) · 연결어로 시작하거나 부사 꼬리(… 정말)로 끝나는 쪽 끝 조각은 소제목 아님 · 화면 원문·저장본·CSS·DB·localStorage 키 무변경 · v1.74: 📖 쪽을 넘어 이어지는 문장 — 쪽 맨 아래에서 끊긴 마지막 문장(문장 종결 부호 없음 · ~다·~요 아님 · 소제목·상자·목록·쪽 번호 아님)과 다음 쪽 첫 문장(소제목·표·목록 아님 · 문장 끝)이 이어지면 두 조각을 한 호흡으로 합쳐 읽고(tts.sentences 스냅숏만 바꿈 · 화면 원문·문장 목록·저장본 그대로), 쪽을 넘기면 이미 읽은 다음 쪽 첫 문장은 건너뛰고 두 번째 문장부터 이어 읽는다 · 자동 넘김 ON일 때만 · 표 페이지·마지막 쪽·글자 없는 스캔 쪽·백지 건너뛰기 쪽은 예전 그대로 · CSS·DB·localStorage 키 무변경 · v1.73: 🎧 일반 소제목(단독 줄) 자동 감지 + 앞뒤 쉼 — '제1장 새로운 시작'·'도시를 바꾼 문자'·'왜 지금 다시 읽는가'처럼 정해진 키워드가 아닌 일반 도서 소제목을 글 모양(한 줄 · 2~32자 · 문장 종결 부호 없음 · 서술형 종결어미 아님 · 날짜/캡션/목차 꼬리번호/불릿 제외)과 문맥(앞 빈 줄 · 앞 줄 문장 끝 · 쪽 첫 줄 · 다음 줄이 본문)으로 알아본다 · 소제목은 앞뒤 본문과 붙이지 않고 단독 문장으로 나눠(TTS 문장 분리) 합성 글에 '… 소제목.' 숨 고르기·마침표를 넣고 소제목 앞 0.5초 · 뒤 0.78초 휴지(ttsPauseMs · Chirp 3: HD 덩어리 사이 · 기기 연속 큐는 소제목을 별도 발화로) · 설정 '🎧 듣기 다듬기'의 소제목 쉼 토글과 연동(기본 ON) · 화면 원문·저장본·CSS 무변경 · v1.72: 📖 내장 텍스트층(이미 OCR된 PDF 포함) 자동 감지 — 책을 열거나 서재를 그릴 때 앞·중·뒤 최대 7쪽을 조용히 샘플링해(비동기 · UI 블로킹 0) 샘플의 65% 이상 쪽에 내장 글자가 있으면 텍스트층 책으로 판정(book.nativeText · 스캔본 오탐 0 · 혼합 PDF는 기존 전체 OCR 유지) · 이미 텍스트가 있는 책은 읽기 화면 3번째 줄 '✓ OCR됨'(초록) · 서재 카드 '✅ 텍스트 있음 / 바로 읽기' · 전체 OCR 진행률 바 숨김 · 누르면 OCR을 바로 돌리지 않고 앱 안 확인창("이미 텍스트가 있는 책이에요") — 기본 [그냥 읽기], 빈 스캔 쪽만 채우고 싶을 때만 [빈 쪽만 OCR] · CSS·DB·localStorage 키 무변경 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.77" />
+  <meta name="app-version" content="1.78" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2350,7 +2350,7 @@
       <!-- v1.62: 🎧 듣기 다듬기 — 귀로 들을 때 자연스럽게 읽어 주는 다섯 가지(기본 모두 ON · 문장 목록·화면 원문은 그대로 · 설정은 my_book_settings_v1 에 함께 저장) -->
       <div class="card" id="listenPolishCard">
         <div class="section-title">🎧 듣기 다듬기</div>
-        <p class="section-desc">귀로 들을 때 더 자연스럽고 편하게 읽어 주는 다섯 가지예요. 켜고 끄는 대로 바로 반영되고, 화면에 보이는 원문과 저장된 글자는 그대로예요.</p>
+        <p class="section-desc">귀로 들을 때 더 자연스럽고 편하게 읽어 주는 여섯 가지예요. 켜고 끄는 대로 바로 반영돼요. 맨 아래 ‘그림 캡처·옆 상자 빼고 읽기’만 글자를 뽑을 때부터 빼고, 나머지는 화면에 보이는 원문과 저장된 글자를 그대로 둬요.</p>
         <label class="check-row"><input type="checkbox" id="listenRepeatEdgeChk" checked /><span>반복되는 머리글·꼬리글·쪽 번호는 읽지 않고 건너뛰기</span></label>
         <div class="hint-text">여러 쪽에 똑같이 나오는 머리글·꼬리글(예: 20 · - 20 - · PART 1 … 20)을 글자 모양으로 알아보고 읽기에서 뺍니다.</div>
         <label class="check-row"><input type="checkbox" id="listenListPauseChk" checked /><span>목록·프롬프트·예시 앞뒤에 숨 고르기</span></label>
@@ -2359,6 +2359,9 @@
         <div class="hint-text">회의(10시~12시) → 회의, 변인(變因) → 변인, 홍길동(1990년생) → 홍길동처럼 소괄호 ( ) · 전각 （ ） 안은 한글·숫자·한자·영문을 가리지 않고 읽지 않습니다. 대괄호 [ ] 는 짧은 병기만 생략해요. 화면에 보이는 원문은 그대로예요.</div>
         <label class="check-row"><input type="checkbox" id="listenMarkBoxChk" checked /><span>핵심 요약·예시 상자 앞에 짧은 쉼 주기</span></label>
         <div class="hint-text">‘요약:’·‘핵심 포인트’·‘TIP’·‘참고:’·‘주의:’·‘예시:’ 소제목과 ‘제1장 새로운 시작’ 같은 일반 소제목(단독 줄) 앞뒤에 차분한 쉼을 넣어 흐름을 구분합니다.</div>
+        <!-- v1.78: 그림 캡처 속 작은 글씨 블록 · 본문 옆 좁은 상자(QR 설명 등) 빼고 뽑기(기본 ON · my_book_settings_v1.listenSkipArtifacts) -->
+        <label class="check-row"><input type="checkbox" id="listenSkipArtifactsChk" checked /><span>그림 캡처 속 작은 글씨 · 옆 상자(QR 설명)는 빼고 읽기</span></label>
+        <div class="hint-text">본문 글씨보다 확연히 작은 글씨가 여러 줄 이어진 그림·캡처 영역과, 본문 줄 옆에 바짝 붙은 좁은 상자(예: QR 안내 4~5줄)를 본문과 섞지 않고 뺍니다. 끄면 예전처럼 글자를 다시 뽑아요.</div>
         <div class="setting-row">
           <label class="field-label" for="listenTableModeSelect">표·그림이 많은 쪽 읽기</label>
           <select id="listenTableModeSelect" class="styled-select setting-select">
@@ -2443,7 +2446,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.77</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.78</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2579,7 +2582,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.77</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.78</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2688,13 +2691,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.77’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.78’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.77</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.78</div>
         </div>
       </div>
     </div>
@@ -2709,7 +2712,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.77";
+    const APP_VERSION = "1.78";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2733,7 +2736,7 @@
        버전이 바뀐 첫 실행에서만 '이전 추출 결과에서 파생된' 메모리 캐시(쪽 본문 state.pageTextCache · 쪽 제목 미리보기)를 비운다.
        사용자가 만든 북마크(marks)·요약(summaries)·책(books)·설정·API 키·OCR 결과(ocr 스토어)는 절대 건드리지 않는다.
        (내장 텍스트 쪽은 IndexedDB에 본문을 저장하지 않고 열 때마다 extractPdfText로 새로 뽑으며, ocr 스토어에는 Tesseract OCR 결과와 native/empty 표식만 있다.) */
-    const EXTRACT_TEXT_VERSION = "1.54";   /* v1.54: v1.71 그리드 표(셀 단위) 추출 — 파생 텍스트 캐시만 새로 계산 */
+    const EXTRACT_TEXT_VERSION = "1.55";   /* v1.55: v1.78 그림 캡처 속 작은 글씨 블록·본문 옆 좁은 상자 빼고 추출 — 파생 텍스트 캐시만 새로 계산 */
     const EXTRACT_TEXT_VERSION_LS = "my_book_extract_text_version_v1";
     /* v1.2: pdf.js 3.11.174를 앱 안(vendor/)에 함께 넣어 같은 출처에서 먼저 불러온다 — CDN·오프라인 문제로 PDF가 안 열리던 경우를 줄임.
        같은 출처 로딩이 실패할 때만 cdnjs로 폴백. CMap·표준 폰트는 필요할 때만 jsdelivr에서 가져온다. */
@@ -2864,6 +2867,7 @@
         listenTableMode: "summarize", /* v1.62: 표 읽기 방식 — summarize(핵심 요약) | items(항목별 풀어서) | skip(건너뛰기) */
         listenDropGloss: true,    /* v1.62·v1.76: 괄호 안 내용 생략 — 소괄호 (…)·전각 （…） 통째로(기본 ON) */
         listenMarkBox: true,      /* v1.62: 핵심 요약·예시 상자 구분(기본 ON) */
+        listenSkipArtifacts: true, /* v1.78: 그림 캡처 속 작은 글씨 블록·본문 옆 좁은 상자 빼고 뽑기(기본 ON) */
         geminiModel: DEFAULT_MODEL,
         ttsEngine: "device",
         ttsMode: "queue", /* v1.8: 기본 = 연속 큐(안 끊김) · "sentence" = 문장별(하이라이트 강조) */
@@ -3140,6 +3144,7 @@
         s.listenTableMode = (raw.listenTableMode === "items" || raw.listenTableMode === "skip") ? raw.listenTableMode : "summarize";
         s.listenDropGloss = raw.listenDropGloss !== false;
         s.listenMarkBox = raw.listenMarkBox !== false;
+        s.listenSkipArtifacts = raw.listenSkipArtifacts !== false; /* v1.78: 저장값이 없으면 기본 ON */
         /* v1.10: 단종·이용 제한된 옛 모델이 저장돼 있으면 새 기본 모델(gemini-3.5-flash-lite)로 자동 이행 */
         if (typeof raw.geminiModel === "string" && raw.geminiModel) s.geminiModel = GEMINI_TEXT_MODELS.indexOf(raw.geminiModel) >= 0 ? raw.geminiModel : DEFAULT_MODEL;
         if (typeof raw.lastBookId === "string") s.lastBookId = raw.lastBookId;
@@ -3185,6 +3190,7 @@
           listenTableMode: (state.settings.listenTableMode === "items" || state.settings.listenTableMode === "skip") ? state.settings.listenTableMode : "summarize",
           listenDropGloss: state.settings.listenDropGloss !== false,
           listenMarkBox: state.settings.listenMarkBox !== false,
+          listenSkipArtifacts: state.settings.listenSkipArtifacts !== false, /* v1.78: 캡처 글씨·옆 상자 빼고 뽑기(같은 my_book_settings_v1 저장소) */
           geminiModel: state.settings.geminiModel,
           ttsMode: state.settings.ttsMode === "sentence" ? "sentence" : "queue",
           lastBookId: state.settings.lastBookId,
@@ -3241,6 +3247,7 @@
       if ($("listenListPauseChk")) $("listenListPauseChk").checked = s.listenListPause !== false;
       if ($("listenDropGlossChk")) $("listenDropGlossChk").checked = s.listenDropGloss !== false;
       if ($("listenMarkBoxChk")) $("listenMarkBoxChk").checked = s.listenMarkBox !== false;
+      if ($("listenSkipArtifactsChk")) $("listenSkipArtifactsChk").checked = s.listenSkipArtifacts !== false;
       if ($("listenTableModeSelect")) $("listenTableModeSelect").value = getListenTableMode();
     }
 
@@ -4111,7 +4118,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         let w = Number(it.width) || 0;
         if (!(h > 0)) h = 0;
         if (!(w > 0)) w = st.length * (h > 0 ? h : 10) * 0.55;
-        toks.push({ s: st, x0: x0, x1: x0 + w, y: y, h: h });
+        toks.push({ s: st, x0: x0, x1: x0 + w, y: y, h: h, idx: i });   /* v1.78: idx — 원래 items 배열의 자리(필터가 뺄 조각을 가리킬 때 쓴다) */
       }
       return toks;
     }
@@ -5477,11 +5484,309 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return rel <= PDF_NUM_EDGE_RATIO || rel >= 1 - PDF_NUM_EDGE_RATIO;
     }
 
-    /* items(PDF.js textContent) → 페이지 줄 배열. v1.53: 여백 인덱스 탭 제외 → v1.69: 다단(v1.27)을 표(v1.47)보다 먼저 → v1.71: 그리드 표(셀 단위) → 기존 1단 경로 순서로 판정 */
+    /* ---- v1.78: 🖼️ 그림 캡처 속 작은 글씨 블록 · 📎 본문 옆 좁은 상자(QR 설명 등) 자동 제외 ----
+       (filterPdfSmallCaptureItems · filterPdfSideBoxItems · pdfAnalyzeSmallCapture · pdfAnalyzeSideBoxes)
+       배경: 책 본문에 스크린샷·캡처 그림이 들어 있으면 그 그림 속 글씨가 본문과 같은 글자층으로 뽑혀,
+       높이가 제각각인 작은 글씨가 본문 줄 사이에 섞여 읽혔다. 또 본문 단 오른쪽의 좁은 QR 설명 상자(4~5줄)는
+       v1.27 다단 감지(폭 25% 이상)에 걸리지 않아 1단 줄 만들기에서 본문 줄과 한 줄로 합쳐졌다.
+       ① pdfAnalyzeSmallCapture / filterPdfSmallCaptureItems — 줄(row)마다 글자 높이 중앙값을 재어,
+          페이지에서 가장 넓은 본문 줄들의 높이(본문 글자 크기 기준)보다 확연히 작은(0.70배 미만) 줄이 여러 줄 이어지는
+          덩어리(그림 캡처 영역)를 골라낸다. 작은 줄 사이에 낀 한 줄(예: 캡처 속 제목 글씨)은 양옆이 작은 줄일 때만,
+          높이가 0.95배 미만인 조각만 함께 뺀다.
+          · 안전장치(오탐 0 우선): 최소 3줄 · 작은 줄 2줄 이상 · 24자 이상 · 그리고 덩어리 안 작은 줄의 높이가 들쭉날쭉
+            (최대/최소 ≥ 1.2배)하거나, 줄 시작 위치가 제각각(0.5×본문 높이 이상 다른 시작점 3개 이상 · 전체 흩어짐 0.8×본문 높이 이상)일 때만.
+            한 가지 크기로 반듯하게 정렬된 각주·캡션·본문(작은 예시 글 상자 포함)은 건드리지 않는다.
+            ※ 한 줄에 든 글자 조각 수(낱말 수)는 판정에 쓰지 않는다 — OCR 책의 보통 글줄도 낱말마다 조각이라 캡처 판별이 못 된다(실제 OCR 책 4쪽 오탐 → 뺐다).
+       ② pdfAnalyzeSideBoxes / filterPdfSideBoxItems — 1단 경로에서만. 가로 점유(커버리지)가 가장 길게 이어지는 띠를 본문 단 [mainL, mainR]으로 잡고,
+          그 오른쪽 mainR + 0.75×글자높이 바깥에 떨어져 3줄 이상 이어지며 폭이 본문 단의 30% 미만 · 줄 시작이 같은(±0.5×글자높이)
+          좁은 덩어리를 뺀다. 같은 줄 본문 끝이 상자 자리까지 넘어가면(본문이 상자 옆을 피해 흐르는 전폭 줄) 그 줄은 상자로 보지 않는다.
+          · 2단·표 경로(extractPdfMulticolumnLines · extractPdfTableLines · extractPdfGridTableLines)는 그대로 두고, 그것들이 비었을 때(1단)만 쓴다.
+       ③ 설정 '🎧 듣기 다듬기'의 「그림 캡처 속 작은 글씨 · 옆 상자(QR 설명)는 빼고 읽기」 토글(isPdfArtifactSkipOn · listenSkipArtifacts · 기본 ON).
+          · 특정 책·좌표 하드코딩 없음 · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
+    const PDF_ART_ROW_TOL_RATIO = 0.35;        /* 줄 묶음 y 허용 오차(글자 높이 배수) */
+    const PDF_ART_WIDE_ROW_RATIO = 0.85;       /* 본문 글자 크기 기준이 되는 '넓은 줄': 페이지에서 가장 넓은 줄의 85% 이상 폭 */
+    const PDF_ART_SMALL_RATIO = 0.70;          /* 본문 글자 높이의 0.70배 미만이면 '작은 글씨' */
+    const PDF_ART_BRIDGE_RATIO = 0.95;         /* 캡처 덩어리 안에서 한 줄 건너뛴 큰 조각을 함께 뺄 상한 */
+    const PDF_ART_MIN_BLOCK_ROWS = 3;          /* 캡처 덩어리 최소 줄 수 */
+    const PDF_ART_MIN_SMALL_ROWS = 2;          /* 그 안의 작은 줄 최소 수 */
+    const PDF_ART_MIN_BLOCK_CHARS = 24;        /* 캡처 덩어리 최소 글자 수(공백 제외) */
+    const PDF_ART_HEIGHT_VARIETY = 1.20;       /* 작은 줄 높이 최대/최소 — 이 이상 들쭉날쭉하면 캡처 글씨 모양 */
+    const PDF_ART_LEFT_SCATTER_RATIO = 0.80;   /* 줄 시작이 흩어진 폭(본문 높이 배수) */
+    const PDF_ART_LEFT_DISTINCT_MIN = 3;       /* 서로 다른 줄 시작점 최소 개수 */
+    const PDF_ART_SIDE_DENSE_RATIO = 0.30;     /* 본문 단 띠: 줄의 이 비율 이상이 덮는 x 구간을 빽빽한 띠로 본다 */
+    const PDF_ART_SIDE_MIN_ROWS = 3;           /* 옆 상자 최소 줄 수 */
+    const PDF_ART_SIDE_GAP_RATIO = 0.75;       /* 본문 단 오른쪽 끝에서 이만큼(글자 높이 배수) 떨어져야 옆 상자 */
+    const PDF_ART_SIDE_MAX_WIDTH_RATIO = 0.30; /* 옆 상자 최대 폭(본문 단 폭 대비) */
+    const PDF_ART_SIDE_MAX_GAP_RATIO = 1.8;    /* 옆 상자 줄 사이 세로 간격 상한(글자 높이 배수) */
+    const PDF_ART_SIDE_MAX_CHARS_LINE = 60;    /* 옆 상자 한 줄 최대 글자 수 — 더 긴 줄은 상자가 아닌 본문 조각 */
+    const PDF_ART_SIDE_MIN_CHARS = 12;         /* 옆 상자 전체 최소 글자 수 */
+    const PDF_ART_MAIN_MIN_SPAN_RATIO = 0.40;  /* 본문 단 폭이 페이지 글자 전체 폭의 이 비율 이상이어야 판정 */
+    const PDF_ART_MAX_DROP_RATIO = 0.60;       /* 한 쪽 조각의 이 비율 넘게 지우면 캡처 판정을 버린다 */
+    function isPdfArtifactSkipOn() { return !(state && state.settings && state.settings.listenSkipArtifacts === false); }
+    function pdfArtMedian(arr) {
+      if (!arr || !arr.length) return 0;
+      const a = arr.slice().sort(function (x, y) { return x - y; });
+      return a[Math.floor(a.length / 2)];
+    }
+    function pdfArtChars(toks) {
+      let n = 0;
+      for (let i = 0; i < toks.length; i++) n += toks[i].s.replace(/\s+/g, "").length;
+      return n;
+    }
+    function pdfArtRowGroup(toks, ytol) {
+      const srt = toks.slice().sort(function (a, b) { return b.y - a.y; });
+      const rows = [];
+      for (let i = 0; i < srt.length; i++) {
+        const t = srt[i];
+        if (rows.length && Math.abs(t.y - rows[rows.length - 1].yref) <= ytol) rows[rows.length - 1].t.push(t);
+        else rows.push({ yref: t.y, t: [t] });
+      }
+      return rows;
+    }
+    function pdfArtRowStat(rows) {
+      const out = [];
+      for (let i = 0; i < rows.length; i++) {
+        const ts = rows[i].t;
+        const hs = [];
+        let x0 = Infinity, x1 = -Infinity;
+        for (let k = 0; k < ts.length; k++) {
+          if (ts[k].h > 0) hs.push(ts[k].h);
+          if (ts[k].x0 < x0) x0 = ts[k].x0;
+          if (ts[k].x1 > x1) x1 = ts[k].x1;
+        }
+        out.push({ y: rows[i].yref, h: pdfArtMedian(hs), x0: x0, x1: x1, w: x1 - x0, chars: pdfArtChars(ts), n: ts.length });
+      }
+      return out;
+    }
+    /* 페이지의 '본문 글자 높이 기준' — 페이지에서 가장 넓은 줄들의 글자 높이 중앙값.
+       (2단 책이면 왼·오른쪽 단의 넓은 줄이 함께 잡히고, 그림 캡처처럼 좁은 덩어리의 작은 줄은 폭이 모자라 빠진다) */
+    function pdfArtBodyFontSize(stats) {
+      let maxw = 0;
+      for (let i = 0; i < stats.length; i++) if (stats[i].w > maxw) maxw = stats[i].w;
+      const wide = [];
+      for (let i = 0; i < stats.length; i++) if (maxw > 0 && stats[i].w >= PDF_ART_WIDE_ROW_RATIO * maxw && stats[i].h > 0) wide.push(stats[i].h);
+      if (wide.length) return pdfArtMedian(wide);
+      const all = [];
+      for (let i = 0; i < stats.length; i++) if (stats[i].h > 0) all.push(stats[i].h);
+      return pdfArtMedian(all);
+    }
+    /* 그림 캡처 속 작은 글씨 블록 판정(순수 계산) — { bodyFont, thr, drop:{itemIdx:true}, dropCount, blocks:[…], rows } */
+    function pdfAnalyzeSmallCapture(items) {
+      const toks = pdfCollectTextTokens(items || []);
+      const res = { bodyFont: 0, thr: 0, drop: {}, dropCount: 0, blocks: [], rows: 0 };
+      if (toks.length < 12) return res;
+      const hs = [];
+      for (let i = 0; i < toks.length; i++) if (toks[i].h > 0) hs.push(toks[i].h);
+      const hmed = pdfArtMedian(hs) || 10;
+      const rows = pdfArtRowGroup(toks, Math.max(3, PDF_ART_ROW_TOL_RATIO * hmed));
+      res.rows = rows.length;
+      if (rows.length < 4) return res;
+      const st = pdfArtRowStat(rows);
+      const bodyFont = pdfArtBodyFontSize(st);
+      if (!(bodyFont > 0)) return res;
+      res.bodyFont = bodyFont;
+      const thr = PDF_ART_SMALL_RATIO * bodyFont;
+      res.thr = thr;
+      const small = [];
+      for (let i = 0; i < st.length; i++) small.push(st[i].h > 0 && st[i].h <= thr);
+      let i = 0;
+      while (i < rows.length) {
+        if (!small[i]) { i++; continue; }
+        let j = i;
+        /* 덩어리 키우기: 바로 다음 줄이 작은 줄이거나, 한 줄 건너 다음 줄이 작은 줄(작은 줄 사이에 낀 큰 줄 하나)이면 잇는다 */
+        while (true) {
+          if (j + 1 < rows.length && small[j + 1]) { j++; continue; }
+          if (j + 2 < rows.length && small[j + 2]) { j += 2; continue; }
+          break;
+        }
+        const nrows = j - i + 1;
+        let nSmall = 0, chars = 0, smin = Infinity, smax = -Infinity;
+        const lefts = [], tokPerRow = [];
+        for (let k = i; k <= j; k++) {
+          chars += st[k].chars;
+          let lx = Infinity;
+          for (let q = 0; q < rows[k].t.length; q++) if (rows[k].t[q].x0 < lx) lx = rows[k].t[q].x0;
+          lefts.push(lx);
+          if (small[k]) {
+            nSmall++;
+            if (st[k].h < smin) smin = st[k].h;
+            if (st[k].h > smax) smax = st[k].h;
+            tokPerRow.push(st[k].n);
+          }
+        }
+        if (nrows >= PDF_ART_MIN_BLOCK_ROWS && nSmall >= PDF_ART_MIN_SMALL_ROWS && chars >= PDF_ART_MIN_BLOCK_CHARS) {
+          const variety = (smin > 0) ? (smax / smin) : 0;
+          /* 줄 시작 위치가 제각각인지 — 0.5×본문 높이 이상 떨어진 시작점 개수와 전체 흩어짐 폭 */
+          const eps = 0.5 * bodyFont;
+          const seeds = [];
+          let lmin = Infinity, lmax = -Infinity;
+          for (let k = 0; k < lefts.length; k++) {
+            if (lefts[k] < lmin) lmin = lefts[k];
+            if (lefts[k] > lmax) lmax = lefts[k];
+            let near = false;
+            for (let q = 0; q < seeds.length; q++) if (Math.abs(seeds[q] - lefts[k]) <= eps) { near = true; break; }
+            if (!near) seeds.push(lefts[k]);
+          }
+          const scatter = (lmax - lmin) / bodyFont;
+          const dens = pdfArtMedian(tokPerRow);   /* 진단용 — 판정에는 쓰지 않는다: OCR 책의 보통 글줄도 낱말마다 조각(4 이상)이라 캡처 판별에 쓸 수 없다 */
+          /* v1.78: 캡처 모양 판정은 두 가지 — ① 작은 줄 높이가 들쭉날쭉(사진·그림 속 글씨) ② 줄 시작이 제각각(캡처 안 여러 열) */
+          const captureLike = (variety >= PDF_ART_HEIGHT_VARIETY)
+            || (seeds.length >= PDF_ART_LEFT_DISTINCT_MIN && scatter >= PDF_ART_LEFT_SCATTER_RATIO);
+          const blk = { y0: st[j].y, y1: st[i].y, rows: nrows, smallRows: nSmall, chars: chars,
+            variety: Math.round(variety * 100) / 100, scatter: Math.round(scatter * 100) / 100, leftSeeds: seeds.length, density: dens,
+            captureLike: captureLike, dropped: 0 };
+          if (captureLike) {
+            for (let k = i; k <= j; k++) {
+              for (let q = 0; q < rows[k].t.length; q++) {
+                const t = rows[k].t[q];
+                if (small[k] || t.h <= PDF_ART_BRIDGE_RATIO * bodyFont) {
+                  if (!res.drop[t.idx]) { res.drop[t.idx] = true; res.dropCount++; blk.dropped++; }
+                }
+              }
+            }
+          }
+          res.blocks.push(blk);
+        }
+        i = j + 1;
+      }
+      return res;
+    }
+    /* 그림 캡처 속 작은 글씨 블록에 든 글자 조각을 뺀 items (판정 실패·과다 삭제면 원래 그대로) */
+    function filterPdfSmallCaptureItems(items) {
+      const list = items || [];
+      let res = null;
+      try { res = pdfAnalyzeSmallCapture(list); } catch (e) { return list; }
+      if (!res || !(res.dropCount > 0)) return list;
+      if (res.dropCount > Math.floor(list.length * PDF_ART_MAX_DROP_RATIO)) return list;   /* 안전 상한 */
+      const out = [];
+      for (let i = 0; i < list.length; i++) if (!res.drop[i]) out.push(list[i]);
+      return out;
+    }
+    /* 본문 단 오른쪽 좁은 상자(QR 설명 등) 판정(순수 계산) — { mainL, mainR, mainW, rows, boxes:[…], drop:{itemIdx:true}, dropCount } */
+    function pdfAnalyzeSideBoxes(items, pageW) {
+      const toks = pdfCollectTextTokens(items || []);
+      const res = { mainL: 0, mainR: 0, mainW: 0, rows: 0, boxes: [], drop: {}, dropCount: 0 };
+      if (toks.length < 12) return res;
+      const hs = [];
+      for (let i = 0; i < toks.length; i++) if (toks[i].h > 0) hs.push(toks[i].h);
+      const hmed = pdfArtMedian(hs) || 10;
+      const rows = pdfArtRowGroup(toks, Math.max(3, PDF_ART_ROW_TOL_RATIO * hmed));
+      res.rows = rows.length;
+      if (rows.length < 5) return res;
+      let xL = Infinity, xR = -Infinity;
+      for (let i = 0; i < toks.length; i++) { if (toks[i].x0 < xL) xL = toks[i].x0; if (toks[i].x1 > xR) xR = toks[i].x1; }
+      const span = xR - xL;
+      if (!(span > 0)) return res;
+      /* ① 줄마다 차지하는 x 구간을 겹쳐, 줄의 30% 이상이 덮는 빽빽한 x 띠를 찾는다 */
+      const step = Math.max(0.5, span / 600);
+      const n = Math.ceil(span / step) + 1;
+      const cov = [];
+      for (let i = 0; i <= n + 1; i++) cov.push(0);
+      for (let r = 0; r < rows.length; r++) {
+        const ivs = pdfUnionIntervals(rows[r].t);
+        for (let k = 0; k < ivs.length; k++) {
+          const i0 = Math.max(0, Math.floor((ivs[k][0] - xL) / step));
+          const i1 = Math.min(n, Math.floor((ivs[k][1] - xL) / step));
+          for (let j = i0; j <= i1; j++) cov[j]++;
+        }
+      }
+      const denseThr = Math.max(3, Math.ceil(rows.length * PDF_ART_SIDE_DENSE_RATIO));
+      let bestA = -1, bestB = -1, curA = -1;
+      for (let j = 0; j <= n; j++) {
+        if (cov[j] >= denseThr) {
+          if (curA < 0) curA = j;
+          if (bestA < 0 || (j - curA) > (bestB - bestA)) { bestA = curA; bestB = j; }
+        } else curA = -1;
+      }
+      if (bestA < 0) return res;
+      const mainL = xL + bestA * step, mainR = xL + bestB * step, mainW = mainR - mainL;
+      res.mainL = mainL; res.mainR = mainR; res.mainW = mainW;
+      if (!(mainW > 0) || mainW < PDF_ART_MAIN_MIN_SPAN_RATIO * span) return res;
+      /* ② 본문 단 오른쪽 바깥에 떨어진 좁은 조각 — 같은 줄 본문 끝이 상자 자리까지 넘어가면 그 줄은 상자 아님 */
+      const sideGap = Math.max(6, PDF_ART_SIDE_GAP_RATIO * hmed);
+      const x0Thr = mainR + sideGap;
+      const maxSideW = PDF_ART_SIDE_MAX_WIDTH_RATIO * mainW;
+      const ok = [], sx0s = [], sxs = [], schars = [], stoks = [];
+      for (let r = 0; r < rows.length; r++) {
+        const ts = rows[r].t;
+        let lastMainX1 = -Infinity, anyMain = false;
+        let s0 = Infinity, s1 = -Infinity, sc = 0;
+        const side = [];
+        for (let k = 0; k < ts.length; k++) {
+          if (ts[k].x0 >= x0Thr) {
+            side.push(ts[k]);
+            if (ts[k].x0 < s0) s0 = ts[k].x0;
+            if (ts[k].x1 > s1) s1 = ts[k].x1;
+            sc += ts[k].s.length;
+          } else {
+            anyMain = true;
+            if (ts[k].x1 > lastMainX1) lastMainX1 = ts[k].x1;
+          }
+        }
+        let good = false;
+        if (side.length) {
+          if (!anyMain) good = true;
+          else if (lastMainX1 <= x0Thr && (s0 - lastMainX1) >= sideGap * 0.85) good = true;
+          if (good) {
+            if ((s1 - s0) > maxSideW) good = false;
+            if (sc > PDF_ART_SIDE_MAX_CHARS_LINE) good = false;
+          }
+        }
+        ok.push(good); sx0s.push(s0); sxs.push(s1); schars.push(sc); stoks.push(side);
+      }
+      /* ③ 같은 시작점(±0.5×글자높이)이 이어지고 세로 간격이 촘촘한(≤1.8×글자높이) 3줄 이상 묶음 = 옆 상자 */
+      let run = [];
+      const flushRun = function () {
+        if (run.length >= PDF_ART_SIDE_MIN_ROWS) {
+          let ch = 0;
+          for (let q = 0; q < run.length; q++) ch += schars[run[q]];
+          if (ch >= PDF_ART_SIDE_MIN_CHARS) {
+            const box = { rows: run.length, chars: ch, x0: sx0s[run[0]], x1: sxs[run[run.length - 1]], y1: rows[run[0]].yref, y0: rows[run[run.length - 1]].yref, dropped: 0 };
+            for (let q = 0; q < run.length; q++) {
+              const list = stoks[run[q]];
+              for (let k = 0; k < list.length; k++) {
+                if (!res.drop[list[k].idx]) { res.drop[list[k].idx] = true; res.dropCount++; box.dropped++; }
+              }
+            }
+            res.boxes.push(box);
+          }
+        }
+        run = [];
+      };
+      for (let r = 0; r < rows.length; r++) {
+        if (!ok[r]) { flushRun(); continue; }
+        if (run.length) {
+          const prev = run[run.length - 1];
+          const gy = rows[prev].yref - rows[r].yref;
+          if (Math.abs(sx0s[r] - sx0s[prev]) <= 0.5 * hmed && gy > 0 && gy <= PDF_ART_SIDE_MAX_GAP_RATIO * hmed) run.push(r);
+          else { flushRun(); run.push(r); }
+        } else run.push(r);
+      }
+      flushRun();
+      return res;
+    }
+    /* 본문 옆 좁은 상자(QR 설명 등) 글자 조각을 뺀 items (판정 실패·과다 삭제면 원래 그대로) */
+    function filterPdfSideBoxItems(items, pageW) {
+      const list = items || [];
+      let res = null;
+      try { res = pdfAnalyzeSideBoxes(list, pageW); } catch (e) { return list; }
+      if (!res || !(res.dropCount > 0)) return list;
+      if (res.dropCount > Math.floor(list.length * PDF_ART_MAX_DROP_RATIO)) return list;   /* 안전 상한 */
+      const out = [];
+      for (let i = 0; i < list.length; i++) if (!res.drop[i]) out.push(list[i]);
+      return out;
+    }
+
+    /* items(PDF.js textContent) → 페이지 줄 배열. v1.53: 여백 인덱스 탭 제외 → v1.69: 다단(v1.27)을 표(v1.47)보다 먼저 → v1.71: 그리드 표(셀 단위) → 기존 1단 경로 순서로 판정 → v1.78: 그림 캡처 글씨·옆 상자 제외 */
     function extractPdfLinesFromItems(items, pageW) {
       /* v1.53: 좌우 여백 인덱스 탭(엄지 탭) 글자를 먼저 걷어 낸다 — 표·다단 판정도 같은 정리된 조각으로 한다 */
       let cleanItems = items || [];
       try { cleanItems = filterPdfMarginThumbTabItems(cleanItems, pageW); } catch (e) { cleanItems = items || []; }
+      /* v1.78: 🖼️ 그림 캡처 속 작은 글씨 블록을 먼저 걷어 낸다 — 다단·표 판정도 이 정리된 조각으로 한다
+         (설정 '그림 캡처·옆 상자 빼고 읽기'가 꺼져 있으면 건너뛴다) */
+      if (isPdfArtifactSkipOn()) {
+        try { cleanItems = filterPdfSmallCaptureItems(cleanItems); } catch (eCap) { /* 판정 실패 시 원래 조각 그대로 */ }
+      }
       /* v1.27: 2단/3단 편집본이면 단별로 정렬해 읽는다. 1단이거나 판정이 확실하지 않으면 null → 아래 경로 그대로
          v1.69: 다단 감지가 통과한 쪽은 표 경로보다 다단을 먼저 쓴다 — 표 판정이 2단 본문을 표로 오인해도(사진 옆 좁은 단 등)
          좌우 단이 섞이지 않는다. 진짜 표(짧은 라벨 열)는 다단 조건(두 단 모두 글자·폭 채움)을 못 넘어 multiLines 가 null → 표 경로 그대로 */
@@ -5502,12 +5807,17 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       if (tableLines && tableLines.length) return tableLines;
       if (gridLines && gridLines.length) return gridLines;
+      /* v1.78: 1단 경로 — 본문 단 오른쪽 좁은 상자(QR 설명 등) 글자가 본문 줄과 한 줄로 합쳐지지 않게 먼저 걷어 낸다 */
+      let lineItems = cleanItems;
+      if (isPdfArtifactSkipOn()) {
+        try { lineItems = filterPdfSideBoxItems(cleanItems, pageW); } catch (eSide) { lineItems = cleanItems; }
+      }
       const lines = [];
       let cur = "";
       let lastY = null;
       /* v1.70: 페이지 글자 조각의 방향(가로·누운 글)과 줄 위치별 조각 수 — 숫자만 남은 줄을 쪽 번호로 볼지 판정 */
       let pgGeo = null;
-      try { pgGeo = pdfPageLineGeometry(cleanItems); } catch (eGeo) { pgGeo = null; }
+      try { pgGeo = pdfPageLineGeometry(lineItems); } catch (eGeo) { pgGeo = null; }
       let curFirstIdx = null;   /* 지금 줄의 첫 글자 조각(item 위치) */
       let curTokCount = 0;      /* 지금 줄에 담긴 글자 조각 수(공백 조각 제외) */
       const flush = function () {
@@ -5519,8 +5829,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         curFirstIdx = null;
         curTokCount = 0;
       };
-      for (let i = 0; i < cleanItems.length; i++) {
-        const it = cleanItems[i];
+      for (let i = 0; i < lineItems.length; i++) {
+        const it = lineItems[i];
         if (!it) continue;
         const str = typeof it.str === "string" ? it.str : "";
         if (!str) { if (it.hasEOL) flush(); continue; }
@@ -6344,6 +6654,11 @@ ing 같은 하이픈은 위에서 이미 처리) */
             const isQuoteTag = hadClose && next !== undefined && /[가-힣A-Za-z0-9]/.test(next);
             if (t && !isAbbr && !isDecimal && !isQuoteTag) {
               if (next === undefined || /\s/.test(next) || /[가-힣A-Z0-9"'“(\[]/.test(next)) {
+                /* v1.78: 문장 종결 부호 바로 뒤에 온 1~3자리 위첨자 각주 번호("…지원합니다. 15 쉽고 …" · OCR 글자층은 띄어 쓴다)는
+                   다음 문장 첫머리로 넘기지 않고 버린다 — TTS 가 번호를 문장 첫 낱말처럼 읽지 않게.
+                   종결 어미(다·요·까·음·임·함·됨·죠·네)로 끝난 문장만 — 목차의 '제목. 88' 처럼 명사로 끝난 줄은 그대로 둔다 */
+                const fnM = /^[ \t]+\d{1,3}(?=[ \t]+[가-힣])/.exec(flat.slice(i + 1));
+                if (fnM && TTS_FOOTNOTE_END_RE.test(t)) i = i + fnM[0].length;
                 out.push(t);
                 buf = "";
               }
@@ -9682,7 +9997,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
       updateOcrUI();
       resetNowLine();
       /* v1.17: 이 쪽을 읽는 중에 목록이 다시 그려졌으면(캔버스 렌더 뒤) 지금 덩어리 하이라이트를 되살린다 */
-      if (tts.active && tts.owner === "page" && tts.gcpChunks && tts.gcpChunkIdx >= 0 && tts.gcpChunks[tts.gcpChunkIdx] && sents.length) {
+      if (tts.active && tts.owner === "page" && crossPageEarlyActive()) {
+        /* v1.78: 쪽 경계에서 화면만 먼저 넘어온 직후 — 지금 들리는 다음 쪽 첫 문장을 하이라이트한다 */
+        try { highlightCrossPageEarlyHead(info); } catch (eHL) { /* 무시 */ }
+      } else if (tts.active && tts.owner === "page" && tts.gcpChunks && tts.gcpChunkIdx >= 0 && tts.gcpChunks[tts.gcpChunkIdx] && sents.length) {
         const curChunk = tts.gcpChunks[tts.gcpChunkIdx];
         if (curChunk.startIdx < sents.length) onPageSentenceIndex(curChunk.startIdx, sents[curChunk.startIdx], gcpChunkRangeInfo(tts.gcpChunkIdx));
       }
@@ -9707,6 +10025,24 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const rebuilt = applyPageCorrections(state.currentBookId, state.currentPage, base);
         applyPageText(rebuilt);
       }
+    }
+    /* v1.78: '그림 캡처 속 작은 글씨·옆 상자 빼고 읽기' 토글을 바꾸면 — 뽑은 글자가 달라지므로(내장 텍스트 PDF 쪽)
+       캐시된 쪽 글자를 버리고 지금 쪽을 다시 뽑아 화면·문장 목록에 반영한다. */
+    function refreshAfterPdfArtifactSkipChange() {
+      try { state.pageTextCache.clear(); } catch (e) { /* 무시 */ }
+      try {
+        tts.nextPagePrefetch = null;
+        tts.nextPagePrefetchPending = null;
+        tts.nextPageTextPrep = null;
+        tts.gcpPrefetch = null;
+        tts.gcpPrefetchPending = null;
+      } catch (e) { /* 무시 */ }
+      try {
+        if (state.currentBookId && state.currentPage && !state.pdfFailed) {
+          /* 설정 탭에서 바꿨더라도 지금 책의 쪽을 다시 뽑아 둔다 — 읽기 탭으로 돌아오면 바로 새 글이 보인다 */
+          renderPage(state.currentPage, {});
+        }
+      } catch (e) { /* 무시 */ }
     }
     function resetNowLine() {
       const el = $("nowLine");
@@ -9900,7 +10236,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const o = opts || {};
       const book = getBook(state.currentBookId);
       if (!book) { showReaderEmpty(); return; }
-      stopSpeech();
+      /* v1.78: 합친 문장에서 다음 쪽으로 넘어가는 순간의 '반투명 화면 넘김' — 소리 세션을 끊지 않는다(재생·하이라이트·다음 문장 이어 읽기 유지) */
+      const keepSpeech = (o.keepSpeech === true) && tts.active && tts.owner === "page";
+      if (!keepSpeech) stopSpeech();
       const token = ++renderToken;
       const playToken = tts.token; /* v1.17: 이 쪽을 그리는 동안 사용자가 ■ 중지를 누르면(tss.token 증가) 자동 낭독을 시작하지 않는다 */
       const total = Math.max(1, Number(book.pages) || 1);
@@ -9968,7 +10306,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
          (그림 렌더를 기다리지 않고 다음 쪽을 바로 이어 읽는다. 스캔 쪽은 아래 autoplay에서 OCR 뒤 읽는다.) */
       let autoplayStarted = false;
       /* v1.59: TTS로 읽을 문장이 하나 이상 있을 때만 바로 낭독을 시작한다(삭제된 문장·기호·쪽 번호뿐인 쪽은 건너뛰기로 간다) */
-      if (o.autoplay && pageHasSpeakableText(info) && tts.token === playToken) {
+      if (o.autoplay && !keepSpeech && pageHasSpeakableText(info) && tts.token === playToken) {
         /* v1.74: 이 쪽 마지막 문장이 끝나지 않은 조각이고 다음 쪽 첫 문장이 그 끝이면 — 다음 쪽 글자를 먼저 확인해 합쳐 읽을 준비(조용히 · 실패 무시) */
         if (state.settings && state.settings.autoNext) {
           try { await prepareCrossPageMerge(book.id, doc, p, info); } catch (ePM) { /* 무시 */ }
@@ -10005,7 +10343,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (scanLike && state.settings.ocrAuto !== false && !canvasBlank) {
         startAutoOcrForPage(book.id, p);
       }
-      if (o.autoplay && !autoplayStarted) {
+      if (o.autoplay && !autoplayStarted && !keepSpeech) {
         if (tts.token !== playToken) { /* 그새 ■ 중지로 멈췄다 → 시작하지 않는다 */ }
         else if (pageHasSpeakableText(info)) beginPageSequence(0);
         else if (scanLike && !canvasBlank) startPageRead(0, { autoNext: true });
@@ -10738,6 +11076,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       gcpRetries: 0, lastGcpRetryReason: "",   /* v1.50: 400(BAD_REQUEST) 자동 재시도 횟수·이유 */
       gcpChunks: 0, gcpChunkPlays: 0, gcpPrefetchCalls: 0, gcpPrefetchHits: 0,
       crossPageMerges: 0, crossPageSkips: 0,   /* v1.74: 쪽을 넘어 합쳐 읽은 횟수 · 합쳐 읽은 문장뿐이라 건너뛴 쪽 수 */
+      crossPageEarlyTurns: 0, crossPageEarlyFallbacks: 0, lastCrossPageEarlyTurn: null,   /* v1.78: 다음 쪽 첫 글자가 읽히는 순간 화면만 먼저 넘긴 횟수 · 실패 폴백 횟수 · 마지막 측정 { fromPage, toPage, cue, leadMs } */
       gcpNextPrefetchCalls: 0, gcpNextPrefetchHits: 0, autoAdvances: 0, autoAdvanceErrors: 0,
       /* v1.30: 쪽 넘김 자연스러움 진단 — 이어지는 문장(전환 텀 0) · 보통 쪽 경계 · 다음 쪽 글자/오디오 미리 준비 · 쪽 넘김 실제 전환 시간(ms) */
       autoAdvanceContinuations: 0, autoAdvancePageBreaks: 0, nextPageTextPrefetches: 0, nextPagePrefetchEarly: 0,
@@ -11098,8 +11437,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
        · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·lookbehind 없음. */
     const TTS_HEADING_MIN_LEN = 2;             /* 공백 포함 최소 글자 수 */
     const TTS_HEADING_MAX_LEN = 32;            /* 공백 포함 최대 글자 수 */
-    const TTS_HEADING_PAUSE_BEFORE_MS = 500;   /* 소제목 앞 숨 고르기 */
-    const TTS_HEADING_PAUSE_AFTER_MS = 780;    /* 소제목을 읽고 난 뒤 여운 */
+    /* v1.78: 소제목 앞뒤 쉼을 마침표(. 280ms) 수준으로 줄였다 — "소제목에서 다음줄로 넘어갈때 딜레이가 심해. , 나 . 정도의 쉼이면 좋을것 같아." (앞 500→240ms · 뒤 780→300ms) */
+    const TTS_HEADING_PAUSE_BEFORE_MS = 240;   /* 소제목 앞 숨 고르기(쉼표~마침표 사이) */
+    const TTS_HEADING_PAUSE_AFTER_MS = 300;    /* 소제목을 읽고 난 뒤 여운(마침표 수준) */
     const TTS_HEADING_END_PUNCT_RE = /[.!?。！？…⋯:;,.、，]["'”’)\]}】」』》〉]*$/;
     const TTS_HEADING_PROSE_END_RE = /[가-힣](?:다|요|까|죠|네|군)$/;
     const TTS_HEADING_SKIP_WORDS_RE = /^(?:그리고|하지만|그러나|또는|그런데|그래서|따라서|그러므로|즉|및|예를 들어|한편|반면|다시 말해|요컨대)$/;
@@ -11602,6 +11942,28 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (out === s) return s;
       return out.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n");
     }
+    /* ---- v1.78: 🔢 문장 끝 위첨자 각주 번호 TTS 제외 — stripFootnoteNumbersForTts ----
+       배경(우영님 제보 "주석번호 16, 17,을 읽고있어" · 인쇄 027쪽 사진): 본문 문장 끝 마침표 뒤에 위첨자로 붙은
+       각주 번호(…지원합니다.15 · …있습니다.16 · …있습니다.17)를 소리 내어 읽었다.
+       OCR 글자층은 이 번호를 띄어 쓰는 경우가 많아("지원합니다. 15 쉽고") 문장 나누기에서 번호가 다음 문장 첫머리로 떨어졌다
+       → splitSentences 가 '종결 어미로 끝난 문장 + 종결 부호 + 공백 + 1~3자리 숫자 + 공백 + 한글'이면 그 숫자를 다음 문장에 넘기지 않고 버린다
+         ("지원합니다. 15 쉽고 …" → "지원합니다." 다음에 "쉽고 …"). 목차의 '제목. 88' 처럼 명사로 끝나는 줄은 건드리지 않는다.
+       · cleanTextForTts 가 지우는 것(TTS로 보내는 글에서만 — 화면 원문·저장본·요약은 그대로):
+         ① 종결 부호에 공백 없이 붙은 번호 — 한글 + [.!?] + 1~3자리 숫자 ("…있습니다.16 코드" → "…있습니다. 코드")
+         ② 종결 어미(다·요·까·음·임·함·됨·죠·네) + 종결 부호 + 공백 + 1~3자리 숫자 ("…있습니다. 17 방대한" → "…있습니다. 방대한")
+       · 건드리지 않는 것(오탐 방지): 소수 3.14 · 버전 v1.78 · 날짜 2027.01.02 · 쉼표 숫자 1,000 · 퍼센트 50% ·
+         단위가 붙은 수(15개 · 3명 · 2가지 · 2024년) · '제15조' · 목록 기호가 있는 번호(1. · 1) · ①) · 목차 쪽 번호(세 번째 감옥. 88).
+       · 구형 iPadOS Safari 호환: lookbehind · 화살표 함수 없음. */
+    const TTS_FOOTNOTE_END_RE = /(?:다|요|까|음|임|함|됨|죠|네)[.!?。！？]["'”’)\]}】」』》〉]*$/;
+    function stripFootnoteNumbersForTts(text) {
+      let t = String(text == null ? "" : text);
+      if (!t) return t;
+      /* ① 종결 부호에 공백 없이 붙은 각주 번호 — 한글 + [.!?] + 1~3자리 숫자 + (공백/끝) */
+      t = t.replace(/([가-힣][.!?])\d{1,3}(?=[ \t]|$)/g, "$1");
+      /* ② 종결 어미 뒤 종결 부호 + 공백 + 1~3자리 숫자 — 명사로 끝난 목차 항목('제목. 88')은 건드리지 않는다 */
+      t = t.replace(/([다요까음임함됨죠네][.!?])[ \t]+\d{1,3}(?=[ \t]|$)/g, "$1");
+      return t;
+    }
     function cleanTextForTts(raw) {
       const skipPageNumber = isSkipPageNumberOn(); /* v1.23: 쪽 번호 건너뛰기 설정(기본 ON) */
       let t = String(raw == null ? "" : raw).replace(/\r\n?/g, "\n").replace(/\u00A0/g, " ").replace(/[\u200B\uFEFF]/g, "");
@@ -11657,6 +12019,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       // v1.19: 마침표 바로 뒤에 공백 없이 붙은 한글/영문 → 문장 끝 마침표로 인식되게 한 칸 띄운다("점" 오독 방지 · 소수점·약어·도메인·말줄임표 유지)
       //        normalizeAllCapsEnglishForTts보다 먼저 실행해야 '줍니다.WHY는' → '줍니다. WHY는' → '줍니다. why는' 경계가 맞는다
       t = insertSpaceAfterTightPeriodForTts(t);
+      /* v1.78: 문장 끝 위첨자 각주 번호(…지원합니다.15 · …있습니다. 16)는 읽지 않는다 */
+      t = stripFootnoteNumbersForTts(t);
       // v1.18 ①: 전부 대문자로 적힌 일반 영단어(STORY·WHY·NATIVE·CYCLE …)를 소문자로 → 철자 하나씩 읽던 문제 해결 (약어는 유지)
       t = normalizeAllCapsEnglishForTts(t);
       // v1.35: 천 단위 쉼표 숫자(1,400 → 1400 · 1,234,567 → 1234567)의 쉼표를 떼어 TTS가 "일 사백개"처럼 끊어 읽지 않게 한다 (화면 원문·문장 목록·OCR 저장본 불변)
@@ -11669,7 +12033,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return t;
     }
     /* 문장 부호에 따른 자연스러운 호흡(200~320ms) — v1.7: iOS 문장 경계 onend/speak 충돌을 줄이려 최소 200ms로
-       v1.73: 일반 소제목이면 읽고 난 뒤 0.78초 여운 · 다음 문장(nextSentence)이 일반 소제목이면 그 앞에서 0.5초 숨 고르기 */
+       v1.73: 일반 소제목이면 읽고 난 뒤 여운 · 다음 문장(nextSentence)이 일반 소제목이면 그 앞에서 숨 고르기
+       v1.78: 그 쉼을 마침표 수준으로 줄임(뒤 780→300ms · 앞 500→240ms) */
     function ttsPauseMs(sentence, nextSentence) {
       const t = String(sentence || "").trim();
       if (!t) return 200;
@@ -11709,17 +12074,21 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.7: 취소할 옛 utter의 핸들러를 먼저 끊어, cancel() 뒤에 지연 도착하는 onend/onerror가 새 세션을 건드리지 못하게 한다 */
       const prevUtter = tts.utter;
       tts.utter = null;
-      if (prevUtter) { try { prevUtter.onend = null; prevUtter.onerror = null; prevUtter.onstart = null; } catch (e) { /* 무시 */ } }
+      if (prevUtter) { try { prevUtter.onend = null; prevUtter.onerror = null; prevUtter.onstart = null; prevUtter.onboundary = null; } catch (e) { /* 무시 */ } }
       /* v1.8: 연속 큐로 넣어 둔 옛 청크의 핸들러도 모두 끊고 세대를 올려 지연 이벤트를 무시한다 */
       tts.queueGen = (tts.queueGen || 0) + 1;
       if (tts.queueUtterList && tts.queueUtterList.length) {
         for (let qi = 0; qi < tts.queueUtterList.length; qi++) {
-          try { tts.queueUtterList[qi].onend = null; tts.queueUtterList[qi].onerror = null; tts.queueUtterList[qi].onstart = null; } catch (e) { /* 무시 */ }
+          try { tts.queueUtterList[qi].onend = null; tts.queueUtterList[qi].onerror = null; tts.queueUtterList[qi].onstart = null; tts.queueUtterList[qi].onboundary = null; } catch (e) { /* 무시 */ }
         }
       }
       tts.queueUtterList = [];
       tts.queueChunks = [];
       tts.queueRetried = false;
+      /* v1.78: 쪽 경계 화면 넘김 예약 감시(글자 비율 타이머·경계 이벤트)를 깨끗이 취소하고 예약을 비운다 */
+      clearTtsPlaybackCue();
+      clearDeviceCueFallback();
+      crossPageEarlyTurn = null;
       /* v1.14: Google Cloud TTS 단락 묶음·프리페치 상태도 함께 비운다 */
       tts.gcpChunks = [];
       tts.gcpChunkIdx = -1;
@@ -11944,6 +12313,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
           /* v1.5 유지: 시스템 기본 음성이면 voice가 null → u.voice를 지정하지 않는다(u.lang만 설정) */
           if (voice) u.voice = voice;
           const isLast = (ci === chunks.length - 1);
+          /* v1.78: 합친 문장이 든 발화면 — 다음 쪽 첫 글자에 닿는 순간(onboundary.charIndex) 화면만 먼저 넘긴다 */
+          const cueOffQ = deviceQueueCueOffset(chunk);
+          if (cueOffQ >= 0) {
+            u.onboundary = function (ev) {
+              if (!tts.active || tts.token !== token || gen !== tts.queueGen || tts.paused) return;
+              const ciB = (ev && typeof ev.charIndex === "number") ? ev.charIndex : -1;
+              if (ciB >= cueOffQ) { clearDeviceCueFallback(); fireCrossPageEarlyTurn("device-queue-boundary"); }
+            };
+          }
           u.onstart = function () {
             if (!tts.active || tts.token !== token || gen !== tts.queueGen || tts.paused) return;
             tts.idx = chunk.startIdx;
@@ -11951,6 +12329,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
             ttsStats.lastSpoken = chunk.text;
             ttsStats.lastVoice = voice ? (voice.name + " (" + voice.lang + ")") : (systemVoice ? "시스템에 따름" : "");
             if (tts.onIndex) { try { tts.onIndex(chunk.startIdx, tts.sentences[chunk.startIdx]); } catch (e) { /* 무시 */ } }
+            /* v1.78: 경계 이벤트가 안 오면 글자 비율 타이머로 같은 순간을 잡는다 */
+            if (cueOffQ >= 0) armDeviceCueFallback(token, gen, chunk.text.length, cueOffQ, "device-queue", null);
           };
           u.onend = function () {
             if (!tts.active || tts.token !== token || gen !== tts.queueGen || tts.paused) return;
@@ -12052,7 +12432,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let speakAt = 0;
       let startAt = 0;
       const detachUtter = function () {
-        try { u.onend = null; u.onerror = null; u.onstart = null; } catch (e) { /* 무시 */ }
+        try { u.onend = null; u.onerror = null; u.onstart = null; u.onboundary = null; } catch (e) { /* 무시 */ }
       };
       const advance = function () {
         if (done) return;
@@ -12061,7 +12441,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (!tts.active || tts.token !== token || tts.paused) return;
         tts.idx++;
         if (tts.idx >= tts.sentences.length) { finishSequence(); return; }
-        // 문장 부호에 따른 자연스러운 호흡(200~320ms) · v1.73: 다음 문장이 일반 소제목이면 앞에서 0.5초
+        // 문장 부호에 따른 자연스러운 호흡(200~320ms) · v1.73: 다음 문장이 일반 소제목이면 앞에서 숨 고르기(v1.78: 240ms)
         tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, ttsPauseMs(s, tts.sentences[tts.idx]));
       };
       /* v1.7: 문장을 건너뛰지 않는다 — 일시적 오류·조기 onend이면 같은 문장을 300ms 쉬었다가 1회만 다시 읽는다.
@@ -12089,7 +12469,28 @@ ing 같은 하이픈은 위에서 이미 처리) */
           speakSentenceDevice(token, true); // onIndex는 다시 부르지 않는다
         }, 300);
       };
-      u.onstart = function () { startAt = nowMs(); };
+      /* v1.78: 합친 문장이면 — 이 발화에서 다음 쪽 첫 글자에 닿는 순간(onboundary) 화면만 먼저 넘긴다 */
+      let cueOffS = -1;
+      try {
+        const eaS = crossPageEarlyArmed();
+        if (eaS && tts.idx === eaS.mergedIdx && eaS.headClean) {
+          const atS = String(spoken).lastIndexOf(eaS.headClean);
+          if (atS > 0) cueOffS = atS;
+        }
+      } catch (eCueS) { cueOffS = -1; }
+      const cueSentIdx = cueOffS >= 0 ? tts.idx : -1;
+      if (cueOffS >= 0) {
+        u.onboundary = function (evS) {
+          if (done || !tts.active || tts.token !== token || tts.paused) return;
+          const ciS = (evS && typeof evS.charIndex === "number") ? evS.charIndex : -1;
+          if (ciS >= cueOffS) { clearDeviceCueFallback(); fireCrossPageEarlyTurn("device-sentence-boundary"); }
+        };
+      }
+      u.onstart = function () {
+        startAt = nowMs();
+        /* v1.78: 경계 이벤트가 안 오면 글자 비율 타이머로 같은 순간을 잡는다 */
+        if (cueOffS >= 0) armDeviceCueFallback(token, null, spoken.length, cueOffS, "device-sentence", cueSentIdx);
+      };
       u.onend = function () {
         if (done) return;
         const t0 = startAt || speakAt;
@@ -12339,11 +12740,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!tts.active || tts.token !== token) return;
       if (tts.paused) return;   /* v1.25: 멈춤 중이면 재생하지 않는다 */
       tts.engineActual = "gemini";
-      playWavBufferForTts(wavBuf, token, s);
+      /* v1.78: 합친 문장이면 — 다음 쪽 첫 글자 비율에서 화면만 먼저 넘긴다 */
+      playWavBufferForTts(wavBuf, token, s, { cue: crossPageEarlyCueForSentenceText(cleaned, tts.idx, "gemini") });
     }
-    function playWavBufferForTts(wavBuf, token, sentence) {
+    function playWavBufferForTts(wavBuf, token, sentence, opts) {
       const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
-      playAudioBufferForTts(wavBuf, "audio/wav", token, sentence, rate);
+      playAudioBufferForTts(wavBuf, "audio/wav", token, sentence, rate, opts || {});
     }
     /* v1.12: WAV(Gemini) · MP3(Google Cloud TTS) 공용 재생기 — playbackRate는 호출자가 정한다
        (Google Cloud TTS는 speakingRate를 API에서 이미 반영하므로 재생 배속 1.0) */
@@ -12461,6 +12863,31 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const errs = [];
       let settled = false;
       let dataTried = false;
+      /* v1.78: 재생 중 '글자 비율 지점'(cue.ratio)에 닿으면 cue.cb() 를 딱 한 번 — 쪽 경계에서 화면만 먼저 넘길 때 쓴다 */
+      clearTtsPlaybackCue();
+      ttsPlaybackCueState = (o.cue && typeof o.cue.cb === "function") ? { fired: false } : null;
+      const cueCheckAt = function (cur, dur) {
+        const cue = o.cue;
+        const cs = ttsPlaybackCueState;
+        if (!cue || !cs || cs.fired) return;
+        if (!alive() || tts.paused) return;
+        if (!(dur > 0)) return;
+        if ((Number(cur) || 0) + 0.02 >= dur * cue.ratio) {
+          cs.fired = true;
+          clearTtsPlaybackCue();
+          try { cue.cb(); } catch (eCueCb) { /* 무시 */ }
+        }
+      };
+      const cueStartElement = function (audio) {
+        clearTtsPlaybackCue();
+        if (!o.cue || !ttsPlaybackCueState || ttsPlaybackCueState.fired) return;
+        ttsPlaybackCueTimer = setInterval(function () {
+          try {
+            if (!audio || audio.paused || audio.ended) return;
+            cueCheckAt(audio.currentTime, audio.duration);
+          } catch (eCueEl) { /* 무시 */ }
+        }, CROSS_PAGE_EARLY_CUE_MS);
+      };
       const startTime = Math.max(0, Number(o.resumeFrom) || 0);   /* v1.25: 이어 읽기 — 이 초(seconds)부터 재생 */
       ttsStats.lastAudioRate = rate;
       ttsStats.lastWavBytes = byteLen;
@@ -12477,6 +12904,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return s;
       }
       function onEndedShared() {
+        clearTtsPlaybackCue();
         if (settled) return;
         if (tts.paused) return;   /* v1.25: 멈춤 상태에서는 다음 덩어리·다음 쪽 자동 넘김 금지 */
         if (!alive()) { settled = true; return; }
@@ -12489,6 +12917,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         tts.timer = setTimeout(function () { tts.timer = null; speakSentence(token); }, ttsPauseMs(sentence, tts.sentences[tts.idx]));
       }
       function failShared(stage, err) {
+        clearTtsPlaybackCue();
         if (settled) return;
         if (tts.paused) return;   /* v1.25: 멈춤 상태의 오류로 안내 토스트·폴백을 오작동시키지 않는다 */
         if (!alive()) { settled = true; return; }
@@ -12549,7 +12978,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
           try { audio.pause(); } catch (e) { /* 무시 */ }
         }
         function bindHandlers() {
-          audio.onplaying = function () { startedHere = true; };
+          audio.onplaying = function () { startedHere = true; cueStartElement(audio); };
           audio.onended = function () {
             if (attemptDone) return;
             if (tts.paused) return;   /* v1.25: 멈춤 상태 — 다음 덩어리/다음 쪽으로 넘어가지 않는다 */
@@ -12703,6 +13132,18 @@ ing 같은 하이픈은 위에서 이미 처리) */
             return;
           }
           if (typeof ctx.currentTime === "number") startedAt = ctx.currentTime;
+          /* v1.78: Web Audio 폴백에서도 글자 비율 지점 감시 */
+          clearTtsPlaybackCue();
+          if (o.cue && ttsPlaybackCueState && !ttsPlaybackCueState.fired && buffer && Number(buffer.duration) > 0) {
+            const durWa = Number(buffer.duration);
+            ttsPlaybackCueTimer = setInterval(function () {
+              try {
+                if (ended || tts.paused) return;
+                const curWa = off0 + Math.max(0, (Number(ctx.currentTime) || 0) - startedAt) * rate;
+                cueCheckAt(curWa, durWa);
+              } catch (eCueWa) { /* 무시 */ }
+            }, CROSS_PAGE_EARLY_CUE_MS);
+          }
         }
         function onDecoded(buffer) {
           if (decoded) return;
@@ -13184,7 +13625,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (!tts.active || tts.token !== token) return;
       if (tts.paused) return;   /* v1.25: 멈춤 중이면 재생하지 않는다 */
       tts.engineActual = "gcp";
-      playAudioBufferForTts(mp3Buf, "audio/mpeg", token, s, 1.0);
+      /* v1.78: 합친 문장이면 — 다음 쪽 첫 글자 비율에서 화면만 먼저 넘긴다 */
+      playAudioBufferForTts(mp3Buf, "audio/mpeg", token, s, 1.0, { cue: crossPageEarlyCueForSentenceText(cleaned, tts.idx, "gcp") });
     }
 
     /* ---- v1.14 Google Cloud TTS 단락 묶음 재생 ----
@@ -13337,7 +13779,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       playGcpChunkAudio(token, chunkIdx, mp3Buf, cleaned, po.resumeTime);
     }
     /* v1.73: Google Cloud TTS(Chirp 3: HD) 덩어리 사이 실제 휴지 — 앞 덩어리의 마지막 문장이나 다음 덩어리의 첫 문장이
-       일반 소제목일 때만. 소제목은 buildGcpChunks 가 자기 덩어리로 나눠 두었다(앞 0.5초 숨 고르기 · 뒤 0.78초 여운). */
+       일반 소제목일 때만. 소제목은 buildGcpChunks 가 자기 덩어리로 나눠 두었다(앞 240ms 숨 고르기 · 뒤 300ms 여운 — v1.78에서 줄임). */
     function gcpChunkGapPauseMs(chunkIdx, chunksArg, sentencesArg) {
       if (!isListenMarkBoxOn()) return 0;
       const chunks = chunksArg || tts.gcpChunks || [];
@@ -13374,8 +13816,18 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (ttsStats.autoAdvanceLatencies.length > 8) ttsStats.autoAdvanceLatencies.shift();
         } catch (e) { /* 무시 */ }
       }
+      /* v1.78: 합친 문장이 든 덩어리면 — 다음 쪽 첫 문장이 시작하는 글자 비율에서 화면만 먼저 다음 쪽으로 넘긴다 */
+      let earlyCue = null;
+      try {
+        const ea = crossPageEarlyArmed();
+        if (ea && chunk && chunk.startIdx <= ea.mergedIdx && ea.mergedIdx <= chunk.endIdx) {
+          const rEa = crossPageEarlyHeadRatio(cleaned, ea);
+          if (rEa != null) earlyCue = { ratio: rEa, cb: function () { fireCrossPageEarlyTurn("gcp-chunk"); } };
+        }
+      } catch (eCue0) { earlyCue = null; }
       playAudioBufferForTts(mp3Buf, "audio/mpeg", token, cleaned, 1.0, {
         resumeFrom: Math.max(0, Number(resumeTime) || 0),   /* v1.25: 멈추었던 초부터 이어 재생 */
+        cue: earlyCue,
         onEnded: function () {
           if (!tts.active || tts.token !== token || tts.paused) return;
           const next = chunkIdx + 1;
@@ -13788,7 +14240,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
           if (lastIdx >= 0 && String(info.sentences[lastIdx]).trim() === String(plan.tailSentence).trim()) {
             speakList = info.sentences.slice();
             speakList[lastIdx] = plan.mergedText;
-            armed = { bookId: state.currentBookId, fromPage: state.currentPage, toPage: state.currentPage + 1, nextFirst: plan.nextFirst };
+            /* v1.78: mergedIdx(합친 문장의 speakList 자리) · headClean(다음 쪽 첫 문장의 '읽는 글') — 다음 쪽 첫 글자가 읽히는 순간 화면만 먼저 넘길 때 쓴다 */
+            armed = { bookId: state.currentBookId, fromPage: state.currentPage, toPage: state.currentPage + 1, nextFirst: plan.nextFirst,
+              mergedIdx: lastIdx, headClean: cleanTextForTts(plan.nextFirst) };
           }
         }
       }
@@ -13856,8 +14310,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
     const CROSS_PAGE_TAIL_PROSE_END_RE = /[가-힣](?:다|요|까|죠|네|군|냐|니|자)["'”’)\]}】」』》〉]*$/;
     const CROSS_PAGE_HEAD_COMPLETE_RE = /(?:[.!?。！？…⋯]["'”’)\]}】」』》〉]*|[가-힣](?:다|요|까|죠|네|군)["'”’)\]}】」』》〉]*)$/;
     let crossPageMergePlan = null;      /* { bookId, page, toPage, tailSentence, nextFirst, mergedText } — beginPageSequence 가 한 번 쓰고 비운다 */
-    let crossPageMergeArmed = null;     /* { bookId, fromPage, toPage, nextFirst } — 합쳐 읽은 세션이 쪽 끝까지 읽혔을 때 다음 쪽 첫 문장 건너뛰기 예약 */
+    let crossPageMergeArmed = null;     /* { bookId, fromPage, toPage, nextFirst, mergedIdx, headClean } — 합쳐 읽은 세션이 쪽 끝까지 읽혔을 때 다음 쪽 첫 문장 건너뛰기 예약 (v1.78: mergedIdx·headClean 추가) */
     let crossPageSkipPending = null;    /* { bookId, page, nextFirst } — 다음 쪽 beginPageSequence 가 한 번 쓰고 비운다 */
+    let crossPageEarlyTurn = null;      /* v1.78: { bookId, fromPage, toPage, token, cue, firedAt, done, ok, promise } — 다음 쪽 첫 글자가 읽히는 순간 화면만 먼저 넘긴 '반투명 넘김' 기록 */
     /* 지금 쪽 마지막 문장이 '끝나지 않은 조각'인지 — 문장 종결 부호 없음 · 소제목/상자/목록/쪽 번호 아님 · 문장 끝말(~다·~요) 아님 */
     function isCrossPageIncompleteTail(sentence) {
       const s = String(sentence == null ? "" : sentence).replace(/\s+/g, " ").trim();
@@ -13935,10 +14390,139 @@ ing 같은 하이픈은 위에서 이미 처리) */
     }
     /* 테스트·진단용 — 쪽 경계 이어 읽기 상태(민감정보 없음) */
     function getCrossPageState() {
-      return { armed: crossPageMergeArmed ? { fromPage: crossPageMergeArmed.fromPage, toPage: crossPageMergeArmed.toPage, nextFirst: crossPageMergeArmed.nextFirst } : null,
+      const et = crossPageEarlyTurn;
+      return { armed: crossPageMergeArmed ? { fromPage: crossPageMergeArmed.fromPage, toPage: crossPageMergeArmed.toPage, nextFirst: crossPageMergeArmed.nextFirst,
+          mergedIdx: crossPageMergeArmed.mergedIdx, headClean: crossPageMergeArmed.headClean } : null,
         pending: crossPageSkipPending ? { page: crossPageSkipPending.page, nextFirst: crossPageSkipPending.nextFirst } : null,
         plan: crossPageMergePlan ? { page: crossPageMergePlan.page, toPage: crossPageMergePlan.toPage, mergedText: crossPageMergePlan.mergedText } : null,
+        /* v1.78: 미리 넘긴 화면 넘김 상태 · 조기 넘김 횟수/폴백 · 마지막 측정 */
+        early: et ? { fromPage: et.fromPage, toPage: et.toPage, cue: et.cue, done: !!et.done, ok: !!et.ok, firedAt: et.firedAt, ageMs: Math.max(0, Date.now() - et.firedAt) } : null,
+        earlyTurns: ttsStats.crossPageEarlyTurns || 0, earlyFallbacks: ttsStats.crossPageEarlyFallbacks || 0, lastEarly: ttsStats.lastCrossPageEarlyTurn || null,
         merges: ttsStats.crossPageMerges || 0, skips: ttsStats.crossPageSkips || 0 };
+    }
+    /* ---- v1.78: 📖 쪽 경계 이어 읽기 화면 넘김 타이밍 — 다음 쪽 첫 글자가 읽히는 순간 화면만 먼저 넘긴다 ----
+       v1.74 는 앞 쪽 마지막 조각과 다음 쪽 첫 문장을 합쳐 한 호흡으로 읽지만, 화면은 합친 문장을 다 읽은 뒤에야 넘어가서
+       뒷 페이지 첫 문장이 들리는 동안 화면에는 앞 페이지가 남아 있었다(우영님: "다 읽고 페이지가 넘어가고 있어").
+       이제 합친 문장에서 다음 쪽 첫 글자가 읽히기 시작하는 순간에 화면만 다음 쪽으로 먼저 넘긴다.
+       · Chirp 3: HD(덩어리 MP3): 덩어리 글에서 다음 쪽 첫 문장이 시작하는 글자 위치의 비율만큼 재생이 흐른 순간(글자 비율 타이머 · 50ms 간격)
+       · Gemini·문장별 오디오: 그 문장 글에서 다음 쪽 첫 글자 비율만큼 재생이 흐른 순간
+       · 기기 음성(연속 큐·문장별): 발화의 onboundary(charIndex)가 다음 쪽 첫 글자에 닿은 순간(브라우저가 경계 이벤트를 안 주면 글자 비율 타이머 115ms/글자로 대신)
+       · 화면 넘김은 '소리 세션을 끊지 않는 반투명 넘김'(renderPage(toPage, { keepSpeech: true })) — 재생 중인 오디오·발화는 그대로 이어지고
+         캔버스·쪽 번호·문장 목록만 다음 쪽으로 바뀐다(다음 쪽 첫 문장을 하이라이트).
+       · 이어서 세션이 끝나면(onPageSpeechDone) 이미 넘어가 있는 쪽에서 합쳐 읽은 첫 문장은 건너뛰고 두 번째 문장부터 바로 이어 읽는다(renderPage 다시 안 함).
+       · 사용자가 ■ 중지·일시정지·쪽 이동을 하거나 🌙 이 쪽 끝이면 예약된 감시를 깨끗이 취소한다(clearTtsPlaybackCue · clearDeviceCueFallback · crossPageEarlyTurn = null).
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish·lookbehind 없음. */
+    const CROSS_PAGE_EARLY_CUE_MS = 50;        /* 글자 비율 타이머 확인 간격(ms) */
+    const CROSS_PAGE_EARLY_DEVICE_MS = 115;    /* 기기 음성 글자 비율 타이머 폴백 — 글자당 ms(조금 늦게 잡아 이르게 넘기지 않게) */
+    let ttsPlaybackCueTimer = 0;
+    let ttsPlaybackCueState = null;
+    let deviceCueTimer = 0;
+    function clearTtsPlaybackCue() {
+      if (ttsPlaybackCueTimer) { clearInterval(ttsPlaybackCueTimer); ttsPlaybackCueTimer = 0; }
+    }
+    function clearDeviceCueFallback() {
+      if (deviceCueTimer) { clearTimeout(deviceCueTimer); deviceCueTimer = 0; }
+    }
+    /* 기기 음성 — 브라우저가 onboundary 를 안 줄 때 글자 비율 타이머로 같은 순간을 잡는다(경계 이벤트가 오면 곧바로 clearDeviceCueFallback) */
+    function armDeviceCueFallback(token, gen, totalLen, offset, cueName, sentenceIdx) {
+      clearDeviceCueFallback();
+      if (!(totalLen > 0) || !(offset > 0)) return;
+      const rate = Math.max(0.8, Math.min(2.0, Number(state.settings.rate) || 1));
+      const estTotalMs = Math.max(600, Math.min(60000, totalLen * CROSS_PAGE_EARLY_DEVICE_MS)) / rate;
+      const ms = Math.max(120, Math.round(estTotalMs * (offset / totalLen)));
+      deviceCueTimer = setTimeout(function () {
+        deviceCueTimer = 0;
+        if (!tts.active || tts.token !== token || tts.paused) return;
+        if (gen !== null && gen !== undefined && tts.queueGen !== gen) return;
+        if (sentenceIdx !== null && sentenceIdx !== undefined && tts.idx !== sentenceIdx) return;
+        fireCrossPageEarlyTurn(cueName + "-ratio");
+      }, ms);
+    }
+    /* 지금 세션이 v1.78 조기 넘김을 기다리는 '합친 문장' 세션인가 — 맞으면 armed, 아니면 null */
+    function crossPageEarlyArmed() {
+      const a = crossPageMergeArmed;
+      if (!a) return null;
+      if (!tts.active || tts.owner !== "page") return null;
+      if (!state.settings || !state.settings.autoNext) return null;
+      if (a.bookId !== state.currentBookId || a.fromPage !== state.currentPage) return null;
+      if (!a.headClean) return null;
+      if (crossPageEarlyTurn && crossPageEarlyTurn.token === tts.token && crossPageEarlyTurn.bookId === a.bookId && crossPageEarlyTurn.fromPage === a.fromPage) return null;
+      const book = getBook(state.currentBookId);
+      const total = Math.max(1, Number(book && book.pages) || 1);
+      if (!(a.toPage >= 1 && a.toPage <= total)) return null;
+      if (sleepTimerPageEndMatches()) return null;   /* 🌙 이 쪽 끝이면 넘기지 않는다 */
+      return a;
+    }
+    /* 덩어리 글(또는 발화 글)에서 다음 쪽 첫 문장이 시작하는 글자 위치 비율(0~1) — 없으면 null */
+    function crossPageEarlyHeadRatio(text, armed) {
+      const a = armed || crossPageEarlyArmed();
+      if (!a || !a.headClean) return null;
+      const s = String(text == null ? "" : text);
+      const at = s.lastIndexOf(a.headClean);
+      if (!(at > 0)) return null;
+      const ratio = at / s.length;
+      if (!(ratio > 0.02 && ratio < 0.995)) return null;
+      return ratio;
+    }
+    /* 문장 단위 오디오(Gemini·문장별 Chirp)용 cue — 합친 문장일 때만 */
+    function crossPageEarlyCueForSentenceText(spoken, idx, cueName) {
+      try {
+        const ea = crossPageEarlyArmed();
+        if (ea && idx === ea.mergedIdx) {
+          const r = crossPageEarlyHeadRatio(spoken, ea);
+          if (r != null) return { ratio: r, cb: function () { fireCrossPageEarlyTurn((cueName || "sentence") + "-sentence"); } };
+        }
+      } catch (e) { /* 무시 */ }
+      return null;
+    }
+    /* 연속 큐 발화 글에서 다음 쪽 첫 글자의 자리(charIndex) — 합친 문장이 이 발화에 없으면 -1 */
+    function deviceQueueCueOffset(chunk) {
+      try {
+        const ea = crossPageEarlyArmed();
+        if (!ea || !chunk || !ea.headClean) return -1;
+        if (chunk.startIdx > ea.mergedIdx || chunk.endIdx < ea.mergedIdx) return -1;
+        const at = String(chunk.text).lastIndexOf(ea.headClean);
+        return at > 0 ? at : -1;
+      } catch (e) { return -1; }
+    }
+    /* 지금 화면이 '미리 넘어온 다음 쪽'이고 그 세션이 아직 살아 있는가 */
+    function crossPageEarlyActive() {
+      return !!(crossPageEarlyTurn && tts.active && tts.owner === "page" && crossPageEarlyTurn.token === tts.token && state.currentPage === crossPageEarlyTurn.toPage);
+    }
+    /* 화면만 먼저 넘긴 직후 — 지금 들리는 다음 쪽 첫 문장을 '지금 읽는 줄'과 문장 목록에 표시 */
+    function highlightCrossPageEarlyHead(info) {
+      try {
+        const sents = (info && info.sentences) || [];
+        const fi = findActiveSentenceIndex(sents, 0);
+        if (fi < 0) return false;
+        onPageSentenceIndex(fi, sents[fi]);
+        return true;
+      } catch (e) { return false; }
+    }
+    /* 다음 쪽 첫 글자가 읽히는 순간 — 소리 세션은 그대로 두고 화면만 다음 쪽으로 넘긴다(반투명 넘김) */
+    function fireCrossPageEarlyTurn(cue) {
+      const a = crossPageEarlyArmed();
+      if (!a) return false;
+      if (!tts.active || tts.owner !== "page" || tts.paused) return false;
+      if (state.currentBookId !== a.bookId || state.currentPage !== a.fromPage) return false;
+      const et = { bookId: a.bookId, fromPage: a.fromPage, toPage: a.toPage, token: tts.token, cue: String(cue || ""), firedAt: Date.now(), done: false, ok: false, promise: null };
+      crossPageEarlyTurn = et;
+      clearDeviceCueFallback();
+      et.promise = (async function () {
+        try {
+          await renderPage(et.toPage, { keepSpeech: true });
+          et.ok = (state.currentPage === et.toPage && !state.pdfFailed && state.pageCanvasState === "ok" && !!currentPageInfo && !!currentPageInfo.sentences && currentPageInfo.sentences.length > 0);
+        } catch (e) {
+          et.ok = false;
+        }
+        et.done = true;
+      })();
+      return true;
+    }
+    function resetCrossPageEarlyTurn() {
+      clearTtsPlaybackCue();
+      clearDeviceCueFallback();
+      crossPageEarlyTurn = null;
     }
     function getNextPageFirstSentence(bookId, next) {
       try {
@@ -14244,6 +14828,48 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.41: 🌙 이 쪽 끝 모드 — 다음 쪽으로 넘어가려는 시점에 멈추고 현재 쪽을 북마크(자동 넘김보다 먼저) */
       if (sleepTimerPageEndMatches()) { crossPageMergeArmed = null; await finishSleepTimerAtPageEnd(); return; }
       const total = Math.max(1, Number(book.pages) || 1);
+      /* v1.78: 합친 문장에서 다음 쪽 첫 글자가 읽히는 순간 화면만 먼저 넘겨 둔 세션인가(반투명 넘김) */
+      const etDone = crossPageEarlyTurn;
+      const earlyHere = !!(etDone && etDone.bookId === book.id && etDone.token === tts.token && etDone.toPage === state.currentPage);
+      if (earlyHere) {
+        const armedE = crossPageMergeArmed;
+        /* 반투명 넘김이 끝날 때까지 잠깐 기다린다(보통은 이미 끝나 있음) */
+        try { if (etDone.promise) await etDone.promise; } catch (eEtW) { /* 무시 */ }
+        const earlyOk = !!(tts.token === etDone.token && state.currentPage === etDone.toPage && !state.pdfFailed && state.pageCanvasState === "ok" && !!currentPageInfo && !!currentPageInfo.sentences && currentPageInfo.sentences.length > 0);
+        crossPageEarlyTurn = null;
+        if (state.settings.autoNext && earlyOk) {
+          /* v1.78: 이미 화면이 다음 쪽에 있다 — renderPage 없이, 합쳐 읽은 첫 문장은 건너뛰고 두 번째 문장부터 바로 이어 읽는다 */
+          if (armedE && armedE.bookId === book.id && armedE.fromPage === etDone.fromPage && armedE.toPage === etDone.toPage) {
+            crossPageSkipPending = { bookId: book.id, page: etDone.toPage, nextFirst: armedE.nextFirst };
+            ttsStats.crossPageMerges = (ttsStats.crossPageMerges || 0) + 1;
+          }
+          crossPageMergeArmed = null;
+          ttsStats.crossPageEarlyTurns = (ttsStats.crossPageEarlyTurns || 0) + 1;
+          ttsStats.lastCrossPageEarlyTurn = { fromPage: etDone.fromPage, toPage: etDone.toPage, cue: etDone.cue, leadMs: Math.max(0, Date.now() - etDone.firedAt) };
+          autoAdvanceGapMs = 0;
+          autoAdvanceContinuation = true;
+          ttsStats.lastAutoAdvanceGapMs = 0;
+          ttsStats.autoAdvanceContinuations++;
+          autoAdvancePending = { at: Date.now(), continuation: true, fromPage: etDone.fromPage, toPage: etDone.toPage };
+          if (beginPageSequence(0)) return;
+          stopSpeech();
+          return;
+        }
+        /* 반투명 넘김이 끝나지 못했거나 자동 넘김이 꺼졌으면 — 화면을 제대로 다시 그리고(또는 멈추고) 기존 흐름대로 마무리한다 */
+        if (armedE && armedE.bookId === book.id && armedE.fromPage === etDone.fromPage && armedE.toPage === etDone.toPage) {
+          crossPageSkipPending = { bookId: book.id, page: etDone.toPage, nextFirst: armedE.nextFirst };
+          ttsStats.crossPageMerges = (ttsStats.crossPageMerges || 0) + 1;
+        }
+        crossPageMergeArmed = null;
+        if (state.settings.autoNext) {
+          ttsStats.crossPageEarlyFallbacks = (ttsStats.crossPageEarlyFallbacks || 0) + 1;
+          try { await renderPage(etDone.toPage, { autoplay: true }); } catch (eEtF) { /* 무시 */ }
+          return;
+        }
+        crossPageSkipPending = null;
+        stopSpeech();
+        return;
+      }
       if (state.settings.autoNext && state.currentPage < total) {
         /* v1.74: 앞 쪽 마지막 문장과 다음 쪽 첫 문장을 합쳐 읽은 세션이면 — 다음 쪽에서 이미 읽은 첫 문장은 건너뛰고 두 번째 문장부터 이어 읽는다 */
         if (crossPageMergeArmed && crossPageMergeArmed.bookId === book.id && crossPageMergeArmed.fromPage === state.currentPage && crossPageMergeArmed.toPage === state.currentPage + 1) {
@@ -14281,13 +14907,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
       tts.queueGen = (tts.queueGen || 0) + 1;
       if (tts.queueUtterList && tts.queueUtterList.length) {
         for (let qi = 0; qi < tts.queueUtterList.length; qi++) {
-          try { tts.queueUtterList[qi].onend = null; tts.queueUtterList[qi].onerror = null; tts.queueUtterList[qi].onstart = null; } catch (e) { /* 무시 */ }
+          try { tts.queueUtterList[qi].onend = null; tts.queueUtterList[qi].onerror = null; tts.queueUtterList[qi].onstart = null; tts.queueUtterList[qi].onboundary = null; } catch (e) { /* 무시 */ }
         }
       }
       tts.queueUtterList = [];
+      clearDeviceCueFallback();   /* v1.78: 일시정지 — 쪽 경계 화면 넘김 글자 비율 타이머 취소(이어 읽기 때 다시 건다) */
       const prevUtter = tts.utter;
       tts.utter = null;
-      if (prevUtter) { try { prevUtter.onend = null; prevUtter.onerror = null; prevUtter.onstart = null; } catch (e) { /* 무시 */ } }
+      if (prevUtter) { try { prevUtter.onend = null; prevUtter.onerror = null; prevUtter.onstart = null; prevUtter.onboundary = null; } catch (e) { /* 무시 */ } }
       try {
         if (isSpeechSupported()) {
           const ss = window.speechSynthesis;
@@ -14401,6 +15028,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let idx = Number(info.idx != null ? info.idx : (info.sentenceIdx != null ? info.sentenceIdx : tts.idx));
       if (!isFinite(idx) || idx < 0) idx = 0;
       if (slen && idx >= slen) idx = slen - 1;
+      /* v1.78: 쪽 경계에서 화면만 다음 쪽으로 넘어가 있는 세션이면 — 이미 읽은 다음 쪽 첫 문장 다음부터 이어 읽는다 */
+      if (crossPageEarlyActive()) {
+        try {
+          const curSentsR = (currentPageInfo && currentPageInfo.sentences) || [];
+          const fiHR = findActiveSentenceIndex(curSentsR, 0);
+          if (fiHR >= 0 && findActiveSentenceIndex(curSentsR, fiHR + 1) >= 0) idx = fiHR + 1;
+        } catch (eRHR) { /* 무시 */ }
+      }
       stopSpeech();
       unlockTtsAudioForIos();
       startPageRead(idx);
@@ -17703,6 +18338,13 @@ ing 같은 하이픈은 위에서 이미 처리) */
         state.settings.listenMarkBox = !!this.checked;
         onListenPolishSettingChange(false);
       });
+      /* v1.78: 그림 캡처 속 작은 글씨·옆 상자 빼고 뽑기 — 추출 단계 설정이라 바꾸면 지금 쪽을 다시 뽑는다 */
+      if ($("listenSkipArtifactsChk")) $("listenSkipArtifactsChk").addEventListener("change", function () {
+        state.settings.listenSkipArtifacts = !!this.checked;
+        saveSettings();
+        syncListenPolishUI();
+        refreshAfterPdfArtifactSkipChange();
+      });
       if ($("listenTableModeSelect")) $("listenTableModeSelect").addEventListener("change", function () {
         const v = this.value;
         state.settings.listenTableMode = (v === "items" || v === "skip") ? v : "summarize";
@@ -18633,6 +19275,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       /* v1.1 TTS 단위 테스트용 */
       splitSentences: splitSentences,
       cleanTextForTts: cleanTextForTts,
+      stripFootnoteNumbersForTts: stripFootnoteNumbersForTts,
       /* v1.25 줄바꿈 병합·멈춤/이어 읽기 테스트용 */
       koLineJoinDecision: koLineJoinDecision,
       joinWrappedLines: joinWrappedLines,
@@ -18743,6 +19386,22 @@ ing 같은 하이픈은 위에서 이미 처리) */
       TTS_LATEX_NOISE_RE: TTS_LATEX_NOISE_RE,
       pageEdgeNonEmptyFlags: pageEdgeNonEmptyFlags,
       extractPdfLinesFromItems: extractPdfLinesFromItems,
+      /* v1.78: 쪽 경계 화면 넘김(조기 반투명 넘김) 진단·테스트용 */
+      crossPageEarlyArmed: crossPageEarlyArmed,
+      crossPageEarlyHeadRatio: crossPageEarlyHeadRatio,
+      crossPageEarlyActive: crossPageEarlyActive,
+      deviceQueueCueOffset: deviceQueueCueOffset,
+      fireCrossPageEarlyTurn: fireCrossPageEarlyTurn,
+      /* v1.78: 그림 캡처 속 작은 글씨 블록·본문 옆 좁은 상자 제외 필터 진단·테스트용 */
+      filterPdfSmallCaptureItems: filterPdfSmallCaptureItems,
+      pdfAnalyzeSmallCapture: pdfAnalyzeSmallCapture,
+      filterPdfSideBoxItems: filterPdfSideBoxItems,
+      pdfAnalyzeSideBoxes: pdfAnalyzeSideBoxes,
+      pdfArtBodyFontSize: pdfArtBodyFontSize,
+      isPdfArtifactSkipOn: isPdfArtifactSkipOn,
+      refreshAfterPdfArtifactSkipChange: refreshAfterPdfArtifactSkipChange,
+      PDF_ART_SMALL_RATIO: PDF_ART_SMALL_RATIO,
+      PDF_ART_SIDE_MAX_WIDTH_RATIO: PDF_ART_SIDE_MAX_WIDTH_RATIO,
       /* v1.53: 좌우 여백 인덱스 탭(엄지 탭) 제외 진단·테스트용 */
       filterPdfMarginThumbTabItems: filterPdfMarginThumbTabItems,
       isPdfMarginPageNumberLikeText: isPdfMarginPageNumberLikeText,
@@ -18826,12 +19485,14 @@ ing 같은 하이픈은 위에서 이미 처리) */
         return {
           repeatEdge: s.listenRepeatEdge !== false, listPause: s.listenListPause !== false,
           tableMode: getListenTableMode(), dropGloss: s.listenDropGloss !== false, markBox: s.listenMarkBox !== false,
+          skipArtifacts: s.listenSkipArtifacts !== false,
           saved: saved,
           chk: {
             repeatEdge: $("listenRepeatEdgeChk") ? !!$("listenRepeatEdgeChk").checked : null,
             listPause: $("listenListPauseChk") ? !!$("listenListPauseChk").checked : null,
             dropGloss: $("listenDropGlossChk") ? !!$("listenDropGlossChk").checked : null,
-            markBox: $("listenMarkBoxChk") ? !!$("listenMarkBoxChk").checked : null
+            markBox: $("listenMarkBoxChk") ? !!$("listenMarkBoxChk").checked : null,
+            skipArtifacts: $("listenSkipArtifactsChk") ? !!$("listenSkipArtifactsChk").checked : null
           },
           select: $("listenTableModeSelect") ? $("listenTableModeSelect").value : ""
         };

@@ -64,6 +64,7 @@
 /* v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화(32MB↑ 4MB 조각 저장 · 트랜잭션 완료 기준 성공 · 남은 공간 확인 · 실패 오류 카드 · 책 목록 읽기 실패 오표시 방지·다시 시도 · 남은 책 파일 복구 · 단권 레코드·DB v4·localStorage 키 18개 그대로) — 새 캐시로 갱신하며, 설치 때 앱 셸을 HTTP 캐시가 아닌 네트워크에서 새로 받고(cache:"reload") 문서(index.html)는 network-first(cache:"no-cache")로 받아 옛 index.html과 새 캐시가 섞이지 않게 한다 — 앱 셸은 index.html(1.64)로 갱신 */
 /* v1.65: 앱 안 확인창(모달) — 100MB↑ 큰 파일 확인창을 window.confirm 대신 앱 안 모달(appConfirm)로 교체 · pdfHeaderLooksValid 예외를 오류 카드·토스트로 표시 — 앱 셸은 index.html(1.65)로 갱신 */
 /* v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100~350%)·두 번 탭(100↔200%)·한 손가락 이동(pan clamp) · 100% 좌우 스와이프 쪽 넘김 유지 · 확대 중 스와이프 페이지 넘김 차단 · 다음 쪽도 배율 유지 · 도구 펼치기 안 [100%] [130%] [160%] [여백 맞춤] · 우상단 반투명 복귀 칩 · my_book_settings_v1(pageZoom·autoCropMargin · 새 localStorage 키 0) — 앱 셸은 index.html(1.66)로 갱신 */
+/* v1.78: 🖼️ 그림 캡처 속 작은 글씨·옆 상자(QR 설명) 분리 + 📖 쪽 경계 화면 넘김 타이밍 — filterPdfSmallCaptureItems · pdfAnalyzeSmallCapture(줄 높이 중앙값이 페이지에서 가장 넓은 본문 줄 높이의 0.70배 미만인 줄이 이어지는 캡처 덩어리 — 안전: 3줄 이상·작은 줄 2개 이상·24자 이상 + 높이 들쭉날쭉(최대/최소 1.2배 이상) 또는 줄 시작 제각각(0.5×본문 높이 이상 다른 시작점 3개 이상 · 흩어짐 0.8배 이상) · 작은 줄 사이 큰 조각은 0.95배 미만만 · 글자 조각 수(낱말 수)는 판정에 안 씀) · filterPdfSideBoxItems · pdfAnalyzeSideBoxes(가로 점유가 가장 긴 본문 단 [mainL, mainR] 오른쪽 0.75×글자높이 바깥 3줄 이상·폭 30% 미만·줄 시작 같은 좁은 상자) · extractPdfLinesFromItems(1단 경로 · v1.27 다단·v1.47/v1.71 표 경로는 그대로) · 설정 listenSkipArtifacts(기본 ON · 끄면 다시 뽑기 refreshAfterPdfArtifactSkipChange) · EXTRACT_TEXT_VERSION 1.55 · renderPage(keepSpeech) 반투명 화면 넘김 · fireCrossPageEarlyTurn · crossPageEarlyHeadRatio · 기기 onboundary / 글자 비율 타이머 · TTS_HEADING_PAUSE_BEFORE_MS 500→240 · AFTER 780→300(소제목 앞뒤 쉼을 마침표 수준으로 단축) · CSS·DB·localStorage 키 무변경 — 앱 셸은 index.html(1.78)로 갱신 */
 /* v1.77: 🎧 긴 소제목 + 새 문장 접속어 '하지만' — detectGeneralHeadingLines 의 길이 상한을 문맥이 분명한 후보 줄(쪽 첫 줄·앞 줄이 문장 종결 부호로 끝남·앞/뒤 빈 줄·앞 소제목 뒤)에서 0.55배 → 0.78배(최대 32자 · 본문 줄을 가득 채운 줄은 제외)로 늘려 30자 한글 소제목까지 감지 · koLineJoinDecision 의 다음 줄 꼬리 '하지만·이어서' 는 앞 줄이 가득 찬 본문 줄일 때만 낱말 중간 이어짐(none)으로 보고, 짧은 소제목 줄 뒤에서는 공백으로 판정(새 문장 시작) · 화면 원문·저장소 구조 무변경 — 앱 셸은 index.html(1.77)로 갱신 */
 /* v1.76: 🗣️ 괄호 안은 읽지 않기(TTS 전용) — stripBracketGlossesForTts: 소괄호 (…)·전각 （…） 안은 한글·숫자·한자·영문을 가리지 않고 통째로 생략(중첩 4회 · 300자 초과 짝 잃은 괄호 유지 · 앞뒤 공백·조사 정리 · 남은 글자 0이면 원문 유지) · 대괄호 [ ] 는 기존 규칙 · 설정 listenDropGloss(기본 ON) 연동 · koLocalJoinContext(삽화 옆 좁은 단락 지역 줄 폭 문맥 — joinWrappedLines·detectGeneralHeadingLines 줄 경계 판정) · 화면 원문·CSS·DB·localStorage 키 무변경 — 앱 셸은 index.html(1.76)로 갱신 */
 /* v1.75: 🎧 소제목 감지 정교화 — ttsHeadingEndsWithLinkTail 관형어 뒤 명사 보호(어머니·고양이·카메라 …) · ttsHeadingTitleHeadShape(두 줄로 꺾인 제목 첫 줄) · isTtsChapterLabelLine(장 번호 단독 줄 01·1·1장·CHAPTER 1) · detectGeneralHeadingLines 제목 덩어리(flags 1/2) · 쪽 맨 끝 줄 소제목 인정(v1.74 쪽 경계 이어 읽기와 연동: 소제목은 다음 쪽과 잇지 않음) · 제목 → 부제목 연속 · joinWrappedLines headingFlags 2 이어 묶기 · CSS·DB·localStorage 키 무변경 — 앱 셸은 index.html(1.75)로 갱신 */
@@ -79,7 +80,7 @@
    · 캐시 갱신은 res.ok && res.status === 200 인 정상 응답만(HTML 은 Content-Type text/html + 정상 길이 + 앱 마커 확인) — 404·5xx·네트워크 오류 응답으로 기존 정상 캐시를 덮어쓰거나 지우지 않는다
    · activate 는 새 캐시에 index.html·앱 셸이 모두 정상으로 들어 있을 때만 이전 my-book-app-* 캐시의 자산을 새 캐시로 옮긴 뒤 정리 — 다른 앱 캐시(my-toeic-app 등)는 건드리지 않는다
    · version.json · sw.js 는 캐시하지 않고 네트워크로 그대로 통과(앱의 주 서버 상태·버전 확인용) — 앱 셸은 index.html(1.70)로 갱신 */
-const CACHE_NAME = "my-book-app-v78";
+const CACHE_NAME = "my-book-app-v79";
 const CACHE_PREFIX = "my-book-app-";
 const APP_SHELL = [
   "./",
