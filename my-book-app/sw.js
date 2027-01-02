@@ -64,6 +64,7 @@
 /* v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화(32MB↑ 4MB 조각 저장 · 트랜잭션 완료 기준 성공 · 남은 공간 확인 · 실패 오류 카드 · 책 목록 읽기 실패 오표시 방지·다시 시도 · 남은 책 파일 복구 · 단권 레코드·DB v4·localStorage 키 18개 그대로) — 새 캐시로 갱신하며, 설치 때 앱 셸을 HTTP 캐시가 아닌 네트워크에서 새로 받고(cache:"reload") 문서(index.html)는 network-first(cache:"no-cache")로 받아 옛 index.html과 새 캐시가 섞이지 않게 한다 — 앱 셸은 index.html(1.64)로 갱신 */
 /* v1.65: 앱 안 확인창(모달) — 100MB↑ 큰 파일 확인창을 window.confirm 대신 앱 안 모달(appConfirm)로 교체 · pdfHeaderLooksValid 예외를 오류 카드·토스트로 표시 — 앱 셸은 index.html(1.65)로 갱신 */
 /* v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100~350%)·두 번 탭(100↔200%)·한 손가락 이동(pan clamp) · 100% 좌우 스와이프 쪽 넘김 유지 · 확대 중 스와이프 페이지 넘김 차단 · 다음 쪽도 배율 유지 · 도구 펼치기 안 [100%] [130%] [160%] [여백 맞춤] · 우상단 반투명 복귀 칩 · my_book_settings_v1(pageZoom·autoCropMargin · 새 localStorage 키 0) — 앱 셸은 index.html(1.66)로 갱신 */
+/* v1.72: 📖 내장 텍스트층(이미 OCR된 PDF 포함) 자동 감지 — judgeTextLayer · textLayerSamplePages(앞·중·뒤 최대 7쪽 균등 샘플 · 65% 이상 글자 쪽) · probeTextLayerForBook/probeTextLayerProbes(비동기 · book.nativeText 캐시) · '✓ OCR됨' / '✅ 텍스트 있음 · 바로 읽기' 버튼 · 전체 OCR 진행률 바 숨김 · 클릭 시 appConfirm 안내(기본 그냥 읽기 · 빈 쪽만 OCR) · CSS·DB·localStorage 키 무변경 — 앱 셸은 index.html(1.72)로 갱신 */
 /* v1.71: 📊 표 셀 단위 읽기 — extractPdfGridTableLines · gridTableOrderFromRows(그리드 표: 행 → 왼쪽 칸 → 오른쪽 칸 · 칸 안 줄바꿈 자연 병합) · ocrTableOrderedText(Tesseract 구조 좌표로 스캔 쪽 표 다시 만들기) · 예전 OCR 저장본(layoutV 없음)은 쪽을 열 때 한 번 더 인식 · 표 읽기 순서 · extractPdfTableLines(v1.47) 결과는 그대로 — 앱 셸은 index.html(1.71)로 갱신 */
 /* v1.70: 🧱 실사용 검증 버그 5건 — ① 표 구조 일관성 가드(v1.47 extractPdfTableLines 뒤): 행 간격이 글자 높이의 8배를 넘거나(다른 블록) · 안쪽 행 간격이 보통의 3배를 넘거나 · 두 행이 1.1배보다 좁거나 · 왼쪽 열 폭이 본문 폭 10% 미만이거나 · 왼쪽 열 시작점이 1.2배 넘게 흔들리면 가짜 표로 보고 표 경로를 버림 · ② 반복 머리글(v1.62)을 빼기 전 원본 줄 기준 가장자리로만 쪽 번호·머리글을 지움(밀려 올라온 첫 장소 제목 보존) · ③ 1단 경로의 단독 숫자 줄 삭제는 원본 가장자리(12%)에 홀로 놓인 숫자 줄만(회전 문서의 '14'·'29'·'1/2/3' 보존) · ④ cleanTextForTts 전용 stripLatexNoiseTokensForTts($\fraac}$ · \ac}$ 같은 LaTeX성 OCR 쓰레기 토큰 제거) · ⑤ '맞춤' 버튼(fitToPage)이 페이지 확대 배율(v1.66)도 100%로 초기화 · 화면 원문·OCR 저장본·요약·CSS·DB v4·localStorage 키 19개 그대로 */
 /* v1.69: 🧭 다단 본문 표 오인 가드 — index.html extractPdfTableLines 가 (①) 한 행 묶음이 평균 5줄 이상 단락을 품거나 (②) 한 칸이 150자 이상이거나 (③) 표로 잡은 영역 바깥 줄이 12줄 이상이고 그중 좌·우 두 덩어리(2단 본문 · 빈틈 ≥ max(8pt, 1.2×글자높이))가 6줄 이상·20% 이상이면 표 경로를 버리고, extractPdfLinesFromItems 는 다단(v1.27) 감지가 통과한 쪽을 표보다 먼저 읽는다(원문 1단 순서 폴백 · 진짜 표는 그대로) — 앱 셸은 index.html(1.69)로 갱신 */
@@ -73,7 +74,7 @@
    · 캐시 갱신은 res.ok && res.status === 200 인 정상 응답만(HTML 은 Content-Type text/html + 정상 길이 + 앱 마커 확인) — 404·5xx·네트워크 오류 응답으로 기존 정상 캐시를 덮어쓰거나 지우지 않는다
    · activate 는 새 캐시에 index.html·앱 셸이 모두 정상으로 들어 있을 때만 이전 my-book-app-* 캐시의 자산을 새 캐시로 옮긴 뒤 정리 — 다른 앱 캐시(my-toeic-app 등)는 건드리지 않는다
    · version.json · sw.js 는 캐시하지 않고 네트워크로 그대로 통과(앱의 주 서버 상태·버전 확인용) — 앱 셸은 index.html(1.70)로 갱신 */
-const CACHE_NAME = "my-book-app-v72";
+const CACHE_NAME = "my-book-app-v73";
 const CACHE_PREFIX = "my-book-app-";
 const APP_SHELL = [
   "./",

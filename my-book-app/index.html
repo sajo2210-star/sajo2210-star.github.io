@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.71 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.72 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.72: 📖 내장 텍스트층(이미 OCR된 PDF 포함) 자동 감지 — 책을 열거나 서재를 그릴 때 앞·중·뒤 최대 7쪽을 조용히 샘플링해(비동기 · UI 블로킹 0) 샘플의 65% 이상 쪽에 내장 글자가 있으면 텍스트층 책으로 판정(book.nativeText · 스캔본 오탐 0 · 혼합 PDF는 기존 전체 OCR 유지) · 이미 텍스트가 있는 책은 읽기 화면 3번째 줄 '✓ OCR됨'(초록) · 서재 카드 '✅ 텍스트 있음 / 바로 읽기' · 전체 OCR 진행률 바 숨김 · 누르면 OCR을 바로 돌리지 않고 앱 안 확인창("이미 텍스트가 있는 책이에요") — 기본 [그냥 읽기], 빈 스캔 쪽만 채우고 싶을 때만 [빈 쪽만 OCR] · CSS·DB·localStorage 키 무변경 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.71" />
+  <meta name="app-version" content="1.72" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2443,7 +2443,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.71</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.72</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2579,7 +2579,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.71</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.72</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2688,13 +2688,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.71’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.72’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.71</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.72</div>
         </div>
       </div>
     </div>
@@ -2709,7 +2709,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.71";
+    const APP_VERSION = "1.72";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -2755,6 +2755,18 @@
     /* v1.3: 스캔 판정·빈 쪽 기준 */
     const OCR_SCAN_MIN_CHARS = 12;   /* 내장 텍스트가 비공백 12자 미만이면 스캔 쪽으로 본다(기존 기준) */
     const OCR_MIN_RESULT_CHARS = 4;  /* OCR 결과가 비공백 4자 미만이면 그림/백지로 보고 empty 마킹(무한 재시도 방지) */
+    /* v1.72: 📖 내장 텍스트층 자동 감지 — 책을 열거나 서재를 그릴 때 앞·중·뒤 최대 7쪽을 조용히 샘플링해
+       '이미 글자층(OCR 포함)이 입혀진 책'인지 판정한다(UI 블로킹 없음 · 결과는 책 메타 book.nativeText 에 저장).
+       · 샘플의 65% 이상(7쪽 중 5쪽 · 5쪽 중 4쪽)에서 내장 글자가 OCR_SCAN_MIN_CHARS(12자) 이상이면 텍스트층 책
+       · 2쪽 이하의 짧은 책은 모든 쪽에 글자가 있어야 텍스트층 책 · 1쪽도 없으면 스캔본
+       · 일부만 글자가 있고 상당수 쪽이 빈 '혼합 PDF'는 기존처럼 전체 OCR 버튼을 유지(글자 쪽은 내부에서 자동 건너뜀) */
+    const NATIVE_TEXT_PROBE_VERSION = 1;
+    const NATIVE_TEXT_SAMPLE_MAX = 7;     /* 균등 샘플 최대 쪽 수(짧은 책은 전 쪽) */
+    const NATIVE_TEXT_MIN_RATIO = 0.65;   /* 텍스트층 책 판정 최소 비율 */
+    const NATIVE_TEXT_BTN_TITLE = "이미 텍스트층(OCR)이 있는 책이에요 — 다시 OCR하지 않고 바로 읽을 수 있어요";
+    const NATIVE_TEXT_CARD_L1 = "✅ 텍스트 있음";
+    const NATIVE_TEXT_CARD_L2 = "바로 읽기";
+    const NATIVE_TEXT_ROW_LABEL = "✓ OCR됨";
     const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
     /* v1.10: 요약·연결 테스트용 기본 텍스트 모델 — 2026-12-01 옛 세대 모델 단종으로 Google 권장 모델로 교체 */
     const DEFAULT_MODEL = "gemini-3.5-flash-lite";
@@ -6422,6 +6434,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       showReaderViewer();
       fillBookSelect();
       await renderPage(page, o);
+      /* v1.72: 이 책에 내장 텍스트층(이미 OCR된 PDF 포함)이 있는지 조용히 확인 — 있으면 버튼이 ✓ OCR됨 으로 바뀐다 */
+      try { enqueueTextLayerProbe(bookId, true); } catch (eNt) { /* 무시 */ }
     }
 
     /* ============================================================
@@ -14406,6 +14420,118 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (state.fitMode === "page") scheduleFitCheck(80);   /* v1.24: OCR 진행 띠가 생기고 사라질 때 남은 높이 재계산 */
     }
 
+    /* ============================================================
+       v1.72: 📖 내장 텍스트층 자동 감지 (이미 OCR된 PDF 포함)
+       - 책을 열 때(openBook → renderPage 뒤) · 서재를 그릴 때(renderLibrary) 조용히 비동기로 샘플링한다(UI 블로킹 0).
+       - 서재 탭에서는 책을 한 권씩(임시 문서 → 다 쓰면 destroy) 확인 · 읽기 탭에서는 지금 연 책의 문서(docCache)만 재사용하고
+         다른 책은 건드리지 않는다. 결과는 book.nativeText = { v, yes, valid, sampled, ts } 로 책 메타에 저장(다음 실행은 즉시).
+       - 판정: judgeTextLayer(valid, sampled) — 샘플의 65% 이상(7쪽 중 5쪽 · 5쪽 중 4쪽) & 3쪽 이상이면 2쪽 이상 글자 쪽.
+         2쪽 이하 짧은 책은 전 쪽에 글자가 있어야 true. 스캔본은 글자 쪽 0~1쪽이라 절대 오탐하지 않는다.
+       - 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·nullish 없음. */
+    const textLayerProbe = { queue: [], running: false, fails: {} };
+    function textLayerInfoOf(book) {
+      if (!book) return null;
+      const nt = book.nativeText;
+      if (nt && typeof nt === "object" && nt.v === NATIVE_TEXT_PROBE_VERSION) return nt;
+      return null;
+    }
+    function isTextLayerBook(book) {
+      const nt = textLayerInfoOf(book);
+      return !!(nt && nt.yes);
+    }
+    function judgeTextLayer(valid, sampled) {
+      const v = Math.max(0, Number(valid) || 0), sm = Math.max(0, Number(sampled) || 0);
+      if (sm <= 0) return false;
+      if (sm <= 2) return v === sm;
+      if (v < 2) return false;
+      return (v / sm) >= NATIVE_TEXT_MIN_RATIO;
+    }
+    function textLayerSamplePages(total) {
+      const n = Math.max(1, Math.floor(Number(total) || 1));
+      const k = Math.min(n, NATIVE_TEXT_SAMPLE_MAX);
+      const out = [];
+      if (k >= n) { for (let pg = 1; pg <= n; pg++) out.push(pg); return out; }
+      for (let i = 0; i < k; i++) {
+        const pg = Math.round(1 + (i * (n - 1)) / (k - 1));
+        if (out.indexOf(pg) < 0) out.push(pg);
+      }
+      return out;
+    }
+    function enqueueTextLayerProbe(bookId, front) {
+      if (!bookId) return;
+      const book = getBook(bookId);
+      if (!book || textLayerInfoOf(book)) return;
+      if ((textLayerProbe.fails[bookId] || 0) >= 2) return;
+      if (textLayerProbe.queue.indexOf(bookId) >= 0) return;
+      if (front) textLayerProbe.queue.unshift(bookId); else textLayerProbe.queue.push(bookId);
+      pumpTextLayerProbes();
+    }
+    function scheduleTextLayerProbesForLibrary() {
+      const books = state.books || [];
+      for (let i = 0; i < books.length; i++) {
+        const b = books[i];
+        if (!b || textLayerInfoOf(b)) continue;
+        enqueueTextLayerProbe(b.id, false);
+      }
+    }
+    function resetTextLayerProbe(bookId) {
+      if (!bookId) return;
+      try { delete textLayerProbe.fails[bookId]; } catch (e) { /* 무시 */ }
+    }
+    async function pumpTextLayerProbes() {
+      if (textLayerProbe.running) return;
+      textLayerProbe.running = true;
+      try {
+        while (textLayerProbe.queue.length) {
+          const bookId = textLayerProbe.queue.shift();
+          const book = getBook(bookId);
+          if (!book || textLayerInfoOf(book)) continue;
+          /* 읽기 탭에서 다른 책을 보고 있을 때는 서재의 다른 책을 열지 않는다 — 지금 읽는 책의 문서를 건드리지 않게 */
+          if (state.currentTab === "read" && state.currentBookId !== bookId) continue;
+          await probeTextLayerForBook(bookId);
+          await new Promise(function (r) { setTimeout(r, 0); });
+        }
+      } finally { textLayerProbe.running = false; }
+    }
+    async function probeTextLayerForBook(bookId) {
+      const book = getBook(bookId);
+      if (!book || textLayerInfoOf(book)) return null;
+      const total = Math.max(1, Number(book.pages) || 1);
+      const pages = textLayerSamplePages(total);
+      let doc = null, tempDoc = false;
+      try {
+        let cached = null;
+        try { cached = docCache.get(bookId); } catch (eC) { cached = null; }
+        if (cached && cached.promise) doc = await cached.promise;
+        else { doc = await openBookDocument(book); tempDoc = true; }
+        let valid = 0, sampled = 0;
+        for (let i = 0; i < pages.length; i++) {
+          const pn = pages[i];
+          if (pn < 1 || pn > total) continue;
+          let raw = "";
+          try { raw = await extractPdfText(doc, pn); } catch (ePage) { throw ePage; }   /* 문서가 바뀐 경우 → 판정하지 않고 중단 */
+          sampled++;
+          if (charsOfText(normalizeText(raw)) >= OCR_SCAN_MIN_CHARS) valid++;
+          await new Promise(function (r) { setTimeout(r, 0); });
+        }
+        if (sampled <= 0) return null;
+        const yes = judgeTextLayer(valid, sampled);
+        const still = getBook(bookId);
+        if (!still) return null;
+        still.nativeText = { v: NATIVE_TEXT_PROBE_VERSION, yes: yes, valid: valid, sampled: sampled, ts: Date.now() };
+        try { delete textLayerProbe.fails[bookId]; } catch (eDel) { /* 무시 */ }
+        try { await idbPut("books", still); } catch (ePut) { /* 무시 */ }
+        try { updateBookOcrBar(); } catch (eUi) { /* 무시 */ }
+        return still.nativeText;
+      } catch (e) {
+        /* PDF를 열지 못했거나 추출 도중 문서가 바뀐 경우 — 판정을 저장하지 않고 다음에 다시 시도(세션 2회까지) */
+        textLayerProbe.fails[bookId] = (textLayerProbe.fails[bookId] || 0) + 1;
+        return null;
+      } finally {
+        if (tempDoc && doc) { try { if (doc.destroy) doc.destroy(); } catch (eD) { /* 무시 */ } }
+      }
+    }
+
     /* ---- 책 전체 OCR 진행 상태 · 컨트롤 ---- */
     function bookOcrState(bookId) {
       const book = getBook(bookId);
@@ -14415,7 +14541,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const running = bookOcr.active && bookOcr.bookId === bookId;
       const paused = !running && bookOcr.paused && bookOcr.bookId === bookId;
       const scanBook = !!book && (!!book.hasScan || done > 0);
-      return { total: total, done: done, complete: complete, running: running, paused: paused, scanBook: scanBook };
+      const nativeText = !!book && isTextLayerBook(book);   /* v1.72: 이미 텍스트층(OCR)이 있는 책 */
+      return { total: total, done: done, complete: complete, running: running, paused: paused, scanBook: scanBook, nativeText: nativeText };
     }
     function etaText(bookId) {
       const book = getBook(bookId);
@@ -14434,6 +14561,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (st.complete) return { l1: "✅ OCR완료", l2: st.done + "/" + st.total, cls: "done", disabled: true, title: "OCR 완료 " + st.done + "/" + st.total + "쪽" };
       if (st.running) return { l1: "⏳ OCR 중", l2: st.done + "/" + st.total, cls: "running", disabled: false, title: "전체 OCR 일시정지 (" + st.done + "/" + st.total + "쪽" + etaText(bookId) + ")" };
       if (st.done > 0) return { l1: "▶ 이어OCR", l2: st.done + "/" + st.total, cls: "", disabled: false, title: "이어서 전체 글자 인식 (" + st.done + "/" + st.total + "쪽)" };
+      /* v1.72: 이미 텍스트층(OCR)이 있는 책 — 다시 OCR하지 않고 바로 읽으면 된다고 알려 준다(누르면 안내 확인창) */
+      if (st.nativeText) return { l1: NATIVE_TEXT_CARD_L1, l2: NATIVE_TEXT_CARD_L2, cls: "done", disabled: false, title: NATIVE_TEXT_BTN_TITLE };
       return { l1: "📖 전체 OCR", l2: "시작", cls: "", disabled: false, title: "이 책 전체 글자 인식(OCR) 시작 — " + st.total + "쪽" };
     }
     function updateLibraryOcrControls() {
@@ -14463,6 +14592,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (st.complete) return { text: "✓ OCR", cls: "done", disabled: true, title: "OCR 완료 " + st.done + "/" + st.total + "쪽", label: "OCR 완료 " + st.done + "/" + st.total + "쪽" };
       if (st.running) return { text: st.done + "/" + st.total, cls: "running", disabled: false, title: "전체 OCR 일시정지 (" + st.done + "/" + st.total + "쪽)" + etaText(bookId), label: "전체 OCR 일시정지 (" + st.done + "/" + st.total + "쪽)" };
       if (st.done > 0) return { text: st.done + "/" + st.total, cls: "", disabled: false, title: "이어서 전체 글자 인식 (" + st.done + "/" + st.total + "쪽)", label: "이어서 전체 글자 인식 (" + st.done + "/" + st.total + "쪽)" };
+      /* v1.72: 이미 텍스트층(OCR)이 있는 책 — 초록 ✓ OCR됨(누르면 안내 확인창 · 바로 OCR하지 않음) */
+      if (st.nativeText) return { text: NATIVE_TEXT_ROW_LABEL, cls: "done", disabled: false, title: NATIVE_TEXT_BTN_TITLE, label: NATIVE_TEXT_BTN_TITLE };
       return { text: "OCR", cls: "", disabled: false, title: "이 책 전체 글자 인식(OCR) 시작 — " + st.total + "쪽", label: "이 책 전체 글자 인식(OCR) 시작" };
     }
     function updateRowOcrButton() {
@@ -14482,7 +14613,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const wasHidden = bar.classList.contains("hidden");
         const book = getBook(state.currentBookId);
         const st = (book && state.currentTab === "read") ? bookOcrState(book.id) : null;
-        const show = !!st && st.scanBook && !st.complete;
+        const show = !!st && st.scanBook && !st.complete && !(st.nativeText && !st.running);   /* v1.72: 텍스트층 책은 진행 중일 때만 */
         bar.classList.toggle("hidden", !show);
         const pct = (show && st.total) ? Math.round(st.done / st.total * 100) : 0;
         /* v1.4: 3줄 초슬림 3px 진행선 (줄 수는 그대로) · v1.48: 진행 뱃지 자리는 3번째 줄 [OCR] 버튼이 대신한다 */
@@ -14541,6 +14672,31 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function toggleBookOcr(bookId) {
       if (bookOcr.active && bookOcr.bookId === bookId) pauseBookOcr(false);
       else startBookOcr(bookId);
+    }
+    /* v1.72: 전체 OCR 버튼 클릭 — 이미 텍스트층(OCR)이 있는 책이면 OCR을 바로 돌리지 않고 앱 안 확인창부터.
+       [그냥 읽기](기본 초점 · 바깥 클릭 · Esc)면 아무것도 바꾸지 않고, [빈 쪽만 OCR]을 고를 때만 전체 OCR을 시작한다.
+       (글자 있는 쪽은 runOcrTask 가 기존처럼 자동 건너뛰고 스캔 이미지 쪽만 인식) 진행 중·이어OCR·완료는 기존 그대로. */
+    async function confirmOrStartBookOcr(bookId) {
+      const book = getBook(bookId);
+      if (!book) return;
+      const st = bookOcrState(bookId);
+      if (st.running || st.done > 0 || st.complete) { toggleBookOcr(bookId); return; }
+      if (st.nativeText) {
+        const okBlank = await appConfirm({
+          title: "이미 텍스트가 있는 책이에요",
+          lines: [
+            "텍스트층(OCR)이 이미 들어 있어 다시 OCR하지 않고 바로 읽을 수 있어요.",
+            "혹시 스캔 이미지로만 된 쪽이 섞여 있다면, 그 빈 쪽만 골라 글자를 채울 수 있어요. (이미 글자가 있는 쪽은 자동으로 건너뛰어요)",
+            { text: "글자가 잘 들어 있는 책이면 그냥 닫으셔도 돼요.", sub: true }
+          ],
+          okText: "빈 쪽만 OCR",
+          cancelText: "그냥 읽기"
+        });
+        if (!okBlank) { toast("이미 텍스트가 있는 책이에요 — 다시 OCR하지 않고 바로 읽으시면 돼요.", 2600); return; }
+        startBookOcr(bookId);
+        return;
+      }
+      toggleBookOcr(bookId);
     }
     /* v1.71: 예전 버전 OCR 저장본을 새 표 읽기 순서로 조용히 다시 인식 — 쪽을 열 때 한 번만(자동 OCR 설정이 꺼져 있으면 하지 않는다) */
     function scheduleOcrLayoutRefresh(bookId, page, key) {
@@ -15572,6 +15728,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
       }
       renderLibraryStorageCards(); /* v1.64: 올리기 실패 · 책 목록 읽기 실패 · 남은 책 파일 복구 안내 카드 */
       updateDataStatus();
+      /* v1.72: 아직 판정하지 않은 책은 서재를 그린 뒤 백그라운드에서 한 권씩 조용히 확인 */
+      try { scheduleTextLayerProbesForLibrary(); } catch (eNt) { /* 무시 */ }
     }
     function updateDataStatus() {
       const el = $("dataStatus");
@@ -15615,6 +15773,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const pages = Math.max(1, checkDoc.numPages || 1);
         try { checkDoc.destroy(); } catch (e) { /* 무시 */ }
         removeDocCache(book.id);
+        resetTextLayerProbe(book.id);
         const idx = state.books.findIndex(function (x) { return x.id === book.id; });
         const base = (idx >= 0) ? state.books[idx] : book;
         const copy = Object.assign({}, base);
@@ -15624,6 +15783,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         copy.fileName = file.name || copy.fileName || "";
         copy.pages = pages;
         copy.relinkedAt = Date.now();
+        try { delete copy.nativeText; } catch (eNt) { /* v1.72: 파일이 바뀌었으니 텍스트층 판정을 다시 한다 */ }
         copy.lastPage = clampInt(copy.lastPage || state.currentPage || 1, 1, pages, 1);
         await idbPut("books", copy);
         if (idx >= 0) state.books[idx] = copy;
@@ -16846,7 +17006,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
 
       // 읽기 컨트롤
       $("readToggleBtn").addEventListener("click", togglePageRead);
-      $("rowOcrBtn").addEventListener("click", function () { toggleBookOcr(state.currentBookId); }); /* v1.48: 3번째 줄 [OCR] — 지금 연 책의 전체 OCR 시작/이어서/일시정지 (서재 버튼과 같은 경로) */
+      $("rowOcrBtn").addEventListener("click", function () { confirmOrStartBookOcr(state.currentBookId); }); /* v1.48: 3번째 줄 [OCR] — 전체 OCR 시작/이어서/일시정지 · v1.72: 텍스트층 책이면 안내 확인창 먼저 */
       $("settingsOcrAutoChk").addEventListener("change", function () {
         state.settings.ocrAuto = !!this.checked;
         saveSettings();
@@ -17348,7 +17508,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         } else if (act === "sum-del") {
           deleteSummary(btn.getAttribute("data-sum-id"));
         } else if (act === "ocr-book") {
-          toggleBookOcr(bookId); /* v1.3: 책 전체 OCR 시작/일시정지 */
+          confirmOrStartBookOcr(bookId); /* v1.3: 책 전체 OCR 시작/일시정지 · v1.72: 텍스트층 책이면 안내 확인창 먼저 */
         } else if (act === "link-open") {
           openBookLink(bookId, btn.getAttribute("data-link-url")); /* v1.51: ▶ 유튜브는 앱 안 모달 · 나머지는 새 창 */
         } else if (act === "link-del") {
@@ -17866,6 +18026,17 @@ ing 같은 하이픈은 위에서 이미 처리) */
       pdfCollectTextTokens: pdfCollectTextTokens,
       /* v1.47 범용 표 읽기 순서 테스트용 */
       extractPdfTableLines: extractPdfTableLines,
+      /* v1.72: 📖 내장 텍스트층 자동 감지 진단·테스트용 */
+      judgeTextLayer: judgeTextLayer,
+      textLayerSamplePages: textLayerSamplePages,
+      isTextLayerBook: isTextLayerBook,
+      textLayerInfoOf: textLayerInfoOf,
+      probeTextLayerForBook: probeTextLayerForBook,
+      confirmOrStartBookOcr: confirmOrStartBookOcr,
+      getTextLayerState: function (bookId) { const b = getBook(bookId); return b ? (textLayerInfoOf(b) || null) : null; },
+      NATIVE_TEXT_BTN_TITLE: NATIVE_TEXT_BTN_TITLE,
+      NATIVE_TEXT_SAMPLE_MAX: NATIVE_TEXT_SAMPLE_MAX,
+      NATIVE_TEXT_MIN_RATIO: NATIVE_TEXT_MIN_RATIO,
       /* v1.71: 📊 그리드 표(여러 줄 칸) 셀 단위 읽기 · 스캔 쪽 OCR 구조 표 읽기 진단·테스트용 */
       extractPdfGridTableLines: extractPdfGridTableLines,
       gridTableOrderFromRows: gridTableOrderFromRows,
