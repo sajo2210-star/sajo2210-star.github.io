@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.73 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.73: 🎧 일반 소제목(단독 줄) 자동 감지 + 앞뒤 쉼 — '제1장 새로운 시작'·'역사를 바꾼 향신료'·'왜 지금 다시 읽는가'처럼 정해진 키워드가 아닌 일반 도서 소제목을 글 모양(한 줄 · 2~32자 · 문장 종결 부호 없음 · 서술형 종결어미 아님 · 날짜/캡션/목차 꼬리번호/불릿 제외)과 문맥(앞 빈 줄 · 앞 줄 문장 끝 · 쪽 첫 줄 · 다음 줄이 본문)으로 알아본다 · 소제목은 앞뒤 본문과 붙이지 않고 단독 문장으로 나눠(TTS 문장 분리) 합성 글에 '… 소제목.' 숨 고르기·마침표를 넣고 소제목 앞 0.5초 · 뒤 0.78초 휴지(ttsPauseMs · Chirp 3: HD 덩어리 사이 · 기기 연속 큐는 소제목을 별도 발화로) · 설정 '🎧 듣기 다듬기'의 소제목 쉼 토글과 연동(기본 ON) · 화면 원문·저장본·CSS 무변경 · v1.72: 📖 내장 텍스트층(이미 OCR된 PDF 포함) 자동 감지 — 책을 열거나 서재를 그릴 때 앞·중·뒤 최대 7쪽을 조용히 샘플링해(비동기 · UI 블로킹 0) 샘플의 65% 이상 쪽에 내장 글자가 있으면 텍스트층 책으로 판정(book.nativeText · 스캔본 오탐 0 · 혼합 PDF는 기존 전체 OCR 유지) · 이미 텍스트가 있는 책은 읽기 화면 3번째 줄 '✓ OCR됨'(초록) · 서재 카드 '✅ 텍스트 있음 / 바로 읽기' · 전체 OCR 진행률 바 숨김 · 누르면 OCR을 바로 돌리지 않고 앱 안 확인창("이미 텍스트가 있는 책이에요") — 기본 [그냥 읽기], 빈 스캔 쪽만 채우고 싶을 때만 [빈 쪽만 OCR] · CSS·DB·localStorage 키 무변경 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.74 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.74: 📖 쪽을 넘어 이어지는 문장 — 쪽 맨 아래에서 끊긴 마지막 문장(문장 종결 부호 없음 · ~다·~요 아님 · 소제목·상자·목록·쪽 번호 아님)과 다음 쪽 첫 문장(소제목·표·목록 아님 · 문장 끝)이 이어지면 두 조각을 한 호흡으로 합쳐 읽고(tts.sentences 스냅숏만 바꿈 · 화면 원문·문장 목록·저장본 그대로), 쪽을 넘기면 이미 읽은 다음 쪽 첫 문장은 건너뛰고 두 번째 문장부터 이어 읽는다 · 자동 넘김 ON일 때만 · 표 페이지·마지막 쪽·글자 없는 스캔 쪽·백지 건너뛰기 쪽은 예전 그대로 · CSS·DB·localStorage 키 무변경 · v1.73: 🎧 일반 소제목(단독 줄) 자동 감지 + 앞뒤 쉼 — '제1장 새로운 시작'·'도시를 바꾼 문자'·'왜 지금 다시 읽는가'처럼 정해진 키워드가 아닌 일반 도서 소제목을 글 모양(한 줄 · 2~32자 · 문장 종결 부호 없음 · 서술형 종결어미 아님 · 날짜/캡션/목차 꼬리번호/불릿 제외)과 문맥(앞 빈 줄 · 앞 줄 문장 끝 · 쪽 첫 줄 · 다음 줄이 본문)으로 알아본다 · 소제목은 앞뒤 본문과 붙이지 않고 단독 문장으로 나눠(TTS 문장 분리) 합성 글에 '… 소제목.' 숨 고르기·마침표를 넣고 소제목 앞 0.5초 · 뒤 0.78초 휴지(ttsPauseMs · Chirp 3: HD 덩어리 사이 · 기기 연속 큐는 소제목을 별도 발화로) · 설정 '🎧 듣기 다듬기'의 소제목 쉼 토글과 연동(기본 ON) · 화면 원문·저장본·CSS 무변경 · v1.72: 📖 내장 텍스트층(이미 OCR된 PDF 포함) 자동 감지 — 책을 열거나 서재를 그릴 때 앞·중·뒤 최대 7쪽을 조용히 샘플링해(비동기 · UI 블로킹 0) 샘플의 65% 이상 쪽에 내장 글자가 있으면 텍스트층 책으로 판정(book.nativeText · 스캔본 오탐 0 · 혼합 PDF는 기존 전체 OCR 유지) · 이미 텍스트가 있는 책은 읽기 화면 3번째 줄 '✓ OCR됨'(초록) · 서재 카드 '✅ 텍스트 있음 / 바로 읽기' · 전체 OCR 진행률 바 숨김 · 누르면 OCR을 바로 돌리지 않고 앱 안 확인창("이미 텍스트가 있는 책이에요") — 기본 [그냥 읽기], 빈 스캔 쪽만 채우고 싶을 때만 [빈 쪽만 OCR] · CSS·DB·localStorage 키 무변경 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.73" />
+  <meta name="app-version" content="1.74" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2443,7 +2443,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.73</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.74</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2579,7 +2579,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.73</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.74</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2688,13 +2688,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.73’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.74’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.73</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.74</div>
         </div>
       </div>
     </div>
@@ -2709,7 +2709,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.73";
+    const APP_VERSION = "1.74";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -9914,7 +9914,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       let autoplayStarted = false;
       /* v1.59: TTS로 읽을 문장이 하나 이상 있을 때만 바로 낭독을 시작한다(삭제된 문장·기호·쪽 번호뿐인 쪽은 건너뛰기로 간다) */
       if (o.autoplay && pageHasSpeakableText(info) && tts.token === playToken) {
-        autoplayStarted = beginPageSequence(0);
+        /* v1.74: 이 쪽 마지막 문장이 끝나지 않은 조각이고 다음 쪽 첫 문장이 그 끝이면 — 다음 쪽 글자를 먼저 확인해 합쳐 읽을 준비(조용히 · 실패 무시) */
+        if (state.settings && state.settings.autoNext) {
+          try { await prepareCrossPageMerge(book.id, doc, p, info); } catch (ePM) { /* 무시 */ }
+          if (token !== renderToken) return;
+        }
+        if (tts.token === playToken) autoplayStarted = beginPageSequence(0);
       }
 
       // 2) 캔버스 렌더링
@@ -10677,6 +10682,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       gcpRequests: 0, gcpPieces: 0, gcpBytes: 0, gcpBlockedByCap: 0,
       gcpRetries: 0, lastGcpRetryReason: "",   /* v1.50: 400(BAD_REQUEST) 자동 재시도 횟수·이유 */
       gcpChunks: 0, gcpChunkPlays: 0, gcpPrefetchCalls: 0, gcpPrefetchHits: 0,
+      crossPageMerges: 0, crossPageSkips: 0,   /* v1.74: 쪽을 넘어 합쳐 읽은 횟수 · 합쳐 읽은 문장뿐이라 건너뛴 쪽 수 */
       gcpNextPrefetchCalls: 0, gcpNextPrefetchHits: 0, autoAdvances: 0, autoAdvanceErrors: 0,
       /* v1.30: 쪽 넘김 자연스러움 진단 — 이어지는 문장(전환 텀 0) · 보통 쪽 경계 · 다음 쪽 글자/오디오 미리 준비 · 쪽 넘김 실제 전환 시간(ms) */
       autoAdvanceContinuations: 0, autoAdvancePageBreaks: 0, nextPageTextPrefetches: 0, nextPagePrefetchEarly: 0,
@@ -11023,7 +11029,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
       return false;
     }
     /* ---- v1.73: 🎧 일반 소제목(단독 줄) 자동 감지 + 앞뒤 쉼 ----
-       "제1장 새로운 시작" · "역사를 바꾼 향신료" · "왜 지금 다시 읽는가" · "The Age of Spices" 처럼 정해진 키워드
+       "제1장 새로운 시작" · "도시를 바꾼 문자" · "왜 지금 다시 읽는가" · "The Age of Spices" 처럼 정해진 키워드
        (요약:·핵심 포인트·TIP·참고:·주의:·예시: …)가 아닌 일반 도서 소제목을 글 모양과 앞뒤 문맥으로 알아본다.
        · 모양(ttsGeneralHeadingShape): 한 줄 · 공백 포함 2~32자 · 문장 종결 부호(. ! ? … : ; ,)로 끝나지 않음 ·
          서술형 종결어미(~다 · ~요 · ~까 · ~죠 · ~네 · ~군)로 끝나지 않음 · 날짜 단독 줄 · 표/그림 캡션 · 목차 꼬리 쪽번호 ·
@@ -13160,11 +13166,23 @@ ing 같은 하이픈은 위에서 이미 처리) */
           /* v1.62: 잡글자·건너뛸 표 페이지는 미리 받지 않고, 표 페이지는 요약/항목별 변환 뒤에 요청한다(원문 그대로 과금 방지) */
           if (!pageHasSpeakableText(info)) return;
           if (pageTableKind(info) === "table") return;
+          /* v1.74: 앞 쪽 마지막 문장과 합쳐 읽을 쪽이면 — 이미 합쳐 읽은 첫 문장은 건너뛰고 그다음 문장부터 첫 덩어리를 미리 받는다 */
+          let nextBase = info.sentences;
+          const skipFirstPlanned = !!(crossPageMergeArmed && crossPageMergeArmed.bookId === bookId && crossPageMergeArmed.toPage === next);
+          if (skipFirstPlanned) {
+            const fi0 = findActiveSentenceIndex(info.sentences, 0);
+            if (fi0 >= 0) nextBase = info.sentences.slice(fi0 + 1);
+            if (!countActiveSentences(nextBase)) return;
+          }
+          /* v1.74: 다음 쪽 마지막 문장 자체가 끝나지 않은 조각이면 그 쪽 첫 덩어리는 다다음 쪽과 합쳐질 수 있다 — 미리 받지 않는다(합쳐지면 키가 달라져 헛요청) */
+          if (nextBase === info.sentences) {
+            try { if (isCrossPageIncompleteTail(lastActiveSentence(info.sentences))) return; } catch (eTailP) { /* 무시 */ }
+          }
           /* v1.30 · v1.37: 다음 쪽 첫 '남은' 문장 보관 — 쪽 경계에서 이어지는 문장인지(전환 텀 0) 판단에 쓴다 */
-          const firstSent = firstActiveSentence(info.sentences);
+          const firstSent = firstActiveSentence(nextBase);
           pending.firstSentence = firstSent;
-          tts.nextPageTextPrep = { bookId: bookId, page: next, firstSentence: firstSent, count: countActiveSentences(info.sentences), at: Date.now() };
-          const chunks = buildGcpChunks(info.sentences, GCP_TTS_CHUNK_BYTES);
+          tts.nextPageTextPrep = { bookId: bookId, page: next, firstSentence: firstSent, count: countActiveSentences(nextBase), at: Date.now() };
+          const chunks = buildGcpChunks(nextBase, GCP_TTS_CHUNK_BYTES);
           if (!chunks.length) return;
           const chunk = chunks[0];
           const cleaned = chunk.text;
@@ -13447,15 +13465,57 @@ ing 같은 하이픈은 위에서 이미 처리) */
     function beginPageSequence(fromIdx) {
       const info = currentPageInfo;
       if (!info || !info.sentences || !info.sentences.length) return false;
-      /* v1.37: 삭제된 문장("")은 건너뛰고, 처음 남은 문장부터 읽는다 */
-      const startIdx = findActiveSentenceIndex(info.sentences, Math.max(0, fromIdx || 0));
-      if (startIdx < 0) return false;
       readWait = null;
       /* v1.62: 표 페이지 읽기 선택 — summarize(핵심 요약: 키 없으면 풀어서 폴백) / items(항목별로 풀어서) / skip·그림·보통 쪽은 그대로 */
       const tableKind = pageTableKind(info);
       const tableMode = getListenTableMode();
-      if (tableKind === "table" && tableMode === "summarize") return beginTableSummaryRead(info);
-      const speakList = (tableKind === "table" && tableMode === "items") ? buildTableItemsSpeechSentences(info) : info.sentences;
+      if (tableKind === "table" && tableMode === "summarize") { crossPageMergePlan = null; crossPageMergeArmed = null; return beginTableSummaryRead(info); }
+      let speakList = (tableKind === "table" && tableMode === "items") ? buildTableItemsSpeechSentences(info) : info.sentences;
+      /* v1.74: 앞 쪽 마지막 문장과 합쳐 이미 읽은 이 쪽 첫 문장은 건너뛰고 그다음 남은 문장부터 이어 읽는다 */
+      let effFrom = Math.max(0, fromIdx || 0);
+      let skipMergedFirst = false;
+      if ((fromIdx || 0) === 0 && crossPageSkipPending && crossPageSkipPending.bookId === state.currentBookId && crossPageSkipPending.page === state.currentPage) {
+        const pend = crossPageSkipPending;
+        crossPageSkipPending = null;
+        if (tableKind !== "table" && speakList === info.sentences) {
+          const fi = findActiveSentenceIndex(info.sentences, 0);
+          if (fi >= 0 && String(info.sentences[fi]).trim() === String(pend.nextFirst).trim()) { effFrom = fi + 1; skipMergedFirst = true; }
+        }
+      }
+      /* v1.74: 이 쪽 마지막 문장이 끝나지 않은 조각이고 다음 쪽 첫 문장이 그 끝이면 — 두 문장을 한 호흡으로 합쳐 읽는다
+         (tts.sentences 스냅숏만 바꿈 · 화면 원문·문장 목록·저장본·다음 쪽 데이터 그대로) */
+      let armed = null;
+      if ((fromIdx || 0) === 0 && tableKind !== "table" && speakList === info.sentences && state.settings && state.settings.autoNext) {
+        let plan = null;
+        if (crossPageMergePlan && crossPageMergePlan.bookId === state.currentBookId && crossPageMergePlan.page === state.currentPage) plan = crossPageMergePlan;
+        else {
+          let nextInfoSync = null;
+          try { nextInfoSync = state.pageTextCache.get(state.currentBookId + ":" + (state.currentPage + 1)); } catch (eNP) { nextInfoSync = null; }
+          if (nextInfoSync) plan = computeCrossPageMergePlan(state.currentBookId, state.currentPage, info, nextInfoSync);
+        }
+        if (plan) {
+          let lastIdx = -1;
+          for (let li = 0; li < info.sentences.length; li++) if (isActiveSentenceText(info.sentences[li])) lastIdx = li;
+          if (lastIdx >= 0 && String(info.sentences[lastIdx]).trim() === String(plan.tailSentence).trim()) {
+            speakList = info.sentences.slice();
+            speakList[lastIdx] = plan.mergedText;
+            armed = { bookId: state.currentBookId, fromPage: state.currentPage, toPage: state.currentPage + 1, nextFirst: plan.nextFirst };
+          }
+        }
+      }
+      crossPageMergePlan = null;
+      crossPageMergeArmed = armed;
+      /* v1.37: 삭제된 문장("")은 건너뛰고, 처음 남은 문장부터 읽는다 */
+      const startIdx = findActiveSentenceIndex(speakList, Math.max(0, effFrom));
+      if (startIdx < 0) {
+        if (skipMergedFirst) {
+          /* v1.74: 이 쪽에는 합쳐 읽은 첫 문장뿐 — 읽기를 멈추지 않고 다음 읽을 쪽으로 조용히 이어 간다 */
+          ttsStats.crossPageSkips = (ttsStats.crossPageSkips || 0) + 1;
+          try { skipUnreadablePagesAndContinue(state.currentPage, { autoNext: true, silent: true }); } catch (eSk) { /* 무시 */ }
+          return true;
+        }
+        return false;
+      }
       startSequence(speakList, {
         owner: "page",
         startIdx: startIdx,
@@ -13490,6 +13550,106 @@ ing 같은 하이픈은 위에서 이미 처리) */
       if (/^[a-z]/.test(b)) return true;                /* 영문 소문자로 이어짐 */
       if (koNextIsContinuation(b)) return true;         /* 조사·어미·활용 꼬리로 시작(습니다 · 입니다 · 을 · 요. …) */
       return false;
+    }
+    /* ---- v1.74: 📖 쪽을 넘어 이어지는 문장 — 앞 쪽 마지막 문장과 다음 쪽 첫 문장을 한 호흡으로 합쳐 읽기 ----
+       배경: 쪽 맨 아래에서 문장이 끊기고 다음 쪽 첫 줄이 그 문장의 끝(~다. · ~습니다. · ~였다. · ~해요.)이면,
+       앱은 앞 쪽에서 끊긴 조각을 따로 읽고 쪽을 넘긴 뒤 다음 쪽 첫 문장을 처음부터 다시 읽어 문장이 두 동강으로 들렸다.
+       · 판정(쪽 경계 · 들을 때만 · 자동 넘김 ON일 때만):
+         - 지금 쪽 마지막 '읽을 문장'이 문장 종결 부호(. ! ? … ⋯ 닫는 따옴표)로 끝나지 않고 ·
+           ~다·~요 같은 문장 끝말(OCR이 마침표만 놓친 경우)이 아니며 · 소제목(v1.73) · 상자/프롬프트 제목 · 목록 항목 · 쪽 번호가 아닐 때
+         - 다음 쪽 첫 '읽을 문장'이 소제목 · 상자/프롬프트 제목 · 목록 항목 · 쪽 번호가 아닌 본문이고, 문장 끝(마침표·물음표·느낌표·말줄임 또는 ~다·~요)으로 끝날 때
+         - 다음 쪽이 표 페이지이거나 읽을 문장이 없으면 잇지 않는다 · 책의 마지막 쪽이면 잇지 않는다
+       · 읽기: 지금 쪽 tts.sentences 스냅숏의 마지막 문장만 '앞 조각 + 다음 쪽 첫 문장'으로 바꿔 합성한다.
+         화면 원문 · 문장 목록 · 저장본 · 다음 쪽 데이터는 그대로. 쪽을 넘기면 이미 읽은 다음 쪽 첫 문장은 건너뛰고 두 번째 문장부터 이어 읽는다.
+       · 안전: 책의 마지막 쪽 · 스캔이라 아직 글자가 없는 쪽 · 표 페이지 · 백지 건너뛰기 쪽 · 자동 넘김 OFF 에서는 예전처럼 따로 읽는다.
+       · 구형 iPadOS Safari 호환: 화살표 함수·optional chaining·lookbehind 없음. */
+    const CROSS_PAGE_TAIL_END_RE = /[.!?。！？…⋯]["'”’)\]}】」』》〉]*$/;
+    const CROSS_PAGE_TAIL_PROSE_END_RE = /[가-힣](?:다|요|까|죠|네|군|냐|니|자)["'”’)\]}】」』》〉]*$/;
+    const CROSS_PAGE_HEAD_COMPLETE_RE = /(?:[.!?。！？…⋯]["'”’)\]}】」』》〉]*|[가-힣](?:다|요|까|죠|네|군)["'”’)\]}】」』》〉]*)$/;
+    let crossPageMergePlan = null;      /* { bookId, page, toPage, tailSentence, nextFirst, mergedText } — beginPageSequence 가 한 번 쓰고 비운다 */
+    let crossPageMergeArmed = null;     /* { bookId, fromPage, toPage, nextFirst } — 합쳐 읽은 세션이 쪽 끝까지 읽혔을 때 다음 쪽 첫 문장 건너뛰기 예약 */
+    let crossPageSkipPending = null;    /* { bookId, page, nextFirst } — 다음 쪽 beginPageSequence 가 한 번 쓰고 비운다 */
+    /* 지금 쪽 마지막 문장이 '끝나지 않은 조각'인지 — 문장 종결 부호 없음 · 소제목/상자/목록/쪽 번호 아님 · 문장 끝말(~다·~요) 아님 */
+    function isCrossPageIncompleteTail(sentence) {
+      const s = String(sentence == null ? "" : sentence).replace(/\s+/g, " ").trim();
+      if (!s || !isActiveSentenceText(s)) return false;
+      if (CROSS_PAGE_TAIL_END_RE.test(s)) return false;             /* 이미 마침표·물음표·느낌표·말줄임·닫는 따옴표로 끝났으면 이어짐 아님 */
+      if (CROSS_PAGE_TAIL_PROSE_END_RE.test(s)) return false;       /* ~다·~요 — 문장이 끝난 말인데 OCR이 마침표만 놓친 조각 */
+      if (!/[가-힣A-Za-z]/.test(s)) return false;
+      if (ttsIsGeneralHeadingLine(s)) return false;                 /* v1.73 일반 소제목은 그 자체로 끝난 제목 */
+      if (ttsIsBoxHeadingLine(s) || ttsIsPromptHeadingLine(s) || ttsIsListItemLine(s)) return false;   /* 상자 제목·프롬프트·목록 항목 아님 */
+      if (TTS_PAGE_LINE_RE.test(s) || isStandaloneEdgePageNumber(s, state.currentPage)) return false;  /* 쪽 번호 아님 */
+      if (cleanTextForTts(s).length < 2) return false;
+      return true;
+    }
+    /* 다음 쪽 첫 문장이 '이어지는 문장의 끝'으로 볼 수 있는 본문인지 — 소제목/상자/목록/쪽 번호 아님 · 문장 끝 */
+    function isCrossPageContinuationHead(sentence) {
+      const s = String(sentence == null ? "" : sentence).replace(/\s+/g, " ").trim();
+      if (!s || !isActiveSentenceText(s)) return false;
+      if (!/[가-힣A-Za-z]/.test(s)) return false;
+      if (ttsIsGeneralHeadingLine(s)) return false;                 /* 다음 쪽이 소제목으로 시작하면 잇지 않는다 */
+      if (ttsIsBoxHeadingLine(s) || ttsIsPromptHeadingLine(s) || ttsIsListItemLine(s)) return false;
+      if (TTS_PAGE_LINE_RE.test(s) || isStandaloneEdgePageNumber(s, state.currentPage + 1)) return false;
+      if (!CROSS_PAGE_HEAD_COMPLETE_RE.test(s)) return false;       /* 다음 쪽 첫 문장도 끝나지 않았으면 잇지 않는다(기존 흐름 유지) */
+      if (!cleanTextForTts(s)) return false;
+      return true;
+    }
+    /* 앞 조각 + 다음 쪽 첫 문장을 한 호흡으로 — 사이 띄어쓰기는 기존 줄바꿈 이어 붙이기 규칙(koLineJoinDecision)을 그대로 따른다 */
+    function buildCrossPageMergedText(tail, head) {
+      const a = String(tail == null ? "" : tail).trim();
+      const b = String(head == null ? "" : head).trim();
+      if (!a || !b) return a || b;
+      let dec = "space";
+      try { dec = koLineJoinDecision(a, b, koLineJoinContext([a, b])); } catch (e) { dec = "space"; }
+      if (dec === "none") return a + b;
+      if (dec === "hyphen") return a.replace(/[\-‐‑]$/, "") + b;
+      if (dec === "dash") return a.replace(/\s*[–—]$/, "") + " " + b;
+      return a + " " + b;
+    }
+    /* 지금 쪽(info)과 다음 쪽(nextInfo)으로 합쳐 읽을지 판단 — 합치면 계획, 아니면 null (순수 계산 · 화면·저장본 안 건드림) */
+    function computeCrossPageMergePlan(bookId, page, info, nextInfo) {
+      if (!state.settings || !state.settings.autoNext) return null;
+      if (!info || !info.sentences || !info.sentences.length) return null;
+      if (!nextInfo || !nextInfo.sentences || !nextInfo.sentences.length) return null;
+      if (pageTableKind(info) === "table" || pageTableKind(nextInfo) === "table") return null;   /* 표 페이지는 표 읽기 흐름 그대로 */
+      const tail = lastActiveSentence(info.sentences);
+      if (!tail || !isCrossPageIncompleteTail(tail)) return null;
+      const firstIdx = findActiveSentenceIndex(nextInfo.sentences, 0);
+      if (firstIdx < 0) return null;
+      const head = nextInfo.sentences[firstIdx];
+      if (!isCrossPageContinuationHead(head)) return null;
+      const merged = buildCrossPageMergedText(tail, head);
+      if (!merged || merged.length > 600) return null;
+      return { bookId: bookId, page: page, toPage: page + 1, tailSentence: tail, nextFirst: head, mergedText: merged };
+    }
+    /* 다음 쪽 글자를 확인해 합쳐 읽기 계획을 세워 둔다(비동기 · 실패는 조용히 무시 · autoNext OFF면 아무 것도 안 함) */
+    async function prepareCrossPageMerge(bookId, doc, page, info) {
+      crossPageMergePlan = null;
+      try {
+        if (!state.settings || !state.settings.autoNext) return null;
+        if (!bookId || !doc || !info) return null;
+        if (!info.sentences || !info.sentences.length) return null;
+        if (!pageHasSpeakableText(info)) return null;
+        const book = getBook(bookId);
+        const total = Math.max(1, Number(book && book.pages) || 1);
+        if (!(page < total)) return null;
+        if (pageTableKind(info) === "table") return null;
+        const tail = lastActiveSentence(info.sentences);
+        if (!tail || !isCrossPageIncompleteTail(tail)) return null;
+        let nextInfo = null;
+        try { nextInfo = await getPageText(bookId, doc, page + 1); } catch (eN) { nextInfo = null; }
+        if (!nextInfo) return null;
+        const plan = computeCrossPageMergePlan(bookId, page, info, nextInfo);
+        crossPageMergePlan = plan;
+        return plan;
+      } catch (e) { crossPageMergePlan = null; return null; }
+    }
+    /* 테스트·진단용 — 쪽 경계 이어 읽기 상태(민감정보 없음) */
+    function getCrossPageState() {
+      return { armed: crossPageMergeArmed ? { fromPage: crossPageMergeArmed.fromPage, toPage: crossPageMergeArmed.toPage, nextFirst: crossPageMergeArmed.nextFirst } : null,
+        pending: crossPageSkipPending ? { page: crossPageSkipPending.page, nextFirst: crossPageSkipPending.nextFirst } : null,
+        plan: crossPageMergePlan ? { page: crossPageMergePlan.page, toPage: crossPageMergePlan.toPage, mergedText: crossPageMergePlan.mergedText } : null,
+        merges: ttsStats.crossPageMerges || 0, skips: ttsStats.crossPageSkips || 0 };
     }
     function getNextPageFirstSentence(bookId, next) {
       try {
@@ -13658,8 +13818,10 @@ ing 같은 하이픈은 위에서 이미 처리) */
         ttsStats.blankSkips++;
         ttsStats.blankPagesSkipped += skipped;
         autoAdvancePending = null;
-        if (skipped > 1) toast("읽을 글자가 없는 쪽 " + skipped + "장을 건너뛰어요.", 1500);
-        else toast("읽을 글자가 없는 쪽이라 건너뛰어요.", 1500);
+        if (!o.silent) {
+          if (skipped > 1) toast("읽을 글자가 없는 쪽 " + skipped + "장을 건너뛰어요.", 1500);
+          else toast("읽을 글자가 없는 쪽이라 건너뛰어요.", 1500);
+        }
         try { await renderPage(found, { autoplay: true }); } catch (e) { /* 무시 */ }
         return "advanced";
       }
@@ -13707,6 +13869,16 @@ ing 같은 하이픈은 위에서 이미 처리) */
         /* v1.37: 삭제한 문장("")을 뺀 남은 문장이 있어야 읽는다 · v1.59: 기호·쪽 번호뿐이라 읽을 문장이 없으면 건너뛴다 */
         if (!pageHasSpeakableText(info)) {
           return await skipUnreadablePagesAndContinue(state.currentPage, { autoNext: !!o.autoNext });
+        }
+        /* v1.74: 첫 문장부터 읽을 때 · 자동 넘김 ON — 이 쪽 마지막 문장이 다음 쪽 첫 문장과 이어지면 합쳐 읽을 준비(조용히 · 실패 무시) */
+        if ((fromIdx || 0) === 0 && state.settings && state.settings.autoNext) {
+          try {
+            const bookM = getBook(state.currentBookId);
+            let docM = null;
+            try { docM = await getDocForBook(bookM); } catch (eD) { docM = null; }
+            if (bookM && docM) await prepareCrossPageMerge(bookM.id, docM, state.currentPage, info);
+          } catch (ePM) { /* 무시 */ }
+          if (info !== currentPageInfo) return "cancelled";
         }
         if (beginPageSequence(fromIdx || 0)) return "read";
       }
@@ -13781,9 +13953,15 @@ ing 같은 하이픈은 위에서 이미 처리) */
       const book = getBook(state.currentBookId);
       if (!book) { stopSpeech(); return; }
       /* v1.41: 🌙 이 쪽 끝 모드 — 다음 쪽으로 넘어가려는 시점에 멈추고 현재 쪽을 북마크(자동 넘김보다 먼저) */
-      if (sleepTimerPageEndMatches()) { await finishSleepTimerAtPageEnd(); return; }
+      if (sleepTimerPageEndMatches()) { crossPageMergeArmed = null; await finishSleepTimerAtPageEnd(); return; }
       const total = Math.max(1, Number(book.pages) || 1);
       if (state.settings.autoNext && state.currentPage < total) {
+        /* v1.74: 앞 쪽 마지막 문장과 다음 쪽 첫 문장을 합쳐 읽은 세션이면 — 다음 쪽에서 이미 읽은 첫 문장은 건너뛰고 두 번째 문장부터 이어 읽는다 */
+        if (crossPageMergeArmed && crossPageMergeArmed.bookId === book.id && crossPageMergeArmed.fromPage === state.currentPage && crossPageMergeArmed.toPage === state.currentPage + 1) {
+          crossPageSkipPending = { bookId: book.id, page: state.currentPage + 1, nextFirst: crossPageMergeArmed.nextFirst };
+          ttsStats.crossPageMerges = (ttsStats.crossPageMerges || 0) + 1;
+        }
+        crossPageMergeArmed = null;
         /* v1.30: 이어지는 문장이면 전환 텀 0으로 바로, 문장이 끝났으면 짧은 호흡 뒤 다음 쪽 (renderPage가 새 쪽 글자로 바로 낭독을 시작한다) */
         const g = computeAutoAdvanceGap();
         autoAdvanceGapMs = g.gapMs;
@@ -13794,6 +13972,8 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (g.gapMs > 0) scheduleAutoNext(g.gapMs);
         else await advanceToNextPageAndRead();
       } else {
+        crossPageMergeArmed = null;
+        crossPageSkipPending = null;
         stopSpeech();
         if (state.settings.autoNext && state.currentPage >= total) toast("마지막 쪽까지 읽었어요.");
       }
@@ -18193,6 +18373,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
       isLongEdgeHeadingText: isLongEdgeHeadingText,
       isCrossPageContinuation: isCrossPageContinuation,
       computeAutoAdvanceGap: computeAutoAdvanceGap,
+      /* v1.74 쪽 경계 이어 읽기 테스트용 */
+      isCrossPageIncompleteTail: isCrossPageIncompleteTail,
+      isCrossPageContinuationHead: isCrossPageContinuationHead,
+      buildCrossPageMergedText: buildCrossPageMergedText,
+      computeCrossPageMergePlan: computeCrossPageMergePlan,
+      getCrossPageState: getCrossPageState,
       prefetchNextPageText: prefetchNextPageText,
       isStandaloneEdgePageNumber: isStandaloneEdgePageNumber,
       isSkipPageNumberOn: isSkipPageNumberOn,
