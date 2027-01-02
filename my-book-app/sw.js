@@ -64,6 +64,7 @@
 /* v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화(32MB↑ 4MB 조각 저장 · 트랜잭션 완료 기준 성공 · 남은 공간 확인 · 실패 오류 카드 · 책 목록 읽기 실패 오표시 방지·다시 시도 · 남은 책 파일 복구 · 단권 레코드·DB v4·localStorage 키 18개 그대로) — 새 캐시로 갱신하며, 설치 때 앱 셸을 HTTP 캐시가 아닌 네트워크에서 새로 받고(cache:"reload") 문서(index.html)는 network-first(cache:"no-cache")로 받아 옛 index.html과 새 캐시가 섞이지 않게 한다 — 앱 셸은 index.html(1.64)로 갱신 */
 /* v1.65: 앱 안 확인창(모달) — 100MB↑ 큰 파일 확인창을 window.confirm 대신 앱 안 모달(appConfirm)로 교체 · pdfHeaderLooksValid 예외를 오류 카드·토스트로 표시 — 앱 셸은 index.html(1.65)로 갱신 */
 /* v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100~350%)·두 번 탭(100↔200%)·한 손가락 이동(pan clamp) · 100% 좌우 스와이프 쪽 넘김 유지 · 확대 중 스와이프 페이지 넘김 차단 · 다음 쪽도 배율 유지 · 도구 펼치기 안 [100%] [130%] [160%] [여백 맞춤] · 우상단 반투명 복귀 칩 · my_book_settings_v1(pageZoom·autoCropMargin · 새 localStorage 키 0) — 앱 셸은 index.html(1.66)로 갱신 */
+/* v1.76: 🗣️ 괄호 안은 읽지 않기(TTS 전용) — stripBracketGlossesForTts: 소괄호 (…)·전각 （…） 안은 한글·숫자·한자·영문을 가리지 않고 통째로 생략(중첩 4회 · 300자 초과 짝 잃은 괄호 유지 · 앞뒤 공백·조사 정리 · 남은 글자 0이면 원문 유지) · 대괄호 [ ] 는 기존 규칙 · 설정 listenDropGloss(기본 ON) 연동 · koLocalJoinContext(삽화 옆 좁은 단락 지역 줄 폭 문맥 — joinWrappedLines·detectGeneralHeadingLines 줄 경계 판정) · 화면 원문·CSS·DB·localStorage 키 무변경 — 앱 셸은 index.html(1.76)로 갱신 */
 /* v1.75: 🎧 소제목 감지 정교화 — ttsHeadingEndsWithLinkTail 관형어 뒤 명사 보호(어머니·고양이·카메라 …) · ttsHeadingTitleHeadShape(두 줄로 꺾인 제목 첫 줄) · isTtsChapterLabelLine(장 번호 단독 줄 01·1·1장·CHAPTER 1) · detectGeneralHeadingLines 제목 덩어리(flags 1/2) · 쪽 맨 끝 줄 소제목 인정(v1.74 쪽 경계 이어 읽기와 연동: 소제목은 다음 쪽과 잇지 않음) · 제목 → 부제목 연속 · joinWrappedLines headingFlags 2 이어 묶기 · CSS·DB·localStorage 키 무변경 — 앱 셸은 index.html(1.75)로 갱신 */
 /* v1.74: 📖 쪽을 넘어 이어지는 문장 — isCrossPageIncompleteTail · isCrossPageContinuationHead · buildCrossPageMergedText · computeCrossPageMergePlan · prepareCrossPageMerge · beginPageSequence 합쳐 읽기(tts.sentences 스냅숏만) · onPageSpeechDone 다음 쪽 첫 문장 건너뛰기 예약 · renderPage/startPageRead 준비 · prefetchNextPageFirstChunk 건너뛴 다음 문장부터 · CSS·DB·localStorage 키 무변경 — 앱 셸은 index.html(1.74)로 갱신 */
 /* v1.73: 🎧 일반 소제목(단독 줄) 자동 감지 + 앞뒤 쉼 — ttsGeneralHeadingShape · ttsIsGeneralHeadingLine(줄 단계 감지 registry) · detectGeneralHeadingLines · splitSentences 줄 단계 분리(headingFlags) · applyListenPolishToCleanTts '… 소제목.' · ttsPauseMs(sentence, nextSentence) 앞 500ms/뒤 780ms · buildGcpChunks·buildTtsChunks 소제목 별도 덩어리 · gcpChunkGapPauseMs 실제 휴지 · CSS·DB·localStorage 키 무변경 — 앱 셸은 index.html(1.73)로 갱신 */
@@ -77,7 +78,7 @@
    · 캐시 갱신은 res.ok && res.status === 200 인 정상 응답만(HTML 은 Content-Type text/html + 정상 길이 + 앱 마커 확인) — 404·5xx·네트워크 오류 응답으로 기존 정상 캐시를 덮어쓰거나 지우지 않는다
    · activate 는 새 캐시에 index.html·앱 셸이 모두 정상으로 들어 있을 때만 이전 my-book-app-* 캐시의 자산을 새 캐시로 옮긴 뒤 정리 — 다른 앱 캐시(my-toeic-app 등)는 건드리지 않는다
    · version.json · sw.js 는 캐시하지 않고 네트워크로 그대로 통과(앱의 주 서버 상태·버전 확인용) — 앱 셸은 index.html(1.70)로 갱신 */
-const CACHE_NAME = "my-book-app-v76";
+const CACHE_NAME = "my-book-app-v77";
 const CACHE_PREFIX = "my-book-app-";
 const APP_SHELL = [
   "./",
