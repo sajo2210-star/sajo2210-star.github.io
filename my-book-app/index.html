@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- my-book-app v1.76 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.76: 🗣️ 괄호 안은 읽지 않기(TTS 전용) + 📐 삽화 옆 좁은 단락 줄바꿈 붙임(지역 줄 폭 문맥 koLocalJoinContext — 앞뒤 3줄 평균 폭으로 joinWrappedLines·detectGeneralHeadingLines 의 줄 경계 판정, '…문' + '명의' → '문명의') — 설정 '🎧 듣기 다듬기'의 괄호 토글(listenDropGloss · 기본 ON)이 켜져 있으면 소괄호 ( ) · 전각 （ ） 안은 한글·숫자·한자·영문을 가리지 않고 통째로 읽지 않는다(중첩 괄호 안쪽부터 최대 4회 · 300자 넘는 짝 잃은 괄호는 그대로 · 괄호 앞뒤 공백 정리 — '수도 (1392~1910)의' → '수도의' · 괄호를 지워 글자가 하나도 남지 않으면 원문 유지) · 대괄호 [ ] 는 기존 규칙 그대로(짧은 영문·숫자·한자 병기와 [1] 인용 번호만 생략 · 한글 설명·긴 영문 문장 보존) · 화면 원문·문장 목록·복사·요약·검색·저장본·CSS·DB·localStorage 키 무변경 · v1.75: 🎧 소제목 감지 정교화 — ① 관형어(~의·~한·~된·~하는…) 뒤 명사는 끝 글자가 조사와 겹쳐도(어머니·고양이·어린이·카메라 …) 소제목으로 인정(조사·어미 꼬리 오탐 방지 유지) ② 두 줄로 꺾인 제목('…가는' + '작은 정원')은 한 제목 덩어리로 묶어 한 문장으로 읽고 780ms 쉼 ③ 장 번호 단독 줄('01'·'1'·'1장'·'제2장'·'CHAPTER 1')은 그 자체로 읽고 쉬며 뒤 제목 덩어리의 문맥 시작 신호 ④ 쪽 맨 끝 줄도 앞 줄이 문장을 끝냈거나 빈 줄 뒤면 소제목으로 인정 → v1.74 쪽 경계 이어 읽기가 소제목을 미완성 문장으로 오인해 다음 쪽과 잇지 않음(780ms 쉼 뒤 다음 쪽 첫 문장부터) ⑤ 제목 → 부제목 연속 소제목 허용(뒤가 짧은 소제목이고 그다음이 본문일 때 · 표 칸 라벨 제외) · 연결어로 시작하거나 부사 꼬리(… 정말)로 끝나는 쪽 끝 조각은 소제목 아님 · 화면 원문·저장본·CSS·DB·localStorage 키 무변경 · v1.74: 📖 쪽을 넘어 이어지는 문장 — 쪽 맨 아래에서 끊긴 마지막 문장(문장 종결 부호 없음 · ~다·~요 아님 · 소제목·상자·목록·쪽 번호 아님)과 다음 쪽 첫 문장(소제목·표·목록 아님 · 문장 끝)이 이어지면 두 조각을 한 호흡으로 합쳐 읽고(tts.sentences 스냅숏만 바꿈 · 화면 원문·문장 목록·저장본 그대로), 쪽을 넘기면 이미 읽은 다음 쪽 첫 문장은 건너뛰고 두 번째 문장부터 이어 읽는다 · 자동 넘김 ON일 때만 · 표 페이지·마지막 쪽·글자 없는 스캔 쪽·백지 건너뛰기 쪽은 예전 그대로 · CSS·DB·localStorage 키 무변경 · v1.73: 🎧 일반 소제목(단독 줄) 자동 감지 + 앞뒤 쉼 — '제1장 새로운 시작'·'도시를 바꾼 문자'·'왜 지금 다시 읽는가'처럼 정해진 키워드가 아닌 일반 도서 소제목을 글 모양(한 줄 · 2~32자 · 문장 종결 부호 없음 · 서술형 종결어미 아님 · 날짜/캡션/목차 꼬리번호/불릿 제외)과 문맥(앞 빈 줄 · 앞 줄 문장 끝 · 쪽 첫 줄 · 다음 줄이 본문)으로 알아본다 · 소제목은 앞뒤 본문과 붙이지 않고 단독 문장으로 나눠(TTS 문장 분리) 합성 글에 '… 소제목.' 숨 고르기·마침표를 넣고 소제목 앞 0.5초 · 뒤 0.78초 휴지(ttsPauseMs · Chirp 3: HD 덩어리 사이 · 기기 연속 큐는 소제목을 별도 발화로) · 설정 '🎧 듣기 다듬기'의 소제목 쉼 토글과 연동(기본 ON) · 화면 원문·저장본·CSS 무변경 · v1.72: 📖 내장 텍스트층(이미 OCR된 PDF 포함) 자동 감지 — 책을 열거나 서재를 그릴 때 앞·중·뒤 최대 7쪽을 조용히 샘플링해(비동기 · UI 블로킹 0) 샘플의 65% 이상 쪽에 내장 글자가 있으면 텍스트층 책으로 판정(book.nativeText · 스캔본 오탐 0 · 혼합 PDF는 기존 전체 OCR 유지) · 이미 텍스트가 있는 책은 읽기 화면 3번째 줄 '✓ OCR됨'(초록) · 서재 카드 '✅ 텍스트 있음 / 바로 읽기' · 전체 OCR 진행률 바 숨김 · 누르면 OCR을 바로 돌리지 않고 앱 안 확인창("이미 텍스트가 있는 책이에요") — 기본 [그냥 읽기], 빈 스캔 쪽만 채우고 싶을 때만 [빈 쪽만 OCR] · CSS·DB·localStorage 키 무변경 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
+<!-- my-book-app v1.77 — 범용 책 읽기·요약 PWA (저작권 0% BYO: PDF·텍스트·OCR·메모·요약·TTS 캐시·Gemini 키는 모두 내 기기 브라우저 저장소에만 · v1.77: 🎧 긴 소제목 + 새 문장 접속어 '하지만' — 문맥이 분명한 긴 한글 소제목(쪽 첫 줄·앞 줄이 문장 종결 부호로 끝남·앞/뒤 빈 줄·앞 소제목 뒤이면서 본문 줄을 가득 채운 줄이 아니면 길이 상한 0.55→0.78배·최대 32자)을 소제목으로 감지(예: 30자 소제목이 0.55배 24자 상한에 걸려 본문과 붙어 읽히던 문제) + 다음 줄이 '하지만·이어서'로 시작해도 앞 줄이 가득 찬 본문 줄이 아니면 낱말 중간 이어짐(none)으로 보지 않아 소제목이 새 문장으로 분리(예: '도시를 바꾼 문자' + '하지만 이제 …' → '… 문자.' 780ms 쉼 뒤 '하지만 이제 …') · 화면 원문·저장본·CSS·DB·localStorage 키 무변경 · v1.76: 🗣️ 괄호 안은 읽지 않기(TTS 전용) + 📐 삽화 옆 좁은 단락 줄바꿈 붙임(지역 줄 폭 문맥 koLocalJoinContext — 앞뒤 3줄 평균 폭으로 joinWrappedLines·detectGeneralHeadingLines 의 줄 경계 판정, '…문' + '명의' → '문명의') — 설정 '🎧 듣기 다듬기'의 괄호 토글(listenDropGloss · 기본 ON)이 켜져 있으면 소괄호 ( ) · 전각 （ ） 안은 한글·숫자·한자·영문을 가리지 않고 통째로 읽지 않는다(중첩 괄호 안쪽부터 최대 4회 · 300자 넘는 짝 잃은 괄호는 그대로 · 괄호 앞뒤 공백 정리 — '수도 (1392~1910)의' → '수도의' · 괄호를 지워 글자가 하나도 남지 않으면 원문 유지) · 대괄호 [ ] 는 기존 규칙 그대로(짧은 영문·숫자·한자 병기와 [1] 인용 번호만 생략 · 한글 설명·긴 영문 문장 보존) · 화면 원문·문장 목록·복사·요약·검색·저장본·CSS·DB·localStorage 키 무변경 · v1.75: 🎧 소제목 감지 정교화 — ① 관형어(~의·~한·~된·~하는…) 뒤 명사는 끝 글자가 조사와 겹쳐도(어머니·고양이·어린이·카메라 …) 소제목으로 인정(조사·어미 꼬리 오탐 방지 유지) ② 두 줄로 꺾인 제목('…가는' + '작은 정원')은 한 제목 덩어리로 묶어 한 문장으로 읽고 780ms 쉼 ③ 장 번호 단독 줄('01'·'1'·'1장'·'제2장'·'CHAPTER 1')은 그 자체로 읽고 쉬며 뒤 제목 덩어리의 문맥 시작 신호 ④ 쪽 맨 끝 줄도 앞 줄이 문장을 끝냈거나 빈 줄 뒤면 소제목으로 인정 → v1.74 쪽 경계 이어 읽기가 소제목을 미완성 문장으로 오인해 다음 쪽과 잇지 않음(780ms 쉼 뒤 다음 쪽 첫 문장부터) ⑤ 제목 → 부제목 연속 소제목 허용(뒤가 짧은 소제목이고 그다음이 본문일 때 · 표 칸 라벨 제외) · 연결어로 시작하거나 부사 꼬리(… 정말)로 끝나는 쪽 끝 조각은 소제목 아님 · 화면 원문·저장본·CSS·DB·localStorage 키 무변경 · v1.74: 📖 쪽을 넘어 이어지는 문장 — 쪽 맨 아래에서 끊긴 마지막 문장(문장 종결 부호 없음 · ~다·~요 아님 · 소제목·상자·목록·쪽 번호 아님)과 다음 쪽 첫 문장(소제목·표·목록 아님 · 문장 끝)이 이어지면 두 조각을 한 호흡으로 합쳐 읽고(tts.sentences 스냅숏만 바꿈 · 화면 원문·문장 목록·저장본 그대로), 쪽을 넘기면 이미 읽은 다음 쪽 첫 문장은 건너뛰고 두 번째 문장부터 이어 읽는다 · 자동 넘김 ON일 때만 · 표 페이지·마지막 쪽·글자 없는 스캔 쪽·백지 건너뛰기 쪽은 예전 그대로 · CSS·DB·localStorage 키 무변경 · v1.73: 🎧 일반 소제목(단독 줄) 자동 감지 + 앞뒤 쉼 — '제1장 새로운 시작'·'도시를 바꾼 문자'·'왜 지금 다시 읽는가'처럼 정해진 키워드가 아닌 일반 도서 소제목을 글 모양(한 줄 · 2~32자 · 문장 종결 부호 없음 · 서술형 종결어미 아님 · 날짜/캡션/목차 꼬리번호/불릿 제외)과 문맥(앞 빈 줄 · 앞 줄 문장 끝 · 쪽 첫 줄 · 다음 줄이 본문)으로 알아본다 · 소제목은 앞뒤 본문과 붙이지 않고 단독 문장으로 나눠(TTS 문장 분리) 합성 글에 '… 소제목.' 숨 고르기·마침표를 넣고 소제목 앞 0.5초 · 뒤 0.78초 휴지(ttsPauseMs · Chirp 3: HD 덩어리 사이 · 기기 연속 큐는 소제목을 별도 발화로) · 설정 '🎧 듣기 다듬기'의 소제목 쉼 토글과 연동(기본 ON) · 화면 원문·저장본·CSS 무변경 · v1.72: 📖 내장 텍스트층(이미 OCR된 PDF 포함) 자동 감지 — 책을 열거나 서재를 그릴 때 앞·중·뒤 최대 7쪽을 조용히 샘플링해(비동기 · UI 블로킹 0) 샘플의 65% 이상 쪽에 내장 글자가 있으면 텍스트층 책으로 판정(book.nativeText · 스캔본 오탐 0 · 혼합 PDF는 기존 전체 OCR 유지) · 이미 텍스트가 있는 책은 읽기 화면 3번째 줄 '✓ OCR됨'(초록) · 서재 카드 '✅ 텍스트 있음 / 바로 읽기' · 전체 OCR 진행률 바 숨김 · 누르면 OCR을 바로 돌리지 않고 앱 안 확인창("이미 텍스트가 있는 책이에요") — 기본 [그냥 읽기], 빈 스캔 쪽만 채우고 싶을 때만 [빈 쪽만 OCR] · CSS·DB·localStorage 키 무변경 · v1.71: 📊 표 셀 단위 읽기 — 여러 줄로 줄바꿈된 칸이 있는 2~3열 표(그리드 표)를 '행 → 왼쪽 칸(그 칸의 모든 줄) → 오른쪽 칸(그 칸의 모든 줄)' 순서로 읽는다 · 스캔 쪽(OCR): Tesseract 구조 결과(줄·낱말 좌표)로 표를 찾아 다시 만들고(ocrTableOrderedText) 예전 버전 OCR 저장본은 쪽을 열 때 한 번 더 인식(OCR_LAYOUT_VERSION 2 · layoutV) · PDF 내장 텍스트: extractPdfGridTableLines(후보 행 구간 → 칸 경계 통로 → 행 묶음 → 칸 단위 · 오른쪽 빈 열·표 위아래 문단 포함 · v1.47 표가 잡은 쪽은 그대로) · 칸 안 줄바꿈은 자연 병합(gridCellJoinLines) · CSS·IndexedDB·저장소 키 구조 무변경 · v1.70: 🧱 실사용 검증 버그 5건 — 표 구조 일관성 가드(pdfTableGeometryGuard: 행 간격·열 폭·열 시작점이 표가 아니면 표 경로를 버림) · 반복 머리글 제거 뒤 밀려 올라온 첫 장소 제목을 쪽 번호로 오인해 지우던 문제(원본 줄 기준 가장자리) · 회전 문서에서 낱말 단위 숫자('14'·'29')를 쪽 번호로 지우던 문제(원본 가장자리에 홀로 놓인 숫자 줄만) · LaTeX성 OCR 쓰레기 토큰($\fraac}$ · \ac}$) TTS 제외 · 맞춤 버튼이 페이지 확대 배율도 100%로 초기화 · v1.69: 🧭 다단 본문 표 오인 가드 — v1.47 표 판정(extractPdfTableLines)이 2단 본문 쪽의 작은 부분(사진 옆 좁은 줄·[참고 문헌] 파편 등 5~9줄)을 표로 잡아 쪽 전체 앞뒤 줄을 행 단위로 합치던 문제: 한 '행 묶음'이 평균 5줄 이상 단락을 품거나(쪽 전체 표 오인) · 한 칸이 150자 이상이거나 · 표로 잡은 영역 바깥 줄이 12줄 이상일 때 그중 좌·우 두 덩어리로 갈라진 줄(빈틈 ≥ max(8pt, 1.2×글자높이 중앙값))이 6줄 이상이고 바깥 줄의 20% 이상이면 표 경로를 버리고, 다단(v1.27) 감지가 통과한 쪽은 표보다 다단을 먼저 읽는다(원문 1단 순서 폴백) · 진짜 표(v1.47 합성 표 PDF)는 그대로 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · 범용(책 이름·좌표 하드코딩 없음) · v1.68: 🔊 TTS 말줄임표·목차 점선 잡음 제거 — cleanTextForTts 전용 normalizeEllipsisAndLeaderDotsForTts: 목차 점선 리더(… ⋯⋯ ··· ・・・ ...)가 쪽 번호 앞이면 ", " · 문장 중간이면 ", " · 줄 끝이면 "." · 말줄임표만 있는 줄은 버림 · 소수점(3.14)·버전(v1.68)·도메인(github.io)·정상 마침표·쉼표 보존 · 화면 원문·문장 목록·OCR 저장본·요약 불변 · v1.67: 🛡️ 오프라인 우선(Cache-First · Stale-While-Revalidate) Service Worker — 주 서버가 404·5xx·오프라인·정지여도 이미 설치한 사용자는 앱을 그대로 열고 독서·듣기·요약을 계속 · 캐시 갱신은 정상 응답(res.ok && status 200 · HTML 은 text/html + 정상 길이 + 앱 마커)일 때만, 404·5xx 오류로 기존 정상 캐시를 덮어쓰거나 지우지 않음 · activate 안전 전환(새 캐시 정상 확인 뒤 이전 자산 옮기고 정리 · 다른 앱 캐시 보존) · 주 서버 장애(404·오프라인) 조용한 상태 배너 + 예비 주소(선택 · https 검증 · localStorage) + 예비 주소로 열기 · 설정·기록 JSON 1클릭 백업/복원(설정·책별 속도/목소리·요약 보관함·진도·북마크·예비 주소 · API 키는 기본 미포함 체크박스) · version.json · v1.66: 📖 책 화면 영역 독립 확대 — 상단·하단 바는 그대로 두고 책 쪽 영역(#bookCanvasWrap)만 핀치 줌(100%~350%)·두 번 탭(100%↔200%)·한 손가락 이동(pan clamp) · 100%에서는 좌우 스와이프로 이전/다음 쪽 유지, 확대(>105%) 중에는 한 손가락 드래그가 화면 이동이고 실수로 쪽이 넘어가지 않음 · 다음 쪽을 넘겨도 배율 유지(이동 위치만 위·가운데로 초기화) · 도구 펼치기 안 초슬림 한 줄 [100%] [130%] [160%] [여백 맞춤] — 현재 페이지 캔버스의 흰 여백을 안전하게 샘플링해 본문이 화면 폭에 더 크게 차도록 확대(단색·어두운 표지·실패 시 100% 유지) · 확대 중 책 영역 우상단 반투명 [160% ↺] 복귀 칩(누르면 100% 원복) · 설정은 my_book_settings_v1(pageZoom·autoCropMargin · 기본 100%·OFF · 새 localStorage 키 0) · v1.65: 앱 안 확인창(모달) — window.confirm 대신 앱 화면 안에 직접 그리는 확인창(appConfirm → Promise true/false · 다크·라이트 테마 자동 · 터치 48px 버튼 · 배경 클릭·Esc = 취소 · 열면 [취소]에 초점) · 100MB 이상 큰 파일 확인창을 이 앱 안 모달로 교체(파일명·크기·남은 저장 공간 · [그래도 올릴게요]/[취소] — 안드로이드 PWA에서 await 뒤 window.confirm 이 조용히 무시되던 문제) · pdfHeaderLooksValid 예외를 try/catch로 잡아 #libraryUploadErrorCard와 토스트에 원인 표시(클라우드 파일 읽기 실패 등 · 조용히 사라지지 않음) · 다른 window.confirm 호출부·DB_VERSION 4·localStorage 키 18개·업로드 저장 방식 그대로 · v1.64: 🚨 대용량 PDF 업로드·서재 안전 강화 — ① 32MB를 넘는 PDF는 IndexedDB book_files에 4MB 조각으로 나눠 저장(putBookFileChunked · manifest {chunked,chunks,chunkSize,size} + 조각 키 '<책id>::chunk:<번호>' · freshBookBytes가 이어 붙여 읽음 · 기존 단권 레코드 100% 호환 · DB_VERSION 4 그대로) ② IndexedDB 쓰기는 요청 성공이 아니라 트랜잭션 완료(tx.oncomplete)에서만 성공으로 처리(대용량 쓰기의 커밋 시점 QuotaExceededError·중단을 놓치지 않음 · 연결이 끊기면 한 번 다시 연결) ③ 올리기 전 '%PDF-' 머리글 확인 · navigator.storage.estimate()로 남은 공간 확인 · 100MB 이상은 크기·남은 공간 경고 확인창 ④ 실패 시 원인·파일 크기·남은 공간을 담은 ⚠️ 오류 카드를 서재에 남김(조용히 묻히지 않음 · 토스트만 0) ⑤ 책 목록 읽기 실패를 '0권·아직 올린 책이 없어요'로 오표시하지 않고 ⚠️ 오류 카드 + [다시 시도] · 키별 재읽기로 살려내기 ⑥ book_files에만 남은 책 파일을 찾아 [서재에 복구하기]로 책 카드 되살리기 · 실패한 업로드 조각만 정리(기존 책·요약·북마크·링크 절대 삭제 0) · 새 localStorage 키 0 · 새 CSS 0 · v1.63: OCR 변형 머리글·꼬리글 자동 생략 보강 — 쪽 가장자리 2줄에서 숫자·구분자·대시·화살표를 걷어낸 글자 2-gram 유사도(0.72 이상)로 묶어 3쪽 이상 반복되면 낭독에서 생략 · 쪽 번호 근거가 있는 가장자리만(줄 자체의 앞/뒤/붙은 번호 또는 같은 가장자리 짝의 쪽 번호) · 문장 종결·서술어·요약:/추천 프롬프트/예시: 소제목 상자는 보존 · 두 줄 꼬리글 결합 · 콜론 없는 단독 박스 제목(예시·꿀팁·주의·요약·핵심 요약·프롬프트 예시) 쉼 · 한 줄 한 셀 표(날짜·금액 열)와 '…표' 캡션 감지 · 화면 원문·저장본 불변 · v1.62: 🎧 듣기 다듬기 5종 — 설정 탭 새 카드 — 설정 탭 새 카드(기본 모두 ON · 화면 원문·저장 글자 그대로) ① 책 여러 쪽에 반복되는 머리글·꼬리글·쪽 번호 자동 생략(숫자→# 모양 비교 · 앞뒤 5쪽 가장자리 2줄 · 3쪽 이상 반복 · 본문·소제목 보존) ② 불릿·번호 목록·추천 프롬프트·예시 대화 앞뒤 숨 고르기(줄 끝 구두점 + 문장 사이 0.4초) ③ 표·그림 페이지 읽기 선택(핵심 요약=Gemini·키 없으면 풀어서 폴백 / 항목별로 풀어서 / 건너뛰기) + 잡글자만 있는 장식·날짜 파편 쪽 자동 건너뛰기(v1.59 건너뛰기와 결합) ④ 괄호 속 영문·한자·숫자 병기와 빈 괄호 ()·[] 생략(한글 설명 괄호 보존) ⑤ 요약:·핵심 포인트·TIP·참고:·주의:·예시: 상자 앞뒤 차분한 짧은 쉼 · v1.61: 학우분께 드리는 인사말 — 앱 안 사용설명서 맨 위 소개 카드(.guide-wish)와 공유용 PDF 표지·마무리 쪽에 ‘이 앱이 경남대학교 로컬크리에이터학과 학우분들의 학습도우미가 되기를 바라면서’ · v1.60: 📖 그림 사용설명서 — 설정 맨 위 '📖 사용설명서 보기' 카드 → 앱 안 전체 화면 사용설명서 뷰(그림 8장 · 목차 점프 · 맨 위로 · ✕ 닫기/Esc · 📄 인쇄·공유용 PDF 내려받기 ./guide/my-book-app-guide.pdf) · guide/guide-01~08 번호 주석 이미지(라이트 390px 실제 화면) · 기능·로직·localStorage 키 무변경 · v1.59: 백지·읽을 문장 없는 쪽 자동 건너뛰기 — 연속 읽기(자동 넘김)·▷ 읽기 시작 중 글자가 없거나 읽을 문장이 없는 쪽(백지·사진/간지·기호만·삭제된 문장만)을 만나면 멈추지 않고 다음 읽을 쪽으로 자동 건너뛰어 이어 읽기(연속 백지 한 번에 건너뜀 · 살펴보는 쪽 수는 책 전체 쪽 수 한도 무한 루프 가드 · 끝까지 백지면 '이후 읽을 내용이 없어 읽기를 마쳤어요.' 안내 후 종료 · Google Cloud Chirp 3: HD·기기 음성 공통) · v1.58: 푸터 저작권 줄 복원 — '© 2026 경남대학교 로컬크리에이터학과 최우영'(v1.57의 다른 범용 문구 정비는 그대로 유지) · v1.57: 범용 문구 전수 정비 — '이 기기의 월 안전 상한' 안내를 기기 수에 묶이지 않는 문구로(Chirp 3: HD 월 100만 자 무료 · 여러 기기에서 같은 키를 쓰면 100만 ÷ 기기 수 · 예: 혼자 쓰면 90만 자, 여러 대면 20만 자) · 개인 서비스 서버 표현 정리(2곳) · 푸터의 개인 이름·학교 → '© 2026 내 책 읽기 · 요약' · 요약 프롬프트 토스트의 특정 AI 서비스 이름 제거 · 기기 목록 표현 → '어느 기기에서든' · v1.56: Google Cloud TTS · Chirp 3: HD 설정 카드 안에 초보자용 API 키 발급 안내(아래 Gemini API 키(Google AI Studio)와 다른 곳 · Google Cloud Console·Cloud Text-to-Speech API 바로가기 링크 · 3단계: 결제 계정 연결→Cloud Text-to-Speech API 사용→API 및 서비스→사용자 인증 정보→API 키 만들기)) -->
 <html lang="ko" data-theme="dark" data-theme-mode="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="1.76" />
+  <meta name="app-version" content="1.77" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#101114" />
@@ -2443,7 +2443,7 @@
       </div>
 
       <footer class="app-footer" id="appFooter">
-        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.76</span></div>
+        <div class="footer-app">내 책 읽기 · 요약 <span class="ver-pill">v1.77</span></div>
         <div>© 2026 경남대학교 로컬크리에이터학과 최우영</div>
       </footer>
     </section>
@@ -2579,7 +2579,7 @@
   <div class="guide-view hidden" id="guideView" role="dialog" aria-modal="true" aria-label="📖 사용설명서" aria-hidden="true">
     <div class="guide-head">
       <div class="guide-head-inner">
-        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.76</span></div>
+        <div class="guide-head-title">📖 사용설명서 <span class="guide-head-ver">v1.77</span></div>
         <button type="button" class="guide-close-btn" id="guideCloseBtn" aria-label="사용설명서 닫기 — 뒤로" title="닫기">✕ 닫기</button>
       </div>
     </div>
@@ -2688,13 +2688,13 @@
         <section class="guide-sec" id="guide-sec-9">
           <div class="guide-sec-head"><span class="guide-sec-num">9</span><span class="guide-sec-title">자주 묻는 질문 (FAQ) / 문제 해결</span></div>
           <p class="guide-lead">처음 쓰다가 막히는 곳을 모았어요. 대부분은 여기서 해결돼요.</p>
-        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.76’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
+        <div class="guide-faq"><div class="guide-faq-item"><div class="guide-faq-q">🔊 소리가 안 나요.</div><p class="guide-faq-a">① 기기 음량과 무음 모드를 확인해요. ② <b>설정 → 읽어주기 방식</b>을 ‘시스템에 따름’으로 바꿔 다시 ‘▷ 읽기’를 눌러요. ③ Google Cloud를 쓴다면 ‘연결 테스트’로 키를 확인해요. 상한을 넘었거나 인터넷이 끊기면 자동으로 기기 음성으로 이어 읽어요. ④ 아이폰은 벨소리 스위치와 음량을 올려 보세요. ⑤ 화면을 잠그면 소리가 멈출 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">📴 인터넷이 없어요.</div><p class="guide-faq-a">이미 올린 책, 저장한 요약, 북마크, 기기 음성 읽기는 오프라인에서도 돼요. 스캔 쪽 글자 인식(OCR)과 Google Cloud 음성, Gemini 요약은 인터넷이 필요해요. 오프라인이면 기기 음성으로 자동으로 이어 읽어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🐢 PDF가 느려요.</div><p class="guide-faq-a">쪽 그림은 한 장씩 그려요. 아주 큰 스캔본은 첫 쪽이 나오기까지 조금 걸릴 수 있어요. 글자가 있는 전자책 PDF가 스캔본보다 빨라요. 다른 앱을 닫고 다시 열어 보세요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔄 새 버전이 나왔는데 화면이 그대로예요. (업데이트 방법)</div><p class="guide-faq-a">앱을 완전히 새로고침해요. 아이폰은 앱을 아래로 당겨 새로 고침, 갤럭시·PC는 브라우저 새로 고침을 눌러요. 그래도 그대로면 브라우저를 닫았다 다시 열어요. <b>설정 맨 아래 푸터의 ‘v1.77’</b>으로 버전을 확인할 수 있어요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">✏️ 글자가 깨져 보이거나 이상한 줄이 읽혀요.</div><p class="guide-faq-a">스캔 쪽은 글자 인식(OCR) 결과를 ✎로 고치거나 ‘삭제’로 지울 수 있어요. Gemini 키가 있으면 ‘✨ 오타 다듬기’로 한 번에 다듬을 수 있어요. (8장)</p></div><div class="guide-faq-item"><div class="guide-faq-q">🔒 올린 책이 다른 사람에게 보이나요?</div><p class="guide-faq-a">아니요. PDF·요약·메모·API 키는 이 기기(브라우저) 안에만 저장되고 어디로도 보내지지 않아요.</p></div><div class="guide-faq-item"><div class="guide-faq-q">🧹 처음부터 다시 하고 싶어요.</div><p class="guide-faq-a"><b>설정 → 데이터 관리 → 전체 초기화.</b> 되돌릴 수 없으니 먼저 ‘⬇ 내보내기 (JSON)’로 백업해 두세요. (PDF와 API 키는 백업에 담기지 않아요)</p></div></div>
         </section>
         <!-- GUIDE_CONTENT_END -->
         <div class="guide-foot">
           <a class="guide-pdf-btn" id="guidePdfBottom" href="./guide/my-book-app-guide.pdf" target="_blank" rel="noopener">📄 인쇄·공유용 PDF 내려받기</a>
           <button type="button" class="ghost-btn guide-top-btn" id="guideTopBtn">↑ 맨 위로</button>
-          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.76</div>
+          <div class="guide-foot-note">내 책 읽기 · 요약 · 그림 사용설명서 v1.77</div>
         </div>
       </div>
     </div>
@@ -2709,7 +2709,7 @@
     /* ============================================================
        상수
     ============================================================ */
-    const APP_VERSION = "1.76";
+    const APP_VERSION = "1.77";
     const DB_NAME = "my-book-app-db";
     const DB_VERSION = 4; /* v1.2: book_files 추가 · v1.11: covers(표지 썸네일 JPEG dataURL) 스토어 추가 — 기존 스토어·데이터는 그대로 보존 */
     const STORES = ["books", "book_files", "ocr", "marks", "summaries", "tts_cache", "covers"];
@@ -3849,6 +3849,10 @@
       "는데", "지만", "면서", "으니", "니까", "어서", "아서", "이며", "이고", "이다",
       "이면", "이라", "이나", "이란", "으로서", "으로써", "으로"
     ];
+    /* v1.77: 다음 줄 첫머리 꼬리 중 '새 문장을 여는 접속어·부사'로도 쓰는 말 — 앞 줄이 줄을 가득 채운 본문 줄일 때만 낱말 중간 이어짐으로 본다.
+       '하지만'은 '중요|하지만'처럼 앞 낱말에 붙는 연결어미이기도 하지만, '하지만 이제 …'처럼 새 문장·문단을 여는 접속어로도 쓰인다.
+       앞 줄이 짧은 소제목·제목 줄이면 낱말이 잘린 것이 아니므로 붙이지 않고 공백/줄바꿈 판정으로 넘긴다(예: 소제목 '도시를 바꾼 문자' + '하지만 이제 …' → 공백). */
+    const KO_JOIN_CONT_AMBIGUOUS = ["하지만", "이어서"];
     /* 낱말 첫머리로는 거의 쓰이지 않는 한 글자 조사만(이·가·도·만·에·로 등은 낱말 첫머리와 헷갈려 넣지 않는다) */
     const KO_JOIN_CONT_SAFE_SINGLE = ["는", "을", "를", "랑"];
     /* ---- v1.25: 다음 줄 첫머리가 앞 낱말에 이어지는 조사·어미·활용 꼬리인지 판정 (koNextIsContinuation) ----
@@ -3967,7 +3971,11 @@
       if (lastHangul || lastLatin || lastDigit) {
         if (prev.length >= 2) {
           for (let i = 0; i < KO_JOIN_CONT_MULTI.length; i++) {
-            if (next.indexOf(KO_JOIN_CONT_MULTI[i]) === 0) return "none";
+            const af = KO_JOIN_CONT_MULTI[i];
+            if (next.indexOf(af) !== 0) continue;
+            /* v1.77: '하지만·이어서'는 새 문장 첫머리 접속어로도 쓰므로, 앞 줄이 가득 찬 본문 줄일 때만 붙인다 */
+            if (KO_JOIN_CONT_AMBIGUOUS.indexOf(af) >= 0 && prev.length < c.fullThreshold) continue;
+            return "none";
           }
         }
         if (lastHangul && prev.length >= 4 && KO_JOIN_CONT_SAFE_SINGLE.indexOf(firstCh) >= 0) return "none";
@@ -11239,9 +11247,24 @@ ing 같은 하이픈은 위에서 이미 처리) */
       };
       const blankBeforeAt = function (idx) { return !!(blankBefore && blankBefore[idx]); };
       const blankCtxAt = function (idx) { return !!((blankBefore && blankBefore[idx]) || (blankAfter && blankAfter[idx])); };
-      const maxHeadLenFor = function (line) {
+      /* v1.77: 문맥이 분명한 긴 소제목 허용 — 쪽 첫 줄 · 앞 줄이 문장 종결 부호로 끝남 · 앞/뒤 빈 줄 · 앞 소제목에 이은 줄(chainCtx)은
+         문맥 시작이 분명하므로, 본문 한 줄을 가득 채운 줄이 아닌 한(0.85배·fullThreshold 미만) 길이 상한을 0.55배 → 0.78배(최대 TTS_HEADING_MAX_LEN 32자)까지 늘린다.
+         (종결 부호·서술형 어미·조사 꼬리 없음은 모양 단계 ttsGeneralHeadingShape 가 이미 거른다 · 다음 줄이 본문인지도 아래에서 확인)
+         예: 본문 39~44자 쪽의 30자 소제목 '도시를 바꾼 문자와 세 가지 습관' 이 0.55배 상한(24자)에 걸려 본문과 붙어 읽히던 문제 */
+      const strongHeadingCtxAt = function (idx) {
+        if (idx === 0) return true;
+        if (prevSentEndAt(idx)) return true;
+        if (blankCtxAt(idx)) return true;   /* 앞 빈 줄 또는 뒤 빈 줄 */
+        return !!(idx > 0 && flags[idx - 1]);
+      };
+      const maxHeadLenFor = function (line, strong) {
         const headingMark = /^(?:제\s*\d+|\d+[.)]\s|\d+\s*[장부편절화][.)]?\s|(?:chapter|part|lesson|unit|section)\s+\d+)/i.test(line);
-        return headingMark ? TTS_HEADING_MAX_LEN : Math.max(12, Math.round(ctx.maxLineLen * 0.55));
+        if (headingMark) return TTS_HEADING_MAX_LEN;
+        const base = Math.max(12, Math.round(ctx.maxLineLen * 0.55));
+        if (!strong) return base;
+        const longCap = Math.min(TTS_HEADING_MAX_LEN, Math.round(ctx.maxLineLen * 0.78));
+        const notFullCap = Math.min(ctx.fullThreshold, Math.round(ctx.maxLineLen * 0.85)) - 1;   /* 본문을 가득 채운 줄은 소제목 아님 */
+        return Math.max(base, Math.min(longCap, notFullCap));
       };
       const bodyWidthMin = Math.max(12, Math.round(ctx.maxLineLen * 0.6));
       /* 다음 줄이 본문 줄인지: 문장 종결 부호로 끝나거나 본문 한 줄만큼 길다 */
@@ -11250,11 +11273,12 @@ ing 같은 하이픈은 위에서 이미 처리) */
         if (!nx) return false;
         return END_SENT_RE.test(nx) || nx.length >= bodyWidthMin;
       };
-      /* 한 줄 소제목 모양인가(장 번호 줄 제외) — 바로 뒤에 또 다른 소제목이 오는 경우의 판정용 */
-      const isHeadingLineAt = function (idx) {
+      /* 한 줄 소제목 모양인가(장 번호 줄 제외) — 바로 뒤에 또 다른 소제목이 오는 경우의 판정용.
+         strong=true 면 문맥이 분명한 후보 줄(쪽 첫 줄·문장 끝 뒤·빈 줄·앞 소제목 뒤)로 보고 긴 소제목 상한(maxHeadLenFor 의 strong)을 적용한다. */
+      const isHeadingLineAt = function (idx, strong) {
         const t = idx >= 0 && idx < texts.length ? texts[idx] : "";
         if (!t || isTtsChapterLabelLine(t)) return false;
-        return !!ttsGeneralHeadingShape(t) && t.length <= maxHeadLenFor(t);
+        return !!ttsGeneralHeadingShape(t) && t.length <= maxHeadLenFor(t, strong);
       };
       /* i 줄이 소제목(한 줄 또는 2줄 제목 덩어리)으로 성립하는지 — 성립하면 { start, end }, 아니면 null */
       const matchHeadingAt = function (i, ctxStart) {
@@ -11286,8 +11310,9 @@ ing 같은 하이픈은 위에서 이미 처리) */
             }
           }
         }
-        if (!isHeadingLineAt(i)) return null;
-        /* ② 한 줄 소제목 — v1.73 판정 그대로 */
+        const strongCtx = strongHeadingCtxAt(i);
+        if (!isHeadingLineAt(i, strongCtx)) return null;
+        /* ② 한 줄 소제목 — v1.73 판정 그대로 + v1.77 문맥이 분명한 긴 소제목 길이 상한 완화 */
         const line = a;
         const next = i < texts.length - 1 ? texts[i + 1] : "";
         if (!next) {
@@ -11303,7 +11328,7 @@ ing 같은 하이픈은 위에서 이미 처리) */
         const lastTok = line.split(" ").pop() || "";
         const nextTok = next.split(/\s+/)[0] || "";
         if (lastTok.length === 1 && nextTok.length === 1 && /[가-힣]/.test(lastTok) && /[가-힣]/.test(nextTok)) return null;
-        if (line.length > maxHeadLenFor(line)) return null;
+        if (line.length > maxHeadLenFor(line, strongCtx)) return null;
         /* 앞 낱말도 한 글자(즉 변|수에 …) → 낱말 중간 줄바꿈 */
         const toksForWrap = line.split(" ");
         if (toksForWrap.length >= 2 && lastTok.length === 1 && toksForWrap[toksForWrap.length - 2].length === 1) return null;
